@@ -31,6 +31,8 @@ export const ROUTES = {
   performance: "/hrm/performance",
   performanceGoals: "/hrm/performance/goals",
   performanceReviews: "/hrm/performance/reviews",
+  targets: "/hrm/targets",
+  companyPolicy: "/hrm/company-policies",
   reports: "/hrm/reports",
   announcements: "/hrm/announcements",
   notifications: "/hrm/notifications",
