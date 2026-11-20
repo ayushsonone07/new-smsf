@@ -8,6 +8,8 @@ import type {
   HelpArticle,
   TicketHistoryPageResponse,
   TicketHistoryEntry,
+  CustomerHistoryPageResponse,
+  CustomerHistoryTicket,
 } from '../features/departments/types/help-center.types'
 
 interface CustomApiResponse<T> {
@@ -18,20 +20,39 @@ interface CustomApiResponse<T> {
   data: T
 }
 
+export interface AssignedTicketsFilterParams {
+  page?: number
+  size?: number
+  status?: string
+  priority?: string
+  days?: number
+  months?: string | number
+  period?: string
+  startDate?: string
+  endDate?: string
+  sortDirection?: 'asc' | 'desc'
+  signal?: AbortSignal
+}
+
+export interface AnalyticsFilterParams {
+  email?: string
+  role?: string
+  days?: number
+  months?: string | number
+  period?: string
+  startDate?: string
+  endDate?: string
+  departmentId?: number
+  signal?: AbortSignal
+}
+
 /**
  * Fetch paginated tickets assigned to an employee along with creator information.
  * Endpoint: GET /api/help-center/department_users/fetch_tickets_assigned_to_employee
  */
 export async function fetchAssignedTickets(
   email: string,
-  params?: {
-    page?: number
-    size?: number
-    status?: string
-    priority?: string
-    startDate?: string
-    endDate?: string
-  }
+  params?: AssignedTicketsFilterParams
 ): Promise<EmployeeTicketPageResponse> {
   const res = await apiClient.get<CustomApiResponse<EmployeeTicketPageResponse>>(
     '/api/help-center/department_users/fetch_tickets_assigned_to_employee',
@@ -42,9 +63,14 @@ export async function fetchAssignedTickets(
         size: params?.size ?? 100,
         status: params?.status || undefined,
         priority: params?.priority || undefined,
+        days: params?.days ?? undefined,
+        months: params?.months !== undefined ? String(params.months) : undefined,
+        period: params?.period || undefined,
         startDate: params?.startDate || undefined,
         endDate: params?.endDate || undefined,
+        sortDirection: params?.sortDirection || undefined,
       },
+      signal: params?.signal,
     }
   )
 
@@ -68,33 +94,81 @@ export async function fetchAssignedTickets(
 }
 
 /**
+ * Head → "All Tickets": every ticket in the logged-in head's department in ONE call.
+ * SMSB takes the department from the token; rows carry assignedToEmail / assignedToName / unassigned.
+ * Endpoint: GET /api/help-center/department_users/fetch_department_tickets
+ */
+export async function fetchDepartmentTickets(
+  params?: Omit<AssignedTicketsFilterParams, 'sortDirection'>
+): Promise<EmployeeTicketPageResponse> {
+  const size = params?.size ?? 200
+  const res = await apiClient.get<CustomApiResponse<EmployeeTicketPageResponse>>(
+    '/api/help-center/department_users/fetch_department_tickets',
+    {
+      params: {
+        page: params?.page ?? 0,
+        size,
+        status: params?.status || undefined,
+        priority: params?.priority || undefined,
+        days: params?.days ?? undefined,
+        months: params?.months !== undefined ? String(params.months) : undefined,
+        period: params?.period || undefined,
+        startDate: params?.startDate || undefined,
+        endDate: params?.endDate || undefined,
+      },
+      signal: params?.signal,
+    }
+  )
+
+  const data = res.data?.data
+  if (!data) {
+    return { content: [], currentPage: 0, pageSize: size, totalRecords: 0, totalPages: 0 }
+  }
+  if (!Array.isArray(data.content)) data.content = []
+  return data
+}
+
+/**
  * Fetch status summary counts for tickets (e.g. OPEN, IN_PROGRESS, etc.).
  * Endpoint: GET /api/help-center/tickets/status_summary?email=...
  */
 export async function fetchTicketStatusSummary(
-  email: string
+  email: string,
+  signal?: AbortSignal
 ): Promise<HelpCenterStatusSummary | null> {
   try {
     const res = await apiClient.get<CustomApiResponse<HelpCenterStatusSummary>>(
       '/api/help-center/tickets/status_summary',
       {
         params: { email },
+        signal,
       }
     )
     return res.data?.data ?? null
-  } catch (err) {
-    console.warn('Failed to fetch status summary from API:', err)
+  } catch (err: any) {
+    if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
+      console.warn('Failed to fetch status summary from API:', err)
+    }
     return null
   }
 }
 
 /**
- * Fetch Help Center dashboard analytics.
+ * Fetch Help Center dashboard analytics with optional time range filters.
  * Endpoint: GET /api/help-center/dashboard/analytics
  */
 export async function fetchHelpCenterAnalytics(
   email?: string,
-  role?: string
+  role?: string,
+  filterParams?: {
+    days?: number
+    months?: string | number
+    period?: string
+    startDate?: string
+    endDate?: string
+    departmentId?: number
+    signal?: AbortSignal
+  }
 ): Promise<HelpCenterDashboardAnalytics | null> {
   try {
     // The Help Center reads the caller's role from X-User-Role. SMSB sets it
@@ -107,15 +181,24 @@ export async function fetchHelpCenterAnalytics(
         params: {
           email: email || undefined,
           role: role || undefined,
+          days: filterParams?.days ?? undefined,
+          months: filterParams?.months !== undefined ? String(filterParams.months) : undefined,
+          period: filterParams?.period || undefined,
+          startDate: filterParams?.startDate || undefined,
+          endDate: filterParams?.endDate || undefined,
+          departmentId: filterParams?.departmentId ?? undefined,
         },
         headers: isSuperAdmin
           ? { 'X-User-Role': 'SUPER_ADMIN', ...(email ? { 'X-User-Email': email } : {}) }
           : undefined,
+        signal: filterParams?.signal,
       }
     )
     return res.data?.data ?? null
-  } catch (err) {
-    console.warn('Failed to fetch help center analytics from API:', err)
+  } catch (err: any) {
+    if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
+      console.warn('Failed to fetch help center analytics from API:', err)
+    }
     return null
   }
 }
@@ -162,9 +245,30 @@ export async function assignTickets(
  * Fetch assignable team members for this department.
  * Endpoint: GET /api/meetings/users/assigning-list?departmentType=...
  */
-export async function fetchAssignableDepartmentUsers(
-  departmentType?: string
+// The member list rarely changes; share one request between screens (and React StrictMode's
+// double effect run in dev). Pass { force: true } from Refresh buttons to bypass it.
+const ASSIGNABLE_USERS_TTL_MS = 60_000
+const assignableUsersCache = new Map<string, { at: number; promise: Promise<AssignableUser[]> }>()
+
+export function fetchAssignableDepartmentUsers(
+  departmentType?: string,
+  options?: { force?: boolean }
 ): Promise<AssignableUser[]> {
+  const key = departmentType || ''
+  const cached = assignableUsersCache.get(key)
+  if (!options?.force && cached && Date.now() - cached.at < ASSIGNABLE_USERS_TTL_MS) {
+    return cached.promise
+  }
+  const promise = loadAssignableDepartmentUsers(departmentType)
+  assignableUsersCache.set(key, { at: Date.now(), promise })
+  // Don't keep an empty/failed result around
+  promise.then((list) => {
+    if (list.length === 0 && assignableUsersCache.get(key)?.promise === promise) assignableUsersCache.delete(key)
+  })
+  return promise
+}
+
+async function loadAssignableDepartmentUsers(departmentType?: string): Promise<AssignableUser[]> {
   try {
     const res = await apiClient.get<CustomApiResponse<AssignableUser[]>>(
       '/api/meetings/users/assigning-list',
@@ -179,19 +283,7 @@ export async function fetchAssignableDepartmentUsers(
       return list
     }
   } catch {
-    // fallback
-  }
-
-  try {
-    const fallback = await apiClient.get<CustomApiResponse<AssignableUser[]>>(
-      '/api/help-center/users'
-    )
-    const list = fallback.data?.data
-    if (Array.isArray(list)) {
-      return list
-    }
-  } catch {
-    // fallback
+    // If user lacks permission (e.g. non-head user) or endpoint fails, return empty list
   }
 
   return []
@@ -270,6 +362,11 @@ export interface AllTicketsRow {
   ticketNumber: string
   subject: string
   department: string
+  businessName?: string
+  customerName?: string
+  status?: string
+  priority?: string
+  createdAt?: string
 }
 
 export interface AllTicketsPage {
@@ -297,6 +394,11 @@ export async function fetchAllTickets(params: {
     CustomApiResponse<{
       tickets?: Record<string, string>
       departments?: Record<string, string>
+      businessNames?: Record<string, string>
+      customerNames?: Record<string, string>
+      statuses?: Record<string, string>
+      priorities?: Record<string, string>
+      createdAts?: Record<string, string>
       currentPage?: number
       pageSize?: number
       totalRecords?: number
@@ -316,12 +418,22 @@ export async function fetchAllTickets(params: {
   const data = res.data?.data
   const tickets = data?.tickets ?? {}
   const departments = data?.departments ?? {}
+  const businessNames = data?.businessNames ?? {}
+  const customerNames = data?.customerNames ?? {}
+  const statuses = data?.statuses ?? {}
+  const priorities = data?.priorities ?? {}
+  const createdAts = data?.createdAts ?? {}
 
   return {
     rows: Object.entries(tickets).map(([ticketNumber, subject]) => ({
       ticketNumber,
       subject,
       department: departments[ticketNumber] ?? '',
+      businessName: businessNames[ticketNumber] || undefined,
+      customerName: customerNames[ticketNumber] || undefined,
+      status: statuses[ticketNumber] || undefined,
+      priority: priorities[ticketNumber] || undefined,
+      createdAt: createdAts[ticketNumber] || undefined,
     })),
     currentPage: data?.currentPage ?? 0,
     pageSize: data?.pageSize ?? size,
@@ -329,6 +441,8 @@ export async function fetchAllTickets(params: {
     totalPages: data?.totalPages ?? 0,
   }
 }
+
+import type { TicketAttachment } from '../components/customers-dashboard/TicketAttachmentsView'
 
 export interface HelpCenterTicketDetails {
   ticketNumber: string
@@ -345,6 +459,9 @@ export interface HelpCenterTicketDetails {
   updatedAt?: string
   resolvedAt?: string
   latestRemark?: string
+  businessName?: string
+  smsbCustomerId?: number
+  attachments?: TicketAttachment[]
 }
 
 /**
@@ -366,4 +483,57 @@ export async function getHelpArticles(
   _departmentId: string
 ): Promise<HelpArticle[]> {
   return []
+}
+
+export interface CustomerTicketHistoryParams {
+  excludeTicket?: string
+  status?: string
+  priority?: string
+  page?: number
+  size?: number
+  signal?: AbortSignal
+}
+
+/**
+ * Fetch a customer's previous tickets on demand ("View All").
+ * Endpoint: GET /api/help-center/tickets/customer-history
+ */
+export async function fetchCustomerTicketHistory(
+  creatorId: number,
+  params?: CustomerTicketHistoryParams
+): Promise<CustomerHistoryPageResponse> {
+  const res = await apiClient.get<CustomApiResponse<CustomerHistoryPageResponse>>(
+    '/api/help-center/tickets/customer-history',
+    {
+      params: {
+        creatorId,
+        excludeTicket: params?.excludeTicket || undefined,
+        status: params?.status || undefined,
+        priority: params?.priority || undefined,
+        page: params?.page ?? 0,
+        size: params?.size ?? 10,
+      },
+      signal: params?.signal,
+    }
+  )
+
+  const data = res.data?.data
+  if (!data) {
+    return {
+      creatorId,
+      content: [],
+      currentPage: 0,
+      pageSize: params?.size ?? 10,
+      totalRecords: 0,
+      totalPages: 0,
+      hasNext: false,
+      hasPrevious: false,
+    }
+  }
+
+  if (!Array.isArray(data.content)) {
+    data.content = []
+  }
+
+  return data
 }

@@ -564,6 +564,12 @@ export function CustomerListPage() {
             }]
           })(),
           serviceFlowJson: (c as any).serviceFlowJson || (c.customerDetails as any)?.serviceFlowJson,
+          onboardingCompletedAt:
+            (c as any).onboardingCompletedAt ||
+            (c as any).completedAt ||
+            (c as any).departmentStatuses?.ONBOARDING_DEPARTMENT?.completedAt ||
+            (c.customerDetails as any)?.onboardingCompletedAt ||
+            c.updatedAt,
           rawCustomer: c,
         }
       })
@@ -642,6 +648,12 @@ export function CustomerListPage() {
               return sub
             })
           })(),
+          onboardingCompletedAt:
+            (c as any).onboardingCompletedAt ||
+            (c as any).completedAt ||
+            (c as any).departmentStatuses?.ONBOARDING_DEPARTMENT?.completedAt ||
+            (c.customerDetails as any)?.onboardingCompletedAt ||
+            (c as any).updatedAt,
           rawCustomer: c,
         }
       })
@@ -678,6 +690,10 @@ export function CustomerListPage() {
       duplicateCount: customer.duplicateCount,
       hasDuplicateCustomer: (customer.duplicateCount ?? 0) > 0,
       serviceTags: extractServiceTags(customer),
+      onboardingCompletedAt:
+        (customer as any).onboardingCompletedAt ||
+        (customer as any).completedAt ||
+        (customer as any).updatedAt,
       rawCustomer: customer,
     }))
   }, [
@@ -856,7 +872,13 @@ export function CustomerListPage() {
   async function handleCallCustomer(customer: OnboardingCustomer) {
     setCallingCustomerId(customer.id)
     try {
-      const result = await initiateAirtelClickToCall(customer.phone)
+      // DEPARTMENT context → the recording shows in this customer's department Calls, not in a ticket
+      const result = await initiateAirtelClickToCall(customer.phone, {
+        contextType: 'DEPARTMENT',
+        customerId: customer.id,
+        customerName: customer.businessName,
+        departmentType: currentDepartment,
+      })
       if (result?.success === false) {
         throw new Error(result.message || 'Unable to initiate call')
       }
