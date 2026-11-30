@@ -16,7 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { useAuth } from "@features/auth";
+import { useAuth, useMyProfile } from "@features/auth";
 import { useToast } from "@shared/components/feedback";
 import {
   AnimatedFilterSelect,
@@ -98,6 +98,8 @@ const inputClass =
 
 export function ResignationsPage() {
   const { role } = useAuth();
+  const { data: myProfile } = useMyProfile();
+  const myEmployeeId = myProfile?.id;
   const isEmployee = role === "EMPLOYEE";
   const canReview = role === "ADMIN" || role === "HR" || role === "HR_HEAD" || role === "MANAGER";
   const canCompleteExit = role === "ADMIN" || role === "HR" || role === "HR_HEAD";
@@ -368,7 +370,9 @@ export function ResignationsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {list.map((r) => (
+                {list.map((r) => {
+                  const isOwnResignation = myEmployeeId != null && r.employeeId === myEmployeeId;
+                  return (
                   <tr key={r.id} className="hover:bg-surface-muted/30 transition-colors">
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-foreground">{r.employeeName}</div>
@@ -411,7 +415,7 @@ export function ResignationsPage() {
                           <Eye className="h-3.5 w-3.5" />
                           View
                         </button>
-                        {canReview && r.status === "SUBMITTED" && (
+                        {canReview && !isOwnResignation && r.status === "SUBMITTED" && (
                           <>
                             <button
                               type="button"
@@ -431,7 +435,7 @@ export function ResignationsPage() {
                             </button>
                           </>
                         )}
-                        {canCompleteExit && r.status === "NOTICE_PERIOD" && (
+                        {canCompleteExit && !isOwnResignation && r.status === "NOTICE_PERIOD" && (
                           <>
                             <button
                               type="button"
@@ -452,10 +456,21 @@ export function ResignationsPage() {
                             </button>
                           </>
                         )}
+                        {isOwnResignation && (r.status === "SUBMITTED" || r.status === "NOTICE_PERIOD") && (
+                          <button
+                            type="button"
+                            onClick={() => setWithdrawing(r)}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition"
+                          >
+                            <Undo2 className="h-3.5 w-3.5" />
+                            Withdraw
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
