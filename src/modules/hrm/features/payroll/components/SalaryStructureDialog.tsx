@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { FileSpreadsheet, Loader2 } from "lucide-react";
+import { FileSpreadsheet, Loader2, Plus, X } from "lucide-react";
 
 import { useToast } from "@shared/components/feedback";
 import { Dialog } from "@shared/components/ui";
@@ -56,6 +56,8 @@ export function SalaryStructureDialog({
   const [pfEnabled, setPfEnabled] = useState(true);
   const [esiEnabled, setEsiEnabled] = useState(true);
   const [effectiveFrom, setEffectiveFrom] = useState(() => new Date().toISOString().slice(0, 10));
+  const [customEarnings, setCustomEarnings] = useState<{ description: string; amount: string }[]>([]);
+  const [customDeductions, setCustomDeductions] = useState<{ description: string; amount: string }[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const structureQuery = useSalaryStructure(employeeId === "" ? 0 : employeeId);
@@ -95,9 +97,23 @@ export function SalaryStructureDialog({
       setPfEnabled(structure.pfEnabled);
       setEsiEnabled(structure.esiEnabled);
       setEffectiveFrom(structure.effectiveFrom ?? new Date().toISOString().slice(0, 10));
+      setCustomEarnings(
+        (structure.customEarnings ?? []).map((item) => ({
+          description: item.description ?? "",
+          amount: String(item.amount ?? "0"),
+        })),
+      );
+      setCustomDeductions(
+        (structure.customDeductions ?? []).map((item) => ({
+          description: item.description ?? "",
+          amount: String(item.amount ?? "0"),
+        })),
+      );
     } else if (employeeId === "") {
       setFixedSalary("");
       setValues({});
+      setCustomEarnings([]);
+      setCustomDeductions([]);
     }
   }, [structure, employeeId]);
 
@@ -106,6 +122,8 @@ export function SalaryStructureDialog({
     setEmployeeId("");
     setFixedSalary("");
     setValues({});
+    setCustomEarnings([]);
+    setCustomDeductions([]);
     setErrors({});
   }
 
@@ -132,9 +150,14 @@ export function SalaryStructureDialog({
     }
   }
 
-  const gross = isFullTime
+  const customEarningsTotal = customEarnings.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const customDeductionsTotal = customDeductions.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+
+  const baseGross = isFullTime
     ? FIELDS.reduce((sum, field) => sum + (Number(values[field.key]) || 0), 0)
     : (Number(values.stipend) || 0) + (Number(values.incentive) || 0) + (Number(values.cra) || 0);
+  const gross = baseGross + customEarningsTotal;
+  const netEstimate = Math.max(0, gross - customDeductionsTotal);
 
   const disabled = save.isPending || isLoading;
 
@@ -172,6 +195,26 @@ export function SalaryStructureDialog({
     }
 
     if (!effectiveFrom) errs.effectiveFrom = "Effective date is required.";
+
+    for (const [idx, item] of customEarnings.entries()) {
+      const hasDesc = item.description.trim() !== "";
+      const num = Number(item.amount);
+      if (hasDesc && (item.amount === "" || Number.isNaN(num) || num < 0)) {
+        errs[`customEarning_${idx}`] = "Enter a valid non-negative amount.";
+      } else if (!hasDesc && item.amount !== "" && num > 0) {
+        errs[`customEarning_${idx}`] = "Description is required.";
+      }
+    }
+    for (const [idx, item] of customDeductions.entries()) {
+      const hasDesc = item.description.trim() !== "";
+      const num = Number(item.amount);
+      if (hasDesc && (item.amount === "" || Number.isNaN(num) || num < 0)) {
+        errs[`customDeduction_${idx}`] = "Enter a valid non-negative amount.";
+      } else if (!hasDesc && item.amount !== "" && num > 0) {
+        errs[`customDeduction_${idx}`] = "Description is required.";
+      }
+    }
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -179,6 +222,19 @@ export function SalaryStructureDialog({
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!validate()) return;
+
+    const sanitizedEarnings = customEarnings
+      .filter((item) => item.description.trim() !== "")
+      .map((item) => ({
+        description: item.description.trim(),
+        amount: item.amount.trim() !== "" ? item.amount : "0",
+      }));
+    const sanitizedDeductions = customDeductions
+      .filter((item) => item.description.trim() !== "")
+      .map((item) => ({
+        description: item.description.trim(),
+        amount: item.amount.trim() !== "" ? item.amount : "0",
+      }));
 
     const payloadInput = isFullTime
       ? {
@@ -194,6 +250,8 @@ export function SalaryStructureDialog({
           pfEnabled,
           esiEnabled,
           effectiveFrom,
+          customEarnings: sanitizedEarnings,
+          customDeductions: sanitizedDeductions,
         }
       : {
           employeeId: employeeId as number,
@@ -208,6 +266,8 @@ export function SalaryStructureDialog({
           pfEnabled: false,
           esiEnabled: false,
           effectiveFrom,
+          customEarnings: sanitizedEarnings,
+          customDeductions: sanitizedDeductions,
         };
 
     save.mutate(
@@ -477,12 +537,49 @@ export function SalaryStructureDialog({
           </div>
         )}
 
+        {/* Additional Earnings & Deductions Items */}
+        <CustomItemsSection
+          title="Additional Earnings"
+          addLabel="Add Earnings Item"
+          placeholder="e.g. Travel Allowance / Bonus"
+          items={customEarnings}
+          onChange={setCustomEarnings}
+          errorPrefix="customEarning"
+          errors={errors}
+          disabled={disabled}
+        />
+
+        <CustomItemsSection
+          title="Deductions"
+          addLabel="Add Deductions Item"
+          placeholder="e.g. Income Tax / Loan EMI"
+          items={customDeductions}
+          onChange={setCustomDeductions}
+          errorPrefix="customDeduction"
+          errors={errors}
+          disabled={disabled}
+        />
+
         {/* Monthly Total Display */}
-        <div className="rounded-xl bg-surface-muted px-4 py-3 text-sm">
-          <span className="font-medium text-foreground">
-            {isIntern ? "Monthly Stipend: " : "Monthly Gross: "}
-          </span>
-          <span className="font-bold text-foreground">₹ {formatMoney(gross.toFixed(2))}</span>
+        <div className="rounded-xl bg-surface-muted px-4 py-3 text-sm space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-foreground">
+              {isIntern ? "Monthly Stipend: " : "Monthly Gross: "}
+            </span>
+            <span className="font-bold text-foreground">₹ {formatMoney(gross.toFixed(2))}</span>
+          </div>
+          {customDeductionsTotal > 0 ? (
+            <>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Custom Deductions:</span>
+                <span>- ₹ {formatMoney(customDeductionsTotal.toFixed(2))}</span>
+              </div>
+              <div className="flex items-center justify-between border-t border-border/60 pt-1">
+                <span className="font-semibold text-foreground">Estimated Net:</span>
+                <span className="font-bold text-primary">₹ {formatMoney(netEstimate.toFixed(2))}</span>
+              </div>
+            </>
+          ) : null}
         </div>
 
         <div>
@@ -522,5 +619,110 @@ export function SalaryStructureDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+interface CustomItemsSectionProps {
+  title: string;
+  addLabel: string;
+  placeholder: string;
+  items: { description: string; amount: string }[];
+  onChange: (next: { description: string; amount: string }[]) => void;
+  errorPrefix: string;
+  errors: Record<string, string>;
+  disabled: boolean;
+}
+
+function CustomItemsSection({
+  title,
+  addLabel,
+  placeholder,
+  items,
+  onChange,
+  errorPrefix,
+  errors,
+  disabled,
+}: CustomItemsSectionProps) {
+  return (
+    <div className="space-y-2.5 rounded-xl border border-border bg-surface-muted/30 p-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange([...items, { description: "", amount: "" }])}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs transition-all hover:brightness-110 disabled:opacity-60"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          {addLabel}
+        </button>
+      </div>
+
+      {items.length > 0 ? (
+        <div className="space-y-2">
+          <div className="grid grid-cols-[1fr_140px_36px] gap-2 text-xs font-medium text-muted-foreground">
+            <span>Description</span>
+            <span>Amount</span>
+            <span />
+          </div>
+          {items.map((item, idx) => (
+            <div key={idx} className="space-y-1">
+              <div className="grid grid-cols-[1fr_140px_36px] items-center gap-2">
+                <input
+                  type="text"
+                  value={item.description}
+                  onChange={(e) => {
+                    const next = items.map((row, i) =>
+                      i === idx ? { ...row, description: e.target.value } : row,
+                    );
+                    onChange(next);
+                  }}
+                  disabled={disabled}
+                  placeholder={placeholder}
+                  className="block w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+                />
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                    ₹
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={item.amount}
+                    onChange={(e) => {
+                      const next = items.map((row, i) =>
+                        i === idx ? { ...row, amount: e.target.value } : row,
+                      );
+                      onChange(next);
+                    }}
+                    disabled={disabled}
+                    placeholder="0.00"
+                    className="block w-full rounded-xl border border-border bg-surface-elevated pl-7 pr-2.5 py-2 text-sm text-foreground shadow-xs placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onChange(items.filter((_, i) => i !== idx))}
+                  aria-label={`Remove ${title} item ${idx + 1}`}
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-600 transition-colors hover:bg-rose-500/20 disabled:opacity-60 dark:text-rose-400"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {errors[`${errorPrefix}_${idx}`] ? (
+                <p className="text-xs text-danger">{errors[`${errorPrefix}_${idx}`]}</p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          No custom {title.toLowerCase()} added. Click &ldquo;{addLabel}&rdquo; to add one.
+        </p>
+      )}
+    </div>
   );
 }
