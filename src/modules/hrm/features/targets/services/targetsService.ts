@@ -1,6 +1,8 @@
 import type { HrApiEnvelope, PaginationMeta } from "@shared/types";
 import { HrApiException, hrApiGet, hrApiGetPaged, http } from "@shared/services";
 
+import type { EmployeeLookupItem } from "@features/hr";
+
 import { TARGETS_ENDPOINT_BUILDERS, TARGETS_ENDPOINTS } from "./endpoints";
 import type {
   SalesTarget,
@@ -38,6 +40,10 @@ export const targetsService = {
 
   async myTargets(): Promise<SalesTarget[]> {
     return hrApiGet<SalesTarget[]>(TARGETS_ENDPOINTS.myTargets);
+  },
+
+  async assignableEmployees(): Promise<EmployeeLookupItem[]> {
+    return hrApiGet<EmployeeLookupItem[]>(TARGETS_ENDPOINTS.assignableEmployees);
   },
 
   async create(input: SalesTargetInput): Promise<SalesTarget> {
