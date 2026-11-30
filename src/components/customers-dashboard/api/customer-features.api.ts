@@ -259,11 +259,13 @@ export async function updateCustomerServiceStatus(
 export async function fetchCustomerBillingDetails(
   contact: string,
   customerId?: number,
+  linkToken?: string,
 ): Promise<CustomerBillingDetails> {
   const headers = getAuthHeaders()
   const search = new URLSearchParams()
   if (contact) search.set('contact', contact)
   if (customerId) search.set('customerId', String(customerId))
+  if (linkToken) search.set('linkToken', linkToken)
   const res = await apiRequest<{ success?: boolean; data?: CustomerBillingDetails }>(
     `/api/common/customerDetails?${search.toString()}`,
     { headers }
@@ -271,9 +273,10 @@ export async function fetchCustomerBillingDetails(
   return res?.data || {}
 }
 
-export async function saveCustomerBillingDetails(payload: Record<string, any>): Promise<boolean> {
+export async function saveCustomerBillingDetails(payload: Record<string, any>, linkToken?: string): Promise<boolean> {
   const headers = getAuthHeaders()
-  await apiRequest(`/api/common/customerDetails/save`, {
+  const query = linkToken ? `?linkToken=${encodeURIComponent(linkToken)}` : ''
+  await apiRequest(`/api/common/customerDetails/save${query}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
