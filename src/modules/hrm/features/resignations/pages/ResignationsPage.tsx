@@ -520,6 +520,9 @@ export function ResignationsPage() {
           onClose={() => setClearanceTarget(null)}
         />
       )}
+      {withdrawing && (
+        <WithdrawDialog open={Boolean(withdrawing)} resignation={withdrawing} onClose={() => setWithdrawing(null)} />
+      )}
     </div>
   );
 }
