@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type Dispatch, type FormEvent, type SetStateAction } from 'react'
+import { useState, useEffect, useMemo, useRef, type Dispatch, type FormEvent, type SetStateAction } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { CustomerDashboardLayout } from './CustomerDashboardLayout'
 import { Icon } from '../head/shared/Icon'
@@ -249,6 +249,7 @@ export function CustomerDetailsPage() {
   const [phone, setPhone] = useState('')
   const [searchContact, setSearchContact] = useState('')
   const [customerId, setCustomerId] = useState<string | null>(null)
+  const linkTokenRef = useRef('')
   const [isDuplicate, setIsDuplicate] = useState(false)
   const [ownerName, setOwnerName] = useState('')
   const [clientRemark, setClientRemark] = useState('')
@@ -339,7 +340,9 @@ export function CustomerDetailsPage() {
     const contact = (decrypted.contact || search.get('contact') || search.get('phone') || '').trim()
     const rawCustId = (decrypted.customerId || search.get('customerId') || '').trim()
     const rawIsDup = decrypted.isDuplicate === 'true' || search.get('isDuplicate') === 'true'
-    const hasUrlLookup = Boolean(contact || rawCustId || rawIsDup)
+    const rawLinkToken = (decrypted.linkToken || search.get('linkToken') || '').trim()
+    linkTokenRef.current = rawLinkToken
+    const hasUrlLookup = Boolean(contact || rawCustId || rawIsDup || rawLinkToken)
     const sessionCustomerId = (session?.customerId || '').trim()
     const sessionPhone = session?.phone && session.phone !== 'XXXXXXXXXX' ? session.phone.trim() : ''
     const sessionContact = sessionPhone || (session?.email || '').trim()
@@ -356,7 +359,7 @@ export function CustomerDetailsPage() {
         setPhone(lookupContact)
         setSearchContact(lookupContact)
       }
-      getCustomerProfileDetails(lookupContact, lookupCustomerId ? Number(lookupCustomerId) : undefined)
+      getCustomerProfileDetails(lookupContact, lookupCustomerId ? Number(lookupCustomerId) : undefined, rawLinkToken)
         .then((profile) => {
           if (!rawIsDup && profile.customerId) setCustomerId(String(profile.customerId))
           if (profile.phone) setPhone(profile.phone)
@@ -591,7 +594,7 @@ export function CustomerDetailsPage() {
     setIsSaving(true)
     try {
       console.log('[CustomerDetails] Calling saveCustomerProfileDetails with:', payload)
-      const res = await saveCustomerProfileDetails(payload, isDuplicate)
+      const res = await saveCustomerProfileDetails(payload, isDuplicate, false, linkTokenRef.current)
       console.log('[CustomerDetails] saveCustomerProfileDetails success:', res)
 
       setToast({

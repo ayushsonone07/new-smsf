@@ -261,6 +261,7 @@ export async function saveCustomerProfileDetails(
   details: Partial<CustomerProfileDetails>,
   isDuplicate = false,
   isSendEmail = false,
+  linkToken?: string,
 ): Promise<boolean> {
   // The save endpoint is public. Send the login only when someone is really signed in; never a
   // stray `token` left in sessionStorage by an old copied link (it was a staff member's token).
@@ -278,6 +279,7 @@ export async function saveCustomerProfileDetails(
   const query = new URLSearchParams()
   if (isDuplicate) query.set('isDuplicate', 'true')
   if (isSendEmail) query.set('isSendEmail', 'true')
+  if (linkToken) query.set('linkToken', linkToken)
   const qs = query.toString() ? `?${query.toString()}` : ''
 
   const response = await apiRequest<ApiEnvelope<boolean> | boolean>(
@@ -296,12 +298,14 @@ export async function saveCustomerProfileDetails(
 export async function getCustomerProfileDetails(
   contact: string,
   customerId?: number | string,
+  linkToken?: string,
 ): Promise<CustomerProfileDetails> {
   const search = new URLSearchParams()
   if (contact) search.set('contact', contact)
   if (customerId !== undefined && customerId !== null && String(customerId).trim() !== '') {
     search.set('customerId', String(customerId))
   }
+  if (linkToken) search.set('linkToken', linkToken)
   // Public endpoint: a customer opening the emailed or copied details link is usually not logged in,
   // and the form must still fill in. Send the login when there is one; never bounce to /login.
   const session = getSession()
