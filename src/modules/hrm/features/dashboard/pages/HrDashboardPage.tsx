@@ -191,7 +191,7 @@ function TimeAttendanceDashboard({ title, description, filter }: DashboardHeader
   const weekLabel = formatWeekRangeLabel(weekRange);
 
 return (
-    <StaggerContainer className="space-y-5">
+    <div className="space-y-5">
       <StaggerItem variant="card">
       <DashboardHeaderCard
         title={title}
@@ -217,7 +217,7 @@ return (
           <div className="min-w-0">
             <div className="mb-2 inline-flex items-center gap-1.5 rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Recruitment intelligence
+              Time &amp; Attendance
             </div>
             <h2 className="text-lg font-bold tracking-tight text-foreground">
               Attendance, made effortless.
@@ -273,7 +273,7 @@ return (
           delay={0.15}
           label="Late arrivals"
           value={late}
-          note="Checked in after 9:30 AM"
+          note="Late check-in records"
           icon={Clock}
           tone="sky"
           loading={todayAttendanceQuery.isLoading}
@@ -290,60 +290,60 @@ return (
       </section>
       </StaggerItem>
 
-      <StaggerItem variant="card">
-      <section>
-        <DashboardChartCard
-          title="Check-in & check-out status"
-          loading={weeklyAttendance.isLoading}
-          actions={
-            <RefreshButton
-              onRefresh={() => weeklyAttendance.refetch()}
-              isRefreshing={weeklyAttendance.isFetching}
-              label="check-in & check-out status"
-            />
-          }
-          refreshing={weeklyAttendance.isFetching && !weeklyAttendance.isLoading}
-        >
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              Weekly check-in and check-out breakdown across your team
-            </p>
-            <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-              {weekLabel}
-            </span>
-          </div>
-          <CombinedAttendanceStatusDonuts records={weeklyRecords} />
-        </DashboardChartCard>
-      </section>
-      </StaggerItem>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        <StaggerItem variant="card" className="xl:col-span-7">
+          <DashboardChartCard
+            title="Check-in & check-out status"
+            loading={weeklyAttendance.isLoading}
+            actions={
+              <RefreshButton
+                onRefresh={() => weeklyAttendance.refetch()}
+                isRefreshing={weeklyAttendance.isFetching}
+                label="check-in & check-out status"
+              />
+            }
+            refreshing={weeklyAttendance.isFetching && !weeklyAttendance.isLoading}
+            className="h-full"
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                Weekly check-in and check-out breakdown across your team
+              </p>
+              <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                {weekLabel}
+              </span>
+            </div>
+            <CombinedAttendanceStatusDonuts records={weeklyRecords} />
+          </DashboardChartCard>
+        </StaggerItem>
 
-      <StaggerItem variant="card">
-      <section>
-        <DashboardChartCard
-          title="Leave status"
-          loading={weeklyLeaveStatusQuery.isLoading}
-          actions={
-            <RefreshButton
-              onRefresh={() => weeklyLeaveStatusQuery.refetch()}
-              isRefreshing={weeklyLeaveStatusQuery.isFetching}
-              label="leave status"
-            />
-          }
-          refreshing={weeklyLeaveStatusQuery.isFetching && !weeklyLeaveStatusQuery.isLoading}
-        >
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              Weekly leave approvals and rejections
-            </p>
-            <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-              {weekLabel}
-            </span>
-          </div>
-          <LeaveStatusDonutChart data={weeklyLeaveStatus} />
-        </DashboardChartCard>
-      </section>
-      </StaggerItem>
-    </StaggerContainer>
+        <StaggerItem variant="card" className="xl:col-span-5">
+          <DashboardChartCard
+            title="Leave status"
+            loading={weeklyLeaveStatusQuery.isLoading}
+            actions={
+              <RefreshButton
+                onRefresh={() => weeklyLeaveStatusQuery.refetch()}
+                isRefreshing={weeklyLeaveStatusQuery.isFetching}
+                label="leave status"
+              />
+            }
+            refreshing={weeklyLeaveStatusQuery.isFetching && !weeklyLeaveStatusQuery.isLoading}
+            className="h-full"
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                Weekly leave approvals and rejections
+              </p>
+              <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                {weekLabel}
+              </span>
+            </div>
+            <LeaveStatusDonutChart data={weeklyLeaveStatus} />
+          </DashboardChartCard>
+        </StaggerItem>
+      </div>
+    </div>
   );
 }
 
@@ -358,13 +358,13 @@ function CombinedAttendanceStatusDonuts({ records }: { records: AttendanceRecord
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-      <div>
-        <p className="mb-4 text-center text-sm font-semibold text-card-foreground">Check-in status</p>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="rounded-xl border border-border/60 bg-surface-muted/20 p-4">
+        <p className="mb-3 text-center text-sm font-semibold text-card-foreground">Check-in status</p>
         <AttendanceStatusDonut records={records} kind="checkIn" />
       </div>
-      <div>
-        <p className="mb-4 text-center text-sm font-semibold text-card-foreground">Check-out status</p>
+      <div className="rounded-xl border border-border/60 bg-surface-muted/20 p-4">
+        <p className="mb-3 text-center text-sm font-semibold text-card-foreground">Check-out status</p>
         <AttendanceStatusDonut records={records} kind="checkOut" />
       </div>
     </div>
@@ -399,16 +399,18 @@ function AttendanceStatusDonut({
   }));
 
   return (
-    <div className="flex min-h-[240px] flex-col items-center justify-center gap-5">
-      <div className="relative h-44 w-44 shrink-0">
+    <div className="flex flex-col items-center justify-start gap-4">
+      <div className="relative h-48 w-48 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={data}
               dataKey="value"
               nameKey="name"
-              innerRadius={58}
-              outerRadius={82}
+              cx="50%"
+              cy="50%"
+              innerRadius={54}
+              outerRadius={76}
               paddingAngle={rows.length > 1 ? 3 : 0}
               cornerRadius={6}
               stroke="var(--card)"
@@ -432,19 +434,28 @@ function AttendanceStatusDonut({
             />
           </PieChart>
         </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-2xl font-bold tabular-nums text-foreground">{total.toLocaleString()}</span>
+          <span className="text-[11px] font-medium text-muted-foreground">Records</span>
+        </div>
       </div>
-      <div className="w-full max-w-sm space-y-2">
+      <div className="w-full max-w-xs space-y-1.5">
         {rows.map((row) => (
-          <div key={row.status} className="flex items-center gap-2.5 text-sm">
-            <span
-              className="h-3 w-3 shrink-0 rounded-[4px]"
-              style={{ backgroundColor: row.color }}
-            />
-            <span className="font-medium text-card-foreground">
-              {formatAttendanceStatus(row.status)}
-              <span className="font-normal text-muted-foreground">
-                {" "}&mdash; {row.count.toLocaleString()} ({row.pct}%)
+          <div
+            key={row.status}
+            className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-surface-muted/40 px-3 py-1.5 text-xs"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                style={{ backgroundColor: row.color }}
+              />
+              <span className="truncate font-medium text-card-foreground">
+                {formatAttendanceStatus(row.status)}
               </span>
+            </div>
+            <span className="shrink-0 tabular-nums font-semibold text-muted-foreground">
+              {row.count.toLocaleString()} ({row.pct}%)
             </span>
           </div>
         ))}
@@ -535,7 +546,7 @@ function WorkforceDashboard({ title, description, filter }: DashboardHeaderProps
     .slice(0, 5);
 
   return (
-    <StaggerContainer className="space-y-5">
+    <div className="space-y-5">
       <StaggerItem variant="card">
       <DashboardHeaderCard
         title={title}
@@ -715,7 +726,7 @@ function WorkforceDashboard({ title, description, filter }: DashboardHeaderProps
         </div>
       </section>
       </StaggerItem>
-    </StaggerContainer>
+    </div>
   );
 }
 
@@ -792,10 +803,12 @@ function WorkforcePresenceDonut({
                     data={activeSegments}
                     dataKey="value"
                     nameKey="name"
+                    cx="50%"
+                    cy="50%"
                     startAngle={90}
                     endAngle={-270}
-                    innerRadius={62}
-                    outerRadius={88}
+                    innerRadius={56}
+                    outerRadius={78}
                     paddingAngle={isSingleSlice ? 0 : 3}
                     cornerRadius={isSingleSlice ? 0 : 6}
                     stroke={isSingleSlice ? "none" : "hsl(var(--card))"}
@@ -931,10 +944,12 @@ function OnboardingStatusDonut({
                 data={activeData}
                 dataKey="value"
                 nameKey="name"
+                cx="50%"
+                cy="50%"
                 startAngle={90}
                 endAngle={-270}
-                innerRadius={62}
-                outerRadius={88}
+                innerRadius={56}
+                outerRadius={78}
                 paddingAngle={isSingleSlice ? 0 : 3}
                 cornerRadius={isSingleSlice ? 0 : 6}
                 stroke={isSingleSlice ? "none" : "hsl(var(--card))"}
@@ -1250,7 +1265,7 @@ function RecruitmentDashboard({ title, description, filter }: DashboardHeaderPro
   );
 
 return (
-    <StaggerContainer className="space-y-5">
+    <div className="space-y-5">
       <StaggerItem variant="card">
       <DashboardHeaderCard
         title={title}
@@ -1447,7 +1462,7 @@ return (
         </DashboardChartCard>
       </section>
       </StaggerItem>
-    </StaggerContainer>
+    </div>
   );
 }
 
@@ -1677,8 +1692,8 @@ function PipelineRing({ value, total }: { value: number; total: number }) {
         <ResponsiveContainer>
           <RadialBarChart
               data={data}
-              innerRadius="72%"
-              outerRadius="100%"
+              innerRadius="62%"
+              outerRadius="86%"
               startAngle={90}
               endAngle={-270}
             >
