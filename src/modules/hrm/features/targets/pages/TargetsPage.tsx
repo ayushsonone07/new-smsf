@@ -16,7 +16,6 @@ import {
 
 import { useAuth } from "@features/auth";
 import type { EmployeeLookupItem } from "@features/hr";
-import { hrService } from "@features/hr/services";
 import { useToast } from "@shared/components/feedback";
 import {
   AnimatedFilterSelect,
@@ -39,6 +38,7 @@ import {
   useUpdateSalesTarget,
   useUpdateSalesTargetProgress,
 } from "../hooks";
+import { targetsService } from "../services";
 import type {
   SalesTarget,
   SalesTargetInput,
@@ -733,8 +733,8 @@ function TargetDialog({
   const [calQuarter, setCalQuarter] = useState<string>("Q1");
 
   const employeesQuery = useQuery({
-    queryKey: ["targets", "employees", "lookup"],
-    queryFn: () => hrService.lookupEmployees(),
+    queryKey: ["targets", "employees", "assignable"],
+    queryFn: () => targetsService.assignableEmployees(),
   });
 
   const employees: EmployeeLookupItem[] = employeesQuery.data ?? [];
