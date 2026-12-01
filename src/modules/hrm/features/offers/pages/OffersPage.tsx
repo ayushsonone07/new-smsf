@@ -1,10 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 import {
   Briefcase,
   CheckCircle2,
   Download,
+  Eye,
   FileText,
   GraduationCap,
   Loader2,
@@ -112,6 +113,7 @@ export function OffersPage() {
 
   const updateStatus = useUpdateOfferStatus();
   const deleteOffer = useDeleteOfferLetter();
+  const [viewingOffer, setViewingOffer] = useState<OfferLetter | null>(null);
 
   async function handleDownload(offer: OfferLetter) {
     try {
@@ -422,6 +424,15 @@ export function OffersPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => setViewingOffer(o)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-foreground hover:bg-surface-elevated transition shadow-sm"
+                            title="View Offer Letter"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            View
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleDownload(o)}
                             disabled={downloadingId === o.id}
                             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary-soft px-2.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground transition"
@@ -481,6 +492,15 @@ export function OffersPage() {
       )}
 
       {createOpen && <CreateOfferDialog open={createOpen} onClose={() => setCreateOpen(false)} />}
+      {viewingOffer && (
+        <OfferPreviewDialog
+          open={Boolean(viewingOffer)}
+          offer={viewingOffer}
+          onClose={() => setViewingOffer(null)}
+          onDownload={() => handleDownload(viewingOffer)}
+          isDownloading={downloadingId === viewingOffer.id}
+        />
+      )}
     </div>
   );
 }
@@ -940,6 +960,90 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
           </button>
         </div>
       </form>
+    </Dialog>
+  );
+}
+
+function OfferPreviewDialog({
+  open,
+  offer,
+  onClose,
+  onDownload,
+  isDownloading,
+}: {
+  open: boolean;
+  offer: OfferLetter;
+  onClose: () => void;
+  onDownload: () => void;
+  isDownloading: boolean;
+}) {
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    let objectUrl: string | null = null;
+    setLoading(true);
+    setError(null);
+    setPdfUrl(null);
+
+    offersService
+      .fetchPdfBlob(offer.id)
+      .then((blob) => {
+        if (!active) return;
+        objectUrl = window.URL.createObjectURL(blob);
+        setPdfUrl(objectUrl);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(getApiErrorMessage(err, "Could not load offer letter PDF."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) window.URL.revokeObjectURL(objectUrl);
+    };
+  }, [open, offer.id]);
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={`${offer.recipientName} — ${offer.letterNumber}`}
+      size="xl"
+      headerActions={
+        <button
+          type="button"
+          onClick={onDownload}
+          disabled={isDownloading}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-primary/90 disabled:opacity-50"
+        >
+          {isDownloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+          {isDownloading ? "Downloading..." : "Download PDF"}
+        </button>
+      }
+    >
+      <div className="p-4">
+        {loading ? (
+          <div className="flex h-[70vh] items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            Loading Offer Letter preview…
+          </div>
+        ) : error ? (
+          <div className="flex h-[40vh] items-center justify-center text-sm text-danger">{error}</div>
+        ) : pdfUrl ? (
+          <iframe
+            src={pdfUrl}
+            title={`Offer Letter ${offer.letterNumber}`}
+            className="h-[72vh] w-full rounded-lg border border-border bg-white"
+          />
+        ) : null}
+      </div>
     </Dialog>
   );
 }

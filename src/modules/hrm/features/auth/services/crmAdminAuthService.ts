@@ -5,8 +5,27 @@ import { http } from "@shared/services";
 import { readCachedUser, parseJwtPayload } from "../store";
 import { normalizeAuthUser, normalizeRole, type AuthUser, type Role } from "../types";
 
-const CRM_ADMIN_LOGIN_URL = "/api/v1/auth/crm-admin-login";
-const CRM_API_KEY = "dev-hrm-api-key-8f3Kx92Lm7Qa";
+const TASKCRM_HRM_ADMIN_LOGIN_URL = "/api/hrm/admin-login";
+
+function readCrmAuthToken(): string | null {
+  try {
+    const smsfRaw = sessionStorage.getItem("smsf.auth.session");
+    if (smsfRaw) {
+      const parsed = JSON.parse(smsfRaw);
+      if (parsed?.token) return String(parsed.token);
+    }
+  } catch {}
+  const sessionToken = sessionStorage.getItem("token") || localStorage.getItem("token");
+  if (sessionToken) return sessionToken;
+  if (typeof document !== "undefined") {
+    const cookieToken = document.cookie.split("; ").reduce((r, v) => {
+      const parts = v.split("=");
+      return parts[0] === "token" ? decodeURIComponent(parts[1]) : r;
+    }, null as string | null);
+    if (cookieToken) return cookieToken;
+  }
+  return null;
+}
 
 export interface CrmAdminLoginResponse {
   token: string;
@@ -19,55 +38,34 @@ export interface CrmAdminLoginResponse {
 /**
  * Authenticates the CRM SuperAdmin into the HRM module.
  *
- * Calls the CRM backend (or directly HRM backend) to validate the SuperAdmin role and get an HRM token.
- * The token is stored in localStorage for subsequent HRM API calls.
+ * Calls the TaskCRM backend's authenticated SuperAdmin endpoint (/api/hrm/admin-login),
+ * which validates the CRM SuperAdmin JWT and exchanges server-side credentials with HRM.
  */
 export const crmAdminAuthService = {
   /**
-   * Call the CRM admin login endpoint to get an HRM token.
+   * Call the TaskCRM admin login bridge endpoint to get an HRM token.
    * Returns the token data on success, throws on failure.
    */
   async loginWithCrmAdmin(): Promise<CrmAdminLoginResponse> {
-    let data: any = null;
-
-    // First attempt: call HRM directly via /hrm-api proxy (guaranteed to match frontend's active HRM backend)
-    try {
-      const hrmResponse = await http.post(
-        CRM_ADMIN_LOGIN_URL,
-        { role: "SUPER_ADMIN" },
-        {
-          headers: {
-            "X-CRM-API-KEY": CRM_API_KEY,
-          },
-          timeout: 4000,
-        },
-      );
-      const raw = hrmResponse.data;
-      data = raw && typeof raw === "object" && "data" in raw && raw.data ? raw.data : raw;
-    } catch (directErr) {
-      console.warn("Direct /hrm-api admin login failed, attempting SMSB fallback:", directErr);
+    const crmToken = readCrmAuthToken();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (crmToken) {
+      headers.Authorization = `Bearer ${crmToken}`;
     }
 
-    // Fallback: try TaskCRM backend
-    if (!data || (!data.token && !data.accessToken)) {
-      try {
-        const smsbResponse = await axios.post(
-          "/api/v1/auth/crm-admin-login",
-          { role: "SUPER_ADMIN" },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              "X-CRM-API-KEY": CRM_API_KEY,
-            },
-            timeout: 4000,
-          },
-        );
-        const raw = smsbResponse.data;
-        data = raw && typeof raw === "object" && "data" in raw && raw.data ? raw.data : raw;
-      } catch (fallbackErr) {
-        console.error("TaskCRM backend admin login fallback also failed:", fallbackErr);
-      }
-    }
+    const smsbResponse = await axios.post(
+      TASKCRM_HRM_ADMIN_LOGIN_URL,
+      {},
+      {
+        headers,
+        withCredentials: true,
+        timeout: 6000,
+      },
+    );
+    const raw = smsbResponse.data;
+    const data: any = raw && typeof raw === "object" && "data" in raw && raw.data ? raw.data : raw;
 
     if (!data) {
       throw new Error("Empty response received from CRM Admin login");
