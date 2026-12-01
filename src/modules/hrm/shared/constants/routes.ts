@@ -35,6 +35,7 @@ export const ROUTES = {
   warnings: "/hrm/warnings",
   terminations: "/hrm/terminations",
   resignations: "/hrm/resignations",
+  experienceLetters: "/hrm/experience-letters",
   companyPolicy: "/hrm/company-policies",
   reports: "/hrm/reports",
   announcements: "/hrm/announcements",
