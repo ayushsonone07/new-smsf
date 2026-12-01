@@ -27,6 +27,9 @@ import {
   registerCustomer,
   verifyPayment,
   fetchEarlierPayments,
+  sendPaymentContactOtp,
+  verifyPaymentContactOtp,
+  clearPaymentAccess,
   type EarlierPayment,
   type PaymentUsage,
 } from '../../../api/register-business.api'
@@ -458,6 +461,12 @@ export function RegisterBusinessPage() {
     (amountsQuery.isFetching && !amountsQuery.isLoading)
 
   const [formData, setFormData] = useState({ ...INITIAL_FORM_DATA })
+  const [otpContactType, setOtpContactType] = useState<'email' | 'phone'>('email')
+  const [otpValue, setOtpValue] = useState('')
+  const [otpContact, setOtpContact] = useState('')
+  const [verifiedContact, setVerifiedContact] = useState('')
+  const [otpMessage, setOtpMessage] = useState('')
+  const [otpBusy, setOtpBusy] = useState(false)
 
   const normalizedGstin = formData.gstinForInvoice.trim().toUpperCase()
   const gstinQuery = useQuery({
@@ -795,7 +804,9 @@ export function RegisterBusinessPage() {
   const paymentIdInput = formData.paymentId.trim()
   const hasValidPhone = validatePhoneNumber(paymentPhone)
   const hasValidEmail = validateEmail(paymentEmail)
-  const canEnterPaymentId = hasValidPhone || hasValidEmail
+  const chosenContact = otpContactType === 'email' ? paymentEmail : paymentPhone
+  const contactVerified = Boolean(verifiedContact && verifiedContact === chosenContact)
+  const canEnterPaymentId = (hasValidPhone || hasValidEmail) && contactVerified
 
   const currentPaymentCheck =
     paymentCheck &&
@@ -2694,6 +2705,29 @@ export function RegisterBusinessPage() {
                           </div>
 
                           {/* Payment Verification Box */}
+                          <div className="mb-4 rounded-xl border border-blue-200 bg-white p-4 space-y-2">
+                            <p className="text-sm font-semibold">Verify your payment contact</p>
+                            <select value={otpContactType} onChange={(e) => { setOtpContactType(e.target.value as 'email' | 'phone'); setVerifiedContact(''); clearPaymentAccess() }} className="w-full rounded border p-2">
+                              <option value="email">Email</option><option value="phone">WhatsApp phone</option>
+                            </select>
+                            <p className="text-xs text-slate-600">Code will be sent to {chosenContact || 'the contact entered above'}.</p>
+                            <button type="button" disabled={otpBusy || !(otpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="rounded bg-blue-700 px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
+                              setOtpBusy(true); setOtpMessage(''); setVerifiedContact(''); clearPaymentAccess()
+                              try { await sendPaymentContactOtp(chosenContact); setOtpContact(chosenContact); setOtpMessage('If delivery is available, a code has been sent.') }
+                              catch { setOtpMessage('Could not request a code. Please try again.') }
+                              finally { setOtpBusy(false) }
+                            }}>Send code</button>
+                            {otpContact === chosenContact && !contactVerified && <div className="flex gap-2">
+                              <input aria-label="Verification code" value={otpValue} onChange={(e) => setOtpValue(e.target.value)} maxLength={6} inputMode="numeric" className="min-w-0 rounded border p-2" placeholder="6-digit code" />
+                              <button type="button" disabled={otpBusy || otpValue.length !== 6} className="rounded bg-blue-700 px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
+                                setOtpBusy(true); setOtpMessage('')
+                                try { await verifyPaymentContactOtp(chosenContact, otpValue); setVerifiedContact(chosenContact); setOtpMessage('Contact verified.'); }
+                                catch { setOtpMessage('Invalid or expired code. Please try again.') }
+                                finally { setOtpBusy(false) }
+                              }}>Verify</button>
+                            </div>}
+                            {otpMessage && <p role="status" className="text-xs text-slate-700">{otpMessage}</p>}
+                          </div>
                           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                             {canEnterPaymentId && earlierPaymentsQuery.isFetching && earlierPayments.length === 0 && (
                               <p className="mb-3 text-xs text-slate-500">
