@@ -53,11 +53,16 @@ export const offersService = {
     await http.delete(OFFERS_ENDPOINT_BUILDERS.offer(id));
   },
 
-  async downloadPdf(id: number, fileName: string): Promise<void> {
+  async fetchPdfBlob(id: number): Promise<Blob> {
     const response = await http.get<Blob>(OFFERS_ENDPOINT_BUILDERS.pdf(id), {
       responseType: "blob",
     });
-    const url = window.URL.createObjectURL(response.data);
+    return response.data;
+  },
+
+  async downloadPdf(id: number, fileName: string): Promise<void> {
+    const blob = await this.fetchPdfBlob(id);
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = fileName;
