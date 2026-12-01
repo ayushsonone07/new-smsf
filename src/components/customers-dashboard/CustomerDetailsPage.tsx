@@ -160,6 +160,14 @@ const COMMON_SERVICE_SUGGESTIONS = [
   'Customer Support',
 ]
 
+const MAIN_GOAL_OPTIONS = [
+  { value: 'book_appointment', label: 'Book Appointment' },
+  { value: 'visit_shop', label: 'Visit Shop' },
+  { value: 'enquire', label: 'Enquire' },
+  { value: 'call', label: 'Call' },
+  { value: 'open_website', label: 'Open Website' },
+] as const
+
 function parseFriendlyError(rawMsg: string): { title: string; message: string; field?: string } {
   if (!rawMsg) {
     return {
@@ -1958,9 +1966,11 @@ export function CustomerDetailsPage() {
                   </label>
                   <select className="cdb-select" value={mainGoal} onChange={(e) => setMainGoal(e.target.value)}>
                     <option value="">Select main goal...</option>
-                    <option value="Lead Generation">Lead Generation</option>
-                    <option value="Customer Support">Customer Support</option>
-                    <option value="Sales">Sales & Marketing</option>
+                    {MAIN_GOAL_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
