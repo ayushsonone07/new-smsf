@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import type { TeamMemberPerformance } from './TeamTargetPerformance'
 import { RefreshButton } from '../../ui/RefreshButton'
 
@@ -20,6 +20,10 @@ export interface MemberDetailsModalProps {
   /** Reloads only this member's work items (the parent's member-details query). */
   onRefresh?: () => unknown
   isRefreshing?: boolean
+  hasNextPage?: boolean
+  isFetchingNextPage?: boolean
+  onLoadMore?: () => unknown
+  totalItems?: number
   onClose: () => void
 }
 
@@ -35,9 +39,15 @@ export function MemberDetailsModal({
   isLoading = false,
   onRefresh,
   isRefreshing = false,
+  hasNextPage = false,
+  isFetchingNextPage = false,
+  onLoadMore,
+  totalItems,
   onClose,
 }: MemberDetailsModalProps) {
   const [activeTab, setActiveTab] = useState<ModalTab>('all')
+  const tableContainerRef = useRef<HTMLDivElement>(null)
+  const loadMoreRef = useRef<HTMLDivElement>(null)
 
   const [prevMemberId, setPrevMemberId] = useState(member?.id)
   if (member?.id !== prevMemberId) {
@@ -54,6 +64,20 @@ export function MemberDetailsModal({
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [member, onClose])
+
+  useEffect(() => {
+    if (!member || !hasNextPage || isFetchingNextPage || !onLoadMore) return
+    const root = tableContainerRef.current
+    const target = loadMoreRef.current
+    if (!root || !target) return
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) onLoadMore()
+    }, { root, rootMargin: '120px 0px', threshold: 0 })
+
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [member, hasNextPage, isFetchingNextPage, onLoadMore, workItems.length, activeTab])
 
   if (!member) return null
 
@@ -74,6 +98,11 @@ export function MemberDetailsModal({
           : activeTab === 'completed'
             ? completedItems
             : workItems
+
+  function selectTab(tab: ModalTab) {
+    setActiveTab(tab)
+    tableContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const initialLetter = member.name.charAt(0).toUpperCase()
 
@@ -154,7 +183,7 @@ export function MemberDetailsModal({
           <div className="hdb-modal__kpi-item">
             <div className="hdb-modal__kpi-lbl">DELAYED</div>
             <div className="hdb-modal__kpi-val hdb-modal__kpi-val--red">
-              {delayedItems.length}
+              {member.delayed}
             </div>
           </div>
 
@@ -183,9 +212,9 @@ export function MemberDetailsModal({
               className={`hdb-modal__tab-btn ${
                 activeTab === 'all' ? 'is-active' : ''
               }`}
-              onClick={() => setActiveTab('all')}
+              onClick={() => selectTab('all')}
             >
-              All <span className="hdb-modal__tab-count">{workItems.length}</span>
+              All <span className="hdb-modal__tab-count">{totalItems ?? workItems.length}</span>
             </button>
 
             <button
@@ -195,10 +224,10 @@ export function MemberDetailsModal({
               className={`hdb-modal__tab-btn ${
                 activeTab === 'delayed' ? 'is-active' : ''
               }`}
-              onClick={() => setActiveTab('delayed')}
+              onClick={() => selectTab('delayed')}
             >
               Delayed{' '}
-              <span className="hdb-modal__tab-count">{delayedItems.length}</span>
+              <span className="hdb-modal__tab-count">{member.delayed}</span>
             </button>
 
             <button
@@ -208,7 +237,7 @@ export function MemberDetailsModal({
               className={`hdb-modal__tab-btn ${
                 activeTab === 'in-progress' ? 'is-active' : ''
               }`}
-              onClick={() => setActiveTab('in-progress')}
+              onClick={() => selectTab('in-progress')}
             >
               In progress{' '}
               <span className="hdb-modal__tab-count">
@@ -223,7 +252,7 @@ export function MemberDetailsModal({
               className={`hdb-modal__tab-btn ${
                 activeTab === 'pending' ? 'is-active' : ''
               }`}
-              onClick={() => setActiveTab('pending')}
+              onClick={() => selectTab('pending')}
             >
               Pending{' '}
               <span className="hdb-modal__tab-count">{pendingItems.length}</span>
@@ -236,11 +265,11 @@ export function MemberDetailsModal({
               className={`hdb-modal__tab-btn ${
                 activeTab === 'completed' ? 'is-active' : ''
               }`}
-              onClick={() => setActiveTab('completed')}
+              onClick={() => selectTab('completed')}
             >
               Completed{' '}
               <span className="hdb-modal__tab-count">
-                {completedItems.length}
+                {member.completed}
               </span>
             </button>
           </div>
@@ -251,7 +280,7 @@ export function MemberDetailsModal({
         </div>
 
         {/* Table */}
-        <div className="hdb-modal__table-container">
+        <div className="hdb-modal__table-container" ref={tableContainerRef}>
           <table className="hdb-modal__table">
             <thead>
               <tr>
@@ -269,7 +298,7 @@ export function MemberDetailsModal({
                 <tr>
                   <td colSpan={4} className="hdb-modal__empty">Loading customer activity…</td>
                 </tr>
-              ) : displayedItems.length === 0 ? (
+              ) : displayedItems.length === 0 && !hasNextPage ? (
                 <tr>
                   <td colSpan={4} className="hdb-modal__empty">No customer activity found in the last 7 days.</td>
                 </tr>
@@ -340,6 +369,15 @@ export function MemberDetailsModal({
               ))}
             </tbody>
           </table>
+          <div ref={loadMoreRef} className="hdb-modal__load-more" aria-live="polite">
+            {isFetchingNextPage
+              ? 'Loading more customer activity...'
+              : hasNextPage
+                ? 'Scroll to load more'
+                : workItems.length > 0
+                  ? `All ${totalItems ?? workItems.length} records loaded`
+                  : null}
+          </div>
         </div>
       </div>
     </div>

@@ -41,7 +41,7 @@ export interface DashboardStatCardsProps {
 }
 
 /**
- * Top Stat Cards Grid (8 Cards + Hero Illustration Card).
+ * Top Stat Cards Grid (6 Cards + Hero Illustration Card).
  * Exactly matches the reference layout.
  */
 export function DashboardStatCards({
@@ -70,14 +70,6 @@ export function DashboardStatCards({
         />
 
         <DashboardStatCard
-          label="Onboarded"
-          value={data.onboarded.value}
-          subtext={data.onboarded.sub}
-          iconName="check"
-          iconTone="green"
-        />
-
-        <DashboardStatCard
           label="Completed"
           value={data.completed.value}
           pillText={data.completed.growth}
@@ -103,17 +95,6 @@ export function DashboardStatCards({
           subtext={data.pending.sub}
           iconName="hourglass"
           iconTone="yellow"
-        />
-
-        <DashboardStatCard
-          label="Delayed"
-          value={data.delayed.value}
-          valueColor="red"
-          pillText={data.delayed.growth}
-          pillTone="gray"
-          subtext={data.delayed.sub}
-          iconName="alert"
-          iconTone="red"
         />
 
         <DashboardStatCard

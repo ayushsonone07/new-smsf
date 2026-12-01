@@ -32,13 +32,23 @@ export function PayslipModal({
     payslip.earnings?.find((e) => e.earningType === "SPECIAL_ALLOWANCE")
       ?.amount ?? "0";
   const other =
-    payslip.earnings?.find((e) => e.earningType === "OTHER")?.amount ?? "0";
+    payslip.earnings?.find(
+      (e) => e.earningType === "OTHER" && (!e.description || e.description.toLowerCase() === "other allowance"),
+    )?.amount ?? "0";
   const incentive =
     payslip.earnings?.find((e) => e.earningType === "INCENTIVE")?.amount ?? "0";
   const cra =
     payslip.earnings?.find((e) => e.earningType === "CRA")?.amount ?? "0";
   const stipend =
     payslip.earnings?.find((e) => e.earningType === "STIPEND")?.amount ?? "0";
+
+  const customEarnings =
+    payslip.earnings?.filter(
+      (e) => e.earningType === "OTHER" && e.description && e.description.toLowerCase() !== "other allowance",
+    ) ?? [];
+  const customDeductions =
+    payslip.deductions?.filter((d) => d.deductionType === "OTHER") ?? [];
+  const customRowCount = Math.max(customEarnings.length, customDeductions.length);
 
   const leaveDeduction = (
     parseFloat(payslip.deductions?.find((d) => d.deductionType === "UNPAID_LEAVE")?.amount ?? "0") +
@@ -346,6 +356,27 @@ export function PayslipModal({
                 )}
               </>
             )}
+
+            {Array.from({ length: customRowCount }).map((_, idx) => {
+              const ce = customEarnings[idx];
+              const cd = customDeductions[idx];
+              return (
+                <div key={idx} className="grid grid-cols-[2fr_1fr_2fr_1fr] border-b border-slate-900">
+                  <div className="border-r border-slate-900 px-3 py-1.5 font-bold">
+                    {ce ? ce.description : ""}
+                  </div>
+                  <div className="border-r border-slate-900 px-3 py-1.5 text-right font-medium">
+                    {ce ? `₹ ${formatMoney(ce.amount)}` : ""}
+                  </div>
+                  <div className="border-r border-slate-900 px-3 py-1.5 font-bold">
+                    {cd ? cd.description : ""}
+                  </div>
+                  <div className="px-3 py-1.5 text-right font-medium">
+                    {cd ? `₹ ${formatMoney(cd.amount)}` : ""}
+                  </div>
+                </div>
+              );
+            })}
 
             {/* Total Row */}
             <div className="grid grid-cols-[2fr_1fr_2fr_1fr] border-b border-slate-900 bg-[#D9E2EC] font-bold">

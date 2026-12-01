@@ -106,7 +106,7 @@ export function CustomerBillingView() {
     setLoading(true)
     try {
       const res = billingLink
-        ? await fetchCustomerBillingDetails(billingLink.contact || '', billingLink.customerId)
+        ? await fetchCustomerBillingDetails(billingLink.contact || '', billingLink.customerId, billingLink.linkToken)
         : await fetchCustomerBillingDetails(session?.email || session?.username || '')
       setDetails(res)
       setBillingAddress(res.billingAddress || '')
@@ -141,7 +141,7 @@ export function CustomerBillingView() {
         email: billingLink ? details?.email : session?.email || details?.email,
         phone: details?.phone || billingLink?.contact || '',
       }
-      await saveCustomerBillingDetails(payload)
+      await saveCustomerBillingDetails(payload, billingLink?.linkToken)
       showToast('Billing details saved successfully!')
       await loadData()
     } catch (err: any) {
