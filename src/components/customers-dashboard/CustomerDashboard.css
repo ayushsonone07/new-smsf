@@ -66,6 +66,80 @@
   display: grid;
 }
 
+.cdb-additional-details {
+  scroll-margin-top: 100px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cdb-additional-details-toggle {
+  display: flex;
+  width: 100%;
+  padding: 20px 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 0;
+  color: #0f172a;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cdb-additional-details-toggle > span {
+  display: grid;
+  gap: 3px;
+}
+
+.cdb-additional-details-toggle strong {
+  font-size: 16px;
+}
+
+.cdb-additional-details-toggle small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.cdb-additional-details-toggle svg {
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.cdb-additional-details-toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.cdb-additional-details-content {
+  display: grid;
+  gap: 0;
+  padding-bottom: 8px;
+}
+
+.cdb-additional-details-section {
+  padding: 24px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cdb-additional-details-section h3 {
+  margin: 0 0 18px;
+  color: #1e293b;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.cdb-additional-details-section h3 small {
+  margin-left: 8px;
+  color: #64748b;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cdb-required {
+  color: #ef4444;
+  font-weight: 700;
+}
+
 .cdb-client-remark > label {
   color: #334155;
   font-size: 13px;

@@ -36,6 +36,12 @@ export type DeductionType =
   | "INSURANCE"
   | "OTHER";
 
+export interface SalaryStructureCustomItem {
+  id?: number;
+  description: string;
+  amount: string | number;
+}
+
 export interface SalaryStructure {
   id: number;
   employeeId: number;
@@ -55,6 +61,9 @@ export interface SalaryStructure {
   effectiveFrom: string;
   effectiveTo?: string | null;
   status: SalaryStructureStatus;
+  customEarnings?: SalaryStructureCustomItem[];
+  customDeductions?: SalaryStructureCustomItem[];
+  totalCustomDeductions?: string | null;
 }
 
 export interface SalaryStructureInput {
@@ -70,6 +79,8 @@ export interface SalaryStructureInput {
   pfEnabled: boolean;
   esiEnabled: boolean;
   effectiveFrom: string;
+  customEarnings?: { description: string; amount: string }[];
+  customDeductions?: { description: string; amount: string }[];
 }
 
 export interface SkippedEmployee {
