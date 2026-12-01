@@ -720,6 +720,8 @@ function TargetDialog({
   onClose: () => void;
 }) {
   const isEditing = Boolean(target);
+  const { role, user } = useAuth();
+  const isManager = role === "MANAGER";
   const toast = useToast();
   const createTarget = useCreateSalesTarget();
   const updateTarget = useUpdateSalesTarget();
@@ -738,6 +740,10 @@ function TargetDialog({
   });
 
   const employees: EmployeeLookupItem[] = employeesQuery.data ?? [];
+  const assignerOptions = employees.filter((emp) => {
+    const r = emp.role?.toUpperCase();
+    return r === "MANAGER" || r === "HR" || r === "HR_HEAD" || r === "ADMIN";
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -851,7 +857,7 @@ function TargetDialog({
       const payload: SalesTargetInput = isOperation
         ? {
             employeeId: form.employeeId,
-            assignedById: form.assignedById || undefined,
+            assignedById: isManager ? undefined : (form.assignedById || undefined),
             category: "OPERATION",
             targetType: form.targetType,
             cycle: form.cycle,
@@ -865,7 +871,7 @@ function TargetDialog({
           }
         : {
             employeeId: form.employeeId,
-            assignedById: form.assignedById || undefined,
+            assignedById: isManager ? undefined : (form.assignedById || undefined),
             category: "SALES",
             targetType: form.targetType,
             cycle: form.cycle,
@@ -949,17 +955,23 @@ function TargetDialog({
             <label className="text-xs font-semibold text-foreground block mb-1">
               Assigned By (Manager / Admin)
             </label>
-            <Select
-              value={form.assignedById ? String(form.assignedById) : ""}
-              onChange={(e) => update("assignedById", e.target.value ? Number(e.target.value) : "")}
-            >
-              <option value="">Logged-in User (Admin)</option>
-              {employees.map((emp) => (
-                <option key={emp.id} value={emp.id}>
-                  {emp.name} ({emp.employeeCode})
-                </option>
-              ))}
-            </Select>
+            {isManager ? (
+              <Select value="" disabled>
+                <option value="">{user?.name ? `${user.name} (You)` : "Logged-in Manager (Self)"}</option>
+              </Select>
+            ) : (
+              <Select
+                value={form.assignedById ? String(form.assignedById) : ""}
+                onChange={(e) => update("assignedById", e.target.value ? Number(e.target.value) : "")}
+              >
+                <option value="">Logged-in User (Self)</option>
+                {assignerOptions.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.name} ({emp.employeeCode})
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
         </div>
 
