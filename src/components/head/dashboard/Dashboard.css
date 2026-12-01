@@ -1810,6 +1810,16 @@
   background: #fafbfd;
 }
 
+.hdb-modal__load-more {
+  min-height: 42px;
+  padding: 13px 16px;
+  color: #64748b;
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
 .hdb-modal__cust-name {
   font-weight: 700;
   color: #0f172a;

@@ -33,7 +33,7 @@ import { UserDashboardPage } from './UserDashboardPage'
 import { RecurringDashboardPage } from './RecurringDashboardPage'
 import { useOnboardingDashboardSummary } from '../../hooks/useOnboardingDashboardSummary'
 import { useInfiniteOnboardingDashboardMembers } from '../../hooks/useOnboardingDashboardMembers'
-import { useMemberDetails } from '../../hooks/useMemberDetails'
+import { useInfiniteMemberDetails } from '../../hooks/useMemberDetails'
 import {
   type OnboardingSummaryParams,
 } from '../../../../api/onboarding-dashboard.api'
@@ -211,7 +211,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const [refreshKey, setRefreshKey] = useState(0)
   const department = currentDepartment
   const memberReportRange = useMemo(() => rangeFor('Last 7 days'), [])
-  const selectedMemberQuery = useMemberDetails({
+  const selectedMemberQuery = useInfiniteMemberDetails({
     userId: selectedMember?.id ?? 0,
     department,
     startDate: memberReportRange.startDate
@@ -220,13 +220,12 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     endDate: memberReportRange.endDate
       ? `${memberReportRange.endDate}T23:59:59`
       : undefined,
-    page: 0,
-    size: 500,
+    size: 10,
   })
 
   const selectedMemberWorkItems = useMemo<MemberWorkItem[]>(
     () =>
-      (selectedMemberQuery.data?.customers ?? []).map((customer, index) => {
+      (selectedMemberQuery.data?.pages.flatMap((page) => page.customers ?? []) ?? []).map((customer, index) => {
         const rawStatus = String(customer.status ?? 'PENDING').toUpperCase()
         const status: MemberWorkItem['status'] =
           rawStatus === 'COMPLETED'
@@ -261,7 +260,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
           remark: customer.remark || 'No remark added',
         }
       }),
-    [selectedMemberQuery.data?.customers],
+    [selectedMemberQuery.data?.pages],
   )
 
   const range = useMemo(
@@ -601,6 +600,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         isLoading={selectedMemberQuery.isLoading}
         onRefresh={() => selectedMemberQuery.refetch()}
         isRefreshing={selectedMemberQuery.isFetching && !selectedMemberQuery.isLoading}
+        hasNextPage={Boolean(selectedMemberQuery.hasNextPage)}
+        isFetchingNextPage={selectedMemberQuery.isFetchingNextPage}
+        onLoadMore={() => selectedMemberQuery.fetchNextPage()}
+        totalItems={selectedMemberQuery.data?.pages[0]?.totalCustomers}
         onClose={() => setSelectedMember(null)}
       />
     </motion.div>
