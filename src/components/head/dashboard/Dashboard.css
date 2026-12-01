@@ -262,7 +262,7 @@
   line-height: 1;
 }
 
-/* ── Stat Cards Grid (8 Cards + Hero Card) ────────────────── */
+/* ── Stat Cards Grid (6 Cards + Hero Card) ────────────────── */
 
 .hdb-stats-layout {
   display: flex;
@@ -276,7 +276,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: auto auto;
   gap: 12px;
 }
@@ -1808,6 +1808,16 @@
 
 .hdb-modal__table tbody tr:hover {
   background: #fafbfd;
+}
+
+.hdb-modal__load-more {
+  min-height: 42px;
+  padding: 13px 16px;
+  color: #64748b;
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
 }
 
 .hdb-modal__cust-name {
