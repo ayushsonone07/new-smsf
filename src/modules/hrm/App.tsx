@@ -40,6 +40,7 @@ import { WarningsPage } from "@features/warnings";
 import { TerminationsPage } from "@features/terminations";
 import { ResignationsPage } from "@features/resignations";
 import { ExperienceLettersPage } from "@features/experience-letters";
+import { JobsPage } from "@features/jobs";
 import { OffersPage } from "@features/offers";
 import { CompanyPolicyPage } from "@features/policy";
 import { ReportsPage } from "@features/reports";
@@ -287,6 +288,11 @@ function App() {
               <Route
                 path={rel(ROUTES.offers)}
                 element={<OffersPage />}
+              />
+
+              <Route
+                path={rel(ROUTES.jobs)}
+                element={<JobsPage />}
               />
 
               <Route
