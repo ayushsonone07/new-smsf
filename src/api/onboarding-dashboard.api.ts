@@ -281,7 +281,7 @@ export async function getOnboardingDashboardMembers(
       const churned = Number(row.churnedCustomers ?? 0)
 
       return {
-        userId: String(row.email ?? row.username ?? ''),
+        userId: Number(row.userId ?? row.id ?? 0),
         name: String(row.username ?? row.email ?? 'Unknown user'),
         email: String(row.email ?? ''),
         allTimeCustomers: totalCustomers,

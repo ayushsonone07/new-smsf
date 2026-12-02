@@ -10,6 +10,7 @@ import {
   X as CloseIcon,
   ArrowRight,
   ArrowLeft,
+  ChevronDown,
 } from 'lucide-react'
 import { useCustomerSession } from '../../features/customers/hooks/useCustomerSession'
 import { decryptUrlParams, getCustomerFormUrl } from '../../utils/urlEncryption'
@@ -31,6 +32,21 @@ interface WorkingHourItem {
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const BUSINESS_TYPES = ['B2B', 'B2C', 'Retail', 'Online', 'Other']
+
+function formatServiceExpiration(value: string) {
+  if (!value.trim()) return ''
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return value
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(parsed)
+}
 
 function WorkingHoursEditor({
   value,
@@ -160,6 +176,14 @@ const COMMON_SERVICE_SUGGESTIONS = [
   'Customer Support',
 ]
 
+const MAIN_GOAL_OPTIONS = [
+  { value: 'book_appointment', label: 'Book Appointment' },
+  { value: 'visit_shop', label: 'Visit Shop' },
+  { value: 'enquire', label: 'Enquire' },
+  { value: 'call', label: 'Call' },
+  { value: 'open_website', label: 'Open Website' },
+] as const
+
 function parseFriendlyError(rawMsg: string): { title: string; message: string; field?: string } {
   if (!rawMsg) {
     return {
@@ -254,6 +278,10 @@ export function CustomerDetailsPage() {
   const [ownerName, setOwnerName] = useState('')
   const [clientRemark, setClientRemark] = useState('')
   const [additionalInformation, setAdditionalInformation] = useState('')
+  const [simpleDescription, setSimpleDescription] = useState('')
+  const [serviceExpiration, setServiceExpiration] = useState('')
+  const [isAdditionalDetailsOpen, setIsAdditionalDetailsOpen] = useState(false)
+  const additionalDetailsRef = useRef<HTMLDivElement | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; title: string; message: string } | null>(null)
   const [copiedServiceKey, setCopiedServiceKey] = useState<string | null>(null)
@@ -415,6 +443,8 @@ export function CustomerDetailsPage() {
           if (profile.country) setCountry(profile.country)
           if (profile.remarks) setClientRemark(profile.remarks)
           if (profile.additionalInstructions) setAdditionalInformation(profile.additionalInstructions)
+          if (profile.simpleDescription) setSimpleDescription(profile.simpleDescription)
+          if (profile.serviceExpiration) setServiceExpiration(profile.serviceExpiration)
           if (profile.email) setWebsiteContactEmail(profile.email)
           if (profile.socialLinks) setSocialLinks(profile.socialLinks.split(',').map((item) => item.trim()).filter(Boolean))
           if (profile.workingHours) {
@@ -574,6 +604,7 @@ export function CustomerDetailsPage() {
       websiteLink: websiteLink.trim() || undefined,
       mainGoal: mainGoal.trim() || undefined,
       remarks: clientRemark.trim() || undefined,
+      simpleDescription: simpleDescription.trim() || undefined,
       additionalInstructions: additionalInformation.trim() || undefined,
       offers: offers.filter(o => o.offerType || o.discountValue || o.description).length
         ? JSON.stringify(offers.filter(o => o.offerType || o.discountValue || o.description))
@@ -941,7 +972,10 @@ export function CustomerDetailsPage() {
         title: 'Additional Details',
         rows: [
           ...(isSharedForm ? [['Client Remark', clientRemark] as [string, string]] : []),
-          ['Additional Information', additionalInformation],
+          ['Address / Service Area / Pan', basicAddress], ['Area', basicArea],
+          ['State', basicState], ['City', basicCity], ['Zip Code', zipCode], ['Country', country],
+          ['Service Expiration Date', formatServiceExpiration(serviceExpiration)],
+          ['Simple Description', simpleDescription], ['Additional Instructions', additionalInformation],
         ],
       },
     ]
@@ -975,6 +1009,14 @@ export function CustomerDetailsPage() {
     setOffers((prev) =>
       prev.map((o) => (o.id === id ? { ...o, [field]: value } : o)),
     )
+  }
+
+  function openAdditionalDetails() {
+    if (!isSharedForm) setActiveStep(5)
+    setIsAdditionalDetailsOpen(true)
+    window.setTimeout(() => {
+      additionalDetailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 0)
   }
 
   return (
@@ -1140,6 +1182,9 @@ export function CustomerDetailsPage() {
                 <Icon name="copy" size={16} />
                 <span>Copy Form</span>
               </button>
+              <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={openAdditionalDetails} title="Open additional customer details">
+                <span>Additional Details</span>
+              </button>
               </> : (
                 <>
                   <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={() => void copyShareableFormLink()} title="Copy this editable customer form link">
@@ -1149,6 +1194,9 @@ export function CustomerDetailsPage() {
                   <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={() => void copyCustomerFormDetails()} title="Copy all customer form details">
                     <Icon name="copy" size={16} />
                     <span>Copy Form</span>
+                  </button>
+                  <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={openAdditionalDetails} title="Open additional customer details">
+                    <span>Additional Details</span>
                   </button>
                 </>
               )}
@@ -1255,7 +1303,7 @@ export function CustomerDetailsPage() {
                     />
                   ) : null}
                 </label>
-                <label className="cdb-field"><span>Business Type</span><input className="cdb-input" value={businessType} onChange={(e) => setBusinessType(e.target.value)} placeholder="e.g. Proprietorship, Partnership, Pvt Ltd" /></label>
+                <label className="cdb-field"><span>Business Type</span><select className="cdb-select" value={businessType} onChange={(e) => setBusinessType(e.target.value)}><option value="">Select Business Type</option>{businessType && !BUSINESS_TYPES.includes(businessType) ? <option value={businessType}>{businessType}</option> : null}{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
                 <label className="cdb-field"><span>Year Started</span><input className="cdb-input" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)} placeholder="e.g. 2020" /></label>
                 <label className="cdb-field"><span>Happy Customers</span><input type="number" min="0" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value)} placeholder="e.g. 100" /></label>
                 <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. info@company.com" /></label>
@@ -1958,9 +2006,11 @@ export function CustomerDetailsPage() {
                   </label>
                   <select className="cdb-select" value={mainGoal} onChange={(e) => setMainGoal(e.target.value)}>
                     <option value="">Select main goal...</option>
-                    <option value="Lead Generation">Lead Generation</option>
-                    <option value="Customer Support">Customer Support</option>
-                    <option value="Sales">Sales & Marketing</option>
+                    {MAIN_GOAL_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -2151,18 +2201,49 @@ export function CustomerDetailsPage() {
                 />
                 <small>{clientRemark.length}/2000</small>
               </div> : null}
-              <div className="cdb-client-remark">
-                <label htmlFor="customer-additional-information">Additional Information</label>
-                <textarea
-                  id="customer-additional-information"
-                  className="cdb-textarea"
-                  rows={5}
-                  value={additionalInformation}
-                  onChange={(event) => setAdditionalInformation(event.target.value)}
-                  placeholder="Enter any other information about the customer or business..."
-                  maxLength={5000}
-                />
-                <small>{additionalInformation.length}/5000</small>
+              <div className="cdb-additional-details" ref={additionalDetailsRef}>
+                <button
+                  type="button"
+                  className="cdb-additional-details-toggle"
+                  aria-expanded={isAdditionalDetailsOpen}
+                  onClick={() => setIsAdditionalDetailsOpen((open) => !open)}
+                >
+                  <span>
+                    <strong>Additional Details</strong>
+                    <small>Service area, marketing information, working hours and instructions</small>
+                  </span>
+                  <ChevronDown className={isAdditionalDetailsOpen ? 'is-open' : ''} size={20} />
+                </button>
+
+                {isAdditionalDetailsOpen ? <div className="cdb-additional-details-content">
+                  <section className="cdb-additional-details-section">
+                    <h3>Additional Details</h3>
+                    <div className="cdb-details-grid">
+                      <label className="cdb-field"><span>Address / Service Area / Pan</span><input className="cdb-input" value={basicAddress} onChange={(event) => updateBasicAddress(event.target.value)} placeholder="Enter address or service area" /></label>
+                      <label className="cdb-field"><span>Area</span><input className="cdb-input" value={basicArea} onChange={(event) => updateBasicArea(event.target.value)} placeholder="Enter area" /></label>
+                      <label className="cdb-field"><span>State <b className="cdb-required">*</b></span><select className="cdb-select" value={basicState} onChange={(event) => updateBasicState(event.target.value)}><option value="">Select State</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
+                      <label className="cdb-field"><span>City <b className="cdb-required">*</b></span><select className="cdb-select" value={basicCity} disabled={!basicState} onChange={(event) => updateBasicCity(event.target.value)}><option value="">{basicState ? 'Select City' : 'Select State first'}</option>{basicCityOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+                      <label className="cdb-field"><span>Zip Code</span><input className="cdb-input" value={zipCode} onChange={(event) => setZipCode(event.target.value)} placeholder="000000" /></label>
+                      <label className="cdb-field"><span>Country</span><input className="cdb-input" value={country} onChange={(event) => setCountry(event.target.value)} placeholder="India" /></label>
+                      <label className="cdb-field cdb-field-wide"><span>Service Expiration Date <b className="cdb-required">*</b></span><input className="cdb-input" value={formatServiceExpiration(serviceExpiration)} disabled placeholder="Not available" title="This date is controlled by the customer's package" /></label>
+                    </div>
+                  </section>
+
+                  <section className="cdb-additional-details-section">
+                    <h3>Marketing &amp; Branding <small>Optional</small></h3>
+                    <label className="cdb-field"><span>Simple Description</span><textarea className="cdb-textarea" rows={4} value={simpleDescription} onChange={(event) => setSimpleDescription(event.target.value)} placeholder="Write a short description of the business..." maxLength={3000} /></label>
+                  </section>
+
+                  <section className="cdb-additional-details-section">
+                    <h3>Working Hours</h3>
+                    <WorkingHoursEditor value={websiteWorkingHours} onChange={setWebsiteWorkingHours} />
+                  </section>
+
+                  <section className="cdb-additional-details-section">
+                    <h3>Additional Instructions <small>Optional</small></h3>
+                    <label className="cdb-field" htmlFor="customer-additional-information"><span>Instructions</span><textarea id="customer-additional-information" className="cdb-textarea" rows={5} value={additionalInformation} onChange={(event) => setAdditionalInformation(event.target.value)} placeholder="Enter any other instructions about the customer or business..." maxLength={5000} /><small>{additionalInformation.length}/5000</small></label>
+                  </section>
+                </div> : null}
               </div>
             </div>
           ) : null}

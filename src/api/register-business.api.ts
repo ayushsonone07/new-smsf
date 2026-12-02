@@ -7,6 +7,18 @@ import type {
   RegisteredCustomer,
 } from '../features/customers/types/register-business.types'
 
+let paymentAccessToken = ''
+export function clearPaymentAccess() { paymentAccessToken = '' }
+export async function sendPaymentContactOtp(contact: string): Promise<void> {
+  await apiRequest('/api/payment/contact-otp/send', { method: 'POST', body: JSON.stringify({ contact }) }, true)
+}
+export async function verifyPaymentContactOtp(contact: string, otp: string): Promise<void> {
+  const response = await apiRequest<CustomApiResponse<{ token: string }>>('/api/payment/contact-otp/verify',
+    { method: 'POST', body: JSON.stringify({ contact, otp }) }, true)
+  if (!response.success || !response.data?.token) throw new Error(response.message || 'Invalid verification code')
+  paymentAccessToken = response.data.token
+}
+const paymentAccessHeaders = () => ({ 'X-Payment-Access': paymentAccessToken })
 /** Backend envelope: { status, message, data, success }. */
 interface CustomApiResponse<T> {
   success?: boolean
@@ -115,6 +127,7 @@ export async function fetchPaymentInfo(
 
   const headers: Record<string, string> = {
     Authorization: `Bearer ${session.token}`,
+    ...paymentAccessHeaders(),
   }
   const username = session.user.email || session.user.username
   if (username) headers.username = username
@@ -207,6 +220,7 @@ export async function verifyPayment(
     '/api/payment/verify',
     {
       method: 'POST',
+      headers: paymentAccessHeaders(),
       body: JSON.stringify(body),
     },
   )
@@ -258,6 +272,7 @@ export async function fetchEarlierPayments(
       '/api/payment/customer-payments',
       {
         method: 'POST',
+        headers: paymentAccessHeaders(),
         body: JSON.stringify(body),
       },
       true,
@@ -279,7 +294,7 @@ export async function registerCustomer(
   payload: CustomerRegistrationRequest,
 ): Promise<void> {
   const session = getSession()
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { ...paymentAccessHeaders() }
 
   const username = session?.user.email || session?.user.username
   if (username) headers.username = username
