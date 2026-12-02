@@ -61,6 +61,17 @@ export interface FetchAutowebsionParams {
 }
 
 /**
+ * The Autowebsion endpoints bind date filters to Java LocalDateTime. The UI
+ * date picker stores calendar-only values, so expand those values to the
+ * complete selected day before adding them to the request.
+ */
+function toLocalDateTimeParam(value: string | undefined, endOfDay = false): string | undefined {
+  if (!value) return undefined
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  return `${value}T${endOfDay ? '23:59:59.999999999' : '00:00:00'}`
+}
+
+/**
  * Fetch lightweight customers list for Autowebsion (supports WEBSITE, AUTOMATION, or ALL filters).
  */
 export async function fetchLightAutowebisionCustomers(
@@ -74,8 +85,10 @@ export async function fetchLightAutowebisionCustomers(
   if (params.departmentType) search.set('departmentType', params.departmentType)
   if (params.phaseName) search.set('phaseName', params.phaseName)
   if (params.assignedUserEmail) search.set('assignedUserEmail', params.assignedUserEmail)
-  if (params.startDate) search.set('startDate', params.startDate)
-  if (params.endDate) search.set('endDate', params.endDate)
+  const startDate = toLocalDateTimeParam(params.startDate)
+  const endDate = toLocalDateTimeParam(params.endDate, true)
+  if (startDate) search.set('startDate', startDate)
+  if (endDate) search.set('endDate', endDate)
 
   return authedApiRequest<AutowebsionPageResponse>(
     `/api/autowebision/customers/light?${search.toString()}`,
@@ -118,8 +131,10 @@ export async function fetchAutowebsionMergedSummary(
   endDate?: string,
 ): Promise<any> {
   const search = new URLSearchParams()
-  if (startDate) search.set('startDate', startDate)
-  if (endDate) search.set('endDate', endDate)
+  const normalizedStartDate = toLocalDateTimeParam(startDate)
+  const normalizedEndDate = toLocalDateTimeParam(endDate, true)
+  if (normalizedStartDate) search.set('startDate', normalizedStartDate)
+  if (normalizedEndDate) search.set('endDate', normalizedEndDate)
   return authedApiRequest(`/api/autowebision/departmentHead/merged/summary?${search.toString()}`)
 }
 

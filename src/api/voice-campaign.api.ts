@@ -165,3 +165,84 @@ export async function sendTestVoiceCall(input: TestVoiceCallInput): Promise<any>
   }
   return response || {}
 }
+
+export interface AirtelObdResponseItem {
+  id: string
+  sessionId?: string
+  campaignId?: string
+  correlationId?: string
+  phoneNumber?: string
+  callStatus?: string
+  dtmfResponse?: string
+  durationSeconds?: number | null
+  customerId?: number | null
+  customerName?: string
+  serviceType?: string
+  subServiceName?: string
+  departmentType?: string
+  callPurpose?: string
+  rawPayload?: Record<string, unknown>
+  receivedAt?: string
+}
+
+export interface AirtelObdConfig {
+  enabled: boolean
+  dtmfEnabled: boolean
+  defaultAudioUrl: string
+  allowedInput: string
+  cooldownMinutes: number
+  updatedBy?: string
+  updatedAt?: string
+}
+
+export async function getAirtelObdConfig(): Promise<AirtelObdConfig> {
+  const res = await authedApiRequest<any>(`${VOICE_API_BASE}/airtel/obd/config`)
+  return res?.data ?? res
+}
+
+export async function updateAirtelObdConfig(input: Partial<AirtelObdConfig>): Promise<AirtelObdConfig> {
+  const res = await authedApiRequest<any>(`${VOICE_API_BASE}/airtel/obd/config`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+  return res?.data ?? res
+}
+
+export interface AirtelObdResponsePage extends VoiceCampaignPagination {
+  data: AirtelObdResponseItem[]
+  content?: AirtelObdResponseItem[]
+}
+
+export interface LaunchAirtelObdCampaignInput {
+  campaignName: string
+  dtmfEnabled: boolean
+  phoneNumbers: string[]
+  audioUrl: string
+  allowedInput?: string
+}
+
+export async function getAirtelObdResponses(query: {
+  dtmf?: string
+  page?: number
+  size?: number
+} = {}): Promise<AirtelObdResponsePage> {
+  const qs = queryString(query as Record<string, unknown>)
+  const endpoint = `${VOICE_API_BASE}/airtel/responses${qs ? `?${qs}` : ''}`
+  const response = await authedApiRequest<any>(endpoint)
+  if (response && typeof response === 'object') {
+    if (response.data && !Array.isArray(response.data) && ('data' in response.data || 'content' in response.data)) {
+      return response.data
+    }
+    return response
+  }
+  return { data: [], totalElements: 0, totalPage: 0, pageNumber: 0, elementSize: 20 }
+}
+
+export async function launchAirtelObdCampaign(input: LaunchAirtelObdCampaignInput): Promise<any> {
+  return authedApiRequest<any>(`${VOICE_API_BASE}/airtel/obd/campaigns`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+}

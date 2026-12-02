@@ -210,6 +210,12 @@ export const ROLE_NAVIGATION = {
           icon: UserX,
           to: "/hrm/resignations",
         },
+        {
+          type: "leaf" as const,
+          label: "Experience Letters",
+          icon: FileText,
+          to: "/hrm/experience-letters",
+        },
       ],
     },
     {
@@ -421,6 +427,12 @@ export const ROLE_NAVIGATION = {
           icon: UserX,
           to: "/hrm/resignations",
         },
+        {
+          type: "leaf" as const,
+          label: "Experience Letters",
+          icon: FileText,
+          to: "/hrm/experience-letters",
+        },
       ],
     },
     {
@@ -625,6 +637,12 @@ export const ROLE_NAVIGATION = {
           icon: UserX,
           to: "/hrm/resignations",
         },
+        {
+          type: "leaf" as const,
+          label: "Experience Letters",
+          icon: FileText,
+          to: "/hrm/experience-letters",
+        },
       ],
     },
     {
@@ -815,6 +833,12 @@ export const ROLE_NAVIGATION = {
           icon: UserX,
           to: "/hrm/resignations",
         },
+        {
+          type: "leaf" as const,
+          label: "Experience Letters",
+          icon: FileText,
+          to: "/hrm/experience-letters",
+        },
       ],
     },
     {
@@ -929,6 +953,12 @@ export const ROLE_NAVIGATION = {
           icon: UserX,
           to: "/hrm/resignations",
         },
+        {
+          type: "leaf" as const,
+          label: "Experience Letters",
+          icon: FileText,
+          to: "/hrm/experience-letters",
+        },
       ],
     },
     {
@@ -1037,6 +1067,12 @@ export const ROLE_NAVIGATION = {
           label: "Resignations",
           icon: UserX,
           to: "/hrm/resignations",
+        },
+        {
+          type: "leaf" as const,
+          label: "Experience Letters",
+          icon: FileText,
+          to: "/hrm/experience-letters",
         },
       ],
     },
