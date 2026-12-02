@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { motion, type Variants } from 'framer-motion'
 import { DashboardHeader } from '../../../../components/head/dashboard/DashboardHeader'
 import {
@@ -37,6 +38,7 @@ import { useInfiniteMemberDetails } from '../../hooks/useMemberDetails'
 import {
   type OnboardingSummaryParams,
 } from '../../../../api/onboarding-dashboard.api'
+import { fetchLightAutowebisionCustomers } from '../../../../api/autowebsion.api'
 import {
   Globe,
   Bot,
@@ -77,6 +79,11 @@ function rangeFor(period: string, customRange?: { from: string; to: string }): {
   const end = toIsoDate(today)
 
   switch (period) {
+    case 'Last 3 days':
+      return {
+        startDate: toIsoDate(shiftDays(today, -2)),
+        endDate: end,
+      }
     case 'Last 7 days':
       return {
         startDate: toIsoDate(shiftDays(today, -6)),
@@ -279,6 +286,29 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   )
 
   const summaryQuery = useOnboardingDashboardSummary(summaryParams)
+  const isAutowebsionScope = AUTOWEBSION_HEAD_TABS.some(
+    (tab) => tab.key === currentDepartment,
+  )
+  const completedCountQuery = useQuery({
+    queryKey: [
+      'autowebisionDashboardCompletedCount',
+      currentDepartment,
+      range.startDate,
+      range.endDate,
+      range.allTime,
+    ],
+    queryFn: () =>
+      fetchLightAutowebisionCustomers({
+        page: 0,
+        size: 10,
+        status: 'COMPLETED',
+        departmentType: currentDepartment,
+        startDate: range.allTime ? undefined : range.startDate,
+        endDate: range.allTime ? undefined : range.endDate,
+      }),
+    enabled: isAutowebsionScope,
+    staleTime: 20_000,
+  })
 
   const membersParams = useMemo(
     () => ({
@@ -309,6 +339,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   function handleRefresh() {
     setRefreshKey((k) => k + 1)
     summaryQuery.refetch()
+    if (isAutowebsionScope) completedCountQuery.refetch()
     infiniteMembersQuery.refetch()
     refetchPermissions()
   }
@@ -329,7 +360,9 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const mergedKpis = {
     totalCustomers: summaryQuery.data?.kpis?.totalCustomers ?? 0,
     totalOnboarded: summaryQuery.data?.kpis?.totalOnboarded ?? 0,
-    totalCompleted: summaryQuery.data?.kpis?.totalCompleted ?? 0,
+    totalCompleted: isAutowebsionScope
+      ? (completedCountQuery.data?.totalElements ?? summaryQuery.data?.kpis?.totalCompleted ?? 0)
+      : (summaryQuery.data?.kpis?.totalCompleted ?? 0),
     totalInProgress: summaryQuery.data?.kpis?.totalInProgress ?? 0,
     totalPending: summaryQuery.data?.kpis?.totalPending ?? 0,
     totalDelayed: summaryQuery.data?.kpis?.totalDelayed ?? 0,
