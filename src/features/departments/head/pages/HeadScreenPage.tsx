@@ -16,6 +16,14 @@ import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.
 import { AutowebisionCustomersPage } from './AutowebisionCustomersPage'
 import { DeliveredCustomersPage } from './DeliveredCustomersPage'
 import { LeadsManagementPage } from '../../../sales/pages/LeadsManagementPage'
+import {
+  isFieldSalesDepartment,
+  isSalesFamilyDepartment,
+} from '../../../../utils/departmentFamilies'
+import {
+  buildFieldTrackingFeature,
+  FIELD_TRACKING_SLUG,
+} from '../../../field-sales/fieldTracking.constants'
 
 interface HeadScreenPageProps {
   screenOverride?: string
@@ -45,10 +53,19 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
   const feature = ready && targetSlug ? nav.bySlug(targetSlug) : undefined
   const Screen = feature ? SCREEN_REGISTRY[feature.screen]?.component : undefined
 
+  // Field Sales: the Field Tracking screen renders when navigated to directly,
+  // even before the admin registers a DB route for it — unless the admin has
+  // explicitly disabled that route.
+  const isFieldTrackingScreen = Boolean(
+    targetSlug === FIELD_TRACKING_SLUG &&
+      isFieldSalesDepartment(effectiveDepartmentType) &&
+      !nav.routesQuery.isMasterDisabled(FIELD_TRACKING_SLUG),
+  )
+
   // Fall back to the first enabled feature when the requested slug is unknown.
   // Redirect imperatively, once, instead of <Navigate> (see HeadIndexPage).
   let target: string | null = null
-  if (ready && !feature) {
+  if (ready && !feature && !isFieldTrackingScreen) {
     const firstEnabledFeature = nav.features[0]
     if (firstEnabledFeature) {
       const isUser = (role?.toUpperCase() === 'USER') || (session?.user.role === 'USER')
@@ -82,6 +99,11 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
     )
   }
 
+  if (isFieldTrackingScreen) {
+    const FieldTrackingScreen = SCREEN_REGISTRY['field-tracking'].component
+    return <FieldTrackingScreen feature={feature ?? buildFieldTrackingFeature(departmentId)} />
+  }
+
   if (!feature) {
     if (target) return <LoadingState message="Redirecting..." />
     return (
@@ -102,11 +124,10 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
     return <DeliveredCustomersPage feature={feature} />
   }
 
-  // --- SALES & TELESALES: LEADS MANAGEMENT, SALES SUMMARY, CUSTOMER PAYMENTS ---
+  // --- SALES, TELESALES & FIELD SALES: LEADS MANAGEMENT, SALES SUMMARY, CUSTOMER PAYMENTS ---
   const isSalesDepartment = Boolean(
     effectiveDepartmentType && (
-      normalizeDepartmentTypeName(effectiveDepartmentType) === 'SALES_DEPARTMENT' ||
-      normalizeDepartmentTypeName(effectiveDepartmentType) === 'TELESALES_DEPARTMENT' ||
+      isSalesFamilyDepartment(effectiveDepartmentType) ||
       effectiveDepartmentType.toUpperCase().includes('SALES')
     ),
   )

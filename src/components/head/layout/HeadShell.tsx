@@ -1,5 +1,7 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { SHELL_OVERLAY_MAX, maxWidthQuery } from '../../../constants/breakpoints'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { HeadSidebar } from './HeadSidebar'
 import { HeadTopbar } from './HeadTopbar'
 import { NotificationCenter } from './NotificationCenter'
@@ -68,15 +70,32 @@ export function HeadShell({
   onMarkAllRead,
   onNotificationsOpen,
   unreadNotificationCount,
+  impersonating,
   children,
   defaultSidebarOpen = true,
   dashboardHeaderMode = false,
 }: HeadShellProps) {
+  // UI fix: head.css turns the sidebar into an overlay drawer at <= 1024px and HeadSidebar.css
+  // makes it full-screen at <= 768px, but the JS only auto-closed it at <= 760px. On iPad
+  // portrait (768px) and 769–1024px tablets the menu stayed open over the page after a tap.
+  // One breakpoint (constants/breakpoints.ts) is now used for both, and it re-syncs on resize.
+  const isOverlay = useMediaQuery(maxWidthQuery(SHELL_OVERLAY_MAX.head))
   const [sidebarOpen, setSidebarOpen] = useState(
     () =>
       defaultSidebarOpen &&
-      (typeof window === 'undefined' || window.innerWidth > 1024),
+      (typeof window === 'undefined' || window.innerWidth > SHELL_OVERLAY_MAX.head),
   )
+
+  useEffect(() => {
+    setSidebarOpen(defaultSidebarOpen && !isOverlay)
+  }, [isOverlay, defaultSidebarOpen])
+
+  // UI fix: lock page scroll while the overlay drawer is open (the admin shell already did this).
+  useEffect(() => {
+    if (!(isOverlay && sidebarOpen)) return
+    document.body.classList.add('ui-scroll-locked')
+    return () => document.body.classList.remove('ui-scroll-locked')
+  }, [isOverlay, sidebarOpen])
 
   const toggleSidebar = useCallback(
     () => setSidebarOpen((value) => !value),
@@ -117,8 +136,8 @@ export function HeadShell({
         activeKey={activeKey}
         onSelect={(item) => {
           onNavigate(item)
-          /* Auto-close sidebar on mobile after navigation */
-          if (window.innerWidth <= 760) setSidebarOpen(false)
+          /* Auto-close the sidebar after navigation whenever it is an overlay drawer */
+          if (isOverlay) setSidebarOpen(false)
         }}
         account={account}
         role={role}
@@ -137,6 +156,19 @@ export function HeadShell({
             {topbarContent}
           </HeadTopbar>
         )}
+
+        {/* UI fix (bug): `impersonating` was passed by HeadConsoleLayout but never rendered, so an
+            admin viewing a department as its head had no way back from inside the shell. */}
+        {impersonating ? (
+          <div className="himp" role="status">
+            <span>
+              Viewing as <strong>{impersonating.name}</strong>
+            </span>
+            <button type="button" className="himp__btn" onClick={impersonating.onExit}>
+              Exit to admin
+            </button>
+          </div>
+        ) : null}
 
         <div className={`hbody${dashboardHeaderMode ? ' hbody--dashboard' : ''}`}>{children}</div>
       </main>

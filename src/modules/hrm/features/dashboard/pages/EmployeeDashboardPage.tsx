@@ -338,15 +338,15 @@ export default function EmployeeDashboardPage() {
                       {balances.length === 1 && (
                         <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5 text-center">
                           <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Available</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Available</p>
                             <p className="text-sm font-bold tabular-nums text-emerald-600">{balance.remaining}</p>
                           </div>
                           <div className="border-x border-slate-200">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Used</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Used</p>
                             <p className="text-sm font-bold tabular-nums text-slate-700">{used}</p>
                           </div>
                           <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Quota</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quota</p>
                             <p className="text-sm font-bold tabular-nums text-slate-700">{balance.total}</p>
                           </div>
                         </div>
@@ -500,7 +500,7 @@ export default function EmployeeDashboardPage() {
                                 color: isPresent ? '#065f46' : isWfh ? '#1e40af' : '#92400e',
                                 borderColor: isPresent ? '#a7f3d0' : isWfh ? '#bfdbfe' : '#fde68a',
                               }}
-                              className="inline-flex rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wide border"
+                              className="inline-flex rounded-md px-2 py-0.5 text-[11px] font-black uppercase tracking-wide border"
                             >
                               {day.status.replaceAll("_", " ")}
                             </span>
@@ -526,7 +526,7 @@ export default function EmployeeDashboardPage() {
                               }}
                             />
                           </div>
-                          <p className="text-right text-[10px] font-extrabold text-slate-500">
+                          <p className="text-right text-[11px] font-extrabold text-slate-500">
                             {percent}% of shift
                           </p>
                         </div>
@@ -616,7 +616,7 @@ export default function EmployeeDashboardPage() {
                           style={{ background: '#faf5ff', color: '#7e22ce' }}
                           className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl font-bold text-center border border-purple-200"
                         >
-                          <span className="text-[9px] font-black uppercase leading-none">
+                          <span className="text-[11px] font-black uppercase leading-none">
                             {new Date(event.date).toLocaleDateString(undefined, { month: "short" })}
                           </span>
                           <span className="text-sm font-black leading-none mt-0.5">

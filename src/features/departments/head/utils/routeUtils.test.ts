@@ -43,6 +43,8 @@ describe('buildDepartmentRoute', () => {
     expect(buildDepartmentRoute('meeting', 'ONBOARDING_DEPARTMENT', 'HEAD')).toBe('/onboarding-head/meeting')
     expect(buildDepartmentRoute('users', 'ONBOARDING_DEPARTMENT', 'USER')).toBe('/onboarding-user/users')
     expect(buildDepartmentRoute('users', 'GOOGLE_DEPARTMENT', 'HEAD')).toBe('/google-head/users')
+    expect(buildDepartmentRoute('field-tracking', 'FIELD_SALES_DEPARTMENT', 'HEAD')).toBe('/field_sales-head/field-tracking')
+    expect(buildDepartmentRoute('leads', 'FIELD_SALES_DEPARTMENT', 'USER')).toBe('/field_sales-user/leads')
   })
 
   it('uses the bare portal for the dashboard', () => {
@@ -63,6 +65,9 @@ describe('reading the URL', () => {
     expect(resolveDeptFromPath('/sales-head/leads')).toBe('sales')
     expect(resolveDeptFromPath('/onboarding-head/leads')).toBeNull()
     expect(resolveDeptFromPath('/google-user')).toBeNull()
+    expect(resolveSlugFromPath('/field_sales-head/field-tracking')).toBe('field-tracking')
+    expect(resolvePortalRoleFromPath('/field_sales-user/field-tracking')).toBe('USER')
+    expect(resolveDeptFromPath('/field_sales-head/field-tracking')).toBe('field_sales')
   })
 
   it('still reads old URLs', () => {

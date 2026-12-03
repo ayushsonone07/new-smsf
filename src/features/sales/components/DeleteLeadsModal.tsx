@@ -94,7 +94,7 @@ export const DeleteLeadsModal: React.FC<DeleteLeadsModalProps> = ({
               {selectedLeadDetails.funnelType && (
                 <div className="flex justify-between items-center text-slate-700">
                   <span className="text-slate-400 font-medium">Funnel:</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">
                     {selectedLeadDetails.funnelType}
                   </span>
                 </div>

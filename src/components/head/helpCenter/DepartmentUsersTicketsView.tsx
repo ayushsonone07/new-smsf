@@ -309,7 +309,7 @@ export function DepartmentUsersTicketsView({
                             </div>
                             <div>
                               <div className="text-xs font-bold text-[#25334e]">{u.username || '—'}</div>
-                              <div className="mt-[3px] text-[10px] text-[#9aa7bb]">{formatMemberRole(u.role)}</div>
+                              <div className="mt-[3px] text-[11px] text-[#9aa7bb]">{formatMemberRole(u.role)}</div>
                             </div>
                           </div>
                         </td>

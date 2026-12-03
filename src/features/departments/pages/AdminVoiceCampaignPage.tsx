@@ -513,7 +513,9 @@ export function AdminVoiceCampaignPage() {
       {/* Details Modal */}
       {selectedCall && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden">
+          {/* UI fix: `overflow-hidden` with no max-height cut the details (two <pre> blocks) off on
+              phones with no way to scroll. Now capped at the screen height and scrollable. */}
+          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl max-h-[calc(100dvh-32px)] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
               <div className="flex items-center gap-2.5">
                 <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">

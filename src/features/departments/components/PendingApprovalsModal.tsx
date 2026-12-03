@@ -121,7 +121,7 @@ export function PendingApprovalsModal({
             style={{
               padding: '0.75rem 1rem',
               borderRadius: '8px',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 500,
               marginBottom: '1rem',
               backgroundColor: feedback.type === 'ok' ? '#ecfdf5' : '#fef2f2',
@@ -157,7 +157,7 @@ export function PendingApprovalsModal({
             >
               No Pending Requests
             </strong>
-            <span style={{ fontSize: '0.875rem' }}>
+            <span style={{ fontSize: 'max(0.875rem, 11px)' }}>
               All timeline change requests have been processed.
             </span>
           </div>
@@ -196,7 +196,7 @@ export function PendingApprovalsModal({
                           {req.departmentType || 'N/A'}
                         </span>
                       </td>
-                      <td style={{ fontSize: '0.875rem', color: '#475569' }}>
+                      <td style={{ fontSize: 'max(0.875rem, 11px)', color: '#475569' }}>
                         {updation.requestBy || 'N/A'}
                       </td>
                       <td>
@@ -211,7 +211,7 @@ export function PendingApprovalsModal({
                               backgroundColor: '#fef3c7',
                               color: '#b45309',
                               fontWeight: 600,
-                              fontSize: '0.8125rem',
+                              fontSize: 'max(0.8125rem, 11px)',
                             }}
                           >
                             ⏱ {updation.timetobe} days
@@ -238,7 +238,7 @@ export function PendingApprovalsModal({
                               borderColor: '#10b981',
                               color: '#ffffff',
                               padding: '0.35rem 0.75rem',
-                              fontSize: '0.8125rem',
+                              fontSize: 'max(0.8125rem, 11px)',
                             }}
                           >
                             ✓ Approve
@@ -250,7 +250,7 @@ export function PendingApprovalsModal({
                             onClick={() => handleDecision(req, 'REJECT')}
                             style={{
                               padding: '0.35rem 0.75rem',
-                              fontSize: '0.8125rem',
+                              fontSize: 'max(0.8125rem, 11px)',
                               color: '#ef4444',
                               borderColor: '#fca5a5',
                             }}

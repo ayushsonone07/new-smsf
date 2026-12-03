@@ -12,7 +12,7 @@
 .crm-route-alert {
   padding: 0.7rem 0.95rem;
   border-radius: 0.65rem;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   font-weight: 550;
   display: flex;
   align-items: center;
@@ -46,7 +46,7 @@
 }
 
 .crm-route-label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 650;
   color: #1e293b;
   display: flex;
@@ -55,7 +55,7 @@
 }
 
 .crm-route-badge-subtle {
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 11px);
   font-weight: 600;
   color: #64748b;
   background: #f1f5f9;
@@ -65,7 +65,7 @@
 }
 
 .crm-route-helper {
-  font-size: 0.74rem;
+  font-size: max(0.74rem, 11px);
   color: #64748b;
   line-height: 1.35;
 }
@@ -83,7 +83,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.35rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   font-weight: 600;
   color: #334155;
   background: #f8fafc;
@@ -133,7 +133,7 @@
   width: 100%;
   padding: 0.6rem 0.85rem 0.6rem 2.4rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 500;
   color: #0f172a;
   background: #ffffff;
@@ -169,7 +169,7 @@
   background-color: #eff6ff;
   border: 1px solid #bfdbfe;
   border-radius: 0.55rem;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   color: #1e40af;
   margin-top: 0.2rem;
 }
@@ -189,7 +189,7 @@
   border: none;
   border-radius: 0.35rem;
   padding: 0.2rem 0.6rem;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -213,7 +213,7 @@
 
 .crm-route-btn-cancel {
   padding: 0.5rem 1rem;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   font-weight: 600;
   color: #475569;
   background: #ffffff;
@@ -239,7 +239,7 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.52rem 1.15rem;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   font-weight: 700;
   color: #ffffff;
   background: #2563eb;

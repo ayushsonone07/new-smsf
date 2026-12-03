@@ -673,7 +673,7 @@ function SearchSelect({
           {selected ? (
             <span className="flex items-center gap-1.5">
               {selected.badge ? (
-                <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[11px] font-bold uppercase text-indigo-700">
                   {selected.badge}
                 </span>
               ) : null}
@@ -741,7 +741,7 @@ function SearchSelect({
                     </span>
                     <div className="flex items-center gap-2 shrink-0">
                       {option.badge ? (
-                        <span className="rounded border border-indigo-500/20 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase text-indigo-700">
+                        <span className="rounded border border-indigo-500/20 bg-indigo-50 px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase text-indigo-700">
                           {option.badge}
                         </span>
                       ) : null}

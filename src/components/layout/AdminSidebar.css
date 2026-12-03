@@ -54,7 +54,7 @@
 }
 
 .admin-sidebar-v2 .brand span {
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 600;
   color: #2450b5;
   text-transform: uppercase;
@@ -63,9 +63,30 @@
   white-space: nowrap;
 }
 
-/* Desktop sidebar close button is hidden */
+/* UI fix: the close button used to be hidden on desktop AND between 769–900px, where the
+   sidebar is already an overlay drawer (index.css switches at 900px). That left no way to
+   collapse it on desktop and no visible close button on small tablets. It is now always
+   shown as a compact button (the menu button in the topbar re-opens it). */
 .admin-sidebar-v2 .sidebar-close {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.admin-sidebar-v2 .sidebar-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 /* Navigation label */
@@ -74,7 +95,7 @@
   margin: 6px 8px 4px;
   padding: 0;
   color: #71829c;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -198,7 +219,7 @@
   background: #ffc52e;
   color: #14213a;
 
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
 }
@@ -290,7 +311,7 @@
 }
 
 .admin-sidebar-v2 .admin-info span {
-  font-size: 8.5px;
+  font-size: 11px;
 }
 
 /* ================================================
@@ -333,8 +354,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    /* 40px touch target (was 30px) */
+    width: 40px;
+    height: 40px;
     margin-left: auto;
     flex-shrink: 0;
     cursor: pointer;

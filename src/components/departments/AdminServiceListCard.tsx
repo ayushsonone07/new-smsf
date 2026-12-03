@@ -458,7 +458,7 @@ export function AdminServiceListCard({
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontWeight: 700,
-                fontSize: '0.875rem',
+                fontSize: 'max(0.875rem, 11px)',
                 flexShrink: 0,
               }}
             >
@@ -467,14 +467,14 @@ export function AdminServiceListCard({
             <div style={{ flex: 1 }}>
               <div
                 style={{
-                  fontSize: '0.85rem',
+                  fontSize: 'max(0.85rem, 11px)',
                   fontWeight: 700,
                   color: '#1e3a8a',
                 }}
               >
                 Step 1: Create New Service
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+              <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#475569' }}>
                 Add your Service & Department Type in Service List below.
               </div>
             </div>
@@ -511,7 +511,7 @@ export function AdminServiceListCard({
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontWeight: 700,
-                fontSize: '0.875rem',
+                fontSize: 'max(0.875rem, 11px)',
                 flexShrink: 0,
               }}
             >
@@ -520,14 +520,14 @@ export function AdminServiceListCard({
             <div style={{ flex: 1 }}>
               <div
                 style={{
-                  fontSize: '0.85rem',
+                  fontSize: 'max(0.85rem, 11px)',
                   fontWeight: 700,
                   color: '#0f766e',
                 }}
               >
                 Step 2: Create Department Login
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+              <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#475569' }}>
                 Opens automatically after Step 1 (with Head role selected).
               </div>
             </div>
@@ -772,7 +772,7 @@ export function AdminServiceListCard({
                       borderRadius: '10px',
                       border: '1px solid #e2e8f0',
                       backgroundColor: '#f8fafc',
-                      fontSize: '0.85rem',
+                      fontSize: 'max(0.85rem, 11px)',
                       color: '#0f172a',
                       outline: 'none',
                       transition: 'all 0.2s ease',
@@ -792,7 +792,7 @@ export function AdminServiceListCard({
 
                 <span
                   style={{
-                    fontSize: '0.8125rem',
+                    fontSize: 'max(0.8125rem, 11px)',
                     color: '#64748b',
                     backgroundColor: '#f1f5f9',
                     padding: '0.35rem 0.75rem',
@@ -824,7 +824,7 @@ export function AdminServiceListCard({
                   borderRadius: '8px',
                   backgroundColor: '#fef2f2',
                   color: '#b91c1c',
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                 }}
               >
                 Failed to load services: {servicesQuery.error.message}
@@ -873,17 +873,17 @@ export function AdminServiceListCard({
                             e.currentTarget.style.backgroundColor = 'transparent'
                           }}
                         >
-                          <td style={{ padding: '0.85rem 1rem', fontSize: '0.8125rem', color: '#64748b', fontWeight: 600 }}>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: '#64748b', fontWeight: 600 }}>
                             {index + 1}
                           </td>
                           <td style={{ padding: '0.85rem 1rem' }}>
-                            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.875rem', letterSpacing: '-0.01em' }}>
+                            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 'max(0.875rem, 11px)', letterSpacing: '-0.01em' }}>
                               {service.serviceType.replace(/_/g, ' ')}
                             </div>
                             <div style={{ marginTop: '2px' }}>
                               <span
                                 style={{
-                                  fontSize: '0.6875rem',
+                                  fontSize: 'max(0.6875rem, 11px)',
                                   color: '#64748b',
                                   background: '#f1f5f9',
                                   padding: '1px 6px',
@@ -905,7 +905,7 @@ export function AdminServiceListCard({
                                 background: '#f8fafc',
                                 color: '#334155',
                                 border: '1px solid #e2e8f0',
-                                fontSize: '0.75rem',
+                                fontSize: 'max(0.75rem, 11px)',
                                 fontWeight: 600,
                                 letterSpacing: '0.02em',
                               }}
@@ -921,7 +921,7 @@ export function AdminServiceListCard({
                                 gap: '6px',
                                 padding: '0.25rem 0.65rem',
                                 borderRadius: '9999px',
-                                fontSize: '0.75rem',
+                                fontSize: 'max(0.75rem, 11px)',
                                 fontWeight: 600,
                                 background: service.isServiceActive ? '#ecfdf5' : '#fef2f2',
                                 color: service.isServiceActive ? '#059669' : '#dc2626',
@@ -940,7 +940,7 @@ export function AdminServiceListCard({
                               {service.isServiceActive ? 'Active' : 'Inactive'}
                             </span>
                           </td>
-                          <td style={{ padding: '0.85rem 1rem', fontSize: '0.8125rem', color: '#475569' }}>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: '#475569' }}>
                             {service.createdAt
                               ? new Date(service.createdAt).toLocaleDateString()
                               : '—'}
@@ -968,7 +968,7 @@ export function AdminServiceListCard({
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     padding: '0.25rem 0.6rem',
-                                    fontSize: '0.75rem',
+                                    fontSize: 'max(0.75rem, 11px)',
                                     fontWeight: 600,
                                     color: '#1d4ed8',
                                     backgroundColor: '#eff6ff',
@@ -1096,7 +1096,7 @@ export function AdminServiceListCard({
                   padding: '0.55rem 0.85rem',
                   borderRadius: '8px',
                   border: '1px solid #cbd5e1',
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                 }}
               />
             </div>
@@ -1118,7 +1118,7 @@ export function AdminServiceListCard({
                   borderRadius: '8px',
                   backgroundColor: '#fef2f2',
                   color: '#b91c1c',
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                 }}
               >
                 Error loading plans: {plansQuery.error.message}
@@ -1172,7 +1172,7 @@ export function AdminServiceListCard({
                                 plan.durationMonths != null) && (
                                 <div
                                   style={{
-                                    fontSize: '0.75rem',
+                                    fontSize: 'max(0.75rem, 11px)',
                                     color: '#64748b',
                                   }}
                                 >
@@ -1205,7 +1205,7 @@ export function AdminServiceListCard({
                                     <span
                                       key={fIdx}
                                       style={{
-                                        fontSize: '0.7rem',
+                                        fontSize: 'max(0.7rem, 11px)',
                                         background: '#ecfdf5',
                                         color: '#047857',
                                         border: '1px solid #a7f3d0',
@@ -1219,7 +1219,7 @@ export function AdminServiceListCard({
                                   {plan.featureList.length > 2 && (
                                     <span
                                       style={{
-                                        fontSize: '0.7rem',
+                                        fontSize: 'max(0.7rem, 11px)',
                                         color: '#94a3b8',
                                         alignSelf: 'center',
                                       }}
@@ -1261,7 +1261,7 @@ export function AdminServiceListCard({
                                       })
                                     }
                                     style={{
-                                      fontSize: '0.75rem',
+                                      fontSize: 'max(0.75rem, 11px)',
                                       color: '#2563eb',
                                       background: 'none',
                                       border: 'none',
@@ -1285,7 +1285,7 @@ export function AdminServiceListCard({
                                 }}
                                 style={{
                                   padding: '0.25rem 0.6rem',
-                                  fontSize: '0.75rem',
+                                  fontSize: 'max(0.75rem, 11px)',
                                   fontWeight: 600,
                                   borderRadius: '6px',
                                   backgroundColor: '#f3e8ff',
@@ -1435,7 +1435,7 @@ export function AdminServiceListCard({
                       marginTop: '1rem',
                     }}
                   >
-                    <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    <span style={{ fontSize: 'max(0.8rem, 11px)', color: '#64748b' }}>
                       Page {planPage + 1} of {plansQuery.data.totalPage} (
                       {plansQuery.data.totalElements} plans)
                     </span>
@@ -1517,7 +1517,7 @@ export function AdminServiceListCard({
           onSubmit={handleSavePlan}
           style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}
         >
-          <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>
+          <label style={{ fontSize: 'max(0.85rem, 11px)', fontWeight: 600 }}>
             Plan Name *
             <input
               type="text"
@@ -1544,7 +1544,7 @@ export function AdminServiceListCard({
               gap: '0.65rem',
             }}
           >
-            <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+            <label style={{ fontSize: 'max(0.8rem, 11px)', fontWeight: 600 }}>
               Amount (₹)
               <input
                 type="number"
@@ -1563,7 +1563,7 @@ export function AdminServiceListCard({
                 }}
               />
             </label>
-            <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+            <label style={{ fontSize: 'max(0.8rem, 11px)', fontWeight: 600 }}>
               Additional (₹)
               <input
                 type="number"
@@ -1585,7 +1585,7 @@ export function AdminServiceListCard({
                 }}
               />
             </label>
-            <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+            <label style={{ fontSize: 'max(0.8rem, 11px)', fontWeight: 600 }}>
               Duration (months)
               <input
                 type="number"
@@ -1611,7 +1611,7 @@ export function AdminServiceListCard({
             <span
               style={{
                 display: 'block',
-                fontSize: '0.85rem',
+                fontSize: 'max(0.85rem, 11px)',
                 fontWeight: 600,
                 marginBottom: '0.25rem',
               }}
@@ -1764,7 +1764,7 @@ export function AdminServiceListCard({
                       color: '#047857',
                       border: '1px solid #a7f3d0',
                       borderRadius: '6px',
-                      fontSize: '0.75rem',
+                      fontSize: 'max(0.75rem, 11px)',
                       fontWeight: 500,
                     }}
                   >
@@ -1893,7 +1893,7 @@ export function AdminServiceListCard({
                   >
                     <div>
                       <strong>{srv.departmentServiceName}</strong>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                      <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
                         {srv.departmentType || 'No department'}
                       </div>
                     </div>
@@ -1973,7 +1973,7 @@ export function AdminServiceListCard({
                       />
                       <div>
                         <strong>{srv.departmentServiceName}</strong>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
                           Department: {srv.departmentType || 'None'}
                         </div>
                       </div>
@@ -2057,7 +2057,7 @@ export function AdminServiceListCard({
               padding: '8px 16px',
               borderRadius: '8px',
               fontWeight: 600,
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               border: 'none',
               cursor: 'pointer',
               backgroundColor: timelineTab === 'set' ? '#0284c7' : '#f1f5f9',
@@ -2074,7 +2074,7 @@ export function AdminServiceListCard({
               padding: '8px 16px',
               borderRadius: '8px',
               fontWeight: 600,
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               border: 'none',
               cursor: 'pointer',
               backgroundColor:
@@ -2112,7 +2112,7 @@ export function AdminServiceListCard({
               padding: '0.65rem 1rem',
               borderRadius: '8px',
               marginBottom: '1rem',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 500,
               backgroundColor:
                 timelineFeedback.type === 'ok' ? '#ecfdf5' : '#fef2f2',
@@ -2136,7 +2136,7 @@ export function AdminServiceListCard({
                 border: '1px solid #bae6fd',
                 borderRadius: '8px',
                 padding: '0.75rem 1rem',
-                fontSize: '0.8125rem',
+                fontSize: 'max(0.8125rem, 11px)',
                 color: '#0369a1',
                 marginBottom: '1rem',
                 lineHeight: 1.5,
@@ -2166,7 +2166,7 @@ export function AdminServiceListCard({
               >
                 <label
                   style={{
-                    fontSize: '0.85rem',
+                    fontSize: 'max(0.85rem, 11px)',
                     fontWeight: 600,
                     color: '#334155',
                   }}
@@ -2180,7 +2180,7 @@ export function AdminServiceListCard({
                     padding: '0.45rem 0.75rem',
                     borderRadius: '6px',
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.875rem',
+                    fontSize: 'max(0.875rem, 11px)',
                     background: '#fff',
                   }}
                 >
@@ -2204,7 +2204,7 @@ export function AdminServiceListCard({
                   padding: '0.45rem 0.75rem',
                   borderRadius: '6px',
                   border: '1px solid #cbd5e1',
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                 }}
               />
             </div>
@@ -2227,7 +2227,7 @@ export function AdminServiceListCard({
                   borderRadius: '8px',
                   backgroundColor: '#fef2f2',
                   color: '#b91c1c',
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                 }}
               >
                 Failed to load services:{' '}
@@ -2306,7 +2306,7 @@ export function AdminServiceListCard({
                                     backgroundColor: '#e0f2fe',
                                     color: '#0369a1',
                                     fontWeight: 600,
-                                    fontSize: '0.8125rem',
+                                    fontSize: 'max(0.8125rem, 11px)',
                                   }}
                                 >
                                   ⏱ {currentDays}{' '}
@@ -2316,7 +2316,7 @@ export function AdminServiceListCard({
                                 <span
                                   style={{
                                     color: '#94a3b8',
-                                    fontSize: '0.8125rem',
+                                    fontSize: 'max(0.8125rem, 11px)',
                                   }}
                                 >
                                   — Not set
@@ -2330,7 +2330,7 @@ export function AdminServiceListCard({
                                     display: 'inline-block',
                                     padding: '2px 8px',
                                     borderRadius: '6px',
-                                    fontSize: '0.75rem',
+                                    fontSize: 'max(0.75rem, 11px)',
                                     fontWeight: 700,
                                     textTransform: 'uppercase',
                                     backgroundColor:
@@ -2373,7 +2373,7 @@ export function AdminServiceListCard({
                                   padding: '0.35rem 0.5rem',
                                   borderRadius: '6px',
                                   border: '1px solid #cbd5e1',
-                                  fontSize: '0.875rem',
+                                  fontSize: 'max(0.875rem, 11px)',
                                   textAlign: 'center',
                                 }}
                               />
@@ -2391,7 +2391,7 @@ export function AdminServiceListCard({
                                 }
                                 style={{
                                   padding: '0.35rem 0.75rem',
-                                  fontSize: '0.8125rem',
+                                  fontSize: 'max(0.8125rem, 11px)',
                                   whiteSpace: 'nowrap',
                                 }}
                               >
@@ -2470,7 +2470,7 @@ export function AdminServiceListCard({
                                   backgroundColor: '#fef3c7',
                                   color: '#b45309',
                                   fontWeight: 600,
-                                  fontSize: '0.8125rem',
+                                  fontSize: 'max(0.8125rem, 11px)',
                                 }}
                               >
                                 ⏱ {updation.timetobe} days

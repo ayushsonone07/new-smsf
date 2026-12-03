@@ -7,7 +7,13 @@ export interface PerformanceUserItem {
   isTop?: boolean
 }
 
-const DEFAULT_PERFORMANCE_USERS: PerformanceUserItem[] = [
+/**
+ * Demo data kept for Storybook-style previews only.
+ * UI fix (data): the head dashboard rendered this widget with NO props, so every department head
+ * saw these five made-up people and "237 total updates" as if they were real. The dashboard now
+ * passes real team numbers; the defaults below are no longer used by any page.
+ */
+export const DEFAULT_PERFORMANCE_USERS: PerformanceUserItem[] = [
   { id: 'u-1', name: 'Abhishek Sahu', updates: 64, isTop: true },
   { id: 'u-2', name: 'Mahima', updates: 52 },
   { id: 'u-3', name: 'Mohit', updates: 47 },
@@ -18,17 +24,22 @@ const DEFAULT_PERFORMANCE_USERS: PerformanceUserItem[] = [
 export interface PerformanceOverviewProps {
   totalUpdates?: number
   users?: PerformanceUserItem[]
+  /** What the number means, e.g. "assigned" or "updates". */
+  metricLabel?: string
 }
 
 /**
  * Performance Overview widget with total updates metric and horizontal performer bars.
  */
 export function PerformanceOverview({
-  totalUpdates = 237,
-  users = DEFAULT_PERFORMANCE_USERS,
+  totalUpdates = 0,
+  users = [],
+  metricLabel = 'updates',
 }: PerformanceOverviewProps) {
   const [filterUser, setFilterUser] = useState('all')
-  const maxVal = Math.max(...users.map((u) => u.updates), 70)
+  // UI fix: the bar scale had a hard-coded floor of 70, so small real numbers showed as tiny bars.
+  const maxVal = Math.max(...users.map((u) => u.updates), 1)
+  const shown = filterUser === 'all' ? users : users.filter((u) => u.id === filterUser)
 
   return (
     <div className="hdb-card">
@@ -54,17 +65,19 @@ export function PerformanceOverview({
         {/* Left summary */}
         <div className="hdb-perf-summary">
           <div className="hdb-perf-num">{totalUpdates}</div>
-          <div className="hdb-perf-sub">total updates across users</div>
+          <div className="hdb-perf-sub">total {metricLabel} across users</div>
           <div className="hdb-perf-controls">
-            <span className="hdb-perf-tag">By updates</span>
-            <span className="hdb-perf-tag">Top</span>
-            <span className="hdb-perf-tag">Show 5</span>
+            <span className="hdb-perf-tag">By {metricLabel}</span>
+            <span className="hdb-perf-tag">Top {Math.min(users.length, 5)}</span>
           </div>
         </div>
 
         {/* Right bars */}
         <div className="hdb-perf-bars">
-          {users.map((u) => {
+          {shown.length === 0 ? (
+            <p className="hdb-perf-sub">No team activity in this period yet.</p>
+          ) : null}
+          {shown.map((u) => {
             const widthPercent = Math.round((u.updates / maxVal) * 100)
 
             return (

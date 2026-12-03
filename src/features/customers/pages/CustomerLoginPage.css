@@ -152,10 +152,13 @@
   color: #334155;
 }
 
-/* Input styles - matching project conventions */
-input[type="email"],
-input[type="password"],
-input[type="text"] {
+/* Input styles - matching project conventions.
+   UI fix (app-wide bug): these selectors used to be bare `input[type=...]` with no parent, so
+   once this page's CSS chunk had loaded, EVERY text/email/password input in the whole app got
+   this margin, padding, border and indigo focus ring. They are now scoped to this page. */
+.cust-auth-page input[type="email"],
+.cust-auth-page input[type="password"],
+.cust-auth-page input[type="text"] {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -170,22 +173,22 @@ input[type="text"] {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-input[type="email"]::placeholder,
-input[type="password"]::placeholder,
-input[type="text"]::placeholder {
+.cust-auth-page input[type="email"]::placeholder,
+.cust-auth-page input[type="password"]::placeholder,
+.cust-auth-page input[type="text"]::placeholder {
   color: #94a3b8;
 }
 
-input[type="email"]:focus,
-input[type="password"]:focus,
-input[type="text"]:focus {
+.cust-auth-page input[type="email"]:focus,
+.cust-auth-page input[type="password"]:focus,
+.cust-auth-page input[type="text"]:focus {
   border-color: #a5b4fc;
   box-shadow: 0 0 0 3px rgb(79 70 229 / 12%);
 }
 
-input[type="email"]:disabled,
-input[type="password"]:disabled,
-input[type="text"]:disabled {
+.cust-auth-page input[type="email"]:disabled,
+.cust-auth-page input[type="password"]:disabled,
+.cust-auth-page input[type="text"]:disabled {
   background: #f1f5f9;
   color: #94a3b8;
   cursor: not-allowed;

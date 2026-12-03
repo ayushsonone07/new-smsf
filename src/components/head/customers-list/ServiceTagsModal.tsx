@@ -461,7 +461,7 @@ export function ServiceTagsModal({
               </div>
             </div>
           ) : readOnly ? (
-            <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
+            <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b', fontSize: 'max(0.85rem, 11px)' }}>
               <p style={{ margin: 0 }}>No service tags assigned to this customer.</p>
             </div>
           ) : null}
@@ -527,7 +527,7 @@ export function ServiceTagsModal({
                         </div>
                       ))}
                       {filteredCategories.length === 0 && (
-                        <div style={{ textAlign: 'center', padding: '16px', color: '#64748b', fontSize: '0.85rem' }}>
+                        <div style={{ textAlign: 'center', padding: '16px', color: '#64748b', fontSize: 'max(0.85rem, 11px)' }}>
                           No tags found matching "{search}"
                         </div>
                       )}

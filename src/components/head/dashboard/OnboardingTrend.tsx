@@ -57,10 +57,11 @@ export function OnboardingTrend({
     ...series.map((item) => item.values.length),
     0,
   )
-  const maxValue = Math.max(
-    1,
-    ...series.flatMap((item) => item.values.filter(Number.isFinite)),
-  )
+  // UI fix: the axis has 5 grid lines (0, ¼, ½, ¾, max). With a small max (e.g. 1) the labels were
+  // rounded to "1, 1, 1, 0, 0". The max is now rounded up to a multiple of 4 so every label is a
+  // distinct whole number (0, 1, 2, 3, 4).
+  const rawMax = Math.max(1, ...series.flatMap((item) => item.values.filter(Number.isFinite)))
+  const maxValue = Math.max(4, Math.ceil(rawMax / 4) * 4)
   const hasData = pointCount > 0 && series.length > 0
   const activeX =
     activeIndex === null || pointCount <= 1
@@ -145,7 +146,7 @@ export function OnboardingTrend({
                 return (
                   <g key={index}>
                     <line x1="35" y1={y} x2="520" y2={y} stroke="#e8edf5" strokeDasharray="2 3" />
-                    <text x="24" y={y + 4} fill="#94a3b8" fontSize="10" textAnchor="end">
+                    <text x="24" y={y + 4} fill="#64748b" fontSize="11" textAnchor="end">
                       {label}
                     </text>
                   </g>

@@ -246,7 +246,9 @@ export function AttendancePage() {
     checkInMutation.isPending || checkOutMutation.isPending || markLeaveMutation.isPending
 
   return (
-    <div className="relative p-6 max-w-7xl">
+    // UI fix: was `p-6 max-w-7xl` without mx-auto (page hugged the left edge on wide screens) and a
+    // flat 24px gutter on phones on top of the shell padding.
+    <div className="relative mx-auto max-w-7xl p-3 sm:p-5 lg:p-6">
       {/* Toast Popup Notification */}
       {toast && (
         <div className="fixed top-6 right-6 z-50 flex items-start gap-3.5 bg-white border border-slate-200/90 rounded-2xl p-4 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.16)] max-w-sm w-full animate-in fade-in slide-in-from-top-4 duration-200">

@@ -102,7 +102,7 @@ function CategoryBadge({ category }: { category?: TargetCategory | null }) {
   const isOperation = category === "OPERATION";
   return (
     <span
-      className={`inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+      className={`inline-block rounded-md border px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
         isOperation
           ? "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/20"
           : "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/20"
@@ -132,7 +132,7 @@ function TargetTypeBadge({ type }: { type?: TargetType | null }) {
           ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20"
           : "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20";
   return (
-    <span className={`inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tone}`}>
+    <span className={`inline-block rounded-md border px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${tone}`}>
       {label}
     </span>
   );
@@ -574,7 +574,7 @@ export function TargetsPage() {
                         <div>
                           <span className="font-semibold text-foreground">{target.achievedDeals ?? 0}</span>
                           <span className="text-muted-foreground"> / {target.targetDeals} deals</span>
-                          <div className="text-[10px] text-muted-foreground">
+                          <div className="text-[11px] text-muted-foreground">
                             ({target.dealsAchievementPercentage?.toFixed(0)}%)
                           </div>
                         </div>
