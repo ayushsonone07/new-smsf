@@ -10,6 +10,7 @@ import {
   X as CloseIcon,
   ArrowRight,
   ArrowLeft,
+  ChevronDown,
 } from 'lucide-react'
 import { useCustomerSession } from '../../features/customers/hooks/useCustomerSession'
 import { decryptUrlParams, getCustomerFormUrl } from '../../utils/urlEncryption'
@@ -31,6 +32,21 @@ interface WorkingHourItem {
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const BUSINESS_TYPES = ['B2B', 'B2C', 'Retail', 'Online', 'Other']
+
+function formatServiceExpiration(value: string) {
+  if (!value.trim()) return ''
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return value
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(parsed)
+}
 
 function WorkingHoursEditor({
   value,
@@ -160,6 +176,14 @@ const COMMON_SERVICE_SUGGESTIONS = [
   'Customer Support',
 ]
 
+const MAIN_GOAL_OPTIONS = [
+  { value: 'book_appointment', label: 'Book Appointment' },
+  { value: 'visit_shop', label: 'Visit Shop' },
+  { value: 'enquire', label: 'Enquire' },
+  { value: 'call', label: 'Call' },
+  { value: 'open_website', label: 'Open Website' },
+] as const
+
 function parseFriendlyError(rawMsg: string): { title: string; message: string; field?: string } {
   if (!rawMsg) {
     return {
@@ -254,8 +278,19 @@ export function CustomerDetailsPage() {
   const [ownerName, setOwnerName] = useState('')
   const [clientRemark, setClientRemark] = useState('')
   const [additionalInformation, setAdditionalInformation] = useState('')
+  const [simpleDescription, setSimpleDescription] = useState('')
+  const [serviceExpiration, setServiceExpiration] = useState('')
+  const [isAdditionalDetailsOpen, setIsAdditionalDetailsOpen] = useState(false)
+  const additionalDetailsRef = useRef<HTMLDivElement | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; title: string; message: string } | null>(null)
+  // UI fix: validation errors appear in this toast at the TOP of the card, but Save/Next is at
+  // the bottom. On phones the message was off-screen, so tapping Save looked like it did nothing.
+  // Scroll the message into view whenever it changes.
+  const toastRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (toast) toastRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [toast])
   const [copiedServiceKey, setCopiedServiceKey] = useState<string | null>(null)
 
   // Step 2: Billing Form State
@@ -415,6 +450,8 @@ export function CustomerDetailsPage() {
           if (profile.country) setCountry(profile.country)
           if (profile.remarks) setClientRemark(profile.remarks)
           if (profile.additionalInstructions) setAdditionalInformation(profile.additionalInstructions)
+          if (profile.simpleDescription) setSimpleDescription(profile.simpleDescription)
+          if (profile.serviceExpiration) setServiceExpiration(profile.serviceExpiration)
           if (profile.email) setWebsiteContactEmail(profile.email)
           if (profile.socialLinks) setSocialLinks(profile.socialLinks.split(',').map((item) => item.trim()).filter(Boolean))
           if (profile.workingHours) {
@@ -574,6 +611,7 @@ export function CustomerDetailsPage() {
       websiteLink: websiteLink.trim() || undefined,
       mainGoal: mainGoal.trim() || undefined,
       remarks: clientRemark.trim() || undefined,
+      simpleDescription: simpleDescription.trim() || undefined,
       additionalInstructions: additionalInformation.trim() || undefined,
       offers: offers.filter(o => o.offerType || o.discountValue || o.description).length
         ? JSON.stringify(offers.filter(o => o.offerType || o.discountValue || o.description))
@@ -941,7 +979,10 @@ export function CustomerDetailsPage() {
         title: 'Additional Details',
         rows: [
           ...(isSharedForm ? [['Client Remark', clientRemark] as [string, string]] : []),
-          ['Additional Information', additionalInformation],
+          ['Address / Service Area / Pan', basicAddress], ['Area', basicArea],
+          ['State', basicState], ['City', basicCity], ['Zip Code', zipCode], ['Country', country],
+          ['Service Expiration Date', formatServiceExpiration(serviceExpiration)],
+          ['Simple Description', simpleDescription], ['Additional Instructions', additionalInformation],
         ],
       },
     ]
@@ -977,6 +1018,14 @@ export function CustomerDetailsPage() {
     )
   }
 
+  function openAdditionalDetails() {
+    if (!isSharedForm) setActiveStep(5)
+    setIsAdditionalDetailsOpen(true)
+    window.setTimeout(() => {
+      additionalDetailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 0)
+  }
+
   return (
     <CustomerDashboardLayout activeKey="my-details" standalone={isSharedForm}>
       <div className="cdb-body">
@@ -994,6 +1043,8 @@ export function CustomerDetailsPage() {
         <div className="cdb-card" style={{ padding: '24px' }}>
           {toast && (
             <div
+              ref={toastRef}
+              role={toast.type === 'error' ? 'alert' : 'status'}
               style={{
                 marginBottom: '20px',
                 padding: '14px 18px',
@@ -1114,7 +1165,7 @@ export function CustomerDetailsPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {!isSharedForm ? <>
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '10px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
                   PROFILE
                 </span>
                 <div style={{ fontSize: '18px', fontWeight: 800, color: '#2563eb' }}>{progressPercent}%</div>
@@ -1140,6 +1191,9 @@ export function CustomerDetailsPage() {
                 <Icon name="copy" size={16} />
                 <span>Copy Form</span>
               </button>
+              <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={openAdditionalDetails} title="Open additional customer details">
+                <span>Additional Details</span>
+              </button>
               </> : (
                 <>
                   <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={() => void copyShareableFormLink()} title="Copy this editable customer form link">
@@ -1149,6 +1203,9 @@ export function CustomerDetailsPage() {
                   <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={() => void copyCustomerFormDetails()} title="Copy all customer form details">
                     <Icon name="copy" size={16} />
                     <span>Copy Form</span>
+                  </button>
+                  <button type="button" className="cdb-btn-secondary cdb-share-link-button" onClick={openAdditionalDetails} title="Open additional customer details">
+                    <span>Additional Details</span>
                   </button>
                 </>
               )}
@@ -1255,7 +1312,7 @@ export function CustomerDetailsPage() {
                     />
                   ) : null}
                 </label>
-                <label className="cdb-field"><span>Business Type</span><input className="cdb-input" value={businessType} onChange={(e) => setBusinessType(e.target.value)} placeholder="e.g. Proprietorship, Partnership, Pvt Ltd" /></label>
+                <label className="cdb-field"><span>Business Type</span><select className="cdb-select" value={businessType} onChange={(e) => setBusinessType(e.target.value)}><option value="">Select Business Type</option>{businessType && !BUSINESS_TYPES.includes(businessType) ? <option value={businessType}>{businessType}</option> : null}{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
                 <label className="cdb-field"><span>Year Started</span><input className="cdb-input" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)} placeholder="e.g. 2020" /></label>
                 <label className="cdb-field"><span>Happy Customers</span><input type="number" min="0" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value)} placeholder="e.g. 100" /></label>
                 <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. info@company.com" /></label>
@@ -1282,7 +1339,7 @@ export function CustomerDetailsPage() {
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                     Domain Status
@@ -1464,7 +1521,7 @@ export function CustomerDetailsPage() {
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Contact Details</h3>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                     Owner / Contact Person Name
@@ -1522,7 +1579,7 @@ export function CustomerDetailsPage() {
 
           {/* STEP 2: Billing */}
           {isSharedForm || activeStep === 2 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ borderLeft: '3px solid #16a34a', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Billing Information</h3>
@@ -1661,14 +1718,14 @@ export function CustomerDetailsPage() {
 
           {/* STEP 3: Website */}
           {isSharedForm || activeStep === 3 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Information related to website</h3>
                   <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Optional — helps us build your site faster</p>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                       Domain Status
@@ -1774,14 +1831,14 @@ export function CustomerDetailsPage() {
 
           {/* STEP 4: GOOGLE STEP (EXACT MATCH FOR SCREENSHOT 1) */}
           {isSharedForm || activeStep === 4 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Google Information</h3>
                   <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Your Google Business Profile details</p>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                       GMB Profile Link
@@ -1902,7 +1959,7 @@ export function CustomerDetailsPage() {
                     <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a' }}>
                       ★★★★★ <span style={{ color: '#2563eb' }}>4.9 (218)</span>
                     </div>
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#ffffff', background: '#2563eb', padding: '4px 12px', borderRadius: '999px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#ffffff', background: '#2563eb', padding: '4px 12px', borderRadius: '999px' }}>
                       Google Business
                     </span>
                   </div>
@@ -1914,7 +1971,7 @@ export function CustomerDetailsPage() {
 
           {/* STEP 5: AUTOMATION STEP (EXACT MATCH FOR SCREENSHOTS 2, 3, 4) */}
           {isSharedForm || activeStep === 5 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Automation Details</h3>
@@ -1922,7 +1979,7 @@ export function CustomerDetailsPage() {
                 </div>
 
                 {/* 1. Business Name & Category */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                       Business Name
@@ -1958,9 +2015,11 @@ export function CustomerDetailsPage() {
                   </label>
                   <select className="cdb-select" value={mainGoal} onChange={(e) => setMainGoal(e.target.value)}>
                     <option value="">Select main goal...</option>
-                    <option value="Lead Generation">Lead Generation</option>
-                    <option value="Customer Support">Customer Support</option>
-                    <option value="Sales">Sales & Marketing</option>
+                    {MAIN_GOAL_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -1983,7 +2042,7 @@ export function CustomerDetailsPage() {
                       {offers.length > 1 ? (
                         <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Offer #{idx + 1}</span>
                       ) : null}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                      <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                         <div>
                           <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>Offer Type</label>
                           <select className="cdb-select" value={off.offerType} onChange={(e) => handleUpdateOffer(off.id, 'offerType', e.target.value)}>
@@ -2007,7 +2066,7 @@ export function CustomerDetailsPage() {
                 </div>
 
                 {/* 4. Location Details (Area, Address, State, City) */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>Area</label>
                     <input type="text" className="cdb-input" placeholder="Dhanwantri chowk, Deen Dayal, etc." value={area} onChange={(e) => setArea(e.target.value)} />
@@ -2018,7 +2077,7 @@ export function CustomerDetailsPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>State</label>
                     <select className="cdb-select" value={stateName} onChange={(e) => { const nextState = e.target.value; setStateName(nextState); if (!getCitiesForState(nextState).includes(cityName)) setCityName('') }}>
@@ -2036,7 +2095,7 @@ export function CustomerDetailsPage() {
                 </div>
 
                 {/* 5. Google Map & Website Links */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>Google Map Link</label>
                     <input type="text" className="cdb-input" placeholder="Google business profile link" value={googleMapLink} onChange={(e) => setGoogleMapLink(e.target.value)} />
@@ -2078,7 +2137,7 @@ export function CustomerDetailsPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label style={{ fontSize: '12px', fontWeight: 700, color: '#5b21b6', display: 'block', marginBottom: '4px' }}>AI Chatbot Email *</label>
                       <input type="email" className="cdb-input" placeholder="chatbot@company.com" value={aiChatbotEmail} onChange={(e) => setAiChatbotEmail(e.target.value)} />
@@ -2121,11 +2180,11 @@ export function CustomerDetailsPage() {
                   }}
                 >
                   <div style={{ width: '30px', height: '4px', background: '#cbd5e1', borderRadius: '2px' }} />
-                  <div style={{ width: '100%', padding: '6px', background: '#4f46e5', color: '#fff', borderRadius: '6px', fontSize: '9px', fontWeight: 700, textAlign: 'center' }}>
+                  <div style={{ width: '100%', padding: '6px', background: '#4f46e5', color: '#fff', borderRadius: '6px', fontSize: '11px', fontWeight: 700, textAlign: 'center' }}>
                     WhatsApp
                   </div>
                   <div style={{ width: '100%', height: '40px', background: '#f1f5f9', borderRadius: '6px' }} />
-                  <div style={{ width: '100%', padding: '4px', background: '#7c3aed', color: '#fff', borderRadius: '4px', fontSize: '8px', fontWeight: 700, textAlign: 'center' }}>
+                  <div style={{ width: '100%', padding: '4px', background: '#7c3aed', color: '#fff', borderRadius: '4px', fontSize: '11px', fontWeight: 700, textAlign: 'center' }}>
                     Auto Reply
                   </div>
                 </div>
@@ -2151,18 +2210,49 @@ export function CustomerDetailsPage() {
                 />
                 <small>{clientRemark.length}/2000</small>
               </div> : null}
-              <div className="cdb-client-remark">
-                <label htmlFor="customer-additional-information">Additional Information</label>
-                <textarea
-                  id="customer-additional-information"
-                  className="cdb-textarea"
-                  rows={5}
-                  value={additionalInformation}
-                  onChange={(event) => setAdditionalInformation(event.target.value)}
-                  placeholder="Enter any other information about the customer or business..."
-                  maxLength={5000}
-                />
-                <small>{additionalInformation.length}/5000</small>
+              <div className="cdb-additional-details" ref={additionalDetailsRef}>
+                <button
+                  type="button"
+                  className="cdb-additional-details-toggle"
+                  aria-expanded={isAdditionalDetailsOpen}
+                  onClick={() => setIsAdditionalDetailsOpen((open) => !open)}
+                >
+                  <span>
+                    <strong>Additional Details</strong>
+                    <small>Service area, marketing information, working hours and instructions</small>
+                  </span>
+                  <ChevronDown className={isAdditionalDetailsOpen ? 'is-open' : ''} size={20} />
+                </button>
+
+                {isAdditionalDetailsOpen ? <div className="cdb-additional-details-content">
+                  <section className="cdb-additional-details-section">
+                    <h3>Additional Details</h3>
+                    <div className="cdb-details-grid">
+                      <label className="cdb-field"><span>Address / Service Area / Pan</span><input className="cdb-input" value={basicAddress} onChange={(event) => updateBasicAddress(event.target.value)} placeholder="Enter address or service area" /></label>
+                      <label className="cdb-field"><span>Area</span><input className="cdb-input" value={basicArea} onChange={(event) => updateBasicArea(event.target.value)} placeholder="Enter area" /></label>
+                      <label className="cdb-field"><span>State <b className="cdb-required">*</b></span><select className="cdb-select" value={basicState} onChange={(event) => updateBasicState(event.target.value)}><option value="">Select State</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
+                      <label className="cdb-field"><span>City <b className="cdb-required">*</b></span><select className="cdb-select" value={basicCity} disabled={!basicState} onChange={(event) => updateBasicCity(event.target.value)}><option value="">{basicState ? 'Select City' : 'Select State first'}</option>{basicCityOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+                      <label className="cdb-field"><span>Zip Code</span><input className="cdb-input" value={zipCode} onChange={(event) => setZipCode(event.target.value)} placeholder="000000" /></label>
+                      <label className="cdb-field"><span>Country</span><input className="cdb-input" value={country} onChange={(event) => setCountry(event.target.value)} placeholder="India" /></label>
+                      <label className="cdb-field cdb-field-wide"><span>Service Expiration Date <b className="cdb-required">*</b></span><input className="cdb-input" value={formatServiceExpiration(serviceExpiration)} disabled placeholder="Not available" title="This date is controlled by the customer's package" /></label>
+                    </div>
+                  </section>
+
+                  <section className="cdb-additional-details-section">
+                    <h3>Marketing &amp; Branding <small>Optional</small></h3>
+                    <label className="cdb-field"><span>Simple Description</span><textarea className="cdb-textarea" rows={4} value={simpleDescription} onChange={(event) => setSimpleDescription(event.target.value)} placeholder="Write a short description of the business..." maxLength={3000} /></label>
+                  </section>
+
+                  <section className="cdb-additional-details-section">
+                    <h3>Working Hours</h3>
+                    <WorkingHoursEditor value={websiteWorkingHours} onChange={setWebsiteWorkingHours} />
+                  </section>
+
+                  <section className="cdb-additional-details-section">
+                    <h3>Additional Instructions <small>Optional</small></h3>
+                    <label className="cdb-field" htmlFor="customer-additional-information"><span>Instructions</span><textarea id="customer-additional-information" className="cdb-textarea" rows={5} value={additionalInformation} onChange={(event) => setAdditionalInformation(event.target.value)} placeholder="Enter any other instructions about the customer or business..." maxLength={5000} /><small>{additionalInformation.length}/5000</small></label>
+                  </section>
+                </div> : null}
               </div>
             </div>
           ) : null}

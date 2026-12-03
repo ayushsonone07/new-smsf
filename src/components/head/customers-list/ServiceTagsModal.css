@@ -48,7 +48,7 @@
 }
 
 .stm-case-badge {
-  font-size: 0.65rem;
+  font-size: max(0.65rem, 11px);
   font-weight: 700;
   color: #64748b;
   letter-spacing: 0.04em;
@@ -74,7 +74,7 @@
 
 .stm-subtitle {
   margin: 4px 0 16px 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 11px);
   color: #64748b;
 }
 
@@ -89,7 +89,7 @@
   justify-content: space-between;
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   margin-bottom: 12px;
 }
 
@@ -124,7 +124,7 @@
 
 .stm-active-tags-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
@@ -144,7 +144,7 @@
   background: #ede9fe;
   border: 1px solid #ddd6fe;
   color: #6b21a8;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 9999px;
@@ -219,7 +219,7 @@
   padding: 0 32px 0 34px;
   border: 1.5px solid #fed7aa;
   border-radius: 10px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 11px);
   color: #1e293b;
   background: #ffffff;
   outline: none;
@@ -260,7 +260,7 @@
 
 .stm-category-title {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #0f172a;
@@ -270,7 +270,7 @@
 }
 
 .stm-sparkle {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 11px);
 }
 
 .stm-tags-pill-list {
@@ -282,7 +282,7 @@
 /* Tag Pills */
 .stm-tag-pill {
   border-radius: 9999px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
   font-weight: 600;
   padding: 6px 14px;
   cursor: pointer;
@@ -347,14 +347,14 @@
 .stm-empty-search {
   text-align: center;
   padding: 16px 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   color: #94a3b8;
 }
 
 /* Hint */
 .stm-quick-hint {
   text-align: center;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   font-weight: 600;
   color: #ea580c;
   padding-top: 4px;
@@ -371,7 +371,7 @@
   background: #ffffff;
   border: 1.5px solid #d8b4fe;
   color: #7e22ce;
-  font-size: 0.84rem;
+  font-size: max(0.84rem, 11px);
   font-weight: 600;
   padding: 9px 20px;
   border-radius: 12px;
@@ -415,7 +415,7 @@
 .stm-custom-back-btn {
   background: transparent;
   border: none;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
   color: #6366f1;
   font-weight: 600;
   cursor: pointer;
@@ -432,7 +432,7 @@
 }
 
 .stm-label {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   font-weight: 600;
   color: #475569;
 }
@@ -443,7 +443,7 @@
   padding: 8px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   color: #0f172a;
   outline: none;
   transition: all 0.15s;
@@ -466,7 +466,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 500;
   color: #334155;
   cursor: pointer;
@@ -483,7 +483,7 @@
   background: #f1f5f9;
   border: none;
   color: #475569;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 600;
   padding: 7px 14px;
   border-radius: 8px;
@@ -494,7 +494,7 @@
   background: #7e22ce;
   border: none;
   color: #ffffff;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 600;
   padding: 7px 16px;
   border-radius: 8px;
@@ -529,7 +529,7 @@
   border: 1px solid #d8b4fe;
   background: #faf5ff;
   color: #7e22ce;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -555,7 +555,7 @@
 }
 
 .stm-custom-label {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
   font-weight: 600;
   color: #334155;
   display: flex;
@@ -570,7 +570,7 @@
 .stm-optional {
   color: #94a3b8;
   font-weight: 500;
-  font-size: 0.74rem;
+  font-size: max(0.74rem, 11px);
 }
 
 .stm-custom-op-toggle {
@@ -585,7 +585,7 @@
   border: 1px solid #cbd5e1;
   background: #f8fafc;
   color: #475569;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -615,7 +615,7 @@
   padding: 9px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  font-size: 0.83rem;
+  font-size: max(0.83rem, 11px);
   color: #0f172a;
   background: #ffffff;
   outline: none;

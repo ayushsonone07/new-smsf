@@ -137,7 +137,7 @@ export function CompanyPolicyPage() {
             Employee Sign-offs & Audit Log
             {acksSummary && (
               <span
-                className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
                   activeTab === "acknowledgments"
                     ? "bg-white/20 text-white"
                     : "bg-surface-muted text-muted-foreground"

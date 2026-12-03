@@ -22,7 +22,7 @@ export interface DashboardHeaderProps {
 
 const PERIOD_OPTIONS = [
   'Today',
-  'Last 7 days',
+  'Last 3 days',
   'This month',
   'Custom range',
 ]

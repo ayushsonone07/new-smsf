@@ -82,7 +82,7 @@ function reasonLabel(reason: ResignationReason): string {
 function ClearancePill({ done, label }: { done: boolean; label: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
         done
           ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
           : "bg-surface-muted text-muted-foreground"

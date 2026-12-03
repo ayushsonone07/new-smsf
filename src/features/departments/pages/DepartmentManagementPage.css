@@ -27,7 +27,7 @@
 }
 
 .dept-page-subtitle {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   font-weight: 500;
   color: #64748b;
 }
@@ -67,6 +67,7 @@
   flex-direction: column;
   gap: 1.15rem;
   height: calc(100vh - 86px);
+  height: calc(100dvh - 86px); /* UI fix: dvh respects the mobile browser toolbar */
   min-height: 480px;
 }
 
@@ -105,7 +106,7 @@
 .dept-search-input {
   width: 100%;
   padding: 0.55rem 0.85rem 0.55rem 2.35rem;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 500;
   color: #0f172a;
   background: #ffffff;
@@ -149,7 +150,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   font-weight: 600;
   padding: 0.35rem 0.75rem;
   border-radius: 0.5rem;
@@ -172,7 +173,7 @@
 }
 
 .dept-pill-count {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   font-weight: 700;
   background: rgba(0, 0, 0, 0.05);
   padding: 0.1rem 0.4rem;
@@ -191,7 +192,7 @@
   gap: 0.45rem;
   background: #2563eb;
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
   font-weight: 700;
   padding: 0.55rem 1rem;
   border-radius: 0.65rem;

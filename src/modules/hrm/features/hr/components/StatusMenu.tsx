@@ -309,7 +309,7 @@ export function StatusMenu({ candidateId, status }: StatusMenuProps) {
                     <ChevronLeft size={15} />
                     All status groups
                   </button>
-                  <p className="px-4 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <p className="px-4 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     {selectedGroup.label}
                   </p>
                   {selectedGroup.statuses

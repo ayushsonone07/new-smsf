@@ -280,14 +280,14 @@ function SearchableDropdown({
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {opt.initial ? (
-                          <div className="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 shrink-0">
+                          <div className="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] font-bold text-slate-600 shrink-0">
                             {opt.initial}
                           </div>
                         ) : null}
                         <div className="flex flex-col min-w-0">
                           <span className="truncate">{opt.label}</span>
                           {opt.subLabel && (
-                            <span className="text-[10px] text-slate-400 truncate font-normal">
+                            <span className="text-[11px] text-slate-400 truncate font-normal">
                               {opt.subLabel}
                             </span>
                           )}
@@ -662,7 +662,7 @@ export function SalesSummaryView() {
               >
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                       {st.label}
                     </span>
                     <Icon className={`w-3.5 h-3.5 ${st.color}`} />
@@ -679,7 +679,7 @@ export function SalesSummaryView() {
                       style={{ width: `${Math.min(100, Math.max(0, st.share))}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-slate-400 font-medium text-right mt-1">
+                  <div className="text-[11px] text-slate-400 font-medium text-right mt-1">
                     {st.share}% of leads
                   </div>
                 </div>
@@ -742,7 +742,7 @@ export function SalesSummaryView() {
                       <td className="py-3 px-4 text-center font-semibold text-emerald-600">
                         {agentDone}
                         {rate > 0 && (
-                          <span className="ml-1.5 text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded-full font-medium">
+                          <span className="ml-1.5 text-[11px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded-full font-medium">
                             {rate}%
                           </span>
                         )}

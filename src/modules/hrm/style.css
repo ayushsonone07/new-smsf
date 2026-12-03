@@ -473,7 +473,7 @@ body.hrm-active {
     background: hsl(var(--hrm-surface-muted));
     border: 1px solid hsl(var(--hrm-border));
     color: hsl(var(--hrm-muted-foreground));
-    font-size: 0.8125rem;
+    font-size: max(0.8125rem, 11px);
     transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
   }
   .mbg-command-search:hover {
@@ -495,12 +495,12 @@ body.hrm-active {
     color: hsl(var(--hrm-foreground));
   }
   .mbg-section-title {
-    font-size: 0.8125rem;
+    font-size: max(0.8125rem, 11px);
     font-weight: 600;
     color: hsl(var(--hrm-foreground));
   }
   .mbg-eyebrow {
-    font-size: 0.6875rem;
+    font-size: max(0.6875rem, 11px);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -549,7 +549,7 @@ body.hrm-active {
   .hrm-scope main :is(th) {
     background: hsl(var(--hrm-surface-muted));
     color: hsl(var(--hrm-muted-foreground));
-    font-size: 0.6875rem;
+    font-size: max(0.6875rem, 11px);
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -1211,7 +1211,7 @@ body.hrm-active a {
 }
 
 .hrm-scope table thead th {
-  font-size: 0.6875rem !important;
+  font-size: max(0.6875rem, 11px) !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.06em !important;
@@ -1255,7 +1255,7 @@ body.hrm-active a {
 .hrm-scope select {
   border: 1px solid hsl(var(--border)) !important;
   border-radius: 0.625rem !important;
-  font-size: 0.8125rem !important;
+  font-size: max(0.8125rem, 11px) !important;
   transition: all 150ms ease !important;
 }
 
@@ -1269,7 +1269,7 @@ body.hrm-active a {
 /* Status Badges */
 .hrm-scope .status-badge,
 .hrm-scope [class*="StatusBadge"] {
-  font-size: 0.75rem !important;
+  font-size: max(0.75rem, 11px) !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em !important;
 }

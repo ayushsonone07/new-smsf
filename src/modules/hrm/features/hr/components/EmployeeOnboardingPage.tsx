@@ -1211,7 +1211,7 @@ function ManualFile({
           {label}
           {required ? <span className="ml-1 text-danger">*</span> : null}
         </span>
-        <span className="shrink-0 rounded bg-muted/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+        <span className="shrink-0 rounded bg-muted/80 px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
           Max 1 MB
         </span>
       </div>
@@ -1233,7 +1233,7 @@ function ManualFile({
               setInternalError(null);
               if (inputRef.current) inputRef.current.value = "";
             }}
-            className="ml-2 shrink-0 text-[10px] text-muted-foreground underline hover:text-red-500"
+            className="ml-2 shrink-0 text-[11px] text-muted-foreground underline hover:text-red-500"
           >
             Remove
           </button>

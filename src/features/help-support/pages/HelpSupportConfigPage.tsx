@@ -424,7 +424,7 @@ export function HelpSupportConfigPage({ type }: HelpSupportConfigPageProps) {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
                   <th className="px-3 py-3 font-bold w-16">Order</th>
                   <th className="px-3 py-3 font-bold">{label}</th>
                   {!isStatus && (
@@ -447,7 +447,7 @@ export function HelpSupportConfigPage({ type }: HelpSupportConfigPageProps) {
                         <span className="h-3 w-3 rounded-full border border-black/5" style={{ backgroundColor: item.color || '#94A3B8' }} />
                         <span className="font-bold text-slate-900">{item.name}</span>
                         {item.isDefault && (
-                          <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 ring-1 ring-inset ring-blue-700/10">
+                          <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 ring-1 ring-inset ring-blue-700/10">
                             Default
                           </span>
                         )}

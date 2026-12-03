@@ -62,7 +62,7 @@ export function AllDepartmentsPanel() {
         trailing={
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
             {!departmentsQuery.isPending && !departmentsQuery.isError ? (
-              <span style={{ fontSize: '0.85rem', opacity: 0.75 }}>
+              <span style={{ fontSize: 'max(0.85rem, 11px)', opacity: 0.75 }}>
                 {totalElements} total
               </span>
             ) : null}
@@ -98,7 +98,7 @@ export function AllDepartmentsPanel() {
                     <strong>{row.username}</strong>
 
                     <div
-                      style={{ fontSize: '0.8rem', opacity: 0.7 }}
+                      style={{ fontSize: 'max(0.8rem, 11px)', opacity: 0.7 }}
                     >
                       {row.email}
                     </div>

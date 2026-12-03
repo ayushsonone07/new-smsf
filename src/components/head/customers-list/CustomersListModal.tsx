@@ -1141,6 +1141,20 @@ export function CustomersListModal({
     rowDetails?.businessName ||
     current?.businessName ||
     ''
+  const rawSource = String(
+    apiDetails.profile?.source ||
+      (current as any)?.source ||
+      (current as any)?.rawCustomer?.source ||
+      (current as any)?.rawCustomer?.customerDetails?.source ||
+      (rowDetails as any)?.source ||
+      '',
+  ).trim()
+  const sourceLabel = rawSource
+    ? rawSource
+        .replace(/_/g, ' ')
+        .toLowerCase()
+        .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    : ''
   const fullAddress =
     apiDetails.profile?.address ||
     apiDetails.profile?.billingAddress ||
@@ -1294,6 +1308,20 @@ export function CustomersListModal({
                 {current.contactDate && (
                   <span className="cl-drawer__date-time">
                     {current.contactDate}
+                  </span>
+                )}
+                {sourceLabel && (
+                  <span
+                    className="cl-drawer__date-time"
+                    title={`Source: ${rawSource}`}
+                    style={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                      color: '#ffffff',
+                      border: '1px solid rgba(255, 255, 255, 0.32)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {sourceLabel}
                   </span>
                 )}
                 <RefreshButton
@@ -1892,7 +1920,7 @@ export function CustomersListModal({
                               {b.isMainBusiness && (
                                 <span
                                   style={{
-                                    fontSize: '10px',
+                                    fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
                                     backgroundColor: '#dbeafe',
@@ -1906,7 +1934,7 @@ export function CustomersListModal({
                               {isCurrent && (
                                 <span
                                   style={{
-                                    fontSize: '10px',
+                                    fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
                                     backgroundColor: '#dcfce7',

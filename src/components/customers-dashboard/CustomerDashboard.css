@@ -66,6 +66,80 @@
   display: grid;
 }
 
+.cdb-additional-details {
+  scroll-margin-top: 100px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cdb-additional-details-toggle {
+  display: flex;
+  width: 100%;
+  padding: 20px 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 0;
+  color: #0f172a;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cdb-additional-details-toggle > span {
+  display: grid;
+  gap: 3px;
+}
+
+.cdb-additional-details-toggle strong {
+  font-size: 16px;
+}
+
+.cdb-additional-details-toggle small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.cdb-additional-details-toggle svg {
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.cdb-additional-details-toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.cdb-additional-details-content {
+  display: grid;
+  gap: 0;
+  padding-bottom: 8px;
+}
+
+.cdb-additional-details-section {
+  padding: 24px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cdb-additional-details-section h3 {
+  margin: 0 0 18px;
+  color: #1e293b;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.cdb-additional-details-section h3 small {
+  margin-left: 8px;
+  color: #64748b;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cdb-required {
+  color: #ef4444;
+  font-weight: 700;
+}
+
 .cdb-client-remark > label {
   color: #334155;
   font-size: 13px;
@@ -75,7 +149,7 @@
 .cdb-client-remark > small {
   align-self: flex-end;
   color: #94a3b8;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .cdb-shared-form-save {
@@ -175,7 +249,7 @@
 }
 
 .cdb-brand-subtitle {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #2563eb;
@@ -208,7 +282,7 @@
 }
 
 .cdb-nav-section-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -455,7 +529,7 @@
   border-radius: 50%;
   background: #ffc629;
   color: #0f172a;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -486,7 +560,7 @@
 .cdb-invoice-card__heading p { margin: 2px 0 0; color: #8492aa; font-size: 11px; }
 .cdb-invoice-card__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #eff6ff; color: #2563eb; }
 .cdb-invoice-card__labels, .cdb-invoice-card__row { display: grid; grid-template-columns: 1.3fr 1.4fr .8fr auto; align-items: center; gap: 16px; padding: 12px 18px; }
-.cdb-invoice-card__labels { background: #fbfcfe; color: #8190aa; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.cdb-invoice-card__labels { background: #fbfcfe; color: #8190aa; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .cdb-invoice-card__row { min-height: 66px; color: #334155; font-size: 13px; }
 .cdb-invoice-card__row > strong { color: #0f172a; font-weight: 600; }
 .cdb-invoice-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
@@ -704,7 +778,7 @@
 }
 
 .cdb-mb-month {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.05em;
 }
@@ -722,7 +796,7 @@
 }
 
 .cdb-mb-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1353,7 +1427,7 @@
 
 .cdb-copy-feedback {
   color: #15803d;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1527,9 +1601,10 @@
     transform: translateX(-100%);
   }
 
-  /* Main content offset for fixed sidebar */
+  /* UI fix: the sidebar here is a fixed overlay drawer, so the page must NOT be pushed right.
+     It used to get margin-left: 200px, leaving ~120px of content on a 320px phone. */
   .cdb-sidebar:not(.is-collapsed) ~ .cdb-main {
-    margin-left: 200px;
+    margin-left: 0;
   }
 
   .cdb-services-grid {
@@ -1788,7 +1863,7 @@
   display: block;
   margin-bottom: 8px;
   color: #64748b;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1878,4 +1953,62 @@
 
 .cdb-share-link-button:hover svg {
   color: #fff;
+}
+
+
+/* ── UI fixes (responsive) ───────────────────────────────────────────────────────────── */
+
+/* The backdrop is only needed while the sidebar is an overlay drawer (<= 768px). It used to be
+   enabled at <= 1024px, where the sidebar is still part of the page, so on tablets the whole
+   page loaded dimmed and any tap collapsed the sidebar. */
+@media (min-width: 769px) {
+  .cdb-sidebar-backdrop {
+    display: none !important;
+  }
+}
+
+/* View padding used to be inline `24px 32px`, which no media query can change (256px of content
+   left on a 320px phone). Now 16 / 24 / 32px by screen size. */
+.cdb-view {
+  padding: 16px;
+}
+
+@media (min-width: 641px) {
+  .cdb-view {
+    padding: 24px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .cdb-view {
+    padding: 24px 32px;
+  }
+}
+
+/* Help & Support stats: fixed 3 columns with uppercase labels overflowed on phones. */
+@media (max-width: 480px) {
+  .cdb-stat-row-3 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* The sticky sidebar used 100vh, which hides its bottom under the iOS toolbar. */
+.cdb-sidebar {
+  max-height: 100dvh;
+}
+
+/* Customer details form (dashboard + public /customer-details link): 2-column inline grids
+   ('1.6fr 1fr' / '1fr 1fr') left a ~130px field column on phones. One column under 720px.
+   !important: the column template is an inline style in CustomerDetailsPage.tsx. */
+@media (max-width: 720px) {
+  .cdb-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* The shared public form kept 24px padding on phones (beat the 16px mobile rule). */
+@media (max-width: 640px) {
+  .cdb-public-form-shell .cdb-body {
+    padding: 12px;
+  }
 }

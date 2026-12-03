@@ -27,6 +27,7 @@ import {
 } from '../../../api/voice-campaign.api'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 import { VoiceSettingsModal } from './VoiceSettingsModal'
+import { AirtelCampaignTab } from '../../config/tabs/AirtelCampaignTab'
 
 const formatDateTime = (iso?: string | null): string => {
   if (!iso) return '—'
@@ -79,6 +80,8 @@ const CampaignStatusBadge = ({ status }: { status?: string | null }) => {
 }
 
 export function AdminVoiceCampaignPage() {
+  const [activeTab, setActiveTab] = useState<'cloudshope' | 'airtel'>('cloudshope')
+  const [banner, setBanner] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [page, setPage] = useState(0)
   const pageSize = 15
   const [statusFilter, setStatusFilter] = useState('ALL')
@@ -183,6 +186,54 @@ export function AdminVoiceCampaignPage() {
           <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />
         </div>
       </div>
+
+      {/* Provider Tabs */}
+      <div className="flex items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-sm w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveTab('cloudshope')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+            activeTab === 'cloudshope'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Cloudshope OBD
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('airtel')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+            activeTab === 'airtel'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          Airtel Campaign
+        </button>
+      </div>
+
+      {banner && (
+        <div
+          className={`px-4 py-2.5 rounded-xl text-xs font-semibold border ${
+            banner.type === 'success'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-rose-50 text-rose-800 border-rose-200'
+          }`}
+        >
+          {banner.msg}
+        </div>
+      )}
+
+      {activeTab === 'airtel' ? (
+        <AirtelCampaignTab
+          onNotify={(msg, type = 'success') => {
+            setBanner({ msg, type })
+            setTimeout(() => setBanner((c) => (c?.msg === msg ? null : c)), 4000)
+          }}
+        />
+      ) : (
+        <>
 
       {/* Analytics KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -462,7 +513,9 @@ export function AdminVoiceCampaignPage() {
       {/* Details Modal */}
       {selectedCall && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden">
+          {/* UI fix: `overflow-hidden` with no max-height cut the details (two <pre> blocks) off on
+              phones with no way to scroll. Now capped at the screen height and scrollable. */}
+          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl max-h-[calc(100dvh-32px)] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
               <div className="flex items-center gap-2.5">
                 <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -548,6 +601,8 @@ export function AdminVoiceCampaignPage() {
         onClose={() => setIsSettingsOpen(false)}
         onSaved={handleRefresh}
       />
+        </>
+      )}
     </div>
   )
 }

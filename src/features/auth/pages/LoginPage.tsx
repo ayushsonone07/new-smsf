@@ -161,18 +161,24 @@ export function LoginPage() {
 
   const credentialsError = credentialsMutation.error?.message
 
+  // UI fixes (see FRONTEND_UI_CHANGELOG.md):
+  //  - the page was locked to the window height on every laptop (`lg:h-dvh overflow-hidden`),
+  //    which cut the form off on short screens (~600px tall); it now only locks when the window is
+  //    at least 700px tall and scrolls otherwise;
+  //  - "Admin Portal / Secure Admin Access" was wrong copy: staff AND customers sign in here;
+  //  - "Forgot password?" got a larger tap area.
   return (
-    <main className="relative flex min-h-dvh items-center justify-center bg-[#f0f9ff] px-5 py-6 font-sans text-slate-900 sm:px-8 lg:h-dvh lg:overflow-hidden lg:px-12 lg:py-8">
+    <main className="relative flex min-h-dvh items-center justify-center bg-[#f0f9ff] px-5 py-6 font-sans text-slate-900 sm:px-8 lg:[@media(min-height:700px)]:h-dvh lg:[@media(min-height:700px)]:overflow-hidden lg:px-12 lg:py-8">
       <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-sky-200/50 blur-3xl" />
-      <div className="relative z-10 grid w-full max-w-[1360px] overflow-hidden rounded-[28px] border border-white bg-white shadow-[0_20px_70px_-30px_rgba(14,116,144,0.25)] lg:h-full lg:max-h-[800px] lg:min-h-0 lg:grid-cols-[0.95fr_1.05fr]">
+      <div className="relative z-10 grid w-full max-w-[1360px] overflow-hidden rounded-[28px] border border-white bg-white shadow-[0_20px_70px_-30px_rgba(14,116,144,0.25)] lg:[@media(min-height:700px)]:h-full lg:max-h-[800px] lg:min-h-0 lg:grid-cols-[0.95fr_1.05fr]">
         <section className="flex min-h-0 flex-col bg-white px-7 py-6 sm:px-10 lg:px-12 lg:py-7">
           <div className="flex shrink-0 items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-100 bg-sky-50 p-1.5"><img src="/mbg-card-logo.svg" alt="MBG Card" className="h-full w-full object-contain" /></div>
-            <div><strong className="block text-lg leading-tight">MBG Card</strong><span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-600">Admin Portal</span></div>
+            <div><strong className="block text-lg leading-tight">MBG Card</strong><span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-600">Sign in portal</span></div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col justify-center py-5 lg:py-4">
             <div className="mb-5">
-              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700"><ShieldCheck size={14}/> Secure Admin Access</span>
+              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-sky-100 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700"><ShieldCheck size={14}/> Secure sign in</span>
               <h1 className="text-[32px] font-bold tracking-tight lg:text-[36px]">Welcome back<span className="text-sky-500">.</span></h1>
               <p className="mt-2 max-w-sm text-sm leading-5 text-slate-500">Sign in to manage your CRM, customers, leads, tasks and business operations.</p>
             </div>
@@ -184,7 +190,7 @@ export function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowForgotPassword(true)}
-                    className="text-xs font-semibold text-sky-600 transition-colors hover:text-sky-700 hover:underline"
+                    className="-my-2 px-1 py-2 text-xs font-semibold text-sky-600 transition-colors hover:text-sky-700 hover:underline"
                   >
                     Forgot password?
                   </button>

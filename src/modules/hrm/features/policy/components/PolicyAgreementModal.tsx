@@ -128,7 +128,7 @@ export function PolicyAgreementModal() {
                 <span className="text-xs font-bold uppercase tracking-wider text-primary">
                   {policy?.companyName || "MBG CARD INDIA PVT. LTD."}
                 </span>
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                   {policy?.version || "v1.0"}
                 </span>
               </div>

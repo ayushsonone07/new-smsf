@@ -127,7 +127,7 @@ export default function CustomerDashboard() {
         
         <button className="relative p-2 bg-white rounded-full border border-gray-200 shadow-sm hover:bg-gray-50 transition-colors">
           <Bell className="w-5 h-5 text-gray-700" />
-          <span className="absolute -top-1 -right-1 flex items-center justify-center w-[18px] h-[18px] text-[10px] font-bold text-white bg-yellow-500 rounded-full border-2 border-white">
+          <span className="absolute -top-1 -right-1 flex items-center justify-center w-[18px] h-[18px] text-[11px] font-bold text-white bg-yellow-500 rounded-full border-2 border-white">
             3
           </span>
         </button>

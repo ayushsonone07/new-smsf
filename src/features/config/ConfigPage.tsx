@@ -12,6 +12,7 @@ import {
   Webhook as WebhookIcon,
   ShieldAlert,
   Mic,
+  PhoneOutgoing,
   CheckCircle2,
   AlertCircle,
   X,
@@ -27,6 +28,7 @@ import { TutorialsTab } from './tabs/TutorialsTab'
 import { WebhooksTab } from './tabs/WebhooksTab'
 import { SecurityTab } from './tabs/SecurityTab'
 import { VoiceObdTab } from './tabs/VoiceObdTab'
+import { AirtelCampaignTab } from './tabs/AirtelCampaignTab'
 
 type ConfigTabKey =
   | 'smtp'
@@ -40,6 +42,7 @@ type ConfigTabKey =
   | 'webhooks'
   | 'security'
   | 'voice-obd'
+  | 'airtel-campaign'
 
 interface TabOption {
   key: ConfigTabKey
@@ -59,6 +62,7 @@ const TAB_OPTIONS: TabOption[] = [
   { key: 'webhooks', label: 'Webhooks', icon: WebhookIcon },
   { key: 'security', label: 'Security Settings', icon: ShieldAlert },
   { key: 'voice-obd', label: 'Voice OBD', icon: Mic },
+  { key: 'airtel-campaign', label: 'Airtel Campaign', icon: PhoneOutgoing },
 ]
 
 export function ConfigPage() {
@@ -123,8 +127,10 @@ export function ConfigPage() {
         </div>
       </div>
 
-      {/* Tabs navigation */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      {/* Tabs navigation.
+          UI fix: had BOTH flex-wrap and overflow-x-auto, so the 12 tabs wrapped into ~6 rows on a
+          phone. Phones now get one row that scrolls sideways; tablets/desktop still wrap. */}
+      <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
         {TAB_OPTIONS.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.key
@@ -159,6 +165,7 @@ export function ConfigPage() {
         {activeTab === 'webhooks' && <WebhooksTab onNotify={showNotification} />}
         {activeTab === 'security' && <SecurityTab onNotify={showNotification} />}
         {activeTab === 'voice-obd' && <VoiceObdTab onNotify={showNotification} />}
+        {activeTab === 'airtel-campaign' && <AirtelCampaignTab onNotify={showNotification} />}
       </div>
     </div>
   )

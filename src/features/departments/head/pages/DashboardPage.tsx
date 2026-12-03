@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { motion, type Variants } from 'framer-motion'
 import { DashboardHeader } from '../../../../components/head/dashboard/DashboardHeader'
 import {
@@ -33,10 +34,11 @@ import { UserDashboardPage } from './UserDashboardPage'
 import { RecurringDashboardPage } from './RecurringDashboardPage'
 import { useOnboardingDashboardSummary } from '../../hooks/useOnboardingDashboardSummary'
 import { useInfiniteOnboardingDashboardMembers } from '../../hooks/useOnboardingDashboardMembers'
-import { useMemberDetails } from '../../hooks/useMemberDetails'
+import { useInfiniteMemberDetails } from '../../hooks/useMemberDetails'
 import {
   type OnboardingSummaryParams,
 } from '../../../../api/onboarding-dashboard.api'
+import { fetchLightAutowebisionCustomers } from '../../../../api/autowebsion.api'
 import {
   Globe,
   Bot,
@@ -77,6 +79,11 @@ function rangeFor(period: string, customRange?: { from: string; to: string }): {
   const end = toIsoDate(today)
 
   switch (period) {
+    case 'Last 3 days':
+      return {
+        startDate: toIsoDate(shiftDays(today, -2)),
+        endDate: end,
+      }
     case 'Last 7 days':
       return {
         startDate: toIsoDate(shiftDays(today, -6)),
@@ -211,7 +218,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const [refreshKey, setRefreshKey] = useState(0)
   const department = currentDepartment
   const memberReportRange = useMemo(() => rangeFor('Last 7 days'), [])
-  const selectedMemberQuery = useMemberDetails({
+  const selectedMemberQuery = useInfiniteMemberDetails({
     userId: selectedMember?.id ?? 0,
     department,
     startDate: memberReportRange.startDate
@@ -220,13 +227,12 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     endDate: memberReportRange.endDate
       ? `${memberReportRange.endDate}T23:59:59`
       : undefined,
-    page: 0,
-    size: 500,
+    size: 10,
   })
 
   const selectedMemberWorkItems = useMemo<MemberWorkItem[]>(
     () =>
-      (selectedMemberQuery.data?.customers ?? []).map((customer, index) => {
+      (selectedMemberQuery.data?.pages.flatMap((page) => page.customers ?? []) ?? []).map((customer, index) => {
         const rawStatus = String(customer.status ?? 'PENDING').toUpperCase()
         const status: MemberWorkItem['status'] =
           rawStatus === 'COMPLETED'
@@ -261,7 +267,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
           remark: customer.remark || 'No remark added',
         }
       }),
-    [selectedMemberQuery.data?.customers],
+    [selectedMemberQuery.data?.pages],
   )
 
   const range = useMemo(
@@ -280,6 +286,29 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   )
 
   const summaryQuery = useOnboardingDashboardSummary(summaryParams)
+  const isAutowebsionScope = AUTOWEBSION_HEAD_TABS.some(
+    (tab) => tab.key === currentDepartment,
+  )
+  const completedCountQuery = useQuery({
+    queryKey: [
+      'autowebisionDashboardCompletedCount',
+      currentDepartment,
+      range.startDate,
+      range.endDate,
+      range.allTime,
+    ],
+    queryFn: () =>
+      fetchLightAutowebisionCustomers({
+        page: 0,
+        size: 10,
+        status: 'COMPLETED',
+        departmentType: currentDepartment,
+        startDate: range.allTime ? undefined : range.startDate,
+        endDate: range.allTime ? undefined : range.endDate,
+      }),
+    enabled: isAutowebsionScope,
+    staleTime: 20_000,
+  })
 
   const membersParams = useMemo(
     () => ({
@@ -310,6 +339,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   function handleRefresh() {
     setRefreshKey((k) => k + 1)
     summaryQuery.refetch()
+    if (isAutowebsionScope) completedCountQuery.refetch()
     infiniteMembersQuery.refetch()
     refetchPermissions()
   }
@@ -330,7 +360,9 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const mergedKpis = {
     totalCustomers: summaryQuery.data?.kpis?.totalCustomers ?? 0,
     totalOnboarded: summaryQuery.data?.kpis?.totalOnboarded ?? 0,
-    totalCompleted: summaryQuery.data?.kpis?.totalCompleted ?? 0,
+    totalCompleted: isAutowebsionScope
+      ? (completedCountQuery.data?.totalElements ?? summaryQuery.data?.kpis?.totalCompleted ?? 0)
+      : (summaryQuery.data?.kpis?.totalCompleted ?? 0),
     totalInProgress: summaryQuery.data?.kpis?.totalInProgress ?? 0,
     totalPending: summaryQuery.data?.kpis?.totalPending ?? 0,
     totalDelayed: summaryQuery.data?.kpis?.totalDelayed ?? 0,
@@ -342,8 +374,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     ? {
         totalCustomers: {
           value: num(mergedKpis.totalCustomers),
-          growth: '▲ 4.7%',
-          sub: '+45 this period',
+          // UI fix (data): growth and "+45 this period" were hard-coded text shown on every
+          // dashboard, even with 0 customers. No trend is shown until the API returns one.
+          growth: '',
+          sub: 'All customers in scope',
         },
         onboarded: {
           value: num(mergedKpis.totalOnboarded),
@@ -353,8 +387,8 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         },
         completed: {
           value: num(mergedKpis.totalCompleted),
-          growth: '▲ 13.8%',
-          sub: 'vs last period',
+          growth: '',
+          sub: `${Math.round((mergedKpis.totalCompleted / (mergedKpis.totalCustomers || 1)) * 100)}% of all customers`,
         },
         inProgress: {
           value: num(mergedKpis.totalInProgress),
@@ -366,8 +400,8 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         },
         delayed: {
           value: num(mergedKpis.totalDelayed),
-          growth: '▲ 0%',
-          sub: 'vs last period',
+          growth: '',
+          sub: 'Past their TAT',
         },
         presentUsers: {
           value: num(mergedKpis.presentUsers),
@@ -427,6 +461,13 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   }, [infiniteMembersQuery.data])
 
   const totalMembers = infiniteMembersQuery.data?.pages?.[0]?.totalMembers
+
+  // UI fix (data): real numbers for the Performance Overview widget (it used to show demo people).
+  const performanceUsers = useMemo(() => {
+    const sorted = [...teamMembers].sort((a, b) => b.assigned - a.assigned).slice(0, 5)
+    return sorted.map((m, idx) => ({ id: m.id || m.name, name: m.name, updates: m.assigned, isTop: idx === 0 && m.assigned > 0 }))
+  }, [teamMembers])
+  const performanceTotal = useMemo(() => teamMembers.reduce((sum, m) => sum + (m.assigned || 0), 0), [teamMembers])
 
   const topPerformers = useMemo<TopPerformerItem[]>(() => {
     const sorted = [...teamMembers].sort(
@@ -589,7 +630,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
       {/* 6. Bottom Row: Performance Overview & Top Performers */}
       <motion.div variants={sectionVariants}>
         <div className="hdb-row-bottom">
-          <PerformanceOverview />
+          <PerformanceOverview users={performanceUsers} totalUpdates={performanceTotal} metricLabel="customers assigned" />
           <TopPerformers performers={topPerformers} />
         </div>
       </motion.div>
@@ -601,6 +642,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         isLoading={selectedMemberQuery.isLoading}
         onRefresh={() => selectedMemberQuery.refetch()}
         isRefreshing={selectedMemberQuery.isFetching && !selectedMemberQuery.isLoading}
+        hasNextPage={Boolean(selectedMemberQuery.hasNextPage)}
+        isFetchingNextPage={selectedMemberQuery.isFetchingNextPage}
+        onLoadMore={() => selectedMemberQuery.fetchNextPage()}
+        totalItems={selectedMemberQuery.data?.pages[0]?.totalCustomers}
         onClose={() => setSelectedMember(null)}
       />
     </motion.div>

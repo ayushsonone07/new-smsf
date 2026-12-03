@@ -257,12 +257,12 @@
   border-radius: 999px;
   background: #ffc629;
   color: #0f172a;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
 }
 
-/* ── Stat Cards Grid (8 Cards + Hero Card) ────────────────── */
+/* ── Stat Cards Grid (6 Cards + Hero Card) ────────────────── */
 
 .hdb-stats-layout {
   display: flex;
@@ -276,7 +276,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: auto auto;
   gap: 12px;
 }
@@ -858,7 +858,7 @@
 }
 
 .hdb-donut-center span {
-  font-size: 10px;
+  font-size: 11px;
   color: #64748b;
 }
 
@@ -1340,7 +1340,7 @@
   padding: 2px 0;
   background: #2563eb;
   color: #fff;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1688,7 +1688,7 @@
 }
 
 .hdb-modal__kpi-lbl {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1808,6 +1808,16 @@
 
 .hdb-modal__table tbody tr:hover {
   background: #fafbfd;
+}
+
+.hdb-modal__load-more {
+  min-height: 42px;
+  padding: 13px 16px;
+  color: #64748b;
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
 }
 
 .hdb-modal__cust-name {
@@ -2213,4 +2223,27 @@
   color: #475569;
   font-weight: 600;
   text-align: center !important;
+}
+
+/* UI fix: on phones the trend card header squeezed "Hourly · today" and the legend
+   ("New customers", "Completed") into one row, so the words wrapped letter-by-letter.
+   The header now wraps and the legend moves under the title. */
+@media (max-width: 640px) {
+  .hdb-card__header:has(.hdb-trend__legend) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .hdb-container .hdb-trend__legend,
+  .hdb-trend__legend {
+    margin-left: 0;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 12px;
+    width: 100%;
+  }
+
+  .hdb-trend__legend-item {
+    white-space: nowrap;
+  }
 }

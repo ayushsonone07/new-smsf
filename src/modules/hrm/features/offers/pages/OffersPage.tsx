@@ -61,7 +61,7 @@ function OfferTypeBadge({ type }: { type: OfferType }) {
   const isIntern = type === "INTERNSHIP";
   return (
     <span
-      className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+      className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
         isIntern
           ? "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300"
           : "border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300"

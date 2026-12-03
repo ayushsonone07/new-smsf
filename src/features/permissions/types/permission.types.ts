@@ -57,6 +57,7 @@ export type HeadScreenKey =
   | 'manage-leads'
   | 'sales-summary'
   | 'customer-payments'
+  | 'field-tracking'
   | 'custom'
 
 /**
