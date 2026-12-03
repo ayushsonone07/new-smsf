@@ -3,7 +3,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   Briefcase,
   CheckCircle2,
-  Code2,
   Copy,
   Download,
   Edit3,
@@ -294,14 +293,6 @@ export function JobsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setApiInfoOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted"
-          >
-            <Code2 className="h-4 w-4 text-primary" />
-            WordPress API Info
-          </button>
           <RefreshButton
             onRefresh={() => {
               void refetchJobs();
