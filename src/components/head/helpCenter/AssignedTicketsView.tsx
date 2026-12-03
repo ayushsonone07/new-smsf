@@ -993,7 +993,7 @@ export function AssignedTicketsView({
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[1040px] table-fixed border-collapse text-left">
                 <thead>
-                  <tr className="bg-slate-50 text-[10.5px] font-bold uppercase tracking-[0.06em] text-slate-400">
+                  <tr className="bg-slate-50 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
                     <th className="w-[6%] px-3.5 py-3">S. No.</th>
                     <th className="w-[23%] px-3.5 py-3">Tickets</th>
                     <th className="w-[16%] px-3.5 py-3">Customer</th>
@@ -1081,7 +1081,7 @@ export function AssignedTicketsView({
                     },
                   ].map((row) => (
                     <div key={row.label} className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
-                      <span className="pt-0.5 text-[10.5px] font-bold uppercase tracking-[0.04em] text-slate-400">{row.label}</span>
+                      <span className="pt-0.5 text-[11px] font-bold uppercase tracking-[0.04em] text-slate-400">{row.label}</span>
                       <div className="min-w-0">{row.body}</div>
                     </div>
                   ))}
@@ -1174,7 +1174,7 @@ export function AssignedTicketsView({
             {/* Header */}
             <div className="border-b border-[#e6e9f0] px-4 py-4 sm:px-5">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[10.5px] font-bold tracking-[0.08em] text-slate-400">TICKET DETAILS</span>
+                <span className="text-[11px] font-bold tracking-[0.08em] text-slate-400">TICKET DETAILS</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

@@ -132,7 +132,7 @@ export function CustomerDashboardSidebar({
                 </span>
                 <span
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     fontWeight: 700,
                     color: '#4f46e5',
                     marginTop: '2px',

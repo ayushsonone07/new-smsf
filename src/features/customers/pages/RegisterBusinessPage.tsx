@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Building2,
   Check,  
+  ChevronDown,
   ClipboardList,
   Eye,
   EyeOff,
@@ -27,7 +28,9 @@ import {
   registerCustomer,
   verifyPayment,
   fetchEarlierPayments,
+  fetchPaymentOtpChannel,
   sendPaymentContactOtp,
+  type PaymentOtpChannel,
   verifyPaymentContactOtp,
   clearPaymentAccess,
   type EarlierPayment,
@@ -461,7 +464,12 @@ export function RegisterBusinessPage() {
     (amountsQuery.isFetching && !amountsQuery.isLoading)
 
   const [formData, setFormData] = useState({ ...INITIAL_FORM_DATA })
-  const [otpContactType, setOtpContactType] = useState<'email' | 'phone'>('email')
+  const [otpChannelOverride, setOtpChannelOverride] = useState<{
+    key: string
+    channel: 'email' | 'phone'
+  } | null>(null)
+  const [settledContactKey, setSettledContactKey] = useState('')
+  const [showOtpContactMenu, setShowOtpContactMenu] = useState(false)
   const [otpValue, setOtpValue] = useState('')
   const [otpContact, setOtpContact] = useState('')
   const [verifiedContact, setVerifiedContact] = useState('')
@@ -774,6 +782,13 @@ export function RegisterBusinessPage() {
   const resetForm = useCallback(() => {
     setRegistrationSuccess(null)
     setFormData({ ...INITIAL_FORM_DATA })
+    setOtpChannelOverride(null)
+    setSettledContactKey('')
+    setShowOtpContactMenu(false)
+    setOtpValue('')
+    setOtpContact('')
+    setVerifiedContact('')
+    setOtpMessage('')
     setValidationErrors({ ...INITIAL_VALIDATION_ERRORS })
     setTouchedFields(new Set())
     setCityInput('')
@@ -804,7 +819,30 @@ export function RegisterBusinessPage() {
   const paymentIdInput = formData.paymentId.trim()
   const hasValidPhone = validatePhoneNumber(paymentPhone)
   const hasValidEmail = validateEmail(paymentEmail)
+  const contactKey = JSON.stringify([paymentEmail, paymentPhone])
+  const hasBothContacts = hasValidEmail && hasValidPhone
+  const manualOtpChannel = otpChannelOverride?.key === contactKey ? otpChannelOverride.channel : null
+
+  useEffect(() => {
+    if (!hasBothContacts) return
+    const timer = window.setTimeout(() => setSettledContactKey(contactKey), 400)
+    return () => window.clearTimeout(timer)
+  }, [contactKey, hasBothContacts])
+
+  const otpChannelQuery = useQuery({
+    queryKey: ['register-business', 'otp-channel', contactKey],
+    queryFn: ({ signal }) => fetchPaymentOtpChannel(paymentEmail, paymentPhone, signal),
+    enabled: hasBothContacts && settledContactKey === contactKey && !manualOtpChannel,
+    retry: false,
+    staleTime: 60_000,
+  })
+  const checkingOtpChannel = hasBothContacts && !manualOtpChannel && !otpChannelQuery.data &&
+    (settledContactKey !== contactKey || otpChannelQuery.isFetching)
+  const otpContactType = hasBothContacts
+    ? (manualOtpChannel ?? otpChannelQuery.data ?? 'email')
+    : (hasValidPhone ? 'phone' : 'email')
   const chosenContact = otpContactType === 'email' ? paymentEmail : paymentPhone
+  const canSendOtp = otpContactType === 'email' ? hasValidEmail : hasValidPhone
   const contactVerified = Boolean(verifiedContact && verifiedContact === chosenContact)
   const canEnterPaymentId = (hasValidPhone || hasValidEmail) && contactVerified
 
@@ -2513,6 +2551,7 @@ export function RegisterBusinessPage() {
                         <div className="grid grid-cols-2 gap-2">
                           {ONBOARDING_CITIES.map((city) => (
                             <ChoiceCard
+                            name="onboarding-city"
                               key={city}
                               id={`onboarding-city-${city}`}
                               value={city}
@@ -2531,6 +2570,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="website-required"
                             id="website-yes"
                             value="yes"
                             selected={formData.websiteRequired === 'yes'}
@@ -2540,6 +2580,7 @@ export function RegisterBusinessPage() {
                             }
                           />
                           <ChoiceCard
+                            name="website-required"
                             id="website-no"
                             value="no"
                             selected={formData.websiteRequired === 'no'}
@@ -2556,6 +2597,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="webinar-required"
                             id="webinar-yes"
                             value="yes"
                             selected={formData.isWebinarClient.toLowerCase() === 'yes'}
@@ -2565,6 +2607,7 @@ export function RegisterBusinessPage() {
                             }
                           />
                           <ChoiceCard
+                            name="webinar-required"
                             id="webinar-no"
                             value="no"
                             selected={formData.isWebinarClient.toLowerCase() === 'no'}
@@ -2581,6 +2624,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="invoice-type"
                             id="invoice-gstin"
                             value="gstin"
                             selected={formData.invoiceOption === 'gstin'}
@@ -2591,6 +2635,7 @@ export function RegisterBusinessPage() {
                             }}
                           />
                           <ChoiceCard
+                            name="invoice-type"
                             id="invoice-address"
                             value="address"
                             selected={formData.invoiceOption === 'address'}
@@ -2707,26 +2752,74 @@ export function RegisterBusinessPage() {
                           {/* Payment Verification Box */}
                           <div className="mb-4 rounded-xl border border-blue-200 bg-white p-4 space-y-2">
                             <p className="text-sm font-semibold">Verify your payment contact</p>
-                            <select value={otpContactType} onChange={(e) => { setOtpContactType(e.target.value as 'email' | 'phone'); setVerifiedContact(''); clearPaymentAccess() }} className="w-full rounded border p-2">
-                              <option value="email">Email</option><option value="phone">WhatsApp phone</option>
-                            </select>
+                            <div className="flex items-stretch gap-2">
+                              <div className="relative min-w-0 flex-1">
+                                <button
+                                  type="button"
+                                  aria-haspopup="listbox"
+                                  aria-expanded={showOtpContactMenu}
+                                  onClick={() => setShowOtpContactMenu((open) => !open)}
+                                  className={`flex h-11 w-full items-center justify-between rounded-xl border bg-white px-3 text-left text-sm text-slate-900 outline-none transition-all hover:border-slate-400 focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 ${showOtpContactMenu ? 'border-blue-600 ring-[3px] ring-blue-100' : 'border-slate-300'}`}
+                                >
+                                  <span>{otpContactType === 'email' ? 'Email' : 'WhatsApp phone'}</span>
+                                  <ChevronDown className={`h-4 w-4 transition-transform ${showOtpContactMenu ? 'rotate-180' : ''}`} />
+                                </button>
+                                {showOtpContactMenu && (
+                                  <div role="listbox" aria-label="Verification contact type" className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                                    {([['email', 'Email'], ['phone', 'WhatsApp phone']] as const).map(([value, label]) => (
+                                      <button
+                                        key={value}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={otpContactType === value}
+                                        onClick={() => {
+                                          setOtpChannelOverride({ key: contactKey, channel: value })
+                                          setShowOtpContactMenu(false)
+                                          setOtpContact('')
+                                          setOtpValue('')
+                                          setOtpMessage('')
+                                          setVerifiedContact('')
+                                          clearPaymentAccess()
+                                        }}
+                                        className={`flex w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${otpContactType === value ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'}`}
+                                      >
+                                        {label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              <button type="button" disabled={otpBusy || !(otpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="h-11 shrink-0 rounded-xl bg-[#2459e0] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a45b8] focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:text-white" onClick={async () => {
+                                setOtpBusy(true); setOtpMessage(''); setOtpValue(''); setVerifiedContact(''); clearPaymentAccess()
+                                try { await sendPaymentContactOtp(chosenContact); setOtpContact(chosenContact); setOtpMessage('OTP sent successfully.') }
+                                catch { setOtpContact(''); setOtpMessage('Could not request a code. Please try again.') }
+                                finally { setOtpBusy(false) }
+                              }}>{otpBusy ? 'Sending…' : 'Send OTP'}</button>
+                            </div>
                             <p className="text-xs text-slate-600">Code will be sent to {chosenContact || 'the contact entered above'}.</p>
-                            <button type="button" disabled={otpBusy || !(otpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="rounded bg-blue-700 px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
-                              setOtpBusy(true); setOtpMessage(''); setVerifiedContact(''); clearPaymentAccess()
-                              try { await sendPaymentContactOtp(chosenContact); setOtpContact(chosenContact); setOtpMessage('If delivery is available, a code has been sent.') }
-                              catch { setOtpMessage('Could not request a code. Please try again.') }
-                              finally { setOtpBusy(false) }
-                            }}>Send code</button>
-                            {otpContact === chosenContact && !contactVerified && <div className="flex gap-2">
-                              <input aria-label="Verification code" value={otpValue} onChange={(e) => setOtpValue(e.target.value)} maxLength={6} inputMode="numeric" className="min-w-0 rounded border p-2" placeholder="6-digit code" />
-                              <button type="button" disabled={otpBusy || otpValue.length !== 6} className="rounded bg-blue-700 px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
+                            {Boolean(otpContact) && otpContact === chosenContact && !contactVerified && <div className="flex gap-2">
+                              <input aria-label="Verification code" value={otpValue} onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, ''))} maxLength={6} inputMode="numeric" className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100" placeholder="6-digit code" />
+                              <button type="button" disabled={otpBusy || otpValue.length !== 6} className="h-11 shrink-0 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-800 focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50" onClick={async () => {
                                 setOtpBusy(true); setOtpMessage('')
                                 try { await verifyPaymentContactOtp(chosenContact, otpValue); setVerifiedContact(chosenContact); setOtpMessage('Contact verified.'); }
                                 catch { setOtpMessage('Invalid or expired code. Please try again.') }
                                 finally { setOtpBusy(false) }
                               }}>Verify</button>
                             </div>}
-                            {otpMessage && <p role="status" className="text-xs text-slate-700">{otpMessage}</p>}
+                            {otpMessage && (
+                              <p
+                                role="status"
+                                className="text-xs font-semibold"
+                                style={{
+                                  color:
+                                    otpMessage === 'OTP sent successfully.' || otpMessage === 'Contact verified.'
+                                      ? '#15803d'
+                                      : '#dc2626',
+                                }}
+                              >
+                                {otpMessage}
+                              </p>
+                            )}
                           </div>
                           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                             {canEnterPaymentId && earlierPaymentsQuery.isFetching && earlierPayments.length === 0 && (
@@ -3173,7 +3266,7 @@ export function RegisterBusinessPage() {
                                               Selected
                                             </span>
                                           ) : isExceedingPayment ? (
-                                            <span className="flex-shrink-0 rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                            <span className="flex-shrink-0 rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
                                               Exceeds payment
                                             </span>
                                           ) : (
@@ -3437,6 +3530,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="payment-type"
                             id="payment-full"
                             value="full-time"
                             selected={formData.paymentType === 'full-time'}
@@ -3453,6 +3547,7 @@ export function RegisterBusinessPage() {
                             }}
                           />
                           <ChoiceCard
+                            name="payment-type"
                             id="payment-part"
                             value="part-time"
                             selected={formData.paymentType === 'part-time'}
@@ -3647,7 +3742,9 @@ export function RegisterBusinessPage() {
                 ← Previous
               </button>
               <div className="flex items-center gap-4">
-                <p className="hidden text-xs text-slate-400 sm:block">
+                {/* UI fix: was `hidden sm:block`, so on phones users never saw "N required fields left"
+                    and could not tell why Continue was disabled. Now visible on every screen size. */}
+                <p className="text-xs text-slate-500" aria-live="polite">
                   {footerHint}
                 </p>
                 <button
@@ -3967,7 +4064,7 @@ export function RegisterBusinessPage() {
                             className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-blue-900"
                           >
                             <span>{pkg.name}</span>
-                            <span className="rounded-md bg-blue-200/80 px-1.5 py-0.5 text-[10px] text-blue-800">
+                            <span className="rounded-md bg-blue-200/80 px-1.5 py-0.5 text-[11px] text-blue-800">
                               ₹{priceOf(pkg.name).amount.toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -4017,7 +4114,7 @@ export function RegisterBusinessPage() {
                             key={pct}
                             type="button"
                             onClick={() => handleDiscountChange(pct)}
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold border transition-colors ${
+                            className={`rounded px-1.5 py-0.5 text-[11px] font-semibold border transition-colors ${
                               discountPercent === pct
                                 ? 'border-blue-600 bg-blue-50 text-blue-700'
                                 : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
@@ -4682,21 +4779,26 @@ function Field({
 
 function ChoiceCard({
   id,
+  name,
   value,
   selected,
   label,
   onSelect,
 }: {
   id: string
+  /** Radio group name. UI fix: each radio used its own id as name, so they did not form a group
+      (arrow keys didn't move between options, screen readers didn't say "1 of 2"). */
+  name?: string
   value: string
   selected: boolean
   label: string
   onSelect: (val: string) => void
 }) {
   return (
+    // UI fix: the <label> also had onClick={onSelect}, so every click fired onSelect twice (label
+    // click + the radio's onChange). The radio's onChange alone handles it now.
     <label
       htmlFor={id}
-      onClick={() => onSelect(value)}
       className={`flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border px-3 text-[13px] font-semibold transition-all ${
         selected
           ? 'border-[#2459e0] bg-[#f4f7ff] text-[#1a45b8] shadow-[0_0_0_3px_#e8efff]'
@@ -4706,7 +4808,7 @@ function ChoiceCard({
       <input
         type="radio"
         id={id}
-        name={id}
+        name={name ?? id}
         value={value}
         checked={selected}
         onChange={() => onSelect(value)}

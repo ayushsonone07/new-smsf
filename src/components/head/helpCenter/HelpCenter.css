@@ -176,7 +176,7 @@
   border-radius: 999px;
   background: #e2e8f0;
   color: #475569;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -424,7 +424,7 @@
 }
 
 .hc-details__ticket-id {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--head-blue);
@@ -478,7 +478,7 @@
 }
 
 .hc-details__meta-item label {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -542,7 +542,7 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 3px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .hc-details__message-header strong {

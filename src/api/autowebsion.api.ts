@@ -58,6 +58,8 @@ export interface FetchAutowebsionParams {
   assignedUserEmail?: string
   startDate?: string
   endDate?: string
+  completedStartDate?: string
+  completedEndDate?: string
 }
 
 /**
@@ -87,8 +89,12 @@ export async function fetchLightAutowebisionCustomers(
   if (params.assignedUserEmail) search.set('assignedUserEmail', params.assignedUserEmail)
   const startDate = toLocalDateTimeParam(params.startDate)
   const endDate = toLocalDateTimeParam(params.endDate, true)
+  const completedStartDate = toLocalDateTimeParam(params.completedStartDate)
+  const completedEndDate = toLocalDateTimeParam(params.completedEndDate, true)
   if (startDate) search.set('startDate', startDate)
   if (endDate) search.set('endDate', endDate)
+  if (completedStartDate) search.set('completedStartDate', completedStartDate)
+  if (completedEndDate) search.set('completedEndDate', completedEndDate)
 
   return authedApiRequest<AutowebsionPageResponse>(
     `/api/autowebision/customers/light?${search.toString()}`,

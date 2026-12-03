@@ -249,7 +249,7 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
                     </div>
                   </div>
                   {tut.duration && (
-                    <span className="absolute bottom-2 right-2 bg-black/75 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">
+                    <span className="absolute bottom-2 right-2 bg-black/75 text-white text-[11px] font-mono px-1.5 py-0.5 rounded">
                       {tut.duration}
                     </span>
                   )}
@@ -257,11 +257,11 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
 
                 <div className="p-4 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
+                    <span className="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">
                       {tut.departmentType.replace(/_/g, ' ')}
                     </span>
                     {tut.published && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
                         <CheckCircle2 className="w-3 h-3" /> Published
                       </span>
                     )}

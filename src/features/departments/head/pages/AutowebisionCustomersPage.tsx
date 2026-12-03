@@ -237,6 +237,8 @@ export function AutowebisionCustomersPage({
   const [selectedAssignee, setSelectedAssignee] = useState<string>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [completedFrom, setCompletedFrom] = useState('')
+  const [completedTo, setCompletedTo] = useState('')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
 
@@ -473,6 +475,8 @@ export function AutowebisionCustomersPage({
       effectiveAssignee,
       dateFrom,
       dateTo,
+      completedFrom,
+      completedTo,
     ],
     queryFn: () =>
       fetchLightAutowebisionCustomers({
@@ -484,6 +488,8 @@ export function AutowebisionCustomersPage({
         assignedUserEmail: effectiveAssignee,
         startDate: dateFrom || undefined,
         endDate: dateTo || undefined,
+        completedStartDate: completedFrom || undefined,
+        completedEndDate: completedTo || undefined,
       }),
   })
 
@@ -1341,6 +1347,13 @@ export function AutowebisionCustomersPage({
           setDateTo(to)
           setPage(0)
         }}
+        completedFrom={completedFrom}
+        completedTo={completedTo}
+        onCompletedChange={(from, to) => {
+          setCompletedFrom(from)
+          setCompletedTo(to)
+          setPage(0)
+        }}
         onReset={() => {
           setDateFrom('')
           setDateTo('')
@@ -2039,7 +2052,7 @@ export function AutowebisionCustomersPage({
                                         ? `Click to manage tags (${label})`
                                         : `Service tag: ${label} (Click to view)`
                                     }
-                                    className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition-colors cursor-pointer truncate max-w-[140px]"
+                                    className="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition-colors cursor-pointer truncate max-w-[140px]"
                                   >
                                     {label.replace(/_/g, ' ')}
                                   </span>
@@ -2052,7 +2065,7 @@ export function AutowebisionCustomersPage({
                                         ? 'View & manage all tags'
                                         : 'View all tags (Read only)'
                                     }
-                                    className="inline-flex items-center text-[10px] font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer px-1"
+                                    className="inline-flex items-center text-[11px] font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer px-1"
                                   >
                                     +{tags.length - 2}
                                   </span>
@@ -2062,7 +2075,7 @@ export function AutowebisionCustomersPage({
                                     type="button"
                                     onClick={() => handleOpenServiceTags(customer, index, targetTab)}
                                     title={tags.length === 0 ? 'Add Service Tag' : 'Add / Manage Service Tags'}
-                                    className="inline-flex items-center justify-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition-colors cursor-pointer"
+                                    className="inline-flex items-center justify-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition-colors cursor-pointer"
                                   >
                                     <span>+</span>
                                     {tags.length === 0 && <span>Add Tag</span>}
@@ -2504,7 +2517,7 @@ export function AutowebisionCustomersPage({
                   className="p-3 rounded-xl border border-pink-100 bg-pink-50/30 hover:bg-pink-50/50 transition-colors"
                 >
                   <p className="text-xs font-medium text-slate-800 whitespace-pre-wrap">{rem.reply}</p>
-                  <div className="flex items-center gap-2 mt-2 pt-2 border-t border-pink-100/60 text-[10px] text-slate-500">
+                  <div className="flex items-center gap-2 mt-2 pt-2 border-t border-pink-100/60 text-[11px] text-slate-500">
                     {rem.staffName && (
                       <span className="font-semibold text-pink-700 bg-pink-100/80 px-1.5 py-0.5 rounded">
                         {rem.staffName}

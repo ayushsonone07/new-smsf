@@ -250,7 +250,7 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
                     {tpl.templateType === 'WHATSAPP' ? (
                       <MessageSquare className="w-3 h-3" />
                     ) : tpl.templateType === 'NOTIFICATION' ? (

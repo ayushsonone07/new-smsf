@@ -284,6 +284,13 @@ export function CustomerDetailsPage() {
   const additionalDetailsRef = useRef<HTMLDivElement | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; title: string; message: string } | null>(null)
+  // UI fix: validation errors appear in this toast at the TOP of the card, but Save/Next is at
+  // the bottom. On phones the message was off-screen, so tapping Save looked like it did nothing.
+  // Scroll the message into view whenever it changes.
+  const toastRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (toast) toastRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [toast])
   const [copiedServiceKey, setCopiedServiceKey] = useState<string | null>(null)
 
   // Step 2: Billing Form State
@@ -1036,6 +1043,8 @@ export function CustomerDetailsPage() {
         <div className="cdb-card" style={{ padding: '24px' }}>
           {toast && (
             <div
+              ref={toastRef}
+              role={toast.type === 'error' ? 'alert' : 'status'}
               style={{
                 marginBottom: '20px',
                 padding: '14px 18px',
@@ -1156,7 +1165,7 @@ export function CustomerDetailsPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {!isSharedForm ? <>
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '10px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
                   PROFILE
                 </span>
                 <div style={{ fontSize: '18px', fontWeight: 800, color: '#2563eb' }}>{progressPercent}%</div>
@@ -1330,7 +1339,7 @@ export function CustomerDetailsPage() {
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                     Domain Status
@@ -1512,7 +1521,7 @@ export function CustomerDetailsPage() {
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Contact Details</h3>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                     Owner / Contact Person Name
@@ -1570,7 +1579,7 @@ export function CustomerDetailsPage() {
 
           {/* STEP 2: Billing */}
           {isSharedForm || activeStep === 2 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ borderLeft: '3px solid #16a34a', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Billing Information</h3>
@@ -1709,14 +1718,14 @@ export function CustomerDetailsPage() {
 
           {/* STEP 3: Website */}
           {isSharedForm || activeStep === 3 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Information related to website</h3>
                   <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Optional — helps us build your site faster</p>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                       Domain Status
@@ -1822,14 +1831,14 @@ export function CustomerDetailsPage() {
 
           {/* STEP 4: GOOGLE STEP (EXACT MATCH FOR SCREENSHOT 1) */}
           {isSharedForm || activeStep === 4 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Google Information</h3>
                   <p style={{ margin: 0, fontSize: '12px', color: '#64748b' }}>Your Google Business Profile details</p>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                       GMB Profile Link
@@ -1950,7 +1959,7 @@ export function CustomerDetailsPage() {
                     <div style={{ fontSize: '12px', fontWeight: 800, color: '#0f172a' }}>
                       ★★★★★ <span style={{ color: '#2563eb' }}>4.9 (218)</span>
                     </div>
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#ffffff', background: '#2563eb', padding: '4px 12px', borderRadius: '999px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#ffffff', background: '#2563eb', padding: '4px 12px', borderRadius: '999px' }}>
                       Google Business
                     </span>
                   </div>
@@ -1962,7 +1971,7 @@ export function CustomerDetailsPage() {
 
           {/* STEP 5: AUTOMATION STEP (EXACT MATCH FOR SCREENSHOTS 2, 3, 4) */}
           {isSharedForm || activeStep === 5 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
+            <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px' }}>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Automation Details</h3>
@@ -1970,7 +1979,7 @@ export function CustomerDetailsPage() {
                 </div>
 
                 {/* 1. Business Name & Category */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>
                       Business Name
@@ -2033,7 +2042,7 @@ export function CustomerDetailsPage() {
                       {offers.length > 1 ? (
                         <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b' }}>Offer #{idx + 1}</span>
                       ) : null}
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                      <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                         <div>
                           <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>Offer Type</label>
                           <select className="cdb-select" value={off.offerType} onChange={(e) => handleUpdateOffer(off.id, 'offerType', e.target.value)}>
@@ -2057,7 +2066,7 @@ export function CustomerDetailsPage() {
                 </div>
 
                 {/* 4. Location Details (Area, Address, State, City) */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>Area</label>
                     <input type="text" className="cdb-input" placeholder="Dhanwantri chowk, Deen Dayal, etc." value={area} onChange={(e) => setArea(e.target.value)} />
@@ -2068,7 +2077,7 @@ export function CustomerDetailsPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>State</label>
                     <select className="cdb-select" value={stateName} onChange={(e) => { const nextState = e.target.value; setStateName(nextState); if (!getCitiesForState(nextState).includes(cityName)) setCityName('') }}>
@@ -2086,7 +2095,7 @@ export function CustomerDetailsPage() {
                 </div>
 
                 {/* 5. Google Map & Website Links */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#475569', display: 'block', marginBottom: '4px' }}>Google Map Link</label>
                     <input type="text" className="cdb-input" placeholder="Google business profile link" value={googleMapLink} onChange={(e) => setGoogleMapLink(e.target.value)} />
@@ -2128,7 +2137,7 @@ export function CustomerDetailsPage() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label style={{ fontSize: '12px', fontWeight: 700, color: '#5b21b6', display: 'block', marginBottom: '4px' }}>AI Chatbot Email *</label>
                       <input type="email" className="cdb-input" placeholder="chatbot@company.com" value={aiChatbotEmail} onChange={(e) => setAiChatbotEmail(e.target.value)} />
@@ -2171,11 +2180,11 @@ export function CustomerDetailsPage() {
                   }}
                 >
                   <div style={{ width: '30px', height: '4px', background: '#cbd5e1', borderRadius: '2px' }} />
-                  <div style={{ width: '100%', padding: '6px', background: '#4f46e5', color: '#fff', borderRadius: '6px', fontSize: '9px', fontWeight: 700, textAlign: 'center' }}>
+                  <div style={{ width: '100%', padding: '6px', background: '#4f46e5', color: '#fff', borderRadius: '6px', fontSize: '11px', fontWeight: 700, textAlign: 'center' }}>
                     WhatsApp
                   </div>
                   <div style={{ width: '100%', height: '40px', background: '#f1f5f9', borderRadius: '6px' }} />
-                  <div style={{ width: '100%', padding: '4px', background: '#7c3aed', color: '#fff', borderRadius: '4px', fontSize: '8px', fontWeight: 700, textAlign: 'center' }}>
+                  <div style={{ width: '100%', padding: '4px', background: '#7c3aed', color: '#fff', borderRadius: '4px', fontSize: '11px', fontWeight: 700, textAlign: 'center' }}>
                     Auto Reply
                   </div>
                 </div>

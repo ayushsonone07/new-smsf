@@ -470,7 +470,7 @@ export const GeneratePaymentModal: React.FC<GeneratePaymentModalProps> = ({
                         <h3 className={`text-sm font-bold ${gw.color} flex items-center gap-2`}>
                           <span>{gw.name}</span>
                           {gw.recommended && (
-                            <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">
+                            <span className="text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">
                               Recommended
                             </span>
                           )}

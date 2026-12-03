@@ -79,7 +79,7 @@ export function LeaveStatusDonutChart({ data }: LeaveStatusDonutChartProps) {
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
           <span className="text-3xl font-extrabold tracking-tight text-foreground">{total}</span>
-          <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Requests</span>
+          <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Requests</span>
         </div>
       </div>
 

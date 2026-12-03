@@ -105,7 +105,6 @@ export function CustomerDashboardLayout({
 
       <main className="cdb-main">
         <CustomerDashboardTopbar
-          notificationCount={3}
           onToggleSidebar={() => setCollapsed((v) => !v)}
         />
         {children}

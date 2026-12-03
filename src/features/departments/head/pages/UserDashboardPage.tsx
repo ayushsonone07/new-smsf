@@ -600,7 +600,7 @@ function AutowebsionUserDashboard({ rawDepartment }: { rawDepartment: string }) 
                       className={`w-10 rounded-t-md transition-all duration-500 ${bar.color}`}
                       style={{ height: `${h}px` }}
                     />
-                    <span className="text-[10px] font-semibold text-slate-500 uppercase">{bar.label}</span>
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase">{bar.label}</span>
                   </div>
                 )
               })}

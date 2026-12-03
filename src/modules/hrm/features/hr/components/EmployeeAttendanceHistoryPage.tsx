@@ -200,7 +200,7 @@ function EmployeeHeader({ data }: { data: EmployeeAttendanceMonthlyResponse }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-[18px] font-bold leading-tight text-foreground">{employee.name}</h1>
-          <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold uppercase text-primary ring-1 ring-primary/30">
+          <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-bold uppercase text-primary ring-1 ring-primary/30">
             {employee.employeeCode} - {employee.departmentName ?? "No Department"}
           </span>
         </div>
@@ -238,12 +238,12 @@ function StatsRow({ data }: { data: EmployeeAttendanceMonthlyResponse }) {
           whileHover={{ y: -2 }}
           className="h-[76px] rounded-[7px] border border-border bg-card px-3 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[0_6px_16px_rgba(15,23,42,0.08)] print:h-[72px] print:px-3 print:py-2"
         >
-          <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
             {stat.label}
           </p>
           <p className={`mt-1.5 text-[19px] font-bold leading-none ${stat.color}`}>{stat.value}</p>
           {stat.sub ? (
-            <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground">{stat.sub}</p>
+            <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">{stat.sub}</p>
           ) : null}
         </motion.div>
       ))}
@@ -335,7 +335,7 @@ function ControlsBar({
 function CalendarCard({ cells }: { cells: CalendarCell[] }) {
   return (
     <section className="rounded-[8px] border border-border bg-card px-4 py-4 shadow-[0_1px_1px_rgba(15,23,42,0.02)] print:px-4 print:py-4">
-      <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold uppercase text-primary sm:gap-2">
+      <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold uppercase text-primary sm:gap-2">
         {WEEKDAYS.map((day) => (
           <div key={day} className="pb-1.5">
             {day}
@@ -387,7 +387,7 @@ function DayCell({ cell }: { cell: CalendarCell }) {
       className={`flex aspect-square min-h-[36px] flex-col items-center justify-center rounded-[6px] border px-0.5 py-1 ${classes} shadow-[0_1px_1px_rgba(15,23,42,0.03)] transition-shadow hover:shadow-[0_8px_18px_rgba(15,23,42,0.10)] sm:min-h-[68px] sm:px-1 sm:py-1.5 print:min-h-[58px]`}
     >
       <div className="flex items-center justify-center gap-1">
-        <span className="text-[10px] font-bold sm:text-[12px]">{cell.dayNumber}</span>
+        <span className="text-[11px] font-bold sm:text-[12px]">{cell.dayNumber}</span>
         {meta ? (
           <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
         ) : (
@@ -396,10 +396,10 @@ function DayCell({ cell }: { cell: CalendarCell }) {
       </div>
       {cell.record ? (
         <div className="mt-0.5 w-full space-y-px text-center font-semibold leading-tight sm:mt-1">
-          <p className="truncate text-[7px] sm:text-[9px]">
+          <p className="truncate text-[11px] sm:text-[11px]">
             <span className="text-muted-foreground">IN</span> {checkIn}
           </p>
-          <p className="truncate text-[7px] sm:text-[9px]">
+          <p className="truncate text-[11px] sm:text-[11px]">
             <span className="text-muted-foreground">OUT</span> {checkOut}
           </p>
         </div>

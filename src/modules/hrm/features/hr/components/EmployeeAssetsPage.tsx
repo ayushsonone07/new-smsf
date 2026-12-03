@@ -1279,7 +1279,7 @@ export function EmployeeAssetsPage() {
                                 <span className="font-mono text-[11px] font-medium text-foreground bg-muted/60 px-1.5 py-0.2 rounded border border-border/70">
                                   {emp.employeeCode}
                                 </span>
-                                <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                                   {emp.departmentName || "General"}
                                 </span>
                               </div>
@@ -1890,7 +1890,7 @@ export function EmployeeAssetsPage() {
                               <div className="min-w-0">
                                 <p className="font-semibold text-foreground text-sm leading-tight">{asset.assetName}</p>
                                 <div className="flex items-center gap-1.5 mt-1">
-                                  <span className="rounded bg-blue-500/15 border border-blue-500/30 px-1.5 py-0.2 text-[10px] font-bold text-foreground">
+                                  <span className="rounded bg-blue-500/15 border border-blue-500/30 px-1.5 py-0.2 text-[11px] font-bold text-foreground">
                                     LAPTOP
                                   </span>
                                   {asset.specifications ? (
@@ -1959,7 +1959,7 @@ export function EmployeeAssetsPage() {
                               <div className="space-y-0.5">
                                 <p className="font-semibold text-foreground text-xs">{asset.currentEmployeeName}</p>
                                 {asset.currentEmployeeCode ? (
-                                  <span className="font-mono text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border/70">
+                                  <span className="font-mono text-[11px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border/70">
                                     {asset.currentEmployeeCode}
                                   </span>
                                 ) : null}
@@ -2061,7 +2061,7 @@ export function EmployeeAssetsPage() {
                               <div className="min-w-0">
                                 <p className="font-semibold text-foreground text-sm leading-tight">{asset.assetName}</p>
                                 <div className="flex items-center gap-1.5 mt-1">
-                                  <span className="rounded bg-purple-500/15 border border-purple-500/30 px-1.5 py-0.2 text-[10px] font-bold text-foreground">
+                                  <span className="rounded bg-purple-500/15 border border-purple-500/30 px-1.5 py-0.2 text-[11px] font-bold text-foreground">
                                     SIM CARD
                                   </span>
                                   {asset.specifications ? (
@@ -2118,7 +2118,7 @@ export function EmployeeAssetsPage() {
                               <div className="space-y-0.5">
                                 <p className="font-semibold text-foreground text-xs">{asset.currentEmployeeName}</p>
                                 {asset.currentEmployeeCode ? (
-                                  <span className="font-mono text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border/70">
+                                  <span className="font-mono text-[11px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border/70">
                                     {asset.currentEmployeeCode}
                                   </span>
                                 ) : null}
@@ -2208,7 +2208,7 @@ export function EmployeeAssetsPage() {
                               <div className="min-w-0">
                                 <p className="font-semibold text-foreground text-sm leading-tight">{asset.assetName}</p>
                                 <div className="flex items-center gap-1.5 mt-1">
-                                  <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border border-border/70">
+                                  <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border border-border/70">
                                     {asset.assetType}
                                   </span>
                                   {asset.specifications ? (
@@ -2277,7 +2277,7 @@ export function EmployeeAssetsPage() {
                               <div className="space-y-0.5">
                                 <p className="font-semibold text-foreground text-xs">{asset.currentEmployeeName}</p>
                                 {asset.currentEmployeeCode ? (
-                                  <span className="font-mono text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border/70">
+                                  <span className="font-mono text-[11px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded border border-border/70">
                                     {asset.currentEmployeeCode}
                                   </span>
                                 ) : null}
@@ -2776,7 +2776,7 @@ export function EmployeeAssetsPage() {
 
             {/* Asset details badge */}
             <div className="rounded-xl border border-border bg-surface-muted/30 p-3.5 space-y-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Asset Details</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Asset Details</p>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Laptop className="h-4 w-4 text-primary" />
@@ -2790,12 +2790,12 @@ export function EmployeeAssetsPage() {
 
             {/* Visual Transfer Flow: Current Holder -> New Assignee */}
             <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Transfer Route</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Transfer Route</p>
               
               <div className="flex items-center justify-between gap-2">
                 {/* Previous Holder */}
                 <div className="flex-1 rounded-xl border border-rose-500/20 bg-rose-50/50 dark:bg-rose-950/20 p-2.5 min-w-0">
-                  <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 uppercase">Current Holder</p>
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 uppercase">Current Holder</p>
                   <p className="font-semibold text-foreground text-xs truncate mt-0.5">{transferModal.duplicateOwner.name}</p>
                   <p className="text-[11px] text-muted-foreground">{transferModal.duplicateOwner.employeeCode}</p>
                 </div>
@@ -2806,7 +2806,7 @@ export function EmployeeAssetsPage() {
 
                 {/* New Assignee */}
                 <div className="flex-1 rounded-xl border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 p-2.5 min-w-0">
-                  <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase">New Assignee</p>
+                  <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase">New Assignee</p>
                   <p className="font-semibold text-foreground text-xs truncate mt-0.5">{transferModal.targetEmployee.name}</p>
                   <p className="text-[11px] text-muted-foreground">{transferModal.targetEmployee.employeeCode}</p>
                 </div>
@@ -3061,7 +3061,7 @@ export function EmployeeAssetsPage() {
 
                               {entry.deviceCondition ? (
                                 <span
-                                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                                     entry.deviceCondition === "DAMAGED"
                                       ? "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200"
                                       : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200"
@@ -3101,7 +3101,7 @@ export function EmployeeAssetsPage() {
                           ) : null}
 
                           {/* Performed by */}
-                          <div className="flex items-center justify-between text-[10px] text-muted-foreground/80 pt-1 border-t border-border/50">
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground/80 pt-1 border-t border-border/50">
                             <span>Logged by: {entry.performedByName || "HR Admin"}</span>
                             <span>ID: #{entry.id}</span>
                           </div>
@@ -3142,7 +3142,7 @@ export function EmployeeAssetsPage() {
 
             {/* Asset details badge */}
             <div className="rounded-xl border border-border bg-surface-muted/30 p-3.5 space-y-1">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Asset Details</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Asset Details</p>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Smartphone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -3156,12 +3156,12 @@ export function EmployeeAssetsPage() {
 
             {/* Visual Transfer Flow: Current Holder -> New Assignee */}
             <div className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Transfer Route</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Transfer Route</p>
               
               <div className="flex items-center justify-between gap-2">
                 {/* Previous Holder */}
                 <div className="flex-1 rounded-xl border border-rose-500/20 bg-rose-50/50 dark:bg-rose-950/20 p-2.5 min-w-0">
-                  <p className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 uppercase">Current Holder</p>
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 uppercase">Current Holder</p>
                   <p className="font-semibold text-foreground text-xs truncate mt-0.5">{transferSimModal.duplicateOwner.name}</p>
                   <p className="text-[11px] text-muted-foreground">{transferSimModal.duplicateOwner.employeeCode}</p>
                 </div>
@@ -3172,7 +3172,7 @@ export function EmployeeAssetsPage() {
 
                 {/* New Assignee */}
                 <div className="flex-1 rounded-xl border border-emerald-500/20 bg-emerald-50/50 dark:bg-emerald-950/20 p-2.5 min-w-0">
-                  <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase">New Assignee</p>
+                  <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase">New Assignee</p>
                   <p className="font-semibold text-foreground text-xs truncate mt-0.5">{transferSimModal.targetEmployee.name}</p>
                   <p className="text-[11px] text-muted-foreground">{transferSimModal.targetEmployee.employeeCode}</p>
                 </div>
@@ -3423,7 +3423,7 @@ export function EmployeeAssetsPage() {
 
                               {entry.simStatus ? (
                                 <span
-                                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                                     isDamagedOrLost
                                       ? "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200"
                                       : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200"
@@ -3463,7 +3463,7 @@ export function EmployeeAssetsPage() {
                           ) : null}
 
                           {/* Performed by */}
-                          <div className="flex items-center justify-between text-[10px] text-muted-foreground/80 pt-1 border-t border-border/50">
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground/80 pt-1 border-t border-border/50">
                             <span>Logged by: {entry.performedByName || "HR Admin"}</span>
                             <span>ID: #{entry.id}</span>
                           </div>
@@ -3805,15 +3805,15 @@ export function EmployeeAssetsPage() {
               <div className="space-y-3 rounded-2xl border border-border bg-card p-3.5">
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-2">
-                    <p className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Imported</p>
+                    <p className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Imported</p>
                     <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">{bulkImportResult.importedCount}</p>
                   </div>
                   <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2">
-                    <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">Skipped</p>
+                    <p className="text-[11px] font-bold uppercase text-amber-700 dark:text-amber-300">Skipped</p>
                     <p className="text-lg font-bold text-amber-700 dark:text-amber-300">{bulkImportResult.skippedCount}</p>
                   </div>
                   <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-2">
-                    <p className="text-[10px] font-bold uppercase text-rose-700 dark:text-rose-300">Failed</p>
+                    <p className="text-[11px] font-bold uppercase text-rose-700 dark:text-rose-300">Failed</p>
                     <p className="text-lg font-bold text-rose-700 dark:text-rose-300">{bulkImportResult.failedCount}</p>
                   </div>
                 </div>

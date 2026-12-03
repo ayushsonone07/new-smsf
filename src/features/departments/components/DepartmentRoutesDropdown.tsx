@@ -677,7 +677,7 @@ export function DepartmentRoutesDropdown({
                     border: '1px solid #fed7aa',
                     borderRadius: '8px',
                     color: '#9a3412',
-                    fontSize: '0.85rem',
+                    fontSize: 'max(0.85rem, 11px)',
                     textAlign: 'left',
                     marginTop: '0.75rem',
                     lineHeight: '1.45',
@@ -704,7 +704,7 @@ export function DepartmentRoutesDropdown({
                   </div>
                 </div>
               ) : (
-                <span style={{ fontSize: '0.8rem', color: '#64748b', display: 'block' }}>
+                <span style={{ fontSize: 'max(0.8rem, 11px)', color: '#64748b', display: 'block' }}>
                   This will remove the route from navigation and permissions.
                 </span>
               )}
@@ -743,7 +743,7 @@ export function DepartmentRoutesDropdown({
             <>
               Are you sure you want to delete column <strong>"{deletingColumn.columnName}"</strong>?
               <br />
-              <span style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.5rem', display: 'block' }}>
+              <span style={{ fontSize: 'max(0.8rem, 11px)', color: '#64748b', marginTop: '0.5rem', display: 'block' }}>
                 This will permanently delete this column and its permission mappings.
               </span>
             </>

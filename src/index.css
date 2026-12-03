@@ -84,6 +84,40 @@
   --color-chart-3: hsl(var(--chart-3));
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
+
+  /* ── UI STANDARD: brand colour for the CRM portals (admin / department head / user).
+     The HRM module keeps its orange --primary. Use bg-brand / text-brand / ring-brand. */
+  --color-brand: hsl(var(--brand));
+  --color-brand-hover: hsl(var(--brand-hover));
+  --color-brand-soft: hsl(var(--brand-soft));
+
+  /* ── UI STANDARD: font family. `font-sans` used to fall back to the system font
+     because no --font-sans was defined. */
+  --font-sans: "Jost Variable", Jost, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* ── UI STANDARD: type scale in px.
+     Why: `html { font-size: 12px }` (below) made every rem-based Tailwind size 75% of normal —
+     text-xs was 9px and text-sm 10.5px (measured 8–9px text on admin pages). The HRM module sets
+     the root to 14px, so the same class rendered at different sizes on different routes.
+     Defining the scale in px gives one readable size everywhere, whatever the root size is.
+     Spacing is NOT changed, so layouts keep their current dimensions. */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 24px;
+  --text-xl: 18px;
+  --text-xl--line-height: 26px;
+  --text-2xl: 22px;
+  --text-2xl--line-height: 28px;
+  --text-3xl: 26px;
+  --text-3xl--line-height: 32px;
+  --text-4xl: 30px;
+  --text-4xl--line-height: 36px;
 }
 
 @import "./styles/head.css";
@@ -174,6 +208,24 @@
   --app-font-weight-body: 600;
   --app-font-weight-label: 600;
   --app-font-weight-heading: 700;
+
+  /* ── UI STANDARD: CRM brand blue (#2459e0). Before, the same "primary" button was indigo
+     (#4f46e5) in ui/Button, #2459e0 in the head shell, #2450b5 in the sidebar and #2563eb on
+     Departments. Shell variables (--c-blue, --a-blue) already use this value. */
+  --brand: 223 75% 51%;
+  --brand-hover: 223 72% 44%;
+  --brand-soft: 222 88% 96%;
+
+  /* ── UI STANDARD: layer order. Use these instead of ad-hoc 50 / 999 / 9999 values,
+     so toasts are always above modals and modals above drawers. */
+  --z-sticky: 20;
+  --z-topbar: 40;
+  --z-dropdown: 45;
+  --z-drawer-backdrop: 55;
+  --z-drawer: 60;
+  --z-modal: 1300;
+  --z-popover: 1400;
+  --z-toast: 1500;
 }
 
 .dark,
@@ -601,7 +653,7 @@ a {
 
 .nav-label {
   margin: 8px 10px 4px;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   color: #64748b;
 }
@@ -920,7 +972,7 @@ a {
   padding: 7px 10px;
   background: #f8fafc;
   color: #64748b;
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.07em;
   text-align: left;
   border-bottom: 1px solid #e2e8f0;
@@ -1600,7 +1652,7 @@ tr.is-selected-row td {
   border-radius: 999px;
   background: #eef2ff;
   color: #4f46e5;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -2722,7 +2774,7 @@ tr.is-selected-row td {
   border-radius: 6px;
   background: #fff;
   color: #475569;
-  font-size: 9px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -2985,7 +3037,7 @@ button.profile-chip--clickable:focus-visible {
 }
 
 .profile-menu__phone-text span {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3089,7 +3141,7 @@ button.profile-chip--clickable:focus-visible {
 }
 
 .profile-menu__item-text span {
-  font-size: 10px;
+  font-size: 11px;
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;

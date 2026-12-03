@@ -15,7 +15,7 @@
 .meeting-list__th {
   padding: 6px 10px;
   text-align: left;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -232,7 +232,7 @@
     content: attr(data-label);
     padding-top: 2px;
     color: #64748b;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.09em;
     text-transform: uppercase;

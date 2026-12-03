@@ -177,7 +177,7 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/75 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px]">
+              <tr className="bg-slate-50/75 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[11px]">
                 <th className="px-5 py-3">Employee</th>
                 <th className="px-5 py-3">Department</th>
                 <th className="px-5 py-3">Status</th>
@@ -198,11 +198,11 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
                   </td>
                   <td className="px-5 py-3.5">
                     {r.status === 'ENROLLED' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
                         <CheckCircle2 className="w-3 h-3" /> Enrolled
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">
                         <AlertCircle className="w-3 h-3" /> Pending
                       </span>
                     )}

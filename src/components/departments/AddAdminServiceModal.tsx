@@ -137,7 +137,7 @@ export function AddAdminServiceModal({
               htmlFor="service-type-input"
               style={{
                 display: 'block',
-                fontSize: '0.875rem',
+                fontSize: 'max(0.875rem, 11px)',
                 fontWeight: 600,
                 color: '#1e293b',
                 marginBottom: '0.35rem',
@@ -169,7 +169,7 @@ export function AddAdminServiceModal({
                 padding: '0.625rem 0.75rem',
                 borderRadius: '8px',
                 border: '1px solid #cbd5e1',
-                fontSize: '0.875rem',
+                fontSize: 'max(0.875rem, 11px)',
                 color: '#0f172a',
                 backgroundColor: '#fff',
               }}
@@ -178,7 +178,7 @@ export function AddAdminServiceModal({
               style={{
                 display: 'block',
                 marginTop: '0.25rem',
-                fontSize: '0.75rem',
+                fontSize: 'max(0.75rem, 11px)',
                 color: '#64748b',
               }}
             >
@@ -210,7 +210,7 @@ export function AddAdminServiceModal({
             >
               <label
                 style={{
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                   fontWeight: 600,
                   color: '#1e293b',
                 }}
@@ -225,7 +225,7 @@ export function AddAdminServiceModal({
                   onClick={() => setDeptMode('custom')}
                   style={{
                     padding: '0.5rem 1.25rem',
-                    fontSize: '0.75rem',
+                    fontSize: 'max(0.75rem, 11px)',
                     fontWeight: 600,
                     borderRadius: '6px',
                     border:
@@ -246,7 +246,7 @@ export function AddAdminServiceModal({
                   onClick={() => setDeptMode('existing')}
                   style={{
                     padding: '0.5rem 1.25rem',
-                    fontSize: '0.75rem',
+                    fontSize: 'max(0.75rem, 11px)',
                     fontWeight: 600,
                     borderRadius: '6px',
                     border:
@@ -278,7 +278,7 @@ export function AddAdminServiceModal({
                     padding: '0.625rem 0.75rem',
                     borderRadius: '8px',
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.875rem',
+                    fontSize: 'max(0.875rem, 11px)',
                     color: '#0f172a',
                     backgroundColor: '#fff',
                   }}
@@ -288,7 +288,7 @@ export function AddAdminServiceModal({
                     style={{
                       display: 'block',
                       marginTop: '0.3rem',
-                      fontSize: '0.75rem',
+                      fontSize: 'max(0.75rem, 11px)',
                       color: '#0f766e',
                       fontWeight: 600,
                     }}
@@ -300,7 +300,7 @@ export function AddAdminServiceModal({
                     style={{
                       display: 'block',
                       marginTop: '0.3rem',
-                      fontSize: '0.75rem',
+                      fontSize: 'max(0.75rem, 11px)',
                       color: '#64748b',
                     }}
                   >
@@ -341,14 +341,14 @@ export function AddAdminServiceModal({
               <span
                 style={{
                   display: 'block',
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                   fontWeight: 600,
                   color: '#1e293b',
                 }}
               >
                 Service Active Status
               </span>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+              <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
                 {isServiceActive
                   ? 'Service is active and available for department creation'
                   : 'Service is currently inactive'}
@@ -362,7 +362,7 @@ export function AddAdminServiceModal({
                 gap: '0.5rem',
                 cursor: 'pointer',
                 fontWeight: 600,
-                fontSize: '0.85rem',
+                fontSize: 'max(0.85rem, 11px)',
                 color: isServiceActive ? '#15803d' : '#64748b',
               }}
             >
@@ -420,7 +420,7 @@ export function AddAdminServiceModal({
           <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.35rem' }}>
             {isEdit ? 'Edit Service' : 'Step 1: Add New Service'}
           </h2>
-          <p style={{ fontSize: '0.875rem', color: '#64748b', margin: 0 }}>
+          <p style={{ fontSize: 'max(0.875rem, 11px)', color: '#64748b', margin: 0 }}>
             {isEdit
               ? 'Update the service type, department type, or active status.'
               : 'Create a Service and link it to a Department Type before creating the Department Head login.'}

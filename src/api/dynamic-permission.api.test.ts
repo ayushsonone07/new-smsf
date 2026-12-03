@@ -12,6 +12,7 @@ describe('normalizeDepartmentTypeName', () => {
   it('appends the _DEPARTMENT suffix once', () => {
     expect(normalizeDepartmentTypeName('sales')).toBe('SALES_DEPARTMENT')
     expect(normalizeDepartmentTypeName('sales_department')).toBe('SALES_DEPARTMENT')
+    expect(normalizeDepartmentTypeName('field_sales')).toBe('FIELD_SALES_DEPARTMENT')
   })
 
   it('maps aliases to canonical department types', () => {
@@ -38,6 +39,7 @@ describe('normalizeDepartmentSlug', () => {
   it('strips the department suffix and lowercases', () => {
     expect(normalizeDepartmentSlug('ONBOARDING_DEPARTMENT')).toBe('onboarding')
     expect(normalizeDepartmentSlug('SALES_DEPARTMENT')).toBe('sales')
+    expect(normalizeDepartmentSlug('FIELD_SALES_DEPARTMENT')).toBe('field_sales')
   })
 
   it('keeps slugs safe for URLs', () => {
