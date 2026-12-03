@@ -4,5 +4,6 @@ export type {
   OfferLetterListParams,
   OfferLetterSummary,
   OfferStatus,
+  OfferTemplate,
   OfferType,
 } from "./offers.types";

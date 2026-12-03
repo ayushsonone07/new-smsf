@@ -29,10 +29,13 @@ export function LeavePage() {
     );
   }
 
+  const isAdmin = role === "ADMIN";
   const canViewTeam = role === "ADMIN" || role === "HR" || role === "HR_HEAD"
     || role === "SUB_HR" || role === "MANAGER";
   const canManageEntitlements = role === "ADMIN" || role === "HR" || role === "HR_HEAD";
   if (!role) return <ErrorDisplay message="You do not have permission to view the leave section." />;
+
+  const effectiveMode = isAdmin && mode === "self" ? "team" : mode;
 
   async function handleRefresh() {
     try {
@@ -48,24 +51,26 @@ export function LeavePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {canViewTeam ? (
           <div className="inline-flex rounded-xl border border-border bg-card p-1 shadow" role="tablist">
+            {!isAdmin ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveMode === "self"}
+                onClick={() => setMode("self")}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                  effectiveMode === "self" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                My Leave
+              </button>
+            ) : null}
             <button
               type="button"
               role="tab"
-              aria-selected={mode === "self"}
-              onClick={() => setMode("self")}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                mode === "self" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              My Leave
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "team"}
+              aria-selected={effectiveMode === "team"}
               onClick={() => setMode("team")}
               className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                mode === "team" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+                effectiveMode === "team" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
               }`}
             >
               {role === "MANAGER" ? "Team Leave" : "Organisation Leave"}
@@ -74,10 +79,10 @@ export function LeavePage() {
               <button
                 type="button"
                 role="tab"
-                aria-selected={mode === "entitlements"}
+                aria-selected={effectiveMode === "entitlements"}
                 onClick={() => setMode("entitlements")}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                  mode === "entitlements" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+                  effectiveMode === "entitlements" ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
                 }`}
               >
                 Entitlements
@@ -87,7 +92,7 @@ export function LeavePage() {
         ) : <span />}
 
         <div className="flex items-center gap-2">
-          {mode === "self" ? (
+          {effectiveMode === "self" && !isAdmin ? (
             <button
               type="button"
               onClick={() => setShowApply(true)}
@@ -106,9 +111,9 @@ export function LeavePage() {
       </div>
 
       <div>
-        {mode === "entitlements" && canManageEntitlements
+        {effectiveMode === "entitlements" && canManageEntitlements
           ? <EntitlementManagement />
-          : mode === "team" && canViewTeam
+          : effectiveMode === "team" && canViewTeam
             ? <OrganizationLeaveView role={role} />
             : <EmployeeLeaveView onOpenApply={() => setShowApply(true)} />}
       </div>
