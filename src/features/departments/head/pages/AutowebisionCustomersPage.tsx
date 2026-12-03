@@ -237,6 +237,8 @@ export function AutowebisionCustomersPage({
   const [selectedAssignee, setSelectedAssignee] = useState<string>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [completedFrom, setCompletedFrom] = useState('')
+  const [completedTo, setCompletedTo] = useState('')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
 
@@ -473,6 +475,8 @@ export function AutowebisionCustomersPage({
       effectiveAssignee,
       dateFrom,
       dateTo,
+      completedFrom,
+      completedTo,
     ],
     queryFn: () =>
       fetchLightAutowebisionCustomers({
@@ -484,6 +488,8 @@ export function AutowebisionCustomersPage({
         assignedUserEmail: effectiveAssignee,
         startDate: dateFrom || undefined,
         endDate: dateTo || undefined,
+        completedStartDate: completedFrom || undefined,
+        completedEndDate: completedTo || undefined,
       }),
   })
 
@@ -1339,6 +1345,13 @@ export function AutowebisionCustomersPage({
         onDateChange={(from, to) => {
           setDateFrom(from)
           setDateTo(to)
+          setPage(0)
+        }}
+        completedFrom={completedFrom}
+        completedTo={completedTo}
+        onCompletedChange={(from, to) => {
+          setCompletedFrom(from)
+          setCompletedTo(to)
           setPage(0)
         }}
         onReset={() => {

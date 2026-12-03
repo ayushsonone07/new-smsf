@@ -44,6 +44,50 @@ export interface AdminCustomersPage {
   elementSize: number
 }
 
+export interface UpdateAdminCustomerPayload {
+  customerId: string
+  ownerName?: string
+  businessName?: string
+  email?: string
+  phoneNumber?: string
+  address?: string
+  zipCode?: string
+  salesPerson?: string
+  remark?: string
+  customerSegmentation?: string
+  whatsappLink?: string
+  amountPaid?: string
+  amountPending?: string
+}
+
+export async function updateAdminCustomer(
+  payload: UpdateAdminCustomerPayload,
+): Promise<UpdateAdminCustomerPayload> {
+  const response = await authedApiRequest<{
+    success?: boolean
+    message?: string
+    data?: UpdateAdminCustomerPayload
+  }>('/api/customer/update/customerInfo', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return response.data ?? payload
+}
+
+export async function updateAdminCustomerPlanExpiration(
+  customerId: string | number,
+  expirationDate: string,
+): Promise<{ customerId: number; newExpiration: string; servicesUpdated: number }> {
+  const response = await authedApiRequest<{
+    data?: { customerId: number; newExpiration: string; servicesUpdated: number }
+  }>(`/api/auth/customer/${encodeURIComponent(String(customerId))}/plan-expiration`, {
+    method: 'PUT',
+    body: JSON.stringify({ expirationDate }),
+  })
+  if (!response.data) throw new Error('Plan duration update returned no data')
+  return response.data
+}
+
 type PageLike = {
   data?: unknown
   content?: unknown

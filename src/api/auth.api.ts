@@ -417,3 +417,74 @@ export function revokeServerSession(): void {
     true,
   ).catch(() => undefined)
 }
+
+export async function requestCustomerLoginOtp(
+  identifier: string,
+): Promise<{ sent: boolean }> {
+  const response = await apiRequest<{
+    data?: { sent?: boolean }
+    error?: string
+  }>(
+    '/api/portal/request-otp',
+    {
+      method: 'POST',
+      body: JSON.stringify({ identifier: identifier.trim() }),
+    },
+    true,
+  )
+  if (response?.error) {
+    throw new Error(response.error)
+  }
+  return { sent: Boolean(response?.data?.sent ?? true) }
+}
+
+export async function verifyCustomerLoginOtp(
+  identifier: string,
+  otp: string,
+): Promise<AuthSession> {
+  const response = await apiRequest<{
+    data?: {
+      token?: string
+      customer?: {
+        id?: string
+        name?: string
+        email?: string
+        role?: string
+        phoneNumber?: string
+      }
+    }
+    error?: string
+  }>(
+    '/api/portal/verify-otp',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: identifier.trim(),
+        otp: otp.trim(),
+      }),
+    },
+    true,
+  )
+
+  if (response?.error) {
+    throw new Error(response.error)
+  }
+
+  const token = response?.data?.token
+  const customer = response?.data?.customer
+  if (!token || !customer) {
+    throw new Error('Invalid OTP verification response from server.')
+  }
+
+  return {
+    token,
+    issuedAt: new Date().toISOString(),
+    user: {
+      id: customer.id || '',
+      name: customer.name || customer.email || 'Customer',
+      email: customer.email || '',
+      role: 'CUSTOMER',
+      phoneNumber: customer.phoneNumber || '',
+    },
+  }
+}
