@@ -29,9 +29,11 @@ const MINIMUM_CHECKOUT_MINUTES = 4 * 60;
 
 export function AttendancePage() {
   const { role } = useAuth();
+  const isAdmin = role === "ADMIN";
   const canViewTeam = role === "ADMIN" || role === "HR" || role === "HR_HEAD"
     || role === "SUB_HR" || role === "MANAGER";
   const [mode, setMode] = useState<"self" | "team">("self");
+  const effectiveMode = isAdmin ? "team" : mode;
   const [selectedDate, setSelectedDate] = useState<string>(() => todayInput());
   const queryClient = useQueryClient();
 const toast = useToast();
@@ -63,16 +65,16 @@ async function refresh() {
     <div className="space-y-4">
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {canViewTeam ? (
+          {canViewTeam && !isAdmin ? (
             <div className="inline-flex rounded-xl border border-border bg-card p-1 shadow" role="tablist">
-              <Tab active={mode === "self"} onClick={() => setMode("self")}>My Attendance</Tab>
-              <Tab active={mode === "team"} onClick={() => setMode("team")}>
-                {role === "MANAGER" ? "Team Attendance" : role === "SUB_HR" ? "Organisation Attendance" : "Organisation Attendance"}
+              <Tab active={effectiveMode === "self"} onClick={() => setMode("self")}>My Attendance</Tab>
+              <Tab active={effectiveMode === "team"} onClick={() => setMode("team")}>
+                {role === "MANAGER" ? "Team Attendance" : "Organisation Attendance"}
               </Tab>
             </div>
           ) : <span />}
           <div className="flex items-center gap-3">
-            {mode === "team" && canViewTeam ? (
+            {effectiveMode === "team" && canViewTeam ? (
               <DatePicker
                 value={selectedDate}
                 onChange={setSelectedDate}
@@ -92,7 +94,7 @@ async function refresh() {
           className={`transition-opacity ${isRefreshing ? "pointer-events-none opacity-60" : ""}`}
           aria-busy={isRefreshing}
         >
-        {mode === "team" && canViewTeam ? <TeamAttendance
+        {effectiveMode === "team" && canViewTeam ? <TeamAttendance
   date={selectedDate}
 /> : <MyAttendance />}
         </div>

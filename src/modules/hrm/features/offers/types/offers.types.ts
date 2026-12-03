@@ -1,11 +1,19 @@
 export type OfferType = "FULL_TIME" | "INTERNSHIP";
 
+export type OfferTemplate =
+  | "STANDARD"
+  | "NOIDA_INSIDE_SALES_EXEC"
+  | "NOIDA_INSIDE_SALES_LEAD"
+  | "NOIDA_FIELD_SALES_BDE"
+  | "NOIDA_FIELD_SALES_LEAD";
+
 export type OfferStatus = "ISSUED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
 
 export interface OfferLetter {
   id: number;
   letterNumber: string;
   offerType: OfferType;
+  offerTemplate?: OfferTemplate | null;
   candidateId?: number | null;
   employeeId?: number | null;
   recipientName: string;
@@ -27,6 +35,8 @@ export interface OfferLetter {
   monthlyBasic?: number | null;
   monthlyHra?: number | null;
   monthlyOtherAllowance?: number | null;
+  monthlySpecialAllowance?: number | null;
+  monthlyTravelAllowance?: number | null;
   monthlyVariable?: number | null;
   monthlyStipend?: number | null;
   annualCtc?: number | null;
@@ -41,6 +51,7 @@ export interface OfferLetter {
 
 export interface OfferLetterInput {
   offerType: OfferType;
+  offerTemplate?: OfferTemplate;
   candidateId?: number | "";
   employeeId?: number | "";
   recipientName: string;
@@ -62,6 +73,8 @@ export interface OfferLetterInput {
   monthlyBasic?: number | "";
   monthlyHra?: number | "";
   monthlyOtherAllowance?: number | "";
+  monthlySpecialAllowance?: number | "";
+  monthlyTravelAllowance?: number | "";
   monthlyVariable?: number | "";
   monthlyStipend?: number | "";
   directorName?: string;

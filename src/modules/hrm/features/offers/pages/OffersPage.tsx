@@ -40,7 +40,15 @@ import {
   useUpdateOfferStatus,
 } from "../hooks";
 import { offersService } from "../services";
-import type { OfferLetter, OfferLetterInput, OfferStatus, OfferType } from "../types";
+import type { OfferLetter, OfferLetterInput, OfferStatus, OfferTemplate, OfferType } from "../types";
+
+const OFFER_TEMPLATE_OPTIONS: Array<{ value: OfferTemplate; label: string }> = [
+  { value: "STANDARD", label: "Standard / Jabalpur (Default)" },
+  { value: "NOIDA_INSIDE_SALES_EXEC", label: "Noida — Inside Sales Executive" },
+  { value: "NOIDA_INSIDE_SALES_LEAD", label: "Noida — Inside Sales (TL / Sr. TL)" },
+  { value: "NOIDA_FIELD_SALES_BDE", label: "Noida — Field Sales (BDE / Sr. BDE)" },
+  { value: "NOIDA_FIELD_SALES_LEAD", label: "Noida — Field Sales (TL / ASM / AVP)" },
+];
 
 const STATUS_OPTIONS: Array<{ value: OfferStatus; label: string; tone: string }> = [
   { value: "ISSUED", label: "Issued", tone: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300" },
@@ -524,6 +532,7 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
 
   const [form, setForm] = useState<OfferLetterInput>({
     offerType: "FULL_TIME",
+    offerTemplate: "STANDARD",
     employeeId: "",
     recipientName: "",
     employeeCode: "",
@@ -538,12 +547,14 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
     joiningDate: today,
     endDate: "",
     durationLabel: "3 months",
-    workingHours: "8 hours a day, Monday to Saturday, 10:30 - 7pm",
+    workingHours: "10:00a.m. to 7:00p.m., Monday to Saturday, with a 35 minute lunch break",
     probationMonths: 6,
     noticePeriod: "thirty (30) working days",
     monthlyBasic: 8000,
     monthlyHra: 1000,
     monthlyOtherAllowance: 1000,
+    monthlySpecialAllowance: 0,
+    monthlyTravelAllowance: 0,
     monthlyVariable: 0,
     monthlyStipend: 8000,
     directorName: "Mr. Abhinav Dubey",
@@ -580,12 +591,35 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
   }
 
   const isIntern = form.offerType === "INTERNSHIP";
+  const activeTemplate = form.offerTemplate ?? "STANDARD";
+  const isNoidaTemplate = !isIntern && activeTemplate !== "STANDARD";
+  const isNoidaBde = !isIntern && activeTemplate === "NOIDA_FIELD_SALES_BDE";
   const monthlyTotal =
     (Number(form.monthlyBasic) || 0) +
     (Number(form.monthlyHra) || 0) +
+    (isNoidaTemplate ? Number(form.monthlySpecialAllowance) || 0 : 0) +
     (Number(form.monthlyOtherAllowance) || 0) +
+    (isNoidaBde ? Number(form.monthlyTravelAllowance) || 0 : 0) +
     (Number(form.monthlyVariable) || 0);
   const annualTotal = monthlyTotal * 12;
+
+  function handleTemplateChange(tpl: OfferTemplate) {
+    const isNoida = tpl !== "STANDARD";
+    const defaultHours =
+      tpl === "NOIDA_FIELD_SALES_BDE"
+        ? "09:30a.m. to 7:00p.m., Monday to Sunday (Rotational Off), with a 35-minute lunch break"
+        : isNoida
+          ? "10:00a.m. to 7:00p.m., Monday to Sunday (Rotational Off), with a 35-minute lunch break"
+          : "10:00a.m. to 7:00p.m., Monday to Saturday, with a 35 minute lunch break";
+    setForm((prev) => ({
+      ...prev,
+      offerTemplate: tpl,
+      location: isNoida ? "Noida Sec 63" : "Jabalpur",
+      reportingManager: isNoida ? prev.reportingManager || "Mr. Utkarsh Jain" : prev.reportingManager,
+      department: isNoida ? prev.department || "Sales" : prev.department,
+      workingHours: defaultHours,
+    }));
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -610,6 +644,8 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
         monthlyBasic: Number(form.monthlyBasic) || 0,
         monthlyHra: Number(form.monthlyHra) || 0,
         monthlyOtherAllowance: Number(form.monthlyOtherAllowance) || 0,
+        monthlySpecialAllowance: isNoidaTemplate ? Number(form.monthlySpecialAllowance) || 0 : 0,
+        monthlyTravelAllowance: isNoidaBde ? Number(form.monthlyTravelAllowance) || 0 : 0,
         monthlyVariable: Number(form.monthlyVariable) || 0,
         monthlyStipend: Number(form.monthlyStipend) || 0,
       };
@@ -654,6 +690,24 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
             ))}
           </div>
         </div>
+
+        {!isIntern && (
+          <div>
+            <label className="text-xs font-semibold text-foreground block mb-1">
+              Offer Letter Template (Location / Role)
+            </label>
+            <Select
+              value={activeTemplate}
+              onChange={(e) => handleTemplateChange(e.target.value as OfferTemplate)}
+            >
+              {OFFER_TEMPLATE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
 
         <div>
           <label className="text-xs font-semibold text-foreground block mb-1">
@@ -886,6 +940,18 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
                   className={inputClass}
                 />
               </div>
+              {isNoidaTemplate && (
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Special Allowance (₹/mo)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.monthlySpecialAllowance ?? ""}
+                    onChange={(e) => update("monthlySpecialAllowance", e.target.value === "" ? "" : Number(e.target.value))}
+                    className={inputClass}
+                  />
+                </div>
+              )}
               <div>
                 <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Other Allowance (₹/mo)</label>
                 <input
@@ -896,8 +962,22 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
                   className={inputClass}
                 />
               </div>
+              {isNoidaBde && (
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Traveling Allowance (₹/mo)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.monthlyTravelAllowance ?? ""}
+                    onChange={(e) => update("monthlyTravelAllowance", e.target.value === "" ? "" : Number(e.target.value))}
+                    className={inputClass}
+                  />
+                </div>
+              )}
               <div>
-                <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Variable (₹/mo)</label>
+                <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                  {isNoidaBde ? "Performance Variable (₹/mo)" : isNoidaTemplate ? "Variable (₹/mo)" : "Variable (₹/mo)"}
+                </label>
                 <input
                   type="number"
                   min="0"
