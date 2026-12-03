@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { revokeServerSession } from '../../../../api/auth.api'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { HeadShell } from '../../../../components/head/layout/HeadShell'
@@ -89,6 +90,7 @@ export function HeadConsoleLayout({ portalRole, children }: HeadConsoleLayoutPro
   }
 
   function handleLogout() {
+    revokeServerSession()
     clearSession()
     navigate({ to: '/login' })
   }

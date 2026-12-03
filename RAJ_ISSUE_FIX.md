@@ -13,6 +13,12 @@
    - Mobile fixes on login, admin, head/user portals and customer pages.
    - Bug fixes: admin mobile menu didn't close; impersonation exit strip was missing; global CSS leak from customer login; fake dashboard numbers and demo users; chart axis.
 
+3. **Server logout.**
+   - The admin, head-console and "forbidden" logout buttons now also call `POST /api/auth/logout` through `revokeServerSession()` in `src/api/auth.api.ts`, so the token stops working on the server.
+   - The call is fire-and-forget (`keepalive`), so logout never waits.
+   - It is skipped while an admin is viewing as another user.
+   - Needs the backend from the same branch. With an older backend the call just fails silently and logout works as before.
+
 ## Verify
 ```bash
 npm ci

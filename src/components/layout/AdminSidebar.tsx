@@ -1,5 +1,6 @@
 
 import { useState, useRef, useEffect } from 'react'
+import { revokeServerSession } from '../../api/auth.api'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 
 import {
@@ -237,6 +238,7 @@ export function AdminSidebar({
   )
 
   function handleLogout() {
+    revokeServerSession()
     clearSession()
     onNavigate?.()
     navigate({ to: '/login' })
