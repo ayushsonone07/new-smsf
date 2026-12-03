@@ -510,7 +510,7 @@ function AssigneeFilterDropdown({
 
               <div
                 style={{
-                  fontSize: '10px',
+                  fontSize: '11px',
                   fontWeight: 700,
                   color: '#94a3b8',
                   textTransform: 'uppercase',
@@ -580,7 +580,7 @@ function AssigneeFilterDropdown({
                             borderRadius: '50%',
                             background: isSelected ? '#3b82f6' : '#e2e8f0',
                             color: isSelected ? '#ffffff' : '#475569',
-                            fontSize: '10px',
+                            fontSize: '11px',
                             fontWeight: 700,
                             flexShrink: 0,
                           }}
@@ -592,7 +592,7 @@ function AssigneeFilterDropdown({
                             {user.name.split(' (')[0] || user.name}
                           </div>
                           {user.name.includes('(') && (
-                            <div style={{ fontSize: '10px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontSize: '11px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {user.name.match(/\((.*?)\)/)?.[1] || user.id}
                             </div>
                           )}

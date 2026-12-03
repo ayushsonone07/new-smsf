@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl'
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full'
 
 interface ModalProps {
   open: boolean
@@ -30,7 +31,11 @@ const SIZE_CLASSES: Record<ModalSize, string> = {
   md: 'modal--md',
   lg: 'modal--lg',
   xl: 'modal--xl',
+  full: 'modal--full',
 }
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 export function Modal({
   open,
@@ -44,6 +49,56 @@ export function Modal({
   flush = false,
   closeOnEscape = true,
 }: ModalProps) {
+  // UI STANDARD (extended, backward-compatible). Added because the kit modal had:
+  //  - no scroll lock: the page behind kept scrolling on phones;
+  //  - no focus handling: keyboard focus stayed behind the modal and was lost on close;
+  //  - no aria-labelledby: screen readers announced an unnamed dialog;
+  //  - no phone layout: a 420px box on a 375px screen. On phones it is now a bottom sheet
+  //    (CSS in styles/ui-standards.css), with a scrolling body capped at 90dvh.
+  const titleId = useId()
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const previouslyFocused = document.activeElement as HTMLElement | null
+    document.body.classList.add('ui-scroll-locked')
+
+    const focusTimer = window.setTimeout(() => {
+      const root = dialogRef.current
+      if (!root || root.contains(document.activeElement)) return
+      const first = root.querySelector<HTMLElement>(FOCUSABLE)
+      ;(first ?? root).focus({ preventScroll: true })
+    }, 0)
+
+    function trapTab(event: KeyboardEvent) {
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const items = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (el) => el.offsetParent !== null,
+      )
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', trapTab)
+
+    return () => {
+      window.clearTimeout(focusTimer)
+      window.removeEventListener('keydown', trapTab)
+      // Only unlock if no other modal is still open.
+      if (document.querySelectorAll('.modal-backdrop').length <= 1) {
+        document.body.classList.remove('ui-scroll-locked')
+      }
+      previouslyFocused?.focus?.({ preventScroll: true })
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open || !closeOnEscape) {
       return
@@ -85,9 +140,12 @@ export function Modal({
           transition={{ duration: 0.32, ease: 'easeInOut' }}
         >
           <motion.div
+            ref={dialogRef}
             className={classes}
             role="dialog"
             aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            tabIndex={-1}
             onMouseDown={(event) =>
               event.stopPropagation()
             }
@@ -99,7 +157,7 @@ export function Modal({
         {title ? (
           <div className="modal-header">
             <div>
-              <h2>{title}</h2>
+              <h2 id={titleId}>{title}</h2>
 
               {description ? (
                 <p>{description}</p>
@@ -113,7 +171,7 @@ export function Modal({
                 onClick={onClose}
                 aria-label="Close"
               >
-                ×
+                <X size={18} aria-hidden="true" />
               </button>
             ) : null}
           </div>

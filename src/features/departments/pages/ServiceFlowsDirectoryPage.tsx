@@ -113,6 +113,7 @@ export function ServiceFlowsDirectoryPage() {
     { key: 'SUPPORT_DEPARTMENT', label: 'Support' },
     { key: 'SEO_DEPARTMENT', label: 'SEO' },
     { key: 'SALES_DEPARTMENT', label: 'Sales' },
+    { key: 'FIELD_SALES_DEPARTMENT', label: 'Field Sales' },
     { key: 'BILLING_DEPARTMENT', label: 'Billing' },
   ]
 
@@ -284,7 +285,7 @@ export function ServiceFlowsDirectoryPage() {
                             {item.departmentServiceName}
                           </div>
                           {item.departmentServiceId && (
-                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
                               ID: {item.departmentServiceId}
                             </div>
                           )}
@@ -312,7 +313,7 @@ export function ServiceFlowsDirectoryPage() {
                                 key={sIdx}
                                 className="inline-flex items-center gap-1 text-[11px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md"
                               >
-                                <span className="w-3.5 h-3.5 rounded-full bg-slate-300 text-slate-800 text-[9px] flex items-center justify-center font-bold">
+                                <span className="w-3.5 h-3.5 rounded-full bg-slate-300 text-slate-800 text-[11px] flex items-center justify-center font-bold">
                                   {st.step.stepNumber ?? sIdx + 1}
                                 </span>
                                 <span className="max-w-[130px] truncate">{st.step.name || st.key}</span>
@@ -375,11 +376,11 @@ export function ServiceFlowsDirectoryPage() {
                                       className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-1.5"
                                     >
                                       <div className="flex items-center justify-between">
-                                        <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100">
+                                        <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-100">
                                           Step {st.step.stepNumber ?? sIdx + 1}
                                         </span>
                                         {st.step.status ? (
-                                          <span className="text-[10px] font-semibold text-slate-500 uppercase">
+                                          <span className="text-[11px] font-semibold text-slate-500 uppercase">
                                             {String(st.step.status)}
                                           </span>
                                         ) : null}
@@ -465,7 +466,7 @@ export function ServiceFlowsDirectoryPage() {
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border mb-1.5 ${getDepartmentColor(
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border mb-1.5 ${getDepartmentColor(
                     modalItem.departmentType,
                   )}`}
                 >
@@ -511,7 +512,7 @@ export function ServiceFlowsDirectoryPage() {
                             {st.step.name || st.key}
                           </h5>
                           {st.step.status ? (
-                            <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded-md">
+                            <span className="text-[11px] font-semibold text-slate-500 bg-slate-200/60 px-2 py-0.5 rounded-md">
                               {String(st.step.status)}
                             </span>
                           ) : null}

@@ -154,7 +154,7 @@ export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
                   <User className="h-3.5 w-3.5" />
                 </span>
                 <div className="truncate">
-                  <p className="text-[10px] text-slate-400 uppercase font-semibold">Current Assignee</p>
+                  <p className="text-[11px] text-slate-400 uppercase font-semibold">Current Assignee</p>
                   <p className="text-xs font-semibold text-slate-700 truncate">{currentAssignee}</p>
                 </div>
               </div>
@@ -163,7 +163,7 @@ export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
 
               <div className="flex items-center gap-2 min-w-0 text-right">
                 <div className="truncate">
-                  <p className="text-[10px] text-slate-400 uppercase font-semibold">New Assignee</p>
+                  <p className="text-[11px] text-slate-400 uppercase font-semibold">New Assignee</p>
                   <p className="text-xs font-semibold text-blue-700 truncate">
                     {selectedUserDetails?.username || 'Select Rep Below'}
                   </p>

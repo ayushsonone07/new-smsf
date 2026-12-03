@@ -9,6 +9,21 @@ import type {
 
 let paymentAccessToken = ''
 export function clearPaymentAccess() { paymentAccessToken = '' }
+export type PaymentOtpChannel = 'email' | 'phone'
+
+export async function fetchPaymentOtpChannel(
+  email: string,
+  phone: string,
+  signal: AbortSignal,
+): Promise<PaymentOtpChannel> {
+  const response = await apiRequest<CustomApiResponse<{ channel: PaymentOtpChannel }>>(
+    '/api/payment/contact-otp/channel',
+    { method: 'POST', body: JSON.stringify({ email, phone }), signal },
+    true,
+  )
+  return response.data?.channel === 'phone' ? 'phone' : 'email'
+}
+
 export async function sendPaymentContactOtp(contact: string): Promise<void> {
   await apiRequest('/api/payment/contact-otp/send', { method: 'POST', body: JSON.stringify({ contact }) }, true)
 }

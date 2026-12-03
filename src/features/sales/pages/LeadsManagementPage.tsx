@@ -290,7 +290,7 @@ function AssignedRepSelect({ leadId, currentVal, options, onAssign }: AssignedRe
               )}
 
               {filteredOptions.length === 0 ? (
-                <div className="py-2 text-center text-[10px] text-slate-400">No users found</div>
+                <div className="py-2 text-center text-[11px] text-slate-400">No users found</div>
               ) : (
                 filteredOptions.map((opt) => {
                   const isSelected =
@@ -1302,8 +1302,10 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         </div>
       )}
 
-      {/* Main Tabs Navigation (Leads, Summary, Payments) */}
-      <div className="flex items-center gap-1.5 border-b border-slate-200 pb-2">
+      {/* Main Tabs Navigation (Leads, Summary, Payments).
+          UI fix: the row neither wrapped nor scrolled, so the 3 tabs overflowed at 320px.
+          `ui-scroll-x` makes it scroll sideways and stops the buttons from shrinking. */}
+      <div className="ui-scroll-x items-center gap-1.5 border-b border-slate-200 pb-2">
         <button
           type="button"
           onClick={() => setActiveMainTab('leads')}
@@ -1403,7 +1405,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                 <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
                 <span>Filters</span>
                 {activeFiltersCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center">
                     {activeFiltersCount}
                   </span>
                 )}
@@ -1450,7 +1452,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                     <span>Filter Leads</span>
                   </span>
                   {activeFiltersCount > 0 && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 border border-blue-200">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 border border-blue-200">
                       {activeFiltersCount} active {activeFiltersCount === 1 ? 'filter' : 'filters'}
                     </span>
                   )}

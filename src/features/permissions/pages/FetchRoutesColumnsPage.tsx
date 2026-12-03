@@ -553,7 +553,7 @@ export function FetchRoutesColumnsPage() {
             padding: '0.75rem 1.25rem',
             borderRadius: '8px',
             marginBottom: '1rem',
-            fontSize: '0.875rem',
+            fontSize: 'max(0.875rem, 11px)',
             fontWeight: 500,
             display: 'flex',
             alignItems: 'center',
@@ -673,7 +673,7 @@ export function FetchRoutesColumnsPage() {
                   transition: 'all 0.15s ease',
                 }}
               >
-                <span style={{ color: isSelected ? '#ffffff' : '#94a3b8', fontSize: '10px' }}>■</span>
+                <span style={{ color: isSelected ? '#ffffff' : '#94a3b8', fontSize: '11px' }}>■</span>
                 <span>{d.replace(/_DEPARTMENT$/, '')}</span>
               </button>
             )
@@ -908,7 +908,7 @@ export function FetchRoutesColumnsPage() {
                         <div style={{ display: 'flex', gap: '4px', margin: '2px 0' }}>
                           <span
                             style={{
-                              fontSize: '10px',
+                              fontSize: '11px',
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',
@@ -921,7 +921,7 @@ export function FetchRoutesColumnsPage() {
                           </span>
                           <span
                             style={{
-                              fontSize: '10px',
+                              fontSize: '11px',
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',
@@ -934,7 +934,7 @@ export function FetchRoutesColumnsPage() {
                           </span>
                           <span
                             style={{
-                              fontSize: '10px',
+                              fontSize: '11px',
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',
@@ -1138,7 +1138,7 @@ export function FetchRoutesColumnsPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
                             <span
                               style={{
-                                fontSize: '10px',
+                                fontSize: '11px',
                                 fontWeight: 600,
                                 padding: '1px 6px',
                                 borderRadius: '4px',
@@ -1154,7 +1154,7 @@ export function FetchRoutesColumnsPage() {
                         <div style={{ display: 'flex', gap: '4px', margin: '2px 0' }}>
                           <span
                             style={{
-                              fontSize: '10px',
+                              fontSize: '11px',
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',
@@ -1167,7 +1167,7 @@ export function FetchRoutesColumnsPage() {
                           </span>
                           <span
                             style={{
-                              fontSize: '10px',
+                              fontSize: '11px',
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',
@@ -1180,7 +1180,7 @@ export function FetchRoutesColumnsPage() {
                           </span>
                           <span
                             style={{
-                              fontSize: '10px',
+                              fontSize: '11px',
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',

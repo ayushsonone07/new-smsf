@@ -195,7 +195,7 @@ export function LoginPage() {
                   >
                     {stat.value}
                   </p>
-                  <p className="mt-1 whitespace-nowrap text-[10px] font-medium uppercase tracking-[.2px] text-[#a7bad8]">
+                  <p className="mt-1 whitespace-nowrap text-[11px] font-medium uppercase tracking-[.2px] text-[#a7bad8]">
                     {stat.label}
                   </p>
                 </div>

@@ -190,6 +190,7 @@ const OTHER_DEPARTMENT_TYPES = [
   { type: 'WEBSITE_DEPARTMENT', label: 'Website' },
   { type: 'SALES_DEPARTMENT', label: 'Sales' },
   { type: 'TELESALES_DEPARTMENT', label: 'Telesales' },
+  { type: 'FIELD_SALES_DEPARTMENT', label: 'Field Sales' },
   { type: 'MARKETING_DEPARTMENT', label: 'Marketing' },
   { type: 'SEO_DEPARTMENT', label: 'SEO' },
   { type: 'BILLING_DEPARTMENT', label: 'Billing' },

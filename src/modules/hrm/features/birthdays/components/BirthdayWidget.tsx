@@ -141,7 +141,7 @@ export function BirthdayWidget() {
                 </div>
                 <div className="text-right">
                   <p className="text-xs font-bold text-primary">{b.nextBirthdayFormatted || b.nextBirthday}</p>
-                  <p className="text-[10px] text-muted-foreground">Turns {b.age + 1}</p>
+                  <p className="text-[11px] text-muted-foreground">Turns {b.age + 1}</p>
                 </div>
               </div>
             ))}

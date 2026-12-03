@@ -166,8 +166,21 @@ export function ForgotPasswordModal({
     }
   }
 
+  // UI fixes: the card had no max-height/scroll, so with the phone keyboard open (or in landscape)
+  // the ~560px verify step was cut off and could not be scrolled. It also had no dialog role, no
+  // Escape key, and a 32px close button. The OTP field now opens the numeric keypad and supports
+  // SMS autofill; new-password fields tell password managers to suggest a new password.
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 flex items-center justify-center p-4"
+      style={{ zIndex: 'var(--z-modal)' }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="forgot-password-title"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose()
+      }}
+    >
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
@@ -175,7 +188,7 @@ export function ForgotPasswordModal({
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-[440px] overflow-hidden rounded-2xl bg-white shadow-2xl transition-all">
+      <div className="relative max-h-[calc(100dvh-32px)] w-full max-w-[440px] overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl transition-all">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-2.5">
@@ -183,7 +196,7 @@ export function ForgotPasswordModal({
               <KeyRound className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Reset Password</h3>
+              <h3 id="forgot-password-title" className="text-base font-bold text-slate-900">Reset Password</h3>
               <p className="text-xs text-slate-500">
                 {step === 'contact'
                   ? 'Verify your identity to regain access'
@@ -196,7 +209,7 @@ export function ForgotPasswordModal({
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="grid h-10 w-10 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -350,6 +363,9 @@ export function ForgotPasswordModal({
                 <input
                   id="otp-input"
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]*"
                   maxLength={6}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -367,6 +383,7 @@ export function ForgotPasswordModal({
                 <div className="relative">
                   <input
                     id="new-password"
+                    autoComplete="new-password"
                     type={showNewPassword ? 'text' : 'password'}
                     minLength={6}
                     value={newPassword}
@@ -377,7 +394,9 @@ export function ForgotPasswordModal({
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                    aria-pressed={showNewPassword}
+                    className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                   >
                     {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -392,6 +411,7 @@ export function ForgotPasswordModal({
                 <div className="relative">
                   <input
                     id="confirm-password"
+                    autoComplete="new-password"
                     type={showConfirmPassword ? 'text' : 'password'}
                     minLength={6}
                     value={confirmPassword}
@@ -402,7 +422,9 @@ export function ForgotPasswordModal({
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    aria-pressed={showConfirmPassword}
+                    className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                   >
                     {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
