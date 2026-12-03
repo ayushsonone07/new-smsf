@@ -101,10 +101,12 @@ export function ResignationsPage() {
   const { data: myProfile } = useMyProfile();
   const myEmployeeId = myProfile?.id;
   const isEmployee = role === "EMPLOYEE";
+  const isAdmin = role === "ADMIN";
   const canReview = role === "ADMIN" || role === "HR" || role === "HR_HEAD" || role === "MANAGER";
   const canCompleteExit = role === "ADMIN" || role === "HR" || role === "HR_HEAD";
   const toast = useToast();
 
+  const [activeTab, setActiveTab] = useState<"org" | "my">("org");
   const [page, setPage] = useState(1);
   const [reasonCategory, setReasonCategory] = useState<ResignationReason | "">("");
   const [status, setStatus] = useState<ResignationStatus | "">("");
@@ -116,8 +118,9 @@ export function ResignationsPage() {
   const [withdrawing, setWithdrawing] = useState<EmployeeResignation | null>(null);
   const [clearanceTarget, setClearanceTarget] = useState<EmployeeResignation | null>(null);
 
-  const myResignations = useMyResignations(isEmployee);
-  const summary = useResignationSummary(!isEmployee);
+  const showMyView = isEmployee || (!isAdmin && activeTab === "my");
+  const myResignations = useMyResignations(showMyView);
+  const summary = useResignationSummary(!isEmployee && activeTab === "org");
   const resignations = useResignations(
     {
       page,
@@ -126,7 +129,7 @@ export function ResignationsPage() {
       status: status || undefined,
       search: search.trim() || undefined,
     },
-    !isEmployee,
+    !isEmployee && activeTab === "org",
   );
   const completeExit = useCompleteResignationExit();
 
@@ -142,11 +145,39 @@ export function ResignationsPage() {
     }
   }
 
-  if (isEmployee) {
+  const tabBar = !isEmployee && !isAdmin && (
+    <div className="flex items-center gap-2 border-b border-border pb-2">
+      <button
+        type="button"
+        onClick={() => setActiveTab("org")}
+        className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+          activeTab === "org"
+            ? "bg-primary text-primary-foreground shadow-sm"
+            : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+        }`}
+      >
+        Organization Resignations
+      </button>
+      <button
+        type="button"
+        onClick={() => setActiveTab("my")}
+        className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
+          activeTab === "my"
+            ? "bg-primary text-primary-foreground shadow-sm"
+            : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+        }`}
+      >
+        My Resignation
+      </button>
+    </div>
+  );
+
+  if (showMyView) {
     const items = myResignations.data ?? [];
     const hasActive = items.some((r) => r.status === "SUBMITTED" || r.status === "NOTICE_PERIOD");
     return (
       <div className="space-y-4">
+        {tabBar}
         <div className="flex items-center justify-end gap-2">
           <RefreshButton
             onRefresh={() => myResignations.refetch()}
@@ -258,6 +289,7 @@ export function ResignationsPage() {
 
   return (
     <div className="space-y-4">
+      {tabBar}
       <div className="flex items-center justify-end gap-2">
         <RefreshButton
           onRefresh={() => Promise.all([resignations.refetch(), summary.refetch()])}
@@ -265,14 +297,16 @@ export function ResignationsPage() {
           label="resignations"
           className="h-10 w-10 rounded-xl"
         />
-        <button
-          type="button"
-          onClick={() => setSubmitOpen(true)}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow transition hover:bg-primary/90"
-        >
-          <Plus className="h-4 w-4" />
-          Submit Resignation
-        </button>
+        {!isAdmin && (
+          <button
+            type="button"
+            onClick={() => setSubmitOpen(true)}
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow transition hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" />
+            Submit Resignation
+          </button>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
