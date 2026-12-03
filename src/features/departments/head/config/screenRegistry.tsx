@@ -33,6 +33,7 @@ const AutowebisionCustomersPage = lazyScreen(() => import('../pages/Autowebision
 const DeliveredCustomersPage = lazyScreen(() => import('../pages/DeliveredCustomersPage'), 'DeliveredCustomersPage')
 const RecurringDashboardPage = lazyScreen(() => import('../pages/RecurringDashboardPage'), 'RecurringDashboardPage')
 const LeadsManagementPage = lazyScreen(() => import('../../../sales/pages/LeadsManagementPage'), 'LeadsManagementPage')
+const FieldTrackingPage = lazyScreen(() => import('../../../field-sales/pages/FieldTrackingPage'), 'FieldTrackingPage')
 const PlanManagementPage = lazyScreen(() => import('../../../plans/pages/PlanManagementPage'), 'PlanManagementPage')
 const ConfirmationPreviewPage = lazy(() =>
   import('../../../../components/customers/confirmation').then((module) => ({
@@ -85,6 +86,7 @@ export const SCREEN_REGISTRY: Record<HeadScreenKey, ScreenEntry> = {
   'customer-payments': { component: LeadsManagementPage as any, title: 'Customer Payments' },
   'customer-payment': { component: LeadsManagementPage as any, title: 'Customer Payments' },
   'sales-dashboard': { component: LeadsManagementPage as any, title: 'Sales Dashboard' },
+  'field-tracking': { component: FieldTrackingPage, title: 'Field Tracking' },
   plans: { component: PlanManagementPage as any, title: 'Plan Management' },
   'manage-plans': { component: PlanManagementPage as any, title: 'Plan Management' },
   confirmation: { component: ConfirmationPreviewPage as any, title: 'Confirmation Link' },
