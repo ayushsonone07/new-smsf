@@ -1,0 +1,497 @@
+/* =====================================================================================
+   UI STANDARDS — global responsive / accessibility layer
+   -------------------------------------------------------------------------------------
+   Loaded from main.tsx right after index.css. Nothing was deleted to make this work: each rule
+   below fixes a specific, measured problem from FRONTEND_UI_STANDARDS_PLAN.md and says why.
+   Breakpoints follow src/constants/breakpoints.ts: 640 / 768 / 1024 / 1280.
+   Rules that must beat inline styles or old `!important` rules use `!important` themselves;
+   those are marked.
+   ===================================================================================== */
+
+/* ── 1. Buttons: one brand colour + readable size ──────────────────────────────────────
+   Mistake: the kit's `.primary-button` was indigo #4f46e5 while every shell uses blue #2459e0,
+   and kit buttons were ~26px tall with 11.5px text (hard to read, hard to tap). */
+.primary-button,
+.secondary-button,
+.danger-button {
+  min-height: 34px;
+  padding: 7px 14px;
+  font-size: 13px;
+  line-height: 18px;
+  justify-content: center;
+}
+
+.primary-button {
+  border-color: hsl(var(--brand));
+  background: hsl(var(--brand));
+}
+
+.primary-button:hover:not(:disabled) {
+  border-color: hsl(var(--brand-hover));
+  background: hsl(var(--brand-hover));
+}
+
+.primary-button:disabled,
+.secondary-button:disabled,
+.danger-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── 2. Keyboard focus is always visible ───────────────────────────────────────────────
+   Mistake: 189 `focus:outline-none` + 66 `outline: none` removed the focus ring, so keyboard
+   users could not see where they were. `:focus-visible` only fires for keyboard focus, so mouse
+   users see no change. !important: must beat the many `outline: none` rules. */
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role='button']:focus-visible,
+[role='tab']:focus-visible,
+[role='menuitem']:focus-visible {
+  outline: 2px solid hsl(var(--brand)) !important;
+  outline-offset: 2px !important;
+}
+
+/* ── 3. Admin topbar ────────────────────────────────────────────────────────────────────
+   Mistake: the menu button was a 28–31px "☰" glyph and the topbar (menu + logo + title + bell
+   + full profile chip) had no way to shrink, so it crowded/overflowed at 320–375px. */
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+}
+
+.shell-topbar {
+  min-width: 0;
+}
+
+.shell-brand {
+  min-width: 0;
+}
+
+.shell-brand img {
+  flex-shrink: 0;
+}
+
+.shell-topbar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .shell-topbar {
+    padding: 6px 12px;
+    gap: 8px;
+  }
+
+  .shell-topbar .profile-chip {
+    padding: 4px;
+    gap: 0;
+  }
+
+  /* Phones show only the avatar; name/role stay in the sidebar footer. */
+  .shell-topbar .profile-chip > div:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .shell-brand__label {
+    display: none;
+  }
+}
+
+/* ── 4. Touch targets ───────────────────────────────────────────────────────────────────
+   Mistake: row actions were 30px, close buttons ~24px, kit icon buttons ~26px. On touch screens
+   (phones/tablets) every one of them is now at least 40×40px. Mouse users see no change. */
+@media (pointer: coarse) {
+  .action-button,
+  .close-button,
+  .icon-button,
+  .sidebar-close {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* ── 5. iOS zoom on input focus ─────────────────────────────────────────────────────────
+   Mistake: almost every input used 10.5–14px text. iOS Safari zooms the whole page in when a
+   field under 16px gets focus, and doesn't zoom back. On phones all text fields are 16px.
+   !important: input font sizes are set in hundreds of places (classes and inline styles). */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(
+      [type='file']
+    ):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ── 6. Admin list pages: Departments / Plans / Services / Services & SOP ────────────────
+   Mistake: the same card was copy-pasted 4 times with `height: calc(100vh - 86px)` and no media
+   queries. On a phone the toolbar wraps into 3–4 rows inside a fixed-height box, leaving the
+   table a tiny inner scroll area (the 4 CSS files now use 100dvh, which respects the mobile URL
+   bar). The toolbars had
+   260–280px minimum widths (some inline), which overflow a 320px phone.
+   `html` prefix: these page CSS files are lazy-loaded after this file, so the selectors need
+   one extra level of specificity to win. */
+@media (max-width: 768px) {
+  html .dept-main-card,
+  html .plan-main-card,
+  html .svc-main-card,
+  html .sop-main-card {
+    height: auto;
+    min-height: 0;
+    padding: 14px;
+    gap: 12px;
+    border-radius: 14px;
+  }
+
+  html .dept-toolbar,
+  html .plan-toolbar,
+  html .svc-toolbar,
+  html .sop-toolbar {
+    position: static;
+  }
+
+  /* !important: these minimums are inline styles / Tailwind arbitrary classes in the TSX. */
+  html .dept-toolbar > *,
+  html .plan-toolbar > *,
+  html .svc-toolbar > *,
+  html .sop-toolbar > *,
+  html .sop-toolbar-left {
+    min-width: 0 !important;
+    flex-wrap: wrap;
+  }
+
+  html .dept-search-wrapper,
+  html .plan-search-wrapper,
+  html .svc-search-wrapper,
+  html .sop-search-wrapper {
+    max-width: none !important;
+    flex: 1 1 100%;
+  }
+}
+
+/* ── 7. Generic helpers for new code (use instead of one-off widths) ───────────────────── */
+
+/* Page gutter: 16px phone / 20px tablet / 24px desktop. */
+.ui-page {
+  padding: 16px;
+}
+
+@media (min-width: 641px) {
+  .ui-page {
+    padding: 20px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .ui-page {
+    padding: 24px;
+  }
+}
+
+/* Horizontally scrollable strip (tabs, chips) that never wraps into many rows. */
+.ui-scroll-x {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ui-scroll-x > * {
+  flex-shrink: 0;
+}
+
+/* Lock page scroll behind an open modal/drawer (set by components/ui/Modal + Drawer). */
+body.ui-scroll-locked {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── 8. Department head / user shell ────────────────────────────────────────────────────
+   Mistakes: the drawer close button was 28px and the topbar menu button 36px (too small for a
+   thumb). `head.css` sets `white-space: nowrap` on EVERY button inside `.hshell`, so long button
+   labels pushed toolbars off-screen on phones; on small screens buttons may now wrap. */
+@media (pointer: coarse) {
+  html .head-sidebar-v2 .hbrand__toggle,
+  html .htop__menu-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  html .hshell button {
+    white-space: normal;
+  }
+}
+
+/* =====================================================================================
+   9. GLOBAL COMPONENT STYLES (components/ui/*)
+   ===================================================================================== */
+
+/* Button sizes / extra variants (components/ui/Button.tsx) */
+.ui-btn--sm { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+.ui-btn--md { min-height: 36px; padding: 7px 14px; font-size: 13px; }
+.ui-btn--lg { min-height: 44px; padding: 10px 18px; font-size: 14px; }
+.ui-btn--full { width: 100%; }
+
+.ui-btn-ghost,
+.ui-btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-btn-ghost:hover:not(:disabled) { background: #f1f5f9; color: #0f172a; }
+.ui-btn-link { min-height: 0; padding: 2px 0; color: hsl(var(--brand)); }
+.ui-btn-link:hover:not(:disabled) { text-decoration: underline; }
+
+.ui-btn__spinner { animation: ui-spin 0.8s linear infinite; flex-shrink: 0; }
+
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+
+/* Icon-only button (components/ui/IconButton.tsx) */
+.ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.ui-icon-btn--md { width: 36px; height: 36px; }
+.ui-icon-btn--sm { width: 32px; height: 32px; }
+.ui-icon-btn:hover:not(:disabled) { background: #f8fafc; color: #0f172a; }
+.ui-icon-btn--danger:hover:not(:disabled) { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
+.ui-icon-btn--brand:hover:not(:disabled) { border-color: hsl(var(--brand) / 0.35); background: hsl(var(--brand-soft)); color: hsl(var(--brand)); }
+.ui-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (pointer: coarse) {
+  .ui-icon-btn--md,
+  .ui-icon-btn--sm { width: 40px; height: 40px; }
+}
+
+/* Field + standard input (components/ui/Field.tsx) */
+.ui-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ui-field__label { font-size: 13px; font-weight: 600; color: #334155; }
+.ui-field__required { margin-left: 3px; color: #dc2626; }
+.ui-field__hint { margin: 0; font-size: 12px; color: #64748b; }
+.ui-field__error { margin: 0; font-size: 12px; font-weight: 600; color: #dc2626; }
+
+.ui-input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ui-input::placeholder { color: #94a3b8; }
+.ui-input:focus { outline: none; border-color: hsl(var(--brand)); box-shadow: 0 0 0 3px hsl(var(--brand) / 0.15); }
+.ui-input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.ui-field--error .ui-input,
+.ui-input[aria-invalid='true'] { border-color: #dc2626; }
+.ui-field--error .ui-input:focus { box-shadow: 0 0 0 3px rgb(220 38 38 / 0.15); }
+
+/* Responsive form grid */
+.ui-form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+@media (min-width: 641px) {
+  .ui-form-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ui-form-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1025px) {
+  .ui-form-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Stat grid (components/ui/Layout.tsx) */
+.ui-stat-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 641px) {
+  .ui-stat-grid { grid-template-columns: repeat(auto-fit, minmax(min(var(--ui-stat-min, 180px), 100%), 1fr)); }
+}
+
+/* Tabs (components/ui/Layout.tsx) */
+.ui-tabs {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.ui-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ui-tab:hover { background: #fff; color: #0f172a; }
+.ui-tab.is-active { background: #fff; color: hsl(var(--brand)); box-shadow: 0 1px 2px rgb(15 23 42 / 0.08); }
+
+.ui-tab__badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.ui-tab.is-active .ui-tab__badge { background: hsl(var(--brand-soft)); color: hsl(var(--brand)); }
+
+/* Drawer (components/ui/Drawer.tsx) */
+.ui-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(15 23 42 / 0.45);
+}
+
+.ui-drawer-backdrop--left { justify-content: flex-start; }
+
+.ui-drawer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: #f8fafc;
+  box-shadow: 0 0 40px rgb(15 23 42 / 0.25);
+  outline: none;
+}
+
+.ui-drawer__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.ui-drawer__title { margin: 0; flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: #0f172a; }
+.ui-drawer__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* Modal (components/ui/Modal.tsx): full-size option + bottom sheet on phones.
+   Mistake before: a centred 420px box with `100vh` limits, no phone layout. */
+.modal.modal--full { max-width: min(1200px, 100%); }
+
+@media (max-width: 640px) {
+  html .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  html .modal,
+  html .delete-modal {
+    max-width: 100% !important;
+    max-height: 90dvh;
+    margin: 0;
+    border-radius: 16px 16px 0 0;
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+/* ── 10. Bigger tap area without changing the layout (touch screens only) ───────────────
+   Mistake: pages style their own small buttons (`dept-action-icon-btn` 22px, `dept-header-icon-
+   btn` 27px, `logout-button` 29px, row "login as" 22px, filter pills 27px…). Instead of resizing
+   each one, an invisible ::after extends the touchable area by 6px on every side. Nothing moves
+   visually. `:where()` keeps specificity at zero, so any existing `position` (e.g. `absolute`)
+   still wins. */
+@media (pointer: coarse) {
+  :where(
+      button[class*='icon-btn'],
+      button[class*='action-btn'],
+      button[class*='action-icon'],
+      button[class*='chevron-btn'],
+      button[class*='login-btn'],
+      button[class*='pill-btn'],
+      button[class*='header-icon'],
+      .logout-button,
+      .hbell__btn,
+      .action-button,
+      .close-button
+    ) {
+    position: relative;
+  }
+
+  :where(
+      button[class*='icon-btn'],
+      button[class*='action-btn'],
+      button[class*='action-icon'],
+      button[class*='chevron-btn'],
+      button[class*='login-btn'],
+      button[class*='pill-btn'],
+      button[class*='header-icon'],
+      .logout-button,
+      .hbell__btn,
+      .action-button,
+      .close-button
+    )::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}

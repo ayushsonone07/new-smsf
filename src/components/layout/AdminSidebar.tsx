@@ -29,6 +29,7 @@ import {
   Flag,
   BarChart3,
   Megaphone,
+  MapPinned,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -46,6 +47,7 @@ type NavPath =
   | '/admin/notification-history'
   | '/admin/bulk-email'
   | '/admin/voice-campaigns'
+  | '/admin/field-sales'
   | '/admin/help-support'
   | '/admin/help-support/analytics'
   | '/admin/help-support/departments'
@@ -128,6 +130,13 @@ const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) =>
       pathname.startsWith('/manage-leads') ||
       pathname.startsWith('/leads'),
+  },
+  {
+    to: '/admin/field-sales',
+    label: 'Field Sales',
+    icon: MapPinned,
+    roles: ['ADMIN'],
+    isActive: (pathname) => pathname.startsWith('/admin/field-sales'),
   },
   {
     to: '/manage-customers-payment',

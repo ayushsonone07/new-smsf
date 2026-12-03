@@ -59,7 +59,7 @@ export function CreateDepartmentPage() {
             style={{
               flex: 1,
               padding: '10px 14px',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
               borderRadius: '8px',
               border: 'none',
@@ -101,7 +101,7 @@ export function CreateDepartmentPage() {
             style={{
               flex: 1,
               padding: '10px 14px',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
               borderRadius: '8px',
               border: 'none',

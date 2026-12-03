@@ -245,7 +245,7 @@ export function CustomerServicesView() {
     })
 
   return (
-    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f8fafc' }}>
       {/* Toast Feedback */}
       {toastMessage && (
         <div
@@ -371,7 +371,7 @@ export function CustomerServicesView() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(340px, 100%), 1fr))',
             gap: '18px',
           }}
         >
@@ -869,7 +869,7 @@ export function CustomerServicesView() {
                       Common Information
                     </h4>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: '12px' }}>
                       {Object.entries((isEditing ? editedData?.commonInfo : serviceData?.commonInfo) || {}).map(([key, item]: [string, any]) => {
                         const val = typeof item === 'object' ? item.value : String(item || '')
                         return (
@@ -947,7 +947,7 @@ export function CustomerServicesView() {
                           {dept} Details
                         </h4>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: '12px' }}>
                           {Object.entries(deptFields || {}).map(([key, item]: [string, any]) => {
                             const val = typeof item === 'object' ? item.value : String(item || '')
                             return (

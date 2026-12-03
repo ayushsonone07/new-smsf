@@ -622,8 +622,10 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
 
       {/* ── Edit Modal ── */}
       {editOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+        // UI fix: no overlay padding and no max-height, so the card touched the screen edges on phones
+        // and tall content was cut off. Now padded, capped at the screen height and scrollable.
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[calc(100dvh-32px)] overflow-y-auto p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-lg font-semibold text-slate-800">
@@ -698,8 +700,10 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
 
       {/* ── Detail Modal ── */}
       {detailOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+        // UI fix: no overlay padding and no max-height, so the card touched the screen edges on phones
+        // and tall content was cut off. Now padded, capped at the screen height and scrollable.
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[calc(100dvh-32px)] overflow-y-auto p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-slate-800">Salary Details</h3>
               <button onClick={() => setDetailOpen(false)} className="text-slate-400 hover:text-slate-600 text-xl">✕</button>

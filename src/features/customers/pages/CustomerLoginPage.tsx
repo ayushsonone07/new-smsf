@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { Icon } from '../../../components/head/shared/Icon'
+import { Eye, EyeOff } from 'lucide-react'
 import { setCustomerSessionFromAuth } from '../hooks/useCustomerSession'
 import { setSession } from '../../../app/auth/session'
 import { useLoginWithCredentials } from '../../auth/hooks/useLoginWithCredentials'
@@ -92,7 +93,8 @@ export function CustomerLoginPage() {
 
           <div className="cust-auth-label">
             <div className="flex items-center justify-between mb-1">
-              <span>Password</span>
+              {/* UI fix: was a plain <span>, so screen readers announced an unlabeled field. */}
+              <label htmlFor="customer-login-password">Password</label>
               <button
                 type="button"
                 onClick={() => setShowForgotPassword(true)}
@@ -103,6 +105,7 @@ export function CustomerLoginPage() {
             </div>
             <div className="cust-auth-password-wrapper">
               <Input
+                id="customer-login-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
@@ -118,7 +121,12 @@ export function CustomerLoginPage() {
                 disabled={isLoading}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                <Icon name={showPassword ? 'eye' : 'eye'} size={18} strokeWidth={2} />
+                {/* UI fix: was `showPassword ? 'eye' : 'eye'`, so the icon never changed state. */}
+                {showPassword ? (
+                  <EyeOff size={18} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Eye size={18} strokeWidth={2} aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>

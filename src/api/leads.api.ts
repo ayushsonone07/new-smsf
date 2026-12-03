@@ -1,4 +1,8 @@
 import { authedApiRequest } from './client'
+import {
+  isSalesFamilyDepartment,
+  LEAD_ASSIGNABLE_SALES_DEPARTMENTS,
+} from '../utils/departmentFamilies'
 
 export interface LeadInfo {
   leadId: string
@@ -325,19 +329,38 @@ export async function fetchAssignableUsers(departmentType?: string): Promise<Ass
     // fallback
   }
 
-  // 2. Query SALES_DEPARTMENT
+  // 2. Query the sales-user departments (SALES + FIELD_SALES) and merge them,
+  //    or only the requested department when one is passed.
   try {
-    const dept = departmentType || 'SALES_DEPARTMENT'
-    const res = await authedApiRequest<any>(
-      `/api/meetings/users/assigning-list?departmentType=${encodeURIComponent(dept)}`,
+    const depts: string[] = departmentType
+      ? [departmentType]
+      : [...LEAD_ASSIGNABLE_SALES_DEPARTMENTS]
+    const results = await Promise.allSettled(
+      depts.map(async (dept) => {
+        const res = await authedApiRequest<any>(
+          `/api/meetings/users/assigning-list?departmentType=${encodeURIComponent(dept)}`,
+        )
+        const data = unwrapPayload<any>(res)
+        return (Array.isArray(data) ? data : []).map((u: any) => ({
+          username: u.username || u.name || (u.email ? u.email.split("@")[0] : ""),
+          email: u.email || u.username,
+          departmentType: dept,
+        }))
+      }),
     )
-    const data = unwrapPayload<any>(res)
-    if (Array.isArray(data) && data.length > 0) {
-      return data.map((u: any) => ({
-        username: u.username || u.name || (u.email ? u.email.split("@")[0] : ""),
-        email: u.email || u.username,
-        departmentType: dept,
-      }))
+    const seen = new Set<string>()
+    const merged: AssignableUser[] = []
+    for (const result of results) {
+      if (result.status !== 'fulfilled') continue
+      for (const user of result.value) {
+        const key = String(user.email || user.username || '').toLowerCase()
+        if (!key || seen.has(key)) continue
+        seen.add(key)
+        merged.push(user)
+      }
+    }
+    if (merged.length > 0) {
+      return merged
     }
   } catch {
     // fallback
@@ -365,10 +388,8 @@ export async function fetchAssignableUsers(departmentType?: string): Promise<Ass
     const res = await authedApiRequest<any>('/api/auth/admin/departments?size=100')
     const items = res?.data || unwrapPayload<any>(res)
     if (Array.isArray(items) && items.length > 0) {
-      const salesOrTele = items.filter(
-        (u: any) =>
-          u.departmentType === 'SALES_DEPARTMENT' ||
-          u.departmentType === 'TELESALES_DEPARTMENT',
+      const salesOrTele = items.filter((u: any) =>
+        isSalesFamilyDepartment(u.departmentType),
       )
       const list = salesOrTele.length > 0 ? salesOrTele : items
       return list.map((u: any) => ({

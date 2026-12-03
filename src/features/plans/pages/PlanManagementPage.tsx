@@ -43,6 +43,7 @@ const KNOWN_DEPARTMENTS = [
   'SUPPORT_DEPARTMENT',
   'SEO_DEPARTMENT',
   'SALES_DEPARTMENT',
+  'FIELD_SALES_DEPARTMENT',
   'BILLING_DEPARTMENT',
   'ONBOARDING_DEPARTMENT',
   'SMO_DEPARTMENT',
@@ -702,7 +703,7 @@ export function PlanManagementPage() {
                               {displayedDepts.map((d, dIdx) => (
                                 <span
                                   key={dIdx}
-                                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold border ${getDeptColor(
+                                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold border ${getDeptColor(
                                     dIdx,
                                   )}`}
                                 >
@@ -714,7 +715,7 @@ export function PlanManagementPage() {
                                 <button
                                   type="button"
                                   onClick={() => togglePlanExpansion(plan.planTypeId)}
-                                  className="text-[10px] font-semibold text-purple-600 hover:text-purple-800 hover:underline ml-1"
+                                  className="text-[11px] font-semibold text-purple-600 hover:text-purple-800 hover:underline ml-1"
                                 >
                                   {isExpanded ? 'Show less' : `+${depts.length - 2} more`}
                                 </button>
@@ -734,14 +735,14 @@ export function PlanManagementPage() {
                               {features.slice(0, 2).map((feat, fIdx) => (
                                 <span
                                   key={fIdx}
-                                  className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200"
+                                  className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 border border-emerald-200"
                                 >
                                   <Sparkles className="h-2.5 w-2.5" />
                                   <span>{feat}</span>
                                 </span>
                               ))}
                               {features.length > 2 && (
-                                <span className="text-[10px] text-slate-400">
+                                <span className="text-[11px] text-slate-400">
                                   +{features.length - 2} more
                                 </span>
                               )}
@@ -766,7 +767,7 @@ export function PlanManagementPage() {
                       {/* Status */}
                       <td className="px-4 py-3.5 text-center">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
                             isEnabled
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                               : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -1407,7 +1408,7 @@ export function PlanManagementPage() {
                           </p>
                         </div>
                       </div>
-                      <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 border border-purple-200">
+                      <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700 border border-purple-200">
                         Mapped
                       </span>
                     </div>
@@ -1499,7 +1500,7 @@ export function PlanManagementPage() {
                             </p>
                           </div>
                         </div>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[11px] text-slate-400">
                           {service.isServiceActive ? 'Active' : 'Inactive'}
                         </span>
                       </div>

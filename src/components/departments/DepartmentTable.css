@@ -33,7 +33,7 @@
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   color: #1e293b;
 }
 
@@ -44,7 +44,7 @@
   z-index: 10;
   background: #f8fafc;
   color: #64748b;
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -112,21 +112,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 700;
   flex-shrink: 0;
   border: 1px solid transparent;
 }
 
 .dept-title-text {
-  font-size: 0.84rem;
+  font-size: max(0.84rem, 11px);
   font-weight: 700;
   color: #0f172a;
   line-height: 1.2;
 }
 
 .dept-code-text {
-  font-size: 0.65rem;
+  font-size: max(0.65rem, 11px);
   font-weight: 600;
   color: #94a3b8;
   letter-spacing: 0.04em;
@@ -136,14 +136,14 @@
 }
 
 .dept-head-name-text {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 700;
   color: #1e293b;
   line-height: 1.2;
 }
 
 .dept-head-email-text {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   color: #64748b;
   margin-top: 0.15rem;
   line-height: 1.2;
@@ -185,7 +185,7 @@
 }
 
 .dept-stat-num {
-  font-size: 0.84rem;
+  font-size: max(0.84rem, 11px);
   font-weight: 700;
   color: #0f172a;
   font-variant-numeric: tabular-nums;
@@ -207,7 +207,7 @@
 }
 
 .dept-completion-pct {
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   font-weight: 700;
   color: #334155;
   width: 2.2rem;
@@ -222,7 +222,7 @@
 
 .dept-delayed-badge-red {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   font-weight: 700;
   color: #e11d48;
   background: #fff1f2;
@@ -234,7 +234,7 @@
 
 .dept-delayed-badge-gray {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   font-weight: 600;
   color: #94a3b8;
 }

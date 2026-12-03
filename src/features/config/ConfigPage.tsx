@@ -127,8 +127,10 @@ export function ConfigPage() {
         </div>
       </div>
 
-      {/* Tabs navigation */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      {/* Tabs navigation.
+          UI fix: had BOTH flex-wrap and overflow-x-auto, so the 12 tabs wrapped into ~6 rows on a
+          phone. Phones now get one row that scrolls sideways; tablets/desktop still wrap. */}
+      <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
         {TAB_OPTIONS.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.key

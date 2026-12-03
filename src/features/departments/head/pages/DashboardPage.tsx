@@ -374,8 +374,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     ? {
         totalCustomers: {
           value: num(mergedKpis.totalCustomers),
-          growth: '▲ 4.7%',
-          sub: '+45 this period',
+          // UI fix (data): growth and "+45 this period" were hard-coded text shown on every
+          // dashboard, even with 0 customers. No trend is shown until the API returns one.
+          growth: '',
+          sub: 'All customers in scope',
         },
         onboarded: {
           value: num(mergedKpis.totalOnboarded),
@@ -385,8 +387,8 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         },
         completed: {
           value: num(mergedKpis.totalCompleted),
-          growth: '▲ 13.8%',
-          sub: 'vs last period',
+          growth: '',
+          sub: `${Math.round((mergedKpis.totalCompleted / (mergedKpis.totalCustomers || 1)) * 100)}% of all customers`,
         },
         inProgress: {
           value: num(mergedKpis.totalInProgress),
@@ -398,8 +400,8 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         },
         delayed: {
           value: num(mergedKpis.totalDelayed),
-          growth: '▲ 0%',
-          sub: 'vs last period',
+          growth: '',
+          sub: 'Past their TAT',
         },
         presentUsers: {
           value: num(mergedKpis.presentUsers),
@@ -459,6 +461,13 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   }, [infiniteMembersQuery.data])
 
   const totalMembers = infiniteMembersQuery.data?.pages?.[0]?.totalMembers
+
+  // UI fix (data): real numbers for the Performance Overview widget (it used to show demo people).
+  const performanceUsers = useMemo(() => {
+    const sorted = [...teamMembers].sort((a, b) => b.assigned - a.assigned).slice(0, 5)
+    return sorted.map((m, idx) => ({ id: m.id || m.name, name: m.name, updates: m.assigned, isTop: idx === 0 && m.assigned > 0 }))
+  }, [teamMembers])
+  const performanceTotal = useMemo(() => teamMembers.reduce((sum, m) => sum + (m.assigned || 0), 0), [teamMembers])
 
   const topPerformers = useMemo<TopPerformerItem[]>(() => {
     const sorted = [...teamMembers].sort(
@@ -621,7 +630,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
       {/* 6. Bottom Row: Performance Overview & Top Performers */}
       <motion.div variants={sectionVariants}>
         <div className="hdb-row-bottom">
-          <PerformanceOverview />
+          <PerformanceOverview users={performanceUsers} totalUpdates={performanceTotal} metricLabel="customers assigned" />
           <TopPerformers performers={topPerformers} />
         </div>
       </motion.div>

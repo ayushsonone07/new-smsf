@@ -120,7 +120,7 @@ export function PayrollTable({
                 <td className="px-4 py-3 text-right font-semibold tabular-nums text-foreground">
                   {formatMoney(payroll.netSalary)}
                   {isZeroSalary && (
-                    <span className="ml-1.5 inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                    <span className="ml-1.5 inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
                       ₹0 Pay
                     </span>
                   )}

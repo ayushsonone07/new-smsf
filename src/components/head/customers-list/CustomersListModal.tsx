@@ -1920,7 +1920,7 @@ export function CustomersListModal({
                               {b.isMainBusiness && (
                                 <span
                                   style={{
-                                    fontSize: '10px',
+                                    fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
                                     backgroundColor: '#dbeafe',
@@ -1934,7 +1934,7 @@ export function CustomersListModal({
                               {isCurrent && (
                                 <span
                                   style={{
-                                    fontSize: '10px',
+                                    fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
                                     backgroundColor: '#dcfce7',

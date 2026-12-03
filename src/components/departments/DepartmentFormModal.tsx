@@ -569,7 +569,7 @@ export function DepartmentFormModal({
               <label
                 htmlFor="service-department-select"
                 style={{
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                   fontWeight: 600,
                   color: '#1e293b',
                 }}
@@ -583,7 +583,7 @@ export function DepartmentFormModal({
                 onClick={() => setShowAddServiceModal(true)}
                 style={{
                   padding: '0.3rem 0.7rem',
-                  fontSize: '0.75rem',
+                  fontSize: 'max(0.75rem, 11px)',
                   fontWeight: 600,
                   borderRadius: '6px',
                   border: '1px solid #2563eb',
@@ -619,7 +619,7 @@ export function DepartmentFormModal({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  fontSize: '0.75rem',
+                  fontSize: 'max(0.75rem, 11px)',
                   color: '#0f766e',
                 }}
               >
@@ -641,7 +641,7 @@ export function DepartmentFormModal({
                   backgroundColor: '#fffbeb',
                   border: '1px solid #f59e0b',
                   color: '#92400e',
-                  fontSize: '0.8125rem',
+                  fontSize: 'max(0.8125rem, 11px)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '0.5rem',
@@ -706,14 +706,14 @@ export function DepartmentFormModal({
               <span
                 style={{
                   display: 'block',
-                  fontSize: '0.875rem',
+                  fontSize: 'max(0.875rem, 11px)',
                   fontWeight: 600,
                   color: '#1e3a8a',
                 }}
               >
                 Department Role
               </span>
-              <span style={{ fontSize: '0.75rem', color: '#1d4ed8' }}>
+              <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#1d4ed8' }}>
                 Role is set to <code>DEPARTMENT_HEAD</code> by default
               </span>
             </div>
@@ -724,7 +724,7 @@ export function DepartmentFormModal({
                 alignItems: 'center',
                 gap: '0.5rem',
                 fontWeight: 600,
-                fontSize: '0.875rem',
+                fontSize: 'max(0.875rem, 11px)',
                 color: '#1e3a8a',
                 cursor: 'pointer',
                 padding: '0.35rem 0.75rem',
@@ -765,7 +765,7 @@ export function DepartmentFormModal({
                 <div>
                   <span
                     style={{
-                      fontSize: '0.875rem',
+                      fontSize: 'max(0.875rem, 11px)',
                       fontWeight: 600,
                       color: '#1e293b',
                       display: 'block',
@@ -773,7 +773,7 @@ export function DepartmentFormModal({
                   >
                     Dynamic Department Routes & Columns Setup
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                  <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
                     Routes created as <code>http://localhost:5173/{deptSlug}/head/[route]</code> with maximum columns per route.
                   </span>
                 </div>
@@ -787,7 +787,7 @@ export function DepartmentFormModal({
                     }
                     style={{
                       padding: '0.2rem 0.5rem',
-                      fontSize: '0.72rem',
+                      fontSize: 'max(0.72rem, 11px)',
                       borderRadius: '5px',
                       border: '1px solid #cbd5e1',
                       background: '#fff',
@@ -801,7 +801,7 @@ export function DepartmentFormModal({
                     onClick={() => setInitialRoutes(DEFAULT_INITIAL_ROUTES)}
                     style={{
                       padding: '0.2rem 0.5rem',
-                      fontSize: '0.72rem',
+                      fontSize: 'max(0.72rem, 11px)',
                       borderRadius: '5px',
                       border: '1px solid #cbd5e1',
                       background: '#fff',
@@ -833,7 +833,7 @@ export function DepartmentFormModal({
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.3rem',
-                        fontSize: '0.8125rem',
+                        fontSize: 'max(0.8125rem, 11px)',
                         padding: '0.45rem 0.6rem',
                         borderRadius: '8px',
                         backgroundColor: checked ? '#eff6ff' : '#ffffff',
@@ -866,7 +866,7 @@ export function DepartmentFormModal({
                           {option.isUniversal && (
                             <span
                               style={{
-                                fontSize: '0.62rem',
+                                fontSize: 'max(0.62rem, 11px)',
                                 padding: '0.1rem 0.35rem',
                                 borderRadius: '4px',
                                 backgroundColor: '#dbeafe',
@@ -886,7 +886,7 @@ export function DepartmentFormModal({
                             type="button"
                             onClick={() => setSelectedRouteForColumns(option.slug)}
                             style={{
-                              fontSize: '0.68rem',
+                              fontSize: 'max(0.68rem, 11px)',
                               padding: '0.15rem 0.4rem',
                               borderRadius: '4px',
                               backgroundColor: isSelectedForCols ? '#1d4ed8' : '#e0e7ff',
@@ -903,7 +903,7 @@ export function DepartmentFormModal({
 
                       <div
                         style={{
-                          fontSize: '0.7rem',
+                          fontSize: 'max(0.7rem, 11px)',
                           color: '#475569',
                           fontFamily: 'monospace',
                           overflow: 'hidden',
@@ -916,14 +916,14 @@ export function DepartmentFormModal({
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.15rem' }}>
-                        <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
+                        <span style={{ fontSize: 'max(0.68rem, 11px)', color: '#64748b' }}>
                           Max Columns: <strong>{cols.length}</strong>
                         </span>
                         <button
                           type="button"
                           onClick={() => setSelectedRouteForColumns(option.slug)}
                           style={{
-                            fontSize: '0.68rem',
+                            fontSize: 'max(0.68rem, 11px)',
                             background: 'none',
                             border: 'none',
                             color: '#2563eb',
@@ -952,12 +952,12 @@ export function DepartmentFormModal({
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#1e293b' }}>
+                    <div style={{ fontSize: 'max(0.8125rem, 11px)', fontWeight: 600, color: '#1e293b' }}>
                       Columns for Route: <code>http://localhost:5173/{deptSlug}/{selectedRouteForColumns}</code>
                     </div>
                     <span
                       style={{
-                        fontSize: '0.75rem',
+                        fontSize: 'max(0.75rem, 11px)',
                         fontWeight: 700,
                         color: '#1d4ed8',
                         backgroundColor: '#dbeafe',
@@ -984,7 +984,7 @@ export function DepartmentFormModal({
                       <span
                         key={idx}
                         style={{
-                          fontSize: '0.75rem',
+                          fontSize: 'max(0.75rem, 11px)',
                           backgroundColor: '#f1f5f9',
                           border: '1px solid #cbd5e1',
                           color: '#334155',
@@ -1004,7 +1004,7 @@ export function DepartmentFormModal({
                             border: 'none',
                             color: '#94a3b8',
                             cursor: 'pointer',
-                            fontSize: '0.75rem',
+                            fontSize: 'max(0.75rem, 11px)',
                             padding: '0 0.1rem',
                             lineHeight: 1,
                           }}
@@ -1015,7 +1015,7 @@ export function DepartmentFormModal({
                       </span>
                     ))}
                     {(routeColumnsMap[selectedRouteForColumns] || []).length === 0 && (
-                      <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
+                      <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#94a3b8', fontStyle: 'italic' }}>
                         No columns configured yet for this route. Add below.
                       </span>
                     )}
@@ -1036,7 +1036,7 @@ export function DepartmentFormModal({
                       }}
                       style={{
                         flex: 1,
-                        fontSize: '0.78rem',
+                        fontSize: 'max(0.78rem, 11px)',
                         padding: '0.35rem 0.6rem',
                         borderRadius: '6px',
                         border: '1px solid #cbd5e1',
@@ -1047,7 +1047,7 @@ export function DepartmentFormModal({
                       onClick={() => handleAddColumn(selectedRouteForColumns)}
                       style={{
                         padding: '0.35rem 0.75rem',
-                        fontSize: '0.75rem',
+                        fontSize: 'max(0.75rem, 11px)',
                         backgroundColor: '#2563eb',
                         color: '#fff',
                         border: 'none',

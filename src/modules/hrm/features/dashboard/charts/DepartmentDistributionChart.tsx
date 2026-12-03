@@ -72,7 +72,7 @@ export function DepartmentDistributionChart({ data }: DepartmentDistributionChar
           <span className="text-2xl font-extrabold tabular-nums text-foreground">
             {total.toLocaleString()}
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
             Employees
           </span>
         </div>
