@@ -107,7 +107,7 @@ export function MyAccessPanel() {
                   <span
                     style={{
                       fontFamily: 'monospace',
-                      fontSize: '0.8rem',
+                      fontSize: 'max(0.8rem, 11px)',
                     }}
                   >
                     {row.routeId}
@@ -154,7 +154,7 @@ export function MyAccessPanel() {
                 <span
                   style={{
                     fontFamily: 'monospace',
-                    fontSize: '0.8rem',
+                    fontSize: 'max(0.8rem, 11px)',
                   }}
                 >
                   {row.columnId}

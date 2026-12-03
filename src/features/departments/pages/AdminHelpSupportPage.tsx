@@ -265,7 +265,7 @@ function StatKPISection({ counts }: { counts: Counts }) {
           className="bg-white border border-[#e7ebf3] rounded-xl p-4 shadow-sm flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-[10px] font-bold tracking-wider text-[#71809a] uppercase">
+            <span className="text-[11px] font-bold tracking-wider text-[#71809a] uppercase">
               {s.label}
             </span>
             <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${s.iconBg}`}>
@@ -276,7 +276,7 @@ function StatKPISection({ counts }: { counts: Counts }) {
             <div className={`text-2xl font-extrabold tracking-tight ${s.colorClass}`}>
               {s.value}
             </div>
-            <div className="text-[10px] font-medium text-[#98a3b6] mt-1">{s.note}</div>
+            <div className="text-[11px] font-medium text-[#98a3b6] mt-1">{s.note}</div>
           </div>
         </div>
       ))}
@@ -359,7 +359,7 @@ function PerformanceAndOverview({
           })}
         </div>
 
-        <div className="flex justify-between ml-[142px] pt-3 mt-4 border-t border-dashed border-[#e6eaf3] text-[10px] font-semibold text-[#96a3b8]">
+        <div className="flex justify-between ml-[142px] pt-3 mt-4 border-t border-dashed border-[#e6eaf3] text-[11px] font-semibold text-[#96a3b8]">
           {scaleMarks.map((m, i) => (
             <span key={i}>{m}</span>
           ))}
@@ -382,7 +382,7 @@ function PerformanceAndOverview({
           >
             <div className="w-28 h-28 bg-white rounded-full flex flex-col items-center justify-center shadow-sm">
               <span className="text-3xl font-extrabold text-[#17243c] tracking-tight">{rate}%</span>
-              <span className="text-[10px] font-medium text-[#77869e] mt-0.5">Resolution rate</span>
+              <span className="text-[11px] font-medium text-[#77869e] mt-0.5">Resolution rate</span>
             </div>
           </div>
         </div>
@@ -458,7 +458,7 @@ function DepartmentComparisonTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
           <thead>
-            <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[10px] font-bold text-[#7b89a1] tracking-wider uppercase">
+            <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
               <th className="py-3 px-4">DEPARTMENT</th>
               <th className="py-3 px-4">TOTAL</th>
               <th className="py-3 px-4">OPEN</th>
@@ -492,7 +492,7 @@ function DepartmentComparisonTable({
                       <div className="flex items-center gap-2">
                         <strong className="text-xs font-bold text-[#17243c]">{d.name}</strong>
                         {isWorst && (
-                          <span className="inline-flex items-center gap-1 bg-[#fff1e8] text-[#d77933] border border-[#fed7aa] text-[10px] font-bold px-2 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 bg-[#fff1e8] text-[#d77933] border border-[#fed7aa] text-[11px] font-bold px-2 py-0.5 rounded">
                             ⚠ Most unresolved
                           </span>
                         )}
@@ -780,7 +780,7 @@ function TicketsListSection({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
               <thead>
-                <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[10px] font-bold text-[#64748b] tracking-wider uppercase">
+                <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#64748b] tracking-wider uppercase">
                   <th className="py-2.5 px-3 w-[155px]">TICKET #</th>
                   <th className="py-2.5 px-3 min-w-[180px] max-w-[260px]">SUBJECT</th>
                   <th className="py-2.5 px-3 min-w-[140px]">BUSINESS NAME</th>
@@ -948,7 +948,7 @@ function TeamWorkloadSection({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
           <thead>
-            <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[10px] font-bold text-[#7b89a1] tracking-wider uppercase">
+            <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
               <th className="py-3 px-4">MEMBER</th>
               <th className="py-3 px-4">TOTAL</th>
               <th className="py-3 px-4">OPEN</th>
@@ -1123,7 +1123,7 @@ function UserDetailsSection({
                   <h2 className="text-base font-extrabold text-[#17243c]">
                     {member.name || member.email}
                   </h2>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 border border-slate-200">
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200">
                     {departmentName}
                   </span>
                 </div>
@@ -1133,11 +1133,11 @@ function UserDetailsSection({
           </div>
           <div className="flex items-center gap-3">
             <div className="rounded-xl border border-[#e7ebf3] bg-[#f8fafe] px-3.5 py-2 text-right">
-              <span className="block text-[10px] font-bold uppercase text-[#77869e]">Resolution Rate</span>
+              <span className="block text-[11px] font-bold uppercase text-[#77869e]">Resolution Rate</span>
               <span className="text-sm font-extrabold text-[#047857]">{rate}%</span>
             </div>
             <div className="rounded-xl border border-[#e7ebf3] bg-[#f8fafe] px-3.5 py-2 text-right">
-              <span className="block text-[10px] font-bold uppercase text-[#77869e]">Total Assigned</span>
+              <span className="block text-[11px] font-bold uppercase text-[#77869e]">Total Assigned</span>
               <span className="text-sm font-extrabold text-[#17243c]">{member.total}</span>
             </div>
           </div>
@@ -1197,7 +1197,7 @@ function UserDetailsSection({
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
+                    className={`rounded-full px-1.5 py-0.2 text-[11px] font-black ${
                       active ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                     }`}
                   >
@@ -1213,7 +1213,7 @@ function UserDetailsSection({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
             <thead>
-              <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[10px] font-bold text-[#7b89a1] tracking-wider uppercase">
+              <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
                 <th className="py-3 px-4">TICKET</th>
                 <th className="py-3 px-4">CUSTOMER</th>
                 <th className="py-3 px-4">BUSINESS NAME</th>
@@ -1253,7 +1253,7 @@ function UserDetailsSection({
                           </strong>
                           {((t.attachments && t.attachments.length > 0) || (t.attachmentCount ?? 0) > 0) && (
                             <span
-                              className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200"
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200"
                               title={`${t.attachments?.length || t.attachmentCount} attachment(s)`}
                             >
                               <Paperclip size={10} className="text-slate-500" />
@@ -1396,7 +1396,7 @@ function TicketDetailsModal({
         {/* Modal Header */}
         <div className="p-6 border-b border-[#e8edf5] flex items-start justify-between gap-4 bg-white">
           <div className="flex-1 min-w-0">
-            <div className="text-[10px] font-extrabold uppercase tracking-widest text-[#7c8ba4] mb-1.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-widest text-[#7c8ba4] mb-1.5">
               HELP CENTER / TICKET DETAILS
             </div>
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -1501,7 +1501,7 @@ function TicketDetailsModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
                 <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
-                  <div className="text-[10px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
+                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Department
                   </div>
                   <div className="text-xs font-bold text-[#17233c]">
@@ -1510,7 +1510,7 @@ function TicketDetailsModal({
                 </div>
 
                 <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
-                  <div className="text-[10px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
+                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Raised By
                   </div>
                   <div className="text-xs font-bold text-[#17233c]">
@@ -1519,7 +1519,7 @@ function TicketDetailsModal({
                 </div>
 
                 <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
-                  <div className="text-[10px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
+                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Business Name
                   </div>
                   <div className="text-xs font-bold text-[#17233c]">
@@ -1528,7 +1528,7 @@ function TicketDetailsModal({
                 </div>
 
                 <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
-                  <div className="text-[10px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
+                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Assigned To
                   </div>
                   <div className="text-xs font-bold text-[#17233c]">
@@ -1537,7 +1537,7 @@ function TicketDetailsModal({
                 </div>
 
                 <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
-                  <div className="text-[10px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
+                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Created At
                   </div>
                   <div className="text-xs font-bold text-[#17233c]">
@@ -1546,7 +1546,7 @@ function TicketDetailsModal({
                 </div>
 
                 <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
-                  <div className="text-[10px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
+                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Last Updated
                   </div>
                   <div className="text-xs font-bold text-[#17233c]">
@@ -1555,7 +1555,7 @@ function TicketDetailsModal({
                 </div>
 
                 <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
-                  <div className="text-[10px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
+                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Resolved At
                   </div>
                   <div

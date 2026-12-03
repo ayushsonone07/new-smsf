@@ -181,7 +181,7 @@ export function Sidebar({
               <h1 className="text-[13px] font-extrabold leading-none tracking-tight text-sidebar-foreground">
                 MBG HRM
               </h1>
-              <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-sidebar-muted">
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-sidebar-muted">
                 People platform
               </p>
             </div>
@@ -280,7 +280,7 @@ export function Sidebar({
                           <Phone size={13} />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                             Phone
                           </p>
                           <p className="truncate text-sm font-medium leading-5 text-foreground">
@@ -432,7 +432,7 @@ function SidebarLeafItem({
           {item.label}
         </span>
         <span
-          className={`rounded bg-sidebar-hover px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-sidebar-muted ${collapsed ? "lg:hidden" : ""}`}
+          className={`rounded bg-sidebar-hover px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sidebar-muted ${collapsed ? "lg:hidden" : ""}`}
         >
           Soon
         </span>

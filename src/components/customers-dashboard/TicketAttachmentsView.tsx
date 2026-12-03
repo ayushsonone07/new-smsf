@@ -77,7 +77,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
     <div style={{ marginTop: '4px', marginBottom: '8px' }}>
       <span
         style={{
-          fontSize: '10px',
+          fontSize: '11px',
           fontWeight: 800,
           color: '#94a3b8',
           letterSpacing: '0.08em',

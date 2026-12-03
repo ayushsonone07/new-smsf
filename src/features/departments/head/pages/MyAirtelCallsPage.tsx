@@ -340,7 +340,8 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
   )
 
   return (
-    <div className="space-y-6 p-6 max-w-7xl mx-auto">
+    // UI fix: `p-6` on top of the shell padding gave ~36px side gutters on phones.
+    <div className="space-y-6 p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto">
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3.5">
@@ -719,7 +720,8 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
                       <h4 className="mb-2 text-sm font-bold text-slate-700">
                         Participants ({detail.participants?.length ?? 0})
                       </h4>
-                      <div className="overflow-hidden rounded-xl border border-slate-200">
+                      {/* UI fix: overflow-hidden cut the participants table off on phones; it now scrolls sideways. */}
+                      <div className="overflow-x-auto rounded-xl border border-slate-200">
                         <table className="w-full text-xs">
                           <thead>
                             <tr className="bg-slate-50 text-slate-500 uppercase font-semibold">

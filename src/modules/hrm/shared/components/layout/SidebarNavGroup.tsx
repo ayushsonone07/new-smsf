@@ -98,7 +98,7 @@ export function SidebarNavGroup({
                         <ChildIcon size={15} />
                       </span>
                       <span className="min-w-0 flex-1 truncate">{child.label}</span>
-                      <span className="rounded bg-sidebar-hover px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-sidebar-muted">
+                      <span className="rounded bg-sidebar-hover px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sidebar-muted">
                         Soon
                       </span>
                     </span>

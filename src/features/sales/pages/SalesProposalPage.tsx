@@ -697,7 +697,7 @@ export function SalesProposalPage() {
             <div className="mb-2 flex items-center justify-between px-2 pt-1">
               <div>
                 <div className="text-xs font-semibold text-slate-500">Preview</div>
-                <div className="text-[10px] text-slate-400">Updates on package change — hit Refresh after editing fields.</div>
+                <div className="text-[11px] text-slate-400">Updates on package change — hit Refresh after editing fields.</div>
               </div>
               <button
                 type="button"
@@ -714,7 +714,7 @@ export function SalesProposalPage() {
               title="Email preview"
               srcDoc={previewHtml}
               aria-busy={previewLoading}
-              className={`h-[640px] w-full rounded-lg border border-slate-200 bg-white transition-opacity ${previewLoading ? "opacity-60" : ""}`}
+              className={`h-[65dvh] w-full rounded-lg lg:h-[640px] border border-slate-200 bg-white transition-opacity ${previewLoading ? "opacity-60" : ""}`}
             />
           </div>
         </div>

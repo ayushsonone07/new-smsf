@@ -290,7 +290,8 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
       variants={containerVariants}
     >
       {/* ── View Switcher: Task History vs Status History ── */}
-      <motion.div variants={sectionVariants} style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+      {/* UI fix: the switcher did not wrap, so the two buttons overflowed on small phones. */}
+      <motion.div variants={sectionVariants} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
         <button
           type="button"
           onClick={() => {

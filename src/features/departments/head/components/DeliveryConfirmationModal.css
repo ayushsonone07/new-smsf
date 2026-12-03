@@ -35,7 +35,7 @@
 
 .delivery-conf-header-sub {
   margin: 0.35rem 0 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 11px);
   color: #64748b;
 }
 
@@ -49,7 +49,7 @@
   border: 1px solid #bfdbfe;
   border-radius: 8px;
   color: #1e40af;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
 }
 
 .delivery-conf-error-alert {
@@ -62,7 +62,7 @@
   border: 1px solid #fecaca;
   border-radius: 8px;
   color: #b91c1c;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
 }
 
 .delivery-conf-body {
@@ -84,7 +84,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 11px);
   font-weight: 600;
   color: #334155;
 }
@@ -94,7 +94,7 @@
   padding: 0 0.85rem;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 11px);
   color: #0f172a;
   background: #ffffff;
   outline: none;
@@ -128,7 +128,7 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 11px);
   font-weight: 700;
   color: #1e3a8a;
 }
@@ -146,13 +146,13 @@
 }
 
 .delivery-conf-sublabel {
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   font-weight: 600;
   color: #64748b;
 }
 
 .delivery-conf-hint {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   color: #94a3b8;
   margin-top: 0.15rem;
 }
@@ -175,7 +175,7 @@
   background: #ffffff;
   color: #334155;
   border-radius: 8px;
-  font-size: 0.86rem;
+  font-size: max(0.86rem, 11px);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -196,7 +196,7 @@
   background: #4f46e5;
   color: #ffffff;
   border-radius: 8px;
-  font-size: 0.86rem;
+  font-size: max(0.86rem, 11px);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;

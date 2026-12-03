@@ -45,7 +45,7 @@
 
 .app-shell .brand span {
   color: var(--a-blue);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -63,7 +63,7 @@
 
 .app-shell .nav-label {
   color: var(--a-faint);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -148,7 +148,7 @@
 .app-shell .admin-info span {
   display: block;
   color: var(--a-muted);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;

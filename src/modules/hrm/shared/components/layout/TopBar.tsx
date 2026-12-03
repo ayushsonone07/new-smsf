@@ -295,7 +295,7 @@ export function TopBar({ onMenuClick, title, subtitle, user }: TopBarProps) {
         >
           <Search size={15} />
           <span className="flex-1">Search people, modules...</span>
-          <span className="inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
             <Command size={10} /> K
           </span>
         </button>
@@ -367,7 +367,7 @@ export function TopBar({ onMenuClick, title, subtitle, user }: TopBarProps) {
           >
             <Bell size={16} />
             {unreadCount > 0 ? (
-              <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground ring-2 ring-card">
+              <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground ring-2 ring-card">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             ) : null}
@@ -399,11 +399,11 @@ export function TopBar({ onMenuClick, title, subtitle, user }: TopBarProps) {
                     >
                       <div className="flex items-center justify-between">
                         <span
-                          className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${notification.badgeClass}`}
+                          className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${notification.badgeClass}`}
                         >
                           {notification.badge}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">{notification.date}</span>
+                        <span className="text-[11px] text-muted-foreground">{notification.date}</span>
                       </div>
                       <p className="mt-1 text-xs font-bold text-foreground line-clamp-1">{notification.title}</p>
                       <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-2">{notification.content}</p>

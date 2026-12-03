@@ -287,7 +287,7 @@ function DepartmentCard({
       </div>
 
       <div className="mt-4 border-t border-line pt-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
           Members
         </p>
         <p className="tabular-nums mt-1 text-lg font-semibold leading-none text-ink">

@@ -115,7 +115,7 @@ export function AdminApprovalsPage() {
             style={{
               padding: '0.75rem 1rem',
               borderRadius: '8px',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 500,
               marginBottom: '1rem',
               backgroundColor: feedback.type === 'ok' ? '#ecfdf5' : '#fef2f2',
@@ -142,7 +142,7 @@ export function AdminApprovalsPage() {
             <strong style={{ display: 'block', fontSize: '1rem', color: '#1e293b' }}>
               No Pending Requests
             </strong>
-            <span style={{ fontSize: '0.875rem' }}>
+            <span style={{ fontSize: 'max(0.875rem, 11px)' }}>
               All timeline change requests have been processed.
             </span>
           </div>
@@ -189,7 +189,7 @@ export function AdminApprovalsPage() {
                               backgroundColor: '#fef3c7',
                               color: '#b45309',
                               fontWeight: 600,
-                              fontSize: '0.8125rem',
+                              fontSize: 'max(0.8125rem, 11px)',
                             }}
                           >
                             ⏱ {updation.timetobe} days
@@ -240,7 +240,7 @@ export function AdminApprovalsPage() {
                               borderColor: '#10b981',
                               color: '#ffffff',
                               padding: '0.35rem 0.75rem',
-                              fontSize: '0.8125rem',
+                              fontSize: 'max(0.8125rem, 11px)',
                             }}
                           >
                             ✓ Approve
@@ -276,7 +276,7 @@ export function AdminApprovalsPage() {
                             }}
                             style={{
                               padding: '0.35rem 0.75rem',
-                              fontSize: '0.8125rem',
+                              fontSize: 'max(0.8125rem, 11px)',
                               color: '#ef4444',
                               borderColor: '#fca5a5',
                             }}

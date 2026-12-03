@@ -188,7 +188,7 @@ export function TicketStatusHistoryModal({
         {/* 3 Summary Cards */}
         <div className="px-6 py-4 bg-slate-50/60 border-b border-slate-100 grid grid-cols-3 gap-3">
           <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
               Current Status
             </p>
             <p className="text-xs font-bold text-slate-900 mt-1 truncate">
@@ -197,7 +197,7 @@ export function TicketStatusHistoryModal({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
               Total Updates
             </p>
             <p className="text-xs font-bold text-slate-900 mt-1">
@@ -206,7 +206,7 @@ export function TicketStatusHistoryModal({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-2xs">
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
               Last Updated
             </p>
             <p className="text-xs font-bold text-slate-900 mt-1 truncate">
@@ -270,7 +270,7 @@ export function TicketStatusHistoryModal({
                               {formatStatusLabel(entry.status)}
                             </span>
                             {isLatest && (
-                              <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                              <span className="text-[11px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
                                 LATEST UPDATE
                               </span>
                             )}
@@ -303,7 +303,7 @@ export function TicketStatusHistoryModal({
 
                         <div className="mt-3 pt-2.5 border-t border-slate-100/80 flex items-center justify-between text-[11px]">
                           <div className="flex items-center gap-1.5">
-                            <span className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                            <span className="h-5 w-5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center justify-center flex-shrink-0">
                               {getInitials(entry.updatedBy)}
                             </span>
                             <span className="text-slate-500">
