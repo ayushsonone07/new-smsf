@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Building2,
   Check,  
+  ChevronDown,
   ClipboardList,
   Eye,
   EyeOff,
@@ -463,8 +464,8 @@ export function RegisterBusinessPage() {
     (amountsQuery.isFetching && !amountsQuery.isLoading)
 
   const [formData, setFormData] = useState({ ...INITIAL_FORM_DATA })
-  const [otpChannelOverride, setOtpChannelOverride] = useState<{ key: string; channel: PaymentOtpChannel } | null>(null)
-  const [settledContactKey, setSettledContactKey] = useState('')
+  const [otpContactType, setOtpContactType] = useState<'email' | 'phone'>('email')
+  const [showOtpContactMenu, setShowOtpContactMenu] = useState(false)
   const [otpValue, setOtpValue] = useState('')
   const [otpContact, setOtpContact] = useState('')
   const [verifiedContact, setVerifiedContact] = useState('')
@@ -2740,43 +2741,74 @@ export function RegisterBusinessPage() {
                           {/* Payment Verification Box */}
                           <div className="mb-4 rounded-xl border border-blue-200 bg-white p-4 space-y-2">
                             <p className="text-sm font-semibold">Verify your payment contact</p>
-                            <select aria-label="Verification channel" value={otpContactType} disabled={otpBusy || !hasBothContacts} onChange={(e) => {
-                              setOtpChannelOverride({ key: contactKey, channel: e.target.value as PaymentOtpChannel })
-                              setOtpContact('')
-                              setOtpValue('')
-                              setOtpMessage('')
-                              setVerifiedContact('')
-                              clearPaymentAccess()
-                            }} className="w-full rounded border p-2">
-                              <option value="email">Email</option><option value="phone">WhatsApp phone</option>
-                            </select>
-                            <p className="text-xs text-slate-600" aria-live="polite">
-                              {checkingOtpChannel
-                                ? 'Choosing a verification channel…'
-                                : canSendOtp
-                                  ? otpContactType === 'phone'
-                                    ? `Code will be sent by WhatsApp to the number ending in ${paymentPhone.slice(-4)}.`
-                                    : 'Code will be sent to the email entered above.'
-                                  : 'Enter a valid email or phone number above.'}
-                            </p>
-                            <button type="button" disabled={otpBusy || checkingOtpChannel || !canSendOtp} className="rounded bg-blue-700 px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
-                              setOtpChannelOverride({ key: contactKey, channel: otpContactType })
-                              setOtpValue('')
-                              setOtpBusy(true); setOtpMessage(''); setVerifiedContact(''); clearPaymentAccess()
-                              try { await sendPaymentContactOtp(chosenContact); setOtpContact(chosenContact); setOtpMessage('If delivery is available, a code has been sent.') }
-                              catch { setOtpMessage('Could not request a code. Please try again.') }
-                              finally { setOtpBusy(false) }
-                            }}>Send code</button>
-                            {otpContact && otpContact === chosenContact && !contactVerified && <div className="flex gap-2">
-                              <input aria-label="Verification code" value={otpValue} onChange={(e) => setOtpValue(e.target.value)} maxLength={6} inputMode="numeric" className="min-w-0 rounded border p-2" placeholder="6-digit code" />
-                              <button type="button" disabled={otpBusy || otpValue.length !== 6} className="rounded bg-blue-700 px-3 py-2 text-white disabled:opacity-50" onClick={async () => {
+                            <div className="flex items-stretch gap-2">
+                              <div className="relative min-w-0 flex-1">
+                                <button
+                                  type="button"
+                                  aria-haspopup="listbox"
+                                  aria-expanded={showOtpContactMenu}
+                                  onClick={() => setShowOtpContactMenu((open) => !open)}
+                                  className={`flex h-11 w-full items-center justify-between rounded-xl border bg-white px-3 text-left text-sm text-slate-900 outline-none transition-all hover:border-slate-400 focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 ${showOtpContactMenu ? 'border-blue-600 ring-[3px] ring-blue-100' : 'border-slate-300'}`}
+                                >
+                                  <span>{otpContactType === 'email' ? 'Email' : 'WhatsApp phone'}</span>
+                                  <ChevronDown className={`h-4 w-4 transition-transform ${showOtpContactMenu ? 'rotate-180' : ''}`} />
+                                </button>
+                                {showOtpContactMenu && (
+                                  <div role="listbox" aria-label="Verification contact type" className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                                    {([['email', 'Email'], ['phone', 'WhatsApp phone']] as const).map(([value, label]) => (
+                                      <button
+                                        key={value}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={otpContactType === value}
+                                        onClick={() => {
+                                          setOtpContactType(value)
+                                          setShowOtpContactMenu(false)
+                                          setOtpContact('')
+                                          setOtpValue('')
+                                          setOtpMessage('')
+                                          setVerifiedContact('')
+                                          clearPaymentAccess()
+                                        }}
+                                        className={`flex w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${otpContactType === value ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'}`}
+                                      >
+                                        {label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              <button type="button" disabled={otpBusy || !(otpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="h-11 shrink-0 rounded-xl bg-[#2459e0] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a45b8] focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:text-white" onClick={async () => {
+                                setOtpBusy(true); setOtpMessage(''); setOtpValue(''); setVerifiedContact(''); clearPaymentAccess()
+                                try { await sendPaymentContactOtp(chosenContact); setOtpContact(chosenContact); setOtpMessage('OTP sent successfully.') }
+                                catch { setOtpContact(''); setOtpMessage('Could not request a code. Please try again.') }
+                                finally { setOtpBusy(false) }
+                              }}>{otpBusy ? 'Sending…' : 'Send OTP'}</button>
+                            </div>
+                            <p className="text-xs text-slate-600">Code will be sent to {chosenContact || 'the contact entered above'}.</p>
+                            {Boolean(otpContact) && otpContact === chosenContact && !contactVerified && <div className="flex gap-2">
+                              <input aria-label="Verification code" value={otpValue} onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, ''))} maxLength={6} inputMode="numeric" className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-400 focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100" placeholder="6-digit code" />
+                              <button type="button" disabled={otpBusy || otpValue.length !== 6} className="h-11 shrink-0 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-800 focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50" onClick={async () => {
                                 setOtpBusy(true); setOtpMessage('')
                                 try { await verifyPaymentContactOtp(chosenContact, otpValue); setVerifiedContact(chosenContact); setOtpMessage('Contact verified.'); }
                                 catch { setOtpMessage('Invalid or expired code. Please try again.') }
                                 finally { setOtpBusy(false) }
                               }}>Verify</button>
                             </div>}
-                            {otpMessage && <p role="status" className="text-xs text-slate-700">{otpMessage}</p>}
+                            {otpMessage && (
+                              <p
+                                role="status"
+                                className="text-xs font-semibold"
+                                style={{
+                                  color:
+                                    otpMessage === 'OTP sent successfully.' || otpMessage === 'Contact verified.'
+                                      ? '#15803d'
+                                      : '#dc2626',
+                                }}
+                              >
+                                {otpMessage}
+                              </p>
+                            )}
                           </div>
                           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                             {canEnterPaymentId && earlierPaymentsQuery.isFetching && earlierPayments.length === 0 && (

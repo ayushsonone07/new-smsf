@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { CalendarClock, MoreVertical, Pencil } from 'lucide-react'
 import {
   getAdminCustomers,
   type AdminCustomer,
@@ -21,6 +22,10 @@ import type {
 import '../../../components/head/customers-list/CustomersList.css'
 import './AdminCustomersPage.css'
 import { businessFamilyRole } from '../businessFamily'
+import {
+  EditAdminCustomerDialog,
+  ManagePlanDurationDialog,
+} from '../components/AdminCustomerDialogs'
 
 /**
  * Main / linked badge under the customer's name. Clicking it searches the owner's email: linked
@@ -88,6 +93,18 @@ function valueOf(customer: AdminCustomer, key: string): string {
   return typeof value === 'string' || typeof value === 'number'
     ? String(value)
     : ''
+}
+
+function customerActionKey(customer: AdminCustomer): string {
+  return String(
+    customer.id ??
+    customer.customerId ??
+    customer.email ??
+    customer.phoneNumber ??
+    customer.phone ??
+    customer.businessName ??
+    '',
+  )
 }
 
 function customerStatus(customer: AdminCustomer): OnboardingStatus {
@@ -189,6 +206,9 @@ export function AdminCustomersPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [selectedCustomer, setSelectedCustomer] = useState<AdminCustomer | null>(null)
+  const [editingCustomer, setEditingCustomer] = useState<AdminCustomer | null>(null)
+  const [planCustomer, setPlanCustomer] = useState<AdminCustomer | null>(null)
+  const [openActions, setOpenActions] = useState<string | null>(null)
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -219,17 +239,42 @@ export function AdminCustomersPage() {
       key: 'actions',
       title: 'ACTIONS',
       className: 'actions-heading',
-      render: (customer) => (
-        <button
-          type="button"
-          className="admin-customer-view-button"
-          onClick={() => setSelectedCustomer(customer)}
-          title={`View ${displayName(customer)}`}
-          aria-label={`View details for ${displayName(customer)}`}
-        >
-          <Icon name="eye" size={17} />
-        </button>
-      ),
+      render: (customer) => {
+        const actionKey = customerActionKey(customer)
+        return (
+        <div className="admin-customer-actions">
+          <button
+            type="button"
+            className="admin-customer-view-button"
+            onClick={() => setSelectedCustomer(customer)}
+            title={`View ${displayName(customer)}`}
+            aria-label={`View details for ${displayName(customer)}`}
+          >
+            <Icon name="eye" size={17} />
+          </button>
+          <button
+            type="button"
+            className="admin-customer-view-button"
+            onClick={() => setOpenActions((value) => value === actionKey ? null : actionKey)}
+            title="Customer actions"
+            aria-label={`Actions for ${displayName(customer)}`}
+            aria-expanded={openActions === actionKey}
+          >
+            <MoreVertical size={17} />
+          </button>
+          {openActions === actionKey && (
+            <div className="admin-customer-actions__menu">
+              <button type="button" onClick={() => { setEditingCustomer(customer); setOpenActions(null) }}>
+                <Pencil size={15} /> Edit customer details
+              </button>
+              <button type="button" onClick={() => { setPlanCustomer(customer); setOpenActions(null) }}>
+                <CalendarClock size={15} /> Manage Plan Duration
+              </button>
+            </div>
+          )}
+        </div>
+        )
+      },
     },
   ]
 
@@ -332,6 +377,16 @@ export function AdminCustomersPage() {
           showStatus
           showAssignTo={false}
           onClose={() => setSelectedCustomer(null)}
+        />
+        <EditAdminCustomerDialog
+          customer={editingCustomer}
+          onClose={() => setEditingCustomer(null)}
+          onUpdated={() => void customersQuery.refetch()}
+        />
+        <ManagePlanDurationDialog
+          customer={planCustomer}
+          onClose={() => setPlanCustomer(null)}
+          onUpdated={() => void customersQuery.refetch()}
         />
       </div>
     </PageLayout>
