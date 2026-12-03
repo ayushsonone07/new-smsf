@@ -2,12 +2,10 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { getSession } from '../../../../app/auth/session'
 import {
   fetchAssignedTickets,
-  fetchTicketStatusSummary,
   fetchHelpCenterAnalytics,
 } from '../../../../api/help-center.api'
 import type {
   EmployeeTicketWithCreator,
-  HelpCenterStatusSummary,
   HelpCenterDashboardAnalytics,
 } from '../../../../features/departments/types/help-center.types'
 import { AssignedTicketsView } from '../../../../components/head/helpCenter/AssignedTicketsView'
@@ -47,7 +45,6 @@ export function HelpCenterPage() {
 
   // Data states
   const [tickets, setTickets] = useState<EmployeeTicketWithCreator[]>([])
-  const [statusSummary, setStatusSummary] = useState<HelpCenterStatusSummary | null>(null)
   const [analytics, setAnalytics] = useState<HelpCenterDashboardAnalytics | null>(null)
 
   const [isLoadingTickets, setIsLoadingTickets] = useState(true)
@@ -84,20 +81,11 @@ export function HelpCenterPage() {
           signal: controller.signal,
         }
 
-        const [ticketsRes, summaryRes] = await Promise.allSettled([
-          fetchAssignedTickets(employeeEmail, { ...filterParams, size: 100 }),
-          fetchTicketStatusSummary(employeeEmail, controller.signal),
-        ])
+        const ticketsPage = await fetchAssignedTickets(employeeEmail, { ...filterParams, size: 200 })
 
         if (controller.signal.aborted) return
 
-        if (ticketsRes.status === 'fulfilled') {
-          setTickets(ticketsRes.value.content || [])
-        }
-
-        if (summaryRes.status === 'fulfilled' && summaryRes.value) {
-          setStatusSummary(summaryRes.value)
-        }
+        setTickets(ticketsPage.content || [])
       } catch (err: any) {
         if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
           console.error('Error fetching tickets for employee:', err)
@@ -200,7 +188,6 @@ export function HelpCenterPage() {
             isRefreshing={isRefreshingTickets}
             onRefresh={() => loadTickets(true)}
             onTicketUpdated={() => loadTickets(true)}
-            statusCounts={statusSummary?.statusCounts}
             canViewHistory={canViewHistory}
             canUpdateStatus={!isDepartmentHead}
             canReassignTickets={canReassignTickets}
