@@ -242,7 +242,7 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
                     hook.eventTypes.map((ev: string) => (
                       <span
                         key={ev}
-                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-violet-50 text-violet-700 border border-violet-100"
+                        className="px-2 py-0.5 rounded text-[11px] font-semibold bg-violet-50 text-violet-700 border border-violet-100"
                       >
                         {ev}
                       </span>

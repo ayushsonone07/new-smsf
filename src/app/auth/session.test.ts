@@ -214,6 +214,8 @@ describe('homeForRole', () => {
   it('builds department specific portals from the department slug', () => {
     expect(homeForRole('HEAD', 'SALES_DEPARTMENT')).toBe('/sales-head')
     expect(homeForRole('USER', 'SALES_DEPARTMENT')).toBe('/sales-user')
+    expect(homeForRole('HEAD', 'FIELD_SALES_DEPARTMENT')).toBe('/field_sales-head')
+    expect(homeForRole('USER', 'FIELD_SALES_DEPARTMENT')).toBe('/field_sales-user')
   })
 
   it('falls back to the generic portals and customer portal', () => {

@@ -18,6 +18,7 @@
   flex-direction: column;
   gap: 0.85rem;
   height: calc(100vh - 86px);
+  height: calc(100dvh - 86px); /* UI fix: dvh respects the mobile browser toolbar */
   min-height: 480px;
 }
 
@@ -66,7 +67,7 @@
 
 .sop-nav-tab {
   padding: 0.35rem 0.75rem;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   font-weight: 600;
   border-radius: 0.45rem;
   color: #64748b;
@@ -112,7 +113,7 @@
   outline: none !important;
   box-shadow: none !important;
   background: transparent;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
   font-weight: 500;
   color: #0f172a;
   width: 100%;
@@ -136,7 +137,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.42rem 0.75rem;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   font-weight: 700;
   color: #b45309;
   background: #fef3c7;
@@ -153,7 +154,7 @@
 .sop-dept-select {
   height: 2.25rem;
   padding: 0 1.85rem 0 0.85rem;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
   font-weight: 600;
   color: #334155;
   background-color: #ffffff;
@@ -183,7 +184,7 @@
   border: none;
   border-radius: 0.65rem;
   padding: 0.55rem 1rem;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
@@ -230,7 +231,7 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   color: #854d0e;
   font-weight: 500;
   line-height: 1.35;
@@ -246,7 +247,7 @@
 .sop-feedback-alert {
   padding: 0.65rem 1rem;
   border-radius: 0.65rem;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -300,7 +301,7 @@
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
 }
 
 .sop-table thead th {
@@ -309,7 +310,7 @@
   z-index: 10;
   background: #f8fafc;
   color: #64748b;
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -343,13 +344,13 @@
 .sop-service-name {
   font-weight: 700;
   color: #0f172a;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
 }
 
 .sop-dept-name {
   color: #475569;
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 11px);
 }
 
 /* Statuses List */
@@ -362,7 +363,7 @@
 
 .sop-status-pill {
   display: inline-block;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 11px);
   font-weight: 600;
   color: #1e40af;
   background: #eff6ff;
@@ -373,7 +374,7 @@
 }
 
 .sop-status-edit-btn {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   font-weight: 700;
   color: #2563eb;
   background: transparent;
@@ -389,7 +390,7 @@
 }
 
 .sop-status-none {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   color: #94a3b8;
   font-style: italic;
 }
@@ -399,7 +400,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   font-weight: 700;
   color: #15803d;
   background: #f0fdf4;
@@ -410,7 +411,7 @@
 }
 
 .sop-tat-not-set {
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   color: #94a3b8;
   font-weight: 500;
 }
@@ -421,7 +422,7 @@
   height: 32px;
   padding: 0 0.35rem;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 11px);
   font-weight: 700;
   color: #0f172a;
   background: #ffffff;
@@ -440,7 +441,7 @@
   color: #ffffff;
   border: none;
   border-radius: 0.5rem;
-  font-size: 0.76rem;
+  font-size: max(0.76rem, 11px);
   font-weight: 700;
   padding: 0.4rem 0.85rem;
   cursor: pointer;
@@ -461,6 +462,6 @@
   text-align: center;
   padding: 3rem 1rem;
   color: #64748b;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 11px);
 }
 

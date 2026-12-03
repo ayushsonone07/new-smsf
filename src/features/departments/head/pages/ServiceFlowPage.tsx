@@ -593,7 +593,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                                     borderRadius: '50%',
                                     background: '#2563eb',
                                     color: '#fff',
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     fontWeight: 700,
                                   }}
                                 >
@@ -702,7 +702,10 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
               maxWidth: 480,
               width: '100%',
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-              overflow: 'hidden',
+              // UI fix: was `overflow: hidden` with no max height, so tall content was cut off on
+              // short screens. Now capped at the screen height and scrollable.
+              maxHeight: 'calc(100dvh - 32px)',
+              overflowY: 'auto',
             }}
           >
             {/* Modal Header */}

@@ -20,7 +20,7 @@ const inputStyle: React.CSSProperties = {
   display: 'block',
   width: '100%',
   padding: '0.625rem 0.875rem',
-  fontSize: '0.875rem',
+  fontSize: 'max(0.875rem, 11px)',
   fontWeight: 400,
   lineHeight: '1.25rem',
   color: '#0f172a',
@@ -34,7 +34,7 @@ const inputStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontSize: '0.85rem',
+  fontSize: 'max(0.85rem, 11px)',
   fontWeight: 600,
   color: '#1e293b',
   marginBottom: '0.35rem',
@@ -75,7 +75,7 @@ export function DepartmentForm({
           placeholder="e.g. WebsiteMBG or MarketingHead"
           style={inputStyle}
         />
-        <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
           3-20 characters, used as login username
         </span>
       </div>
@@ -94,7 +94,7 @@ export function DepartmentForm({
           placeholder="e.g. websitembg@gmail.com"
           style={inputStyle}
         />
-        <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
           Used for login and notifications
         </span>
       </div>
@@ -121,7 +121,7 @@ export function DepartmentForm({
           title="Phone number must contain exactly 10 digits"
           style={inputStyle}
         />
-        <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
           Must be exactly 10 digits
         </span>
       </div>
@@ -169,7 +169,7 @@ export function DepartmentForm({
             {showPassword ? '🙈' : '👁'}
           </button>
         </div>
-        <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
           Min 6 characters
         </span>
       </div>

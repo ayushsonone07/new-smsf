@@ -178,7 +178,7 @@ export function DepartmentServiceSelect({
                 {selectedOption.departmentType}
               </span>
               {selectedOption.isServiceActive === false ? (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
                   Inactive
                 </span>
               ) : (
@@ -289,7 +289,7 @@ export function DepartmentServiceSelect({
                               {opt.serviceType}
                             </span>
                             {!isActive && (
-                              <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                              <span className="text-[11px] font-medium px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200">
                                 Inactive
                               </span>
                             )}

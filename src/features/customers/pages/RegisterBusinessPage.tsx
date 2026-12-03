@@ -2513,6 +2513,7 @@ export function RegisterBusinessPage() {
                         <div className="grid grid-cols-2 gap-2">
                           {ONBOARDING_CITIES.map((city) => (
                             <ChoiceCard
+                            name="onboarding-city"
                               key={city}
                               id={`onboarding-city-${city}`}
                               value={city}
@@ -2531,6 +2532,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="website-required"
                             id="website-yes"
                             value="yes"
                             selected={formData.websiteRequired === 'yes'}
@@ -2540,6 +2542,7 @@ export function RegisterBusinessPage() {
                             }
                           />
                           <ChoiceCard
+                            name="website-required"
                             id="website-no"
                             value="no"
                             selected={formData.websiteRequired === 'no'}
@@ -2556,6 +2559,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="webinar-required"
                             id="webinar-yes"
                             value="yes"
                             selected={formData.isWebinarClient.toLowerCase() === 'yes'}
@@ -2565,6 +2569,7 @@ export function RegisterBusinessPage() {
                             }
                           />
                           <ChoiceCard
+                            name="webinar-required"
                             id="webinar-no"
                             value="no"
                             selected={formData.isWebinarClient.toLowerCase() === 'no'}
@@ -2581,6 +2586,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="invoice-type"
                             id="invoice-gstin"
                             value="gstin"
                             selected={formData.invoiceOption === 'gstin'}
@@ -2591,6 +2597,7 @@ export function RegisterBusinessPage() {
                             }}
                           />
                           <ChoiceCard
+                            name="invoice-type"
                             id="invoice-address"
                             value="address"
                             selected={formData.invoiceOption === 'address'}
@@ -3173,7 +3180,7 @@ export function RegisterBusinessPage() {
                                               Selected
                                             </span>
                                           ) : isExceedingPayment ? (
-                                            <span className="flex-shrink-0 rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                            <span className="flex-shrink-0 rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
                                               Exceeds payment
                                             </span>
                                           ) : (
@@ -3437,6 +3444,7 @@ export function RegisterBusinessPage() {
                         </span>
                         <div className="grid grid-cols-2 gap-2">
                           <ChoiceCard
+                            name="payment-type"
                             id="payment-full"
                             value="full-time"
                             selected={formData.paymentType === 'full-time'}
@@ -3453,6 +3461,7 @@ export function RegisterBusinessPage() {
                             }}
                           />
                           <ChoiceCard
+                            name="payment-type"
                             id="payment-part"
                             value="part-time"
                             selected={formData.paymentType === 'part-time'}
@@ -3647,7 +3656,9 @@ export function RegisterBusinessPage() {
                 ← Previous
               </button>
               <div className="flex items-center gap-4">
-                <p className="hidden text-xs text-slate-400 sm:block">
+                {/* UI fix: was `hidden sm:block`, so on phones users never saw "N required fields left"
+                    and could not tell why Continue was disabled. Now visible on every screen size. */}
+                <p className="text-xs text-slate-500" aria-live="polite">
                   {footerHint}
                 </p>
                 <button
@@ -3967,7 +3978,7 @@ export function RegisterBusinessPage() {
                             className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-blue-900"
                           >
                             <span>{pkg.name}</span>
-                            <span className="rounded-md bg-blue-200/80 px-1.5 py-0.5 text-[10px] text-blue-800">
+                            <span className="rounded-md bg-blue-200/80 px-1.5 py-0.5 text-[11px] text-blue-800">
                               ₹{priceOf(pkg.name).amount.toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -4017,7 +4028,7 @@ export function RegisterBusinessPage() {
                             key={pct}
                             type="button"
                             onClick={() => handleDiscountChange(pct)}
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold border transition-colors ${
+                            className={`rounded px-1.5 py-0.5 text-[11px] font-semibold border transition-colors ${
                               discountPercent === pct
                                 ? 'border-blue-600 bg-blue-50 text-blue-700'
                                 : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
@@ -4682,21 +4693,26 @@ function Field({
 
 function ChoiceCard({
   id,
+  name,
   value,
   selected,
   label,
   onSelect,
 }: {
   id: string
+  /** Radio group name. UI fix: each radio used its own id as name, so they did not form a group
+      (arrow keys didn't move between options, screen readers didn't say "1 of 2"). */
+  name?: string
   value: string
   selected: boolean
   label: string
   onSelect: (val: string) => void
 }) {
   return (
+    // UI fix: the <label> also had onClick={onSelect}, so every click fired onSelect twice (label
+    // click + the radio's onChange). The radio's onChange alone handles it now.
     <label
       htmlFor={id}
-      onClick={() => onSelect(value)}
       className={`flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border px-3 text-[13px] font-semibold transition-all ${
         selected
           ? 'border-[#2459e0] bg-[#f4f7ff] text-[#1a45b8] shadow-[0_0_0_3px_#e8efff]'
@@ -4706,7 +4722,7 @@ function ChoiceCard({
       <input
         type="radio"
         id={id}
-        name={id}
+        name={name ?? id}
         value={value}
         checked={selected}
         onChange={() => onSelect(value)}

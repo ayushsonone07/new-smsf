@@ -8,7 +8,8 @@ interface CustomerDashboardTopbarProps {
 }
 
 export function CustomerDashboardTopbar({
-  notificationCount = 3,
+  // UI fix: defaulted to a fake "3" unread badge when the real count was not available.
+  notificationCount = 0,
   onToggleSidebar,
 }: CustomerDashboardTopbarProps) {
   const notificationCenter = useNotificationCenter()
@@ -30,7 +31,8 @@ export function CustomerDashboardTopbar({
       <div className="cdb-topbar-left">
         <h1 className="cdb-topbar-title">Customer Dashboard</h1>
         <p className="cdb-topbar-subtitle">
-          What the customer sees — updates live as your team works
+          {/* UI fix: this used to show internal staff copy ("What the customer sees…") to customers. */}
+          Your services, billing and support — updated live
         </p>
       </div>
 

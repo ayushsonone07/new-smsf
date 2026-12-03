@@ -220,7 +220,7 @@ export function CustomerBillingView() {
     : []
 
   return (
-    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f8fafc' }}>
       {/* Toast */}
       {toastMessage && (
         <div
@@ -316,7 +316,7 @@ export function CustomerBillingView() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
           gap: '16px',
           marginBottom: '28px',
         }}

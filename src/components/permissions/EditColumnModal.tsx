@@ -105,7 +105,7 @@ export function EditColumnModal({
               border: '1px solid #10b981',
               borderRadius: '8px',
               color: '#065f46',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
             }}
           >
             ✓ {successMessage}
@@ -120,7 +120,7 @@ export function EditColumnModal({
               border: '1px solid #ef4444',
               borderRadius: '8px',
               color: '#991b1b',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
             }}
           >
             {updateColumnMutation.error?.message || 'Failed to update column'}
@@ -130,7 +130,7 @@ export function EditColumnModal({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <label
             style={{
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
               color: 'var(--text-color, #334155)',
             }}
@@ -147,7 +147,7 @@ export function EditColumnModal({
               border: '1px solid var(--border-color, #cbd5e1)',
               backgroundColor: '#f1f5f9',
               color: '#64748b',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               cursor: 'not-allowed',
             }}
           />
@@ -156,7 +156,7 @@ export function EditColumnModal({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <label
             style={{
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
               color: 'var(--text-color, #334155)',
             }}
@@ -177,10 +177,10 @@ export function EditColumnModal({
               border: '1px solid var(--border-color, #cbd5e1)',
               backgroundColor: 'var(--bg-surface, #ffffff)',
               color: 'var(--text-color, #1e293b)',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
             }}
           />
-          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
             Enter the updated column display name in <code>access_customer_columns</code>.
           </span>
         </div>
@@ -188,7 +188,7 @@ export function EditColumnModal({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <label
             style={{
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
               color: 'var(--text-color, #334155)',
             }}
@@ -205,7 +205,7 @@ export function EditColumnModal({
               border: '1px solid var(--border-color, #cbd5e1)',
               backgroundColor: 'var(--bg-surface, #ffffff)',
               color: 'var(--text-color, #1e293b)',
-              fontSize: '0.875rem',
+              fontSize: 'max(0.875rem, 11px)',
             }}
           >
             <option value="">-- No Route Assigned --</option>
@@ -215,7 +215,7 @@ export function EditColumnModal({
               </option>
             ))}
           </select>
-          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
             Route ID where this column should appear.
           </span>
         </div>

@@ -869,7 +869,7 @@ function WorkforcePresenceDonut({
                     {segment.count.toLocaleString()}
                   </span>
                   <span
-                    className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                    className="rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold"
                     style={{
                       backgroundColor: segment.count > 0 ? segment.soft : "transparent",
                       color: segment.count > 0 ? segment.color : "hsl(var(--muted-foreground))",
@@ -1008,7 +1008,7 @@ function OnboardingStatusDonut({
                     {row.count.toLocaleString()}
                   </span>
                   <span
-                    className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                    className="rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold"
                     style={{
                       backgroundColor: row.count > 0 ? row.soft : "transparent",
                       color: row.count > 0 ? row.color : "hsl(var(--muted-foreground))",
@@ -1796,7 +1796,7 @@ function DailyIntakeChart({ data }: { data: { date: string; count: number }[] })
         <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
         <XAxis
           dataKey="date"
-          tick={{ fontSize: 10, className: "fill-muted-foreground" }}
+          tick={{ fontSize: 11, className: "fill-muted-foreground" }}
           axisLine={false}
           tickLine={false}
           minTickGap={26}

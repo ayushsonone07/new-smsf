@@ -87,7 +87,7 @@ export function DashboardKpiCard({
       <div className="flex items-center justify-between gap-2 relative z-10">
         <div className="min-w-0">
           <span className="block truncate text-xs font-semibold tracking-wide text-muted-foreground">{label}</span>
-          <span className="mbg-status-pill mt-1 inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-foreground/80 shadow-2xs">
+          <span className="mbg-status-pill mt-1 inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-foreground/80 shadow-2xs">
             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" /> {statusLabel}
           </span>
         </div>
@@ -114,7 +114,7 @@ export function DashboardKpiCard({
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-[11px] font-medium text-muted-foreground relative z-10">
         <span className="truncate">{metadata ?? "Current reporting period"}</span>
-        <span className="shrink-0 text-[10px] text-muted-foreground/80">{updatedLabel}</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground/80">{updatedLabel}</span>
       </div>
     </motion.div>
   );

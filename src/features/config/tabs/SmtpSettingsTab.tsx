@@ -224,7 +224,7 @@ export function SmtpSettingsTab({ onNotify }: SmtpSettingsTabProps) {
                     <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                       {config.host}:{config.port}
                       {config.active && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
                           <Check className="w-3 h-3" /> Active
                         </span>
                       )}
@@ -265,11 +265,11 @@ export function SmtpSettingsTab({ onNotify }: SmtpSettingsTabProps) {
 
               <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
                 <div>
-                  <span className="text-slate-400 block text-[10px] font-semibold uppercase">Username</span>
+                  <span className="text-slate-400 block text-[11px] font-semibold uppercase">Username</span>
                   <span className="font-medium truncate block">{config.username}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[10px] font-semibold uppercase">From Address</span>
+                  <span className="text-slate-400 block text-[11px] font-semibold uppercase">From Address</span>
                   <span className="font-medium truncate block">{config.fromEmail}</span>
                 </div>
                 <div className="flex items-center gap-1 mt-1">

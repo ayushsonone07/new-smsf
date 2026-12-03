@@ -300,7 +300,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                 <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700 }}>Voice OBD Settings</h3>
                 <span
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     fontWeight: 700,
                     backgroundColor: 'rgba(34, 197, 94, 0.2)',
                     color: '#4ade80',
@@ -595,11 +595,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                           <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>
                             {rule.label}
                           </span>
-                          <code style={{ fontSize: '10.5px', backgroundColor: '#e2e8f0', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                          <code style={{ fontSize: '11px', backgroundColor: '#e2e8f0', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
                             {rule.eventKey}
                           </code>
                           {rule.source && (
-                            <span style={{ fontSize: '10px', fontWeight: 700, backgroundColor: '#eef2ff', color: '#4338ca', padding: '2px 6px', borderRadius: '999px' }}>
+                            <span style={{ fontSize: '11px', fontWeight: 700, backgroundColor: '#eef2ff', color: '#4338ca', padding: '2px 6px', borderRadius: '999px' }}>
                               {rule.source}
                             </span>
                           )}

@@ -137,7 +137,7 @@ export function CustomerAppsView() {
   }
 
   return (
-    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f8fafc' }}>
       {/* Hero Section */}
       <div
         style={{
@@ -147,7 +147,7 @@ export function CustomerAppsView() {
           color: '#ffffff',
           marginBottom: '32px',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
           gap: '32px',
           alignItems: 'center',
           boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.3)',
@@ -256,7 +256,7 @@ export function CustomerAppsView() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(340px, 100%), 1fr))',
           gap: '20px',
         }}
       >

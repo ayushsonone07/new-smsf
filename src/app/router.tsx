@@ -160,6 +160,9 @@ const SalesSummaryPage = lazy(() =>
 const ProfileUpdatePage = lazy(() =>
   import('../features/profile/pages/ProfileUpdatePage').then((module) => ({ default: module.ProfileUpdatePage })),
 )
+const FieldTrackingPage = lazy(() =>
+  import('../features/field-sales/pages/FieldTrackingPage').then((module) => ({ default: module.FieldTrackingPage })),
+)
 const ConfirmationPreviewPage = lazy(() =>
   import('../components/customers/confirmation').then((module) => ({ default: module.default || module.ConfirmationPreviewPage })),
 )
@@ -455,6 +458,14 @@ const adminCustomersRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/customers',
   component: AdminCustomersPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+/** Field Sales: Lystloc field-tracking dashboard (admin view of all Field Sales employees). */
+const adminFieldSalesRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/field-sales',
+  component: () => <FieldTrackingPage variant="admin" />,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -951,6 +962,7 @@ const routeTree = rootRoute.addChildren([
     adminCreateDepartmentNestedRoute,
     adminCustomersRoute,
     adminNotificationHistoryRoute,
+    adminFieldSalesRoute,
     manageLeadsRoute,
     adminLeadsRoute,
     adminServicesRoute,

@@ -20,6 +20,11 @@ import {
   resolveDeptFromPath,
 } from '../utils/routeUtils'
 import { SCREEN_REGISTRY } from '../config/screenRegistry'
+import { isFieldSalesDepartment } from '../../../../utils/departmentFamilies'
+import {
+  buildFieldTrackingFeature,
+  FIELD_TRACKING_SLUG,
+} from '../../../field-sales/fieldTracking.constants'
 
 const DEPARTMENT_USER_SCREENS: Array<{
   key: string
@@ -232,7 +237,9 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
     staleTime: 60_000,
   })
 
-  const features = useMemo<FeaturePermission[]>(() => {
+  const isFieldSales = !isGoogle && !isOnboarding && isFieldSalesDepartment(effectiveDeptType)
+
+  const baseFeatures = useMemo<FeaturePermission[]>(() => {
     if (isGoogle) {
       const screensList = isUser ? GOOGLE_USER_SCREENS : GOOGLE_HEAD_SCREENS
       const baseGoogleFeatures: FeaturePermission[] = screensList
@@ -566,6 +573,27 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
 
     return [...stdFeatures, ...customFeatures]
   }, [isGoogle, isUser, isOnboarding, isAutowebsion, automationCountQuery.data, effectiveDeptType, query.data, departmentId, role, routePerms])
+
+  // Field Sales (head + user): always offer the Field Tracking screen. A DB route
+  // named `field_sales/field-tracking` is mapped onto the same screen; when no DB
+  // route exists the built-in entry is appended unless the admin disabled it.
+  const features = useMemo<FeaturePermission[]>(() => {
+    if (!isFieldSales) return baseFeatures
+    let hasFieldTracking = false
+    const mapped = baseFeatures.map((feature) => {
+      if (feature.slug !== FIELD_TRACKING_SLUG) return feature
+      hasFieldTracking = true
+      return {
+        ...feature,
+        screen: 'field-tracking' as HeadScreenKey,
+        icon: feature.icon === 'brief' ? ('globe' as IconName) : feature.icon,
+      }
+    })
+    if (!hasFieldTracking && routePerms.isRouteEnabled(FIELD_TRACKING_SLUG)) {
+      mapped.push(buildFieldTrackingFeature(departmentId, mapped.length))
+    }
+    return mapped
+  }, [baseFeatures, isFieldSales, routePerms, departmentId])
 
   const items = useMemo<HeadNavItem[]>(() => {
     if (isGoogle) {
