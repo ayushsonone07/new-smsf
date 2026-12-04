@@ -87,11 +87,23 @@ export function useUpdateApplicationStatus() {
       applicationId,
       status,
       hrNotes,
+      rating,
     }: {
       applicationId: number;
       status: JobApplicationStatus;
       hrNotes?: string;
-    }) => jobsService.updateApplicationStatus(applicationId, status, hrNotes),
+      rating?: number | null;
+    }) => jobsService.updateApplicationStatus(applicationId, status, hrNotes, rating),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: jobKeys.all });
+    },
+  });
+}
+
+export function useMoveApplicationToCandidates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (applicationId: number) => jobsService.moveToCandidates(applicationId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: jobKeys.all });
     },
