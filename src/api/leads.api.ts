@@ -21,6 +21,7 @@ export interface LeadInfo {
   leadTag?: string
   isPaymentDone?: boolean | string
   packageDescription?: string
+  amountPaid?: string
   description?: string
   telecallerAssigned?: string | null
   telecallerStatus?: string

@@ -1,17 +1,10 @@
 import React from 'react'
 import {
   X,
-  User,
   Building,
   Mail,
   Phone,
   MapPin,
-  Calendar,
-  Tag,
-  CreditCard,
-  FileText,
-  Clock,
-  ArrowRightLeft,
 } from 'lucide-react'
 import type { LeadInfo } from '../../../api/leads.api'
 
@@ -26,7 +19,6 @@ export const LeadDetailsModal: React.FC<LeadDetailsModalProps> = ({
   isOpen,
   onClose,
   lead,
-  onTransferClick,
 }) => {
   if (!isOpen || !lead) return null
 
@@ -145,7 +137,7 @@ export const LeadDetailsModal: React.FC<LeadDetailsModalProps> = ({
           </div>
 
           {/* Additional details */}
-          {(lead.description || lead.packageDescription || lead.paymentLink) && (
+          {(lead.description || lead.packageDescription || lead.amountPaid || lead.paymentLink) && (
             <div>
               <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
                 Remarks & Payment
@@ -161,6 +153,14 @@ export const LeadDetailsModal: React.FC<LeadDetailsModalProps> = ({
                   <div>
                     <span className="font-semibold text-slate-700">Package Details: </span>
                     <span className="text-slate-600">{lead.packageDescription}</span>
+                  </div>
+                )}
+                {lead.amountPaid && (
+                  <div>
+                    <span className="font-semibold text-slate-700">Amount Paid by Customer: </span>
+                    <span className="font-semibold text-emerald-700">
+                      ₹{Number(lead.amountPaid).toLocaleString('en-IN')}
+                    </span>
                   </div>
                 )}
                 {lead.paymentLink && (
