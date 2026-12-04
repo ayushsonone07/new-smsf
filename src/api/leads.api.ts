@@ -91,9 +91,17 @@ export interface UpdateLeadStatusPayload {
   leadTag?: string
   isPaymentDone?: string | boolean
   packageDescription?: string
+  amountPaid?: string
   plan?: string
+  planIds?: string[]
   description?: string
   nextDate?: string
+  paymentLinkSS?: string
+  billingAddress?: string
+  gstNumber?: string
+  serviceExpiration?: string
+  isWebsiteWithSEO?: 'YES' | 'NO'
+  source?: string
 }
 
 export interface UpdateTelecallerStatusPayload {
