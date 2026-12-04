@@ -1,9 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CustomerDashboardSidebar } from './CustomerDashboardSidebar'
 import { CustomerDashboardTopbar } from './CustomerDashboardTopbar'
 import { NotificationCenter } from '../head/layout/NotificationCenter'
-import { getCustomerSession } from '../../features/customers/hooks/useCustomerSession'
+import { getCustomerAccountSession, getCustomerSession, selectCustomerBusiness } from '../../features/customers/hooks/useCustomerSession'
 import { apiRequest } from '../../api/client'
 import type { HeadNotification } from '../../features/departments/head/types/head.types'
 import './CustomerDashboard.css'
@@ -40,8 +41,10 @@ export function CustomerDashboardLayout({
   const [collapsed, setCollapsed] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 768,
   )
+  const [businessMenuOpen, setBusinessMenuOpen] = useState(false)
 
-  const customerSession = getCustomerSession()
+  const customerSession = getCustomerAccountSession()
+  const activeBusinessId = getCustomerSession()?.customerId
   const isCustomerAuthenticated = Boolean(customerSession)
   const queryClient = useQueryClient()
   const customerNotificationKey = ['customer-notifications', customerSession?.customerId] as const
@@ -50,6 +53,16 @@ export function CustomerDashboardLayout({
     username: customerSession?.username || customerSession?.email || '',
     ...(customerSession?.accessToken ? { Authorization: `Bearer ${customerSession.accessToken}` } : {}),
   }), [customerSession?.accessToken, customerSession?.email, customerSession?.username])
+
+  const businessesQuery = useQuery({
+    queryKey: ['customer-businesses', customerSession?.customerId],
+    queryFn: () => apiRequest<{ data: { customerId: number; businessName: string; main: boolean }[] }>(
+      '/api/auth/customer/businesses', { headers: notificationHeaders },
+    ),
+    enabled: !standalone && Boolean(customerSession?.accessToken),
+  })
+  const businesses = businessesQuery.data?.data ?? []
+  const activeBusiness = businesses.find((business) => String(business.customerId) === activeBusinessId)
 
   const latestQuery = useQuery({
     queryKey: [...customerNotificationKey, 'latest'],
@@ -106,6 +119,62 @@ export function CustomerDashboardLayout({
       <main className="cdb-main">
         <CustomerDashboardTopbar
           onToggleSidebar={() => setCollapsed((v) => !v)}
+          businessSwitcher={customerSession && businesses.length > 1 ? (
+            <div className="cdb-business-menu">
+              <button
+                type="button"
+                className="cdb-business-trigger"
+                aria-label="Switch business"
+                aria-haspopup="listbox"
+                aria-expanded={businessMenuOpen}
+                onClick={() => setBusinessMenuOpen((open) => !open)}
+              >
+                <span className="cdb-business-trigger-name">
+                  {activeBusiness?.businessName || `Business #${activeBusinessId}`}
+                </span>
+                {activeBusiness?.main ? <span className="cdb-business-main-tag">Main</span> : null}
+                <ChevronDown size={17} aria-hidden="true" />
+              </button>
+              {businessMenuOpen ? (
+                <>
+                  <button
+                    type="button"
+                    className="cdb-business-dismiss"
+                    aria-label="Close business menu"
+                    onClick={() => setBusinessMenuOpen(false)}
+                  />
+                  <div className="cdb-business-options" role="listbox" aria-label="Choose a business">
+                    {businesses.map((business, index) => {
+                      const selected = String(business.customerId) === activeBusinessId
+                      const name = business.businessName || `Business #${business.customerId}`
+                      return (
+                        <button
+                          key={business.customerId}
+                          type="button"
+                          className={`cdb-business-option${selected ? ' is-selected' : ''}`}
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            setBusinessMenuOpen(false)
+                            selectCustomerBusiness(customerSession.customerId, String(business.customerId))
+                            window.location.reload()
+                          }}
+                        >
+                          <span className="cdb-business-option-copy">
+                            <span className="cdb-business-option-name">{name}</span>
+                            <span className="cdb-business-option-meta">
+                              {business.main ? 'Main business' : `Business ${index + 1}`}
+                            </span>
+                          </span>
+                          {selected ? <Check size={18} aria-hidden="true" /> : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              ) : null}
+            </div>
+          ) : null}
         />
         {children}
       </main>
