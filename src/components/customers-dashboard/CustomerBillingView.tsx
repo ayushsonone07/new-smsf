@@ -107,7 +107,7 @@ export function CustomerBillingView() {
     try {
       const res = billingLink
         ? await fetchCustomerBillingDetails(billingLink.contact || '', billingLink.customerId, billingLink.linkToken)
-        : await fetchCustomerBillingDetails(session?.email || session?.username || '')
+        : await fetchCustomerBillingDetails(session?.email || session?.username || '', Number(session?.customerId) || undefined)
       setDetails(res)
       setBillingAddress(res.billingAddress || '')
       const gst = res.gstNumber && res.gstNumber !== 'null' ? res.gstNumber : ''
@@ -133,7 +133,7 @@ export function CustomerBillingView() {
       const payload = {
         ...details,
         // Save onto the business the link names; the backend finds it by id before phone.
-        ...(billingLink?.customerId ? { customerId: billingLink.customerId } : {}),
+        customerId: billingLink?.customerId || Number(session?.customerId) || undefined,
         billingAddress,
         gstNumber: hasGst === 'yes' ? gstNumber.trim().toUpperCase() : '',
         paymentLinkSS: paymentScreenshotUrl,

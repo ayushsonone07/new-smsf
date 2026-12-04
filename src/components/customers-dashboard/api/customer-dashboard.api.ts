@@ -223,7 +223,7 @@ export async function fetchCustomerDashboardData(): Promise<CustomerDashboardDat
       requestOptions,
     ),
     apiRequest<ApiEnvelope<ApiCustomer>>(
-      `/api/common/customerDetails?contact=${contact}`,
+      `/api/common/customerDetails?customerId=${customerId}&contact=${contact}`,
       requestOptions,
     ),
     apiRequest<ApiEnvelope<ApiNotification[]>>(
