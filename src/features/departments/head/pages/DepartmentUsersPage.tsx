@@ -11,6 +11,7 @@ import { ImpersonationBanner } from '../../../../components/head/layout/Imperson
 import { DepartmentUsersTable } from '../../../../components/head/users/DepartmentUsersTable'
 import { UserDetails } from '../../../../components/head/users/UserDetails'
 import { UserFormModal } from '../../../../components/head/users/UserFormModal'
+import { notify } from '../../../../components/ui/Toaster'
 import { BulkAssignModal } from '../../../../components/head/users/BulkAssignModal'
 import { StaffReportModal } from '../../../../components/reports/StaffReportModal'
 import { Icon } from '../../../../components/head/shared/Icon'
@@ -542,6 +543,7 @@ export function DepartmentUsersPage() {
         email: (values.email || '').trim(),
         password: values.password || '',
         phoneNumber: values.phoneNumber || values.phone || '',
+        calendlyLink: values.calendlyLink?.trim() || null,
         departmentType: deptType,
         role: 'DEPARTMENT_USER',
         isHead: false,
@@ -556,10 +558,11 @@ export function DepartmentUsersPage() {
         await departmentUsersQuery.refetch()
       }
       closeModal()
+      notify.success('User created successfully')
     } catch (err: unknown) {
       console.error('Failed to create department user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to create user'
-      alert(`Failed to add user: ${msg}`)
+      notify.error('Failed to add user', { description: msg })
     }
   }
 
@@ -1083,6 +1086,7 @@ export function DepartmentUsersPage() {
           mode="create"
           onClose={closeModal}
           onSubmit={handleCreate}
+          departmentType={session?.user?.departmentType || ''}
         />
       ) : null}
 

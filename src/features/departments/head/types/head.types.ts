@@ -67,4 +67,5 @@ export interface DepartmentUserFormValues {
   username?: string
   password?: string
   phoneNumber?: string
+  calendlyLink?: string
 }

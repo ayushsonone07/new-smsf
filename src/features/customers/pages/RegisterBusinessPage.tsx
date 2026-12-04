@@ -464,7 +464,10 @@ export function RegisterBusinessPage() {
     (amountsQuery.isFetching && !amountsQuery.isLoading)
 
   const [formData, setFormData] = useState({ ...INITIAL_FORM_DATA })
-  const [otpChannelOverride, setOtpChannelOverride] = useState<{ key: string; channel: 'email' | 'phone' } | null>(null)
+  const [otpChannelOverride, setOtpChannelOverride] = useState<{
+    key: string
+    channel: 'email' | 'phone'
+  } | null>(null)
   const [settledContactKey, setSettledContactKey] = useState('')
   const [showOtpContactMenu, setShowOtpContactMenu] = useState(false)
   const [otpValue, setOtpValue] = useState('')
@@ -779,6 +782,13 @@ export function RegisterBusinessPage() {
   const resetForm = useCallback(() => {
     setRegistrationSuccess(null)
     setFormData({ ...INITIAL_FORM_DATA })
+    setOtpChannelOverride(null)
+    setSettledContactKey('')
+    setShowOtpContactMenu(false)
+    setOtpValue('')
+    setOtpContact('')
+    setVerifiedContact('')
+    setOtpMessage('')
     setValidationErrors({ ...INITIAL_VALIDATION_ERRORS })
     setTouchedFields(new Set())
     setCityInput('')
