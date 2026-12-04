@@ -18,6 +18,7 @@ interface UserFormModalProps {
   error?: string;
   /** Override titles / labels if needed. */
   title?: string;
+  departmentType?: string;
 }
 
 const EMPTY: DepartmentUserFormValues = {
@@ -30,6 +31,7 @@ const EMPTY: DepartmentUserFormValues = {
   username: "",
   password: "",
   phoneNumber: "",
+  calendlyLink: "",
 };
 
 /**
@@ -56,7 +58,7 @@ export function UserFormModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto bg-white rounded-2xl shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
         <UserForm onClose={onClose} {...formProps} />
       </div>
     </div>
@@ -73,6 +75,7 @@ function UserForm({
   isSubmitting = false,
   error,
   title,
+  departmentType,
 }: UserFormProps) {
   const [values, setValues] = useState<DepartmentUserFormValues>(() => ({
     ...EMPTY,
@@ -100,13 +103,19 @@ function UserForm({
   const email = values.email || "";
   const phoneNumber = values.phoneNumber || values.phone || "";
   const password = values.password || values.temporaryPassword || "";
+  const calendlyLink = values.calendlyLink?.trim() || "";
+  const requiresCalendly = departmentType === "SALES_DEPARTMENT" && mode === "create";
 
   const isUsernameValid = username.trim().length >= 5 && username.trim().length <= 20;
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const isPhoneValid = phoneNumber.replace(/\D/g, "").length >= 10;
   const isPasswordValid = password.length >= 6 && password.length <= 12;
+  const isCalendlyValid = !requiresCalendly || (
+    /^https?:\/\//i.test(calendlyLink) &&
+    calendlyLink.toLowerCase().includes("calendly.com")
+  );
 
-  const isCreateValid = isUsernameValid && isEmailValid && isPhoneValid && isPasswordValid;
+  const isCreateValid = isUsernameValid && isEmailValid && isPhoneValid && isPasswordValid && isCalendlyValid;
   const isEditValid = isUsernameValid && isPhoneValid && isEmailValid && (password.length === 0 || isPasswordValid);
 
   const isValid = mode === "create" ? isCreateValid : isEditValid;
@@ -120,6 +129,7 @@ function UserForm({
         email: true,
         phoneNumber: true,
         password: true,
+        calendlyLink: true,
       });
       return;
     }
@@ -133,6 +143,7 @@ function UserForm({
       phoneNumber: (values.phoneNumber || values.phone).trim(),
       password: values.password || values.temporaryPassword,
       temporaryPassword: values.password || values.temporaryPassword,
+      calendlyLink,
     });
   }
 
@@ -285,6 +296,33 @@ function UserForm({
               Password must be 6 to 12 characters long
             </p>
           </div>
+
+          {requiresCalendly && (
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Calendly Link <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="url"
+                name="calendlyLink"
+                value={values.calendlyLink || ""}
+                placeholder="https://calendly.com/yourusername"
+                autoComplete="off"
+                onBlur={() => setTouched((current) => ({ ...current, calendlyLink: true }))}
+                onChange={(event) => update("calendlyLink", event.target.value)}
+                className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all ${
+                  touched.calendlyLink && !isCalendlyValid
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-slate-200 focus:border-blue-500"
+                }`}
+              />
+              <p className={`text-[11px] ${touched.calendlyLink && !isCalendlyValid ? "text-red-500" : "text-slate-400"}`}>
+                {touched.calendlyLink && !isCalendlyValid
+                  ? "Enter a valid Calendly URL beginning with https://calendly.com/"
+                  : "Required for Sales Department appointments"}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
