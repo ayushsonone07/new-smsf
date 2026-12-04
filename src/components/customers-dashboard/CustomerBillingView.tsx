@@ -47,12 +47,12 @@ function formatDate(dateStr?: string): string {
 function getInvoiceStatusBadge(status?: string) {
   const s = (status || '').toUpperCase()
   if (s === 'PAID') {
-    return { bg: '#ecfdf5', text: '#059669', border: '#a7f3d0', label: 'Paid' }
+    return { bg: '#e6f4f7', text: '#0e7490', border: '#a5d8e3', label: 'Paid' }
   }
   if (s === 'OVERDUE') {
-    return { bg: '#fef2f2', text: '#dc2626', border: '#fecaca', label: 'Overdue' }
+    return { bg: '#eef0fd', text: '#4338ca', border: '#c7cbf6', label: 'Overdue' }
   }
-  return { bg: '#fffbeb', text: '#d97706', border: '#fde68a', label: 'Due' }
+  return { bg: '#eef4ff', text: '#3b82f6', border: '#c7dbfd', label: 'Due' }
 }
 
 function getDownloadableBillUrl(value: unknown): string {
@@ -220,7 +220,7 @@ export function CustomerBillingView() {
     : []
 
   return (
-    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f8fafc' }}>
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f5f8fc' }}>
       {/* Toast */}
       {toastMessage && (
         <div
@@ -231,7 +231,7 @@ export function CustomerBillingView() {
             zIndex: 9999,
             padding: '12px 20px',
             borderRadius: '8px',
-            background: toastMessage.type === 'success' ? '#10b981' : '#ef4444',
+            background: toastMessage.type === 'success' ? '#0e7490' : '#4338ca',
             color: '#ffffff',
             boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
             fontWeight: 500,
@@ -255,8 +255,8 @@ export function CustomerBillingView() {
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: '#ecfdf5',
-                color: '#059669',
+                background: '#e6f4f7',
+                color: '#0e7490',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -264,7 +264,7 @@ export function CustomerBillingView() {
             >
               <Receipt size={18} />
             </div>
-            <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+            <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f1b2d', margin: 0 }}>
               Billing & Invoices
             </h1>
             {(details?.packageName || details?.plan) && (
@@ -285,7 +285,7 @@ export function CustomerBillingView() {
               </span>
             )}
           </div>
-          <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
+          <p style={{ margin: 0, fontSize: '13px', color: '#5f6f84' }}>
             Manage your billing profile, download invoices and monitor payments
           </p>
         </div>
@@ -299,11 +299,11 @@ export function CustomerBillingView() {
             gap: '6px',
             padding: '8px 14px',
             borderRadius: '8px',
-            border: '1px solid #cbd5e1',
+            border: '1px solid #cfd9e6',
             background: '#ffffff',
             fontSize: '13px',
             fontWeight: 600,
-            color: '#334155',
+            color: '#3d4b5f',
             cursor: 'pointer',
           }}
         >
@@ -327,13 +327,13 @@ export function CustomerBillingView() {
             background: '#ffffff',
             borderRadius: '12px',
             padding: '18px 20px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', marginBottom: '6px' }}>Total Paid</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#059669' }}>{formatMoney(totalPaid)}</div>
-          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>Settled payments</div>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#5f6f84', marginBottom: '6px' }}>Total Paid</div>
+          <div style={{ fontSize: '22px', fontWeight: 800, color: '#0e7490' }}>{formatMoney(totalPaid)}</div>
+          <div style={{ fontSize: '11px', color: '#8a99ae', marginTop: '4px' }}>Settled payments</div>
         </div>
 
         {/* Outstanding Balance */}
@@ -342,17 +342,17 @@ export function CustomerBillingView() {
             background: '#ffffff',
             borderRadius: '12px',
             padding: '18px 20px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', marginBottom: '6px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#5f6f84', marginBottom: '6px' }}>
             Outstanding Balance
           </div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: outstanding > 0 ? '#dc2626' : '#0f172a' }}>
+          <div style={{ fontSize: '22px', fontWeight: 800, color: outstanding > 0 ? '#4338ca' : '#0f1b2d' }}>
             {formatMoney(outstanding)}
           </div>
-          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#8a99ae', marginTop: '4px' }}>
             {details?.outstandingNote || 'Current balance'}
           </div>
         </div>
@@ -363,15 +363,15 @@ export function CustomerBillingView() {
             background: '#ffffff',
             borderRadius: '12px',
             padding: '18px 20px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', marginBottom: '6px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#5f6f84', marginBottom: '6px' }}>
             Active Subscriptions
           </div>
           <div style={{ fontSize: '22px', fontWeight: 800, color: '#2563eb' }}>{activeSubs} Active</div>
-          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#8a99ae', marginTop: '4px' }}>
             Exp: {formatDate(details?.serviceExpiration)}
           </div>
         </div>
@@ -382,30 +382,30 @@ export function CustomerBillingView() {
             background: '#ffffff',
             borderRadius: '12px',
             padding: '18px 20px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
-          <div style={{ fontSize: '12px', fontWeight: 600, color: '#64748b', marginBottom: '6px' }}>Payment Due</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: paymentDue > 0 ? '#d97706' : '#0f172a' }}>
+          <div style={{ fontSize: '12px', fontWeight: 600, color: '#5f6f84', marginBottom: '6px' }}>Payment Due</div>
+          <div style={{ fontSize: '22px', fontWeight: 800, color: paymentDue > 0 ? '#3b82f6' : '#0f1b2d' }}>
             {formatMoney(paymentDue)}
           </div>
-          <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
+          <div style={{ fontSize: '11px', color: '#8a99ae', marginTop: '4px' }}>
             {details?.paymentDueNote || 'Latest invoice'}
           </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px' }}>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid #e3e9f2', paddingBottom: '12px' }}>
         <button
           onClick={() => setActiveTab('invoices')}
           style={{
             padding: '6px 14px',
             borderRadius: '6px',
             border: 'none',
-            background: activeTab === 'invoices' ? '#0f172a' : 'transparent',
-            color: activeTab === 'invoices' ? '#ffffff' : '#64748b',
+            background: activeTab === 'invoices' ? '#0f1b2d' : 'transparent',
+            color: activeTab === 'invoices' ? '#ffffff' : '#5f6f84',
             fontWeight: 600,
             fontSize: '13px',
             cursor: 'pointer',
@@ -420,8 +420,8 @@ export function CustomerBillingView() {
             padding: '6px 14px',
             borderRadius: '6px',
             border: 'none',
-            background: activeTab === 'details' ? '#0f172a' : 'transparent',
-            color: activeTab === 'details' ? '#ffffff' : '#64748b',
+            background: activeTab === 'details' ? '#0f1b2d' : 'transparent',
+            color: activeTab === 'details' ? '#ffffff' : '#5f6f84',
             fontWeight: 600,
             fontSize: '13px',
             cursor: 'pointer',
@@ -437,27 +437,27 @@ export function CustomerBillingView() {
           style={{
             background: '#ffffff',
             borderRadius: '12px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             overflow: 'hidden',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
           {loading ? (
-            <div style={{ padding: '48px 0', textAlign: 'center', color: '#64748b' }}>
+            <div style={{ padding: '48px 0', textAlign: 'center', color: '#5f6f84' }}>
               <Loader2 size={28} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
               <span>Loading invoice history...</span>
             </div>
           ) : invoices.length === 0 ? (
-            <div style={{ padding: '48px 0', textAlign: 'center', color: '#94a3b8' }}>
+            <div style={{ padding: '48px 0', textAlign: 'center', color: '#8a99ae' }}>
               <FileText size={36} style={{ margin: '0 auto 10px', display: 'block' }} />
-              <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', color: '#1e293b' }}>No invoices generated yet</h4>
+              <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', color: '#1b2738' }}>No invoices generated yet</h4>
               <p style={{ margin: 0, fontSize: '13px' }}>Your bills and payment receipts will appear here automatically.</p>
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#64748b', fontWeight: 600 }}>
+                  <tr style={{ background: '#f5f8fc', borderBottom: '1px solid #e3e9f2', color: '#5f6f84', fontWeight: 600 }}>
                     <th style={{ padding: '12px 18px' }}>Invoice ID</th>
                     <th style={{ padding: '12px 18px' }}>Date</th>
                     <th style={{ padding: '12px 18px' }}>Description</th>
@@ -475,11 +475,11 @@ export function CustomerBillingView() {
                     const billAvailable = Boolean(targetBillUrl)
 
                     return (
-                      <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '14px 18px', fontWeight: 600, color: '#0f172a' }}>{inv.id}</td>
-                        <td style={{ padding: '14px 18px', color: '#64748b' }}>{formatDate(inv.date)}</td>
-                        <td style={{ padding: '14px 18px', color: '#334155' }}>{inv.description}</td>
-                        <td style={{ padding: '14px 18px', fontWeight: 700, color: '#0f172a' }}>
+                      <tr key={idx} style={{ borderBottom: '1px solid #eff3f8' }}>
+                        <td style={{ padding: '14px 18px', fontWeight: 600, color: '#0f1b2d' }}>{inv.id}</td>
+                        <td style={{ padding: '14px 18px', color: '#5f6f84' }}>{formatDate(inv.date)}</td>
+                        <td style={{ padding: '14px 18px', color: '#3d4b5f' }}>{inv.description}</td>
+                        <td style={{ padding: '14px 18px', fontWeight: 700, color: '#0f1b2d' }}>
                           {formatMoney(inv.amount)}
                         </td>
                         <td style={{ padding: '14px 18px' }}>
@@ -516,9 +516,9 @@ export function CustomerBillingView() {
                                   gap: '4px',
                                   padding: '5px 10px',
                                   borderRadius: '6px',
-                                  border: `1px solid ${billAvailable ? '#cbd5e1' : '#d1d5db'}`,
-                                  background: billAvailable ? '#ffffff' : '#e5e7eb',
-                                  color: billAvailable ? '#334155' : '#9ca3af',
+                                  border: `1px solid ${billAvailable ? '#cfd9e6' : '#cfd9e6'}`,
+                                  background: billAvailable ? '#ffffff' : '#e3e9f2',
+                                  color: billAvailable ? '#3d4b5f' : '#8a99ae',
                                   fontSize: '12px',
                                   fontWeight: 600,
                                   cursor: billAvailable ? 'pointer' : 'not-allowed',
@@ -540,7 +540,7 @@ export function CustomerBillingView() {
                                     padding: '5px 10px',
                                     borderRadius: '6px',
                                     border: 'none',
-                                    background: '#0f172a',
+                                    background: '#0f1b2d',
                                     color: '#ffffff',
                                     fontSize: '12px',
                                     fontWeight: 600,
@@ -560,9 +560,9 @@ export function CustomerBillingView() {
                                     gap: '4px',
                                     padding: '5px 10px',
                                     borderRadius: '6px',
-                                    border: '1px solid #d1d5db',
-                                    background: '#d1d5db',
-                                    color: '#9ca3af',
+                                    border: '1px solid #cfd9e6',
+                                    background: '#cfd9e6',
+                                    color: '#8a99ae',
                                     fontSize: '12px',
                                     fontWeight: 600,
                                     cursor: 'not-allowed',
@@ -592,19 +592,19 @@ export function CustomerBillingView() {
           style={{
             background: '#ffffff',
             borderRadius: '12px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             padding: '24px',
             maxWidth: '680px',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
-          <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+          <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>
             Billing Address & Tax Details
           </h3>
 
           {/* Billing Address */}
           <div style={{ marginBottom: '18px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Registered Billing Address
             </label>
             <textarea
@@ -616,7 +616,7 @@ export function CustomerBillingView() {
                 width: '100%',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
                 resize: 'vertical',
@@ -626,7 +626,7 @@ export function CustomerBillingView() {
 
           {/* Has GST Toggle */}
           <div style={{ marginBottom: '18px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Are you registered for GST?
             </label>
             <div style={{ display: 'flex', gap: '16px' }}>
@@ -658,7 +658,7 @@ export function CustomerBillingView() {
           {/* GSTIN Input */}
           {hasGst === 'yes' && (
             <div style={{ marginBottom: '18px' }}>
-              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                 GSTIN Number (15 Digits)
               </label>
               <input
@@ -671,7 +671,7 @@ export function CustomerBillingView() {
                   width: '100%',
                   padding: '9px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #cfd9e6',
                   fontSize: '13px',
                   boxSizing: 'border-box',
                   textTransform: 'uppercase',
@@ -682,7 +682,7 @@ export function CustomerBillingView() {
 
           {/* Payment Link Screenshot */}
           <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Payment Screenshot / Proof (Optional)
             </label>
 
@@ -694,8 +694,8 @@ export function CustomerBillingView() {
                   gap: '12px',
                   padding: '10px 14px',
                   borderRadius: '8px',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
+                  background: '#f5f8fc',
+                  border: '1px solid #e3e9f2',
                 }}
               >
                 <img
@@ -704,7 +704,7 @@ export function CustomerBillingView() {
                   style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '6px' }}
                 />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a' }}>Screenshot attached</div>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f1b2d' }}>Screenshot attached</div>
                   <a
                     href={paymentScreenshotUrl}
                     target="_blank"
@@ -717,7 +717,7 @@ export function CustomerBillingView() {
                 <button
                   type="button"
                   onClick={() => setPaymentScreenshotUrl('')}
-                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#dc2626' }}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#4338ca' }}
                 >
                   <X size={16} />
                 </button>
@@ -730,9 +730,9 @@ export function CustomerBillingView() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   padding: '24px',
-                  border: '1px dashed #cbd5e1',
+                  border: '1px dashed #cfd9e6',
                   borderRadius: '8px',
-                  background: '#f8fafc',
+                  background: '#f5f8fc',
                   cursor: 'pointer',
                 }}
               >
@@ -740,11 +740,11 @@ export function CustomerBillingView() {
                   <Loader2 size={20} className="animate-spin" color="#4f46e5" />
                 ) : (
                   <>
-                    <Upload size={20} color="#94a3b8" style={{ marginBottom: '6px' }} />
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
+                    <Upload size={20} color="#8a99ae" style={{ marginBottom: '6px' }} />
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#3d4b5f' }}>
                       Click to upload payment screenshot
                     </span>
-                    <span style={{ fontSize: '11px', color: '#94a3b8' }}>PNG, JPG or JPEG up to 5MB</span>
+                    <span style={{ fontSize: '11px', color: '#8a99ae' }}>PNG, JPG or JPEG up to 5MB</span>
                   </>
                 )}
                 <input
@@ -765,7 +765,7 @@ export function CustomerBillingView() {
               padding: '10px 20px',
               borderRadius: '8px',
               border: 'none',
-              background: '#0f172a',
+              background: '#0f1b2d',
               color: '#ffffff',
               fontSize: '13px',
               fontWeight: 600,
@@ -789,7 +789,7 @@ export function CustomerBillingView() {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.6)',
+            background: 'rgba(15, 27, 45, 0.6)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
@@ -813,13 +813,13 @@ export function CustomerBillingView() {
             <div
               style={{
                 padding: '16px 20px',
-                borderBottom: '1px solid #e2e8f0',
+                borderBottom: '1px solid #e3e9f2',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
               }}
             >
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>Invoice Document Preview</h3>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Invoice Document Preview</h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <a
                   href={previewBillUrl}
@@ -839,14 +839,14 @@ export function CustomerBillingView() {
                 </a>
                 <button
                   onClick={() => setPreviewOpen(false)}
-                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8' }}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae' }}
                 >
                   <X size={20} />
                 </button>
               </div>
             </div>
 
-            <div style={{ flex: 1, background: '#f1f5f9' }}>
+            <div style={{ flex: 1, background: '#eff3f8' }}>
               <iframe
                 src={previewBillUrl}
                 title="Bill Preview"

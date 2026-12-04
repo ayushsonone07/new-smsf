@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import { useIsFetching, useQuery, type Query } from '@tanstack/react-query'
 import './CustomersList.css'
@@ -87,12 +88,12 @@ const STATUS_LABEL: Record<OnboardingStatus, string> = {
 }
 
 const SERVICE_DOT_COLORS = [
-  '#64748b',
-  '#2459e0',
-  '#16a34a',
-  '#e11d48',
-  '#f59e0b',
-  '#7c3aed',
+  '#5f6f84',
+  '#2563eb',
+  '#0e7490',
+  '#4338ca',
+  '#60a5fa',
+  '#2563eb',
   '#0891b2',
 ]
 
@@ -1260,7 +1261,9 @@ export function CustomersListModal({
 
   if (!customer || !current) return null
 
-  return (
+  // Bug fix: rendered into <body> so the drawer is never trapped inside the page layout
+  // (it sat under the top bar and could not scroll on its own).
+  return createPortal(
     <>
       <motion.div
         className="cl-drawer-overlay"
@@ -1544,20 +1547,20 @@ export function CustomersListModal({
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           padding: '8px 12px',
-                          backgroundColor: '#f0fdf4',
-                          border: '1px solid #bbf7d0',
+                          backgroundColor: '#e6f4f7',
+                          border: '1px solid #a5d8e3',
                           borderRadius: '8px',
                           marginBottom: '10px',
                         }}
                       >
-                        <span style={{ fontSize: '12px', color: '#166534' }}>
+                        <span style={{ fontSize: '12px', color: '#134e5e' }}>
                           🏛️ <strong>Main View:</strong> <strong>{mainBiz.businessName}</strong>
                         </span>
                         <button
                           type="button"
                           onClick={() => setActiveCustomer(mainBiz as any)}
                           style={{
-                            backgroundColor: '#16a34a',
+                            backgroundColor: '#0e7490',
                             color: '#ffffff',
                             border: 'none',
                             borderRadius: '6px',
@@ -1583,10 +1586,10 @@ export function CustomersListModal({
                       const bizStatus = biz.status || 'pending'
                       const dotColor =
                         bizStatus === 'completed'
-                          ? '#16a34a'
+                          ? '#0e7490'
                           : bizStatus === 'in-progress'
-                            ? '#2459e0'
-                            : '#ffc629'
+                            ? '#2563eb'
+                            : '#60a5fa'
                       const statusText =
                         bizStatus === 'completed'
                           ? 'Completed'
@@ -1611,8 +1614,8 @@ export function CustomersListModal({
                               className="cl-drawer__dup-dot"
                               style={{
                                 background:
-                                  isSelected && dotColor === '#2459e0'
-                                    ? '#93c5fd'
+                                  isSelected && dotColor === '#2563eb'
+                                    ? '#9bbcf8'
                                     : dotColor,
                               }}
                             />
@@ -1866,7 +1869,7 @@ export function CustomersListModal({
                   style={{
                     padding: '14px 16px',
                     borderRadius: '12px',
-                    border: '1.5px solid #bfdbfe',
+                    border: '1.5px solid #bcd2fb',
                     backgroundColor: '#f8faff',
                   }}
                 >
@@ -1884,7 +1887,7 @@ export function CustomersListModal({
                         Founder's Businesses ({allBusinesses.length})
                       </span>
                     </div>
-                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
+                    <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 500 }}>
                       Same owner / phone
                     </span>
                   </div>
@@ -1901,8 +1904,8 @@ export function CustomersListModal({
                             justifyContent: 'space-between',
                             padding: '10px 12px',
                             borderRadius: '8px',
-                            backgroundColor: isCurrent ? '#eff6ff' : '#ffffff',
-                            border: isCurrent ? '1.5px solid #60a5fa' : '1px solid #e2e8f0',
+                            backgroundColor: isCurrent ? '#eaf1fe' : '#ffffff',
+                            border: isCurrent ? '1.5px solid #60a5fa' : '1px solid #e3e9f2',
                           }}
                         >
                           <div>
@@ -1910,7 +1913,7 @@ export function CustomersListModal({
                               style={{
                                 fontWeight: 600,
                                 fontSize: '13px',
-                                color: '#0f172a',
+                                color: '#0f1b2d',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
@@ -1923,7 +1926,7 @@ export function CustomersListModal({
                                     fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
-                                    backgroundColor: '#dbeafe',
+                                    backgroundColor: '#d3e2fd',
                                     color: '#1e40af',
                                     fontWeight: 700,
                                   }}
@@ -1937,8 +1940,8 @@ export function CustomersListModal({
                                     fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
-                                    backgroundColor: '#dcfce7',
-                                    color: '#166534',
+                                    backgroundColor: '#cfe9ef',
+                                    color: '#134e5e',
                                     fontWeight: 700,
                                   }}
                                 >
@@ -1949,7 +1952,7 @@ export function CustomersListModal({
                             <div
                               style={{
                                 fontSize: '11.5px',
-                                color: '#64748b',
+                                color: '#5f6f84',
                                 marginTop: '2px',
                               }}
                             >
@@ -1958,7 +1961,7 @@ export function CustomersListModal({
                                 style={{
                                   textTransform: 'capitalize',
                                   fontWeight: 600,
-                                  color: b.status === 'completed' ? '#16a34a' : '#d97706',
+                                  color: b.status === 'completed' ? '#0e7490' : '#3b82f6',
                                 }}
                               >
                                 {b.status || 'pending'}
@@ -2057,7 +2060,7 @@ export function CustomersListModal({
                           flex: 1,
                           padding: '8px 12px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
+                          border: '1px solid #cfd9e6',
                           fontSize: '13px',
                         }}
                         disabled={isAddingRemark}
@@ -2117,7 +2120,7 @@ export function CustomersListModal({
                           flex: 1,
                           padding: '8px 12px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
+                          border: '1px solid #cfd9e6',
                           fontSize: '13px',
                         }}
                         disabled={isAddingClientRemark}
@@ -3015,8 +3018,8 @@ export function CustomersListModal({
                               className="cl-drawer__outline-btn"
                               style={{
                                 color: '#2563eb',
-                                borderColor: '#bfdbfe',
-                                backgroundColor: '#eff6ff',
+                                borderColor: '#bcd2fb',
+                                backgroundColor: '#eaf1fe',
                               }}
                               title="Open editable form for this business in new tab"
                               onClick={() => {
@@ -3217,7 +3220,7 @@ export function CustomersListModal({
         )}
       </AnimatePresence>
     </>
-  )
+  , document.body)
 }
 
 function serviceSelectionKey(service: DrawerDepartmentServiceItem) {

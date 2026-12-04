@@ -24,9 +24,9 @@ import { AssignedTicketsView } from './AssignedTicketsView'
 const AVATAR_TONES = [
   'bg-[#eeebff] text-[#6355ed]',
   'bg-[#e7f0ff] text-[#3e75d5]',
-  'bg-[#ffedf5] text-[#d44f92]',
-  'bg-[#e8f8f0] text-[#25966d]',
-  'bg-[#fff2e3] text-[#d88a33]',
+  'bg-[#eef0fd] text-[#4338ca]',
+  'bg-[#e6f4f7] text-[#0e7490]',
+  'bg-[#dbe7fd] text-[#3b82f6]',
 ]
 
 const MEMBERS_PER_PAGE = 10
@@ -320,8 +320,8 @@ export function DepartmentUsersTicketsView({
                           </div>
                         </td>
                         <td className="px-5 py-[13px]">
-                          <span className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#ebf9f1] px-2.5 py-1.5 text-[11px] font-semibold text-[#239b65]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#30b67c]" />
+                          <span className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#e6f4f7] px-2.5 py-1.5 text-[11px] font-semibold text-[#0e7490]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#3aa5bd]" />
                             Listed
                           </span>
                         </td>
@@ -382,7 +382,7 @@ export function DepartmentUsersTicketsView({
           )}
 
           <div className="flex items-center gap-2">
-            <span className="h-[7px] w-[7px] rounded-full bg-[#26b87b]" />
+            <span className="h-[7px] w-[7px] rounded-full bg-[#3aa5bd]" />
             10 per page
           </div>
         </div>

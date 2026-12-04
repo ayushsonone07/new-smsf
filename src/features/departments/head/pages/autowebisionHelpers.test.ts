@@ -36,8 +36,8 @@ describe('autowebisionHelpers', () => {
       const pillStyle = getServicePillStyle(status)
       expect(pillStyle.btnClass).toContain('cl-service-pill--completed')
       expect(pillStyle.label).toBe('Completed')
-      expect(pillStyle.inlineStyle.color).toBe('#15803d') // Green
-      expect(pillStyle.inlineStyle.backgroundColor).toBe('#f0fdf4')
+      expect(pillStyle.inlineStyle.color).toBe('#155e75') // Green
+      expect(pillStyle.inlineStyle.backgroundColor).toBe('#e6f4f7')
     })
 
     it('does NOT show COMPLETED when some SOPs are completed and one is waiting customer acknowledgement', () => {
@@ -61,8 +61,8 @@ describe('autowebisionHelpers', () => {
       const pillStyle = getServicePillStyle(status)
       expect(pillStyle.btnClass).toContain('cl-service-pill--waiting-ack')
       expect(pillStyle.label).toBe('Waiting Customer Acknowledgment')
-      expect(pillStyle.inlineStyle.color).toBe('#7e22ce') // Purple
-      expect(pillStyle.inlineStyle.backgroundColor).toBe('#faf5ff')
+      expect(pillStyle.inlineStyle.color).toBe('#1d4ed8') // Purple
+      expect(pillStyle.inlineStyle.backgroundColor).toBe('#eaf1fe')
     })
 
     it('does NOT show COMPLETED when SOPs are in progress or partially completed', () => {
@@ -87,7 +87,7 @@ describe('autowebisionHelpers', () => {
       expect(pillStyle.btnClass).toContain('cl-service-pill--in-progress')
       expect(pillStyle.label).toBe('In Progress')
       expect(pillStyle.inlineStyle.color).toBe('#1d4ed8') // Blue
-      expect(pillStyle.inlineStyle.backgroundColor).toBe('#eff6ff')
+      expect(pillStyle.inlineStyle.backgroundColor).toBe('#eaf1fe')
     })
 
     it('shows PENDING when all SOP sub-services are pending', () => {
@@ -110,8 +110,8 @@ describe('autowebisionHelpers', () => {
       const pillStyle = getServicePillStyle(status)
       expect(pillStyle.btnClass).toContain('cl-service-pill--pending')
       expect(pillStyle.label).toBe('Pending')
-      expect(pillStyle.inlineStyle.color).toBe('#b45309') // Amber
-      expect(pillStyle.inlineStyle.backgroundColor).toBe('#fff8eb')
+      expect(pillStyle.inlineStyle.color).toBe('#1e4fa8') // Amber
+      expect(pillStyle.inlineStyle.backgroundColor).toBe('#eef4ff')
     })
 
     it('extracts SOP sub-services correctly from customer.subServiceInfo array and filters by service type', () => {
@@ -312,7 +312,7 @@ describe('autowebisionHelpers', () => {
     it('returns correct CSS classes for badge and select styles', () => {
       expect(getStatusBadgeStyle('COMPLETED')).toContain('bg-emerald-50')
       expect(getStatusBadgeStyle('IN_PROGRESS')).toContain('bg-blue-50')
-      expect(getStatusBadgeStyle('PENDING')).toContain('bg-[#fff8eb]')
+      expect(getStatusBadgeStyle('PENDING')).toContain('bg-[#eef4ff]')
 
       expect(getStatusSelectStyle('COMPLETED')).toContain('border-emerald-300')
       expect(getStatusSelectStyle('IN_PROGRESS')).toContain('border-blue-300')

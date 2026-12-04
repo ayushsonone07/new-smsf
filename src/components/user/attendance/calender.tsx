@@ -99,8 +99,8 @@ export const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
               className={cn(
                 "h-9 flex items-center justify-center rounded-lg text-[13px] font-medium transition-all select-none",
                 // Status Styles
-                status === 'present' && "bg-[#e8f5e9] text-[#2e7d32] font-semibold",
-                status === 'absent' && "bg-[#fde8e8] text-[#c62828] font-semibold",
+                status === 'present' && "bg-[#e6f4f7] text-[#0e7490] font-semibold",
+                status === 'absent' && "bg-[#eef0fd] text-[#4338ca] font-semibold",
                 status === 'off' && "bg-[#f8f9fa] text-gray-400",
                 status === 'default' && "text-gray-600 bg-transparent hover:bg-slate-50",
                 // Today Override
@@ -116,11 +116,11 @@ export const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
       {/* --- Legend --- */}
       <div className="flex items-center gap-4 pt-1">
         <div className="flex items-center gap-1.5">
-          <div className="w-[14px] h-[14px] rounded-[4px] border border-[#a5d6a7] bg-[#e8f5e9]" />
+          <div className="w-[14px] h-[14px] rounded-[4px] border border-[#a5d8e3] bg-[#e6f4f7]" />
           <span className="text-[11px] text-gray-500">Present</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-[14px] h-[14px] rounded-[4px] border border-[#ef9a9a] bg-[#fde8e8]" />
+          <div className="w-[14px] h-[14px] rounded-[4px] border border-[#a5aaf0] bg-[#eef0fd]" />
           <span className="text-[11px] text-gray-500">Absent</span>
         </div>
         <div className="flex items-center gap-1.5">

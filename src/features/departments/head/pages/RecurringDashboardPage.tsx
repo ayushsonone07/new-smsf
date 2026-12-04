@@ -143,7 +143,7 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
   ]
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 font-['Jost']">
+    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <div className="flex items-center gap-3">

@@ -433,7 +433,7 @@ export function MeetingPage() {
           onHistoryClick={handleHistoryClick}
         />
         {totalResults > 0 && (
-          <div className="mt-4 rounded-xl border border-[#e7ebf3] bg-white p-3.5 shadow-xs">
+          <div className="mt-4 rounded-xl border border-[#e3e9f2] bg-white p-3.5 shadow-xs">
             <TablePagination
               page={page}
               pageSize={pageSize}

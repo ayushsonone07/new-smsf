@@ -32,41 +32,41 @@ export function ConfirmationPreviewCard({
       title: 'Loading…',
       body: 'Opening your confirmation link.',
       tileBg: '#e8efff',
-      tileFg: '#2459e0',
+      tileFg: '#2563eb',
     },
     verifying: {
       title: 'Verifying your link',
       body: `Checking the secure token for ${currentService} — this takes a moment.`,
       tileBg: '#e8efff',
-      tileFg: '#2459e0',
+      tileFg: '#2563eb',
     },
     success: {
       title: `${currentService} confirmed!`,
       body: `Thank you! Your ${svcLower} with MBG Card is confirmed. Our team will reach out with next steps.`,
-      tileBg: '#dcfce7',
-      tileFg: '#16a34a',
+      tileBg: '#cfe9ef',
+      tileFg: '#0e7490',
     },
     failure: {
       title: 'Link expired or already used',
       body: `This confirmation link for ${currentService} is no longer valid. Ask your onboarding executive for a new one.`,
-      tileBg: '#fff5d6',
-      tileFg: '#b7791f',
+      tileBg: '#dbe7fd',
+      tileFg: '#1e4fa8',
     },
     error: {
       title: 'Something went wrong',
       body: 'We could not reach the server. Check your connection and try again.',
-      tileBg: '#ffe4e6',
-      tileFg: '#e11d48',
+      tileBg: '#e0e3fb',
+      tileFg: '#4338ca',
     },
   }[state]
 
   return (
-    <div className="w-full max-w-[430px] rounded-[22px] bg-white p-7 shadow-[0_20px_50px_rgba(36,89,224,0.12)] border border-[#e6e9f0] flex flex-col items-center text-center gap-3 animate-in fade-in zoom-in-95 duration-200">
+    <div className="w-full max-w-[430px] rounded-[22px] bg-white p-7 shadow-[0_20px_50px_rgba(37,99,235,0.12)] border border-[#e3e9f2] flex flex-col items-center text-center gap-3 animate-in fade-in zoom-in-95 duration-200">
       {/* Brand logo */}
       <div className="flex items-center gap-2 mb-1">
-        <span className="w-8 h-8 rounded-[9px] bg-[#2459e0] grid place-items-center shadow-[inset_0_-3px_0_#ffc629]">
+        <span className="w-8 h-8 rounded-[9px] bg-[#2563eb] grid place-items-center shadow-[inset_0_-3px_0_#60a5fa]">
           <span className="font-bold text-[11px] text-white">
-            M<span className="text-[#ffc629]">B</span>G
+            M<span className="text-[#60a5fa]">B</span>G
           </span>
         </span>
         <strong className="font-semibold text-slate-800 text-[15px]">MBG Card</strong>
@@ -79,7 +79,7 @@ export function ConfirmationPreviewCard({
       >
         {state === 'loading' || state === 'verifying' ? (
           <div
-            className="w-[34px] h-[34px] rounded-full border-[3px] border-[#c7d6ff] border-t-[#2459e0] animate-spin"
+            className="w-[34px] h-[34px] rounded-full border-[3px] border-[#c7d6ff] border-t-[#2563eb] animate-spin"
             style={{ animationDuration: '0.8s' }}
           />
         ) : state === 'success' ? (
@@ -101,7 +101,7 @@ export function ConfirmationPreviewCard({
 
       {/* Summary table for Success */}
       {state === 'success' && (
-        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 text-left text-[13px] w-full p-3 rounded-[13px] bg-[#f0fdf4] border border-[#bbf7d0]">
+        <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 text-left text-[13px] w-full p-3 rounded-[13px] bg-[#e6f4f7] border border-[#a5d8e3]">
           <dt className="text-slate-500 font-normal">Business</dt>
           <dd className="m-0 font-medium text-slate-900">{businessName}</dd>
           <dt className="text-slate-500 font-normal">Service</dt>
@@ -116,7 +116,7 @@ export function ConfirmationPreviewCard({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-2 h-9 px-5 rounded-[11px] bg-[#2459e0] hover:bg-[#1a45b8] text-white font-medium text-[13.5px] shadow-xs transition-colors"
+          className="mt-2 h-9 px-5 rounded-[11px] bg-[#2563eb] hover:bg-[#1e40af] text-white font-medium text-[13.5px] shadow-xs transition-colors"
         >
           Try again
         </button>
@@ -219,10 +219,10 @@ export function ConfirmationPreviewPage() {
 
       {/* Main Preview Container with Prototype Radial Gradient Background */}
       <div
-        className="min-h-[490px] rounded-3xl grid place-items-center p-7 border border-[#e6e9f0]"
+        className="min-h-[490px] rounded-3xl grid place-items-center p-7 border border-[#e3e9f2]"
         style={{
           background:
-            'radial-gradient(circle at 20% 0%, #e3ebff 0%, transparent 45%), radial-gradient(circle at 90% 100%, #fff0bf 0%, transparent 40%), #f7f9fd',
+            'radial-gradient(circle at 20% 0%, #e3ebff 0%, transparent 45%), radial-gradient(circle at 90% 100%, #c7dbfd 0%, transparent 40%), #f7f9fd',
         }}
       >
         <ConfirmationPreviewCard

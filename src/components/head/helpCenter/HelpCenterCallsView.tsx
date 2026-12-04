@@ -119,15 +119,15 @@ function prettyDept(value?: string) {
 // Badge colours — new-smsf tokens
 function statusClass(status?: string) {
   const s = (status || '').toUpperCase()
-  if (s.includes('ANSWER') || s.includes('COMPLETE') || s.includes('CONNECTED')) return 'bg-[#e0f6ec] text-[#127756]'
-  if (s.includes('MISS') || s.includes('NO_ANSWER') || s.includes('FAIL') || s.includes('BUSY')) return 'bg-[#fce8ed] text-[#aa3655]'
-  return 'bg-[#fbf0d6] text-[#8b5f09]'
+  if (s.includes('ANSWER') || s.includes('COMPLETE') || s.includes('CONNECTED')) return 'bg-[#e6f4f7] text-[#155e75]'
+  if (s.includes('MISS') || s.includes('NO_ANSWER') || s.includes('FAIL') || s.includes('BUSY')) return 'bg-[#eef0fd] text-[#3730a3]'
+  return 'bg-[#dbe7fd] text-[#1e3a8a]'
 }
 
 const INPUT =
-  'h-10 rounded-[10px] border border-[#e2e6ee] bg-white px-3 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-[#2459e0] focus:outline-none focus:ring-[3px] focus:ring-[#2459e0]/15'
+  'h-10 rounded-[10px] border border-[#e3e9f2] bg-white px-3 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-[#2563eb] focus:outline-none focus:ring-[3px] focus:ring-[#2563eb]/15'
 const BTN =
-  'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e2e6ee] bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60'
+  'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e9f2] bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60'
 
 export function HelpCenterCallsView({
   departmentType,
@@ -219,9 +219,9 @@ export function HelpCenterCallsView({
   }
 
   const statCards = [
-    { label: 'Total ticket calls', value: total, icon: PhoneCall, tone: 'bg-[#eaf0ff] text-[#2459e0]' },
-    { label: 'Answered (this page)', value: answeredCount, icon: PhoneIncoming, tone: 'bg-[#e0f6ec] text-[#127756]' },
-    { label: 'Missed / failed (this page)', value: missedCount, icon: PhoneMissed, tone: 'bg-[#fce8ed] text-[#aa3655]' },
+    { label: 'Total ticket calls', value: total, icon: PhoneCall, tone: 'bg-[#eaf1fe] text-[#2563eb]' },
+    { label: 'Answered (this page)', value: answeredCount, icon: PhoneIncoming, tone: 'bg-[#e6f4f7] text-[#155e75]' },
+    { label: 'Missed / failed (this page)', value: missedCount, icon: PhoneMissed, tone: 'bg-[#eef0fd] text-[#3730a3]' },
   ]
 
   return (
@@ -231,7 +231,7 @@ export function HelpCenterCallsView({
         {statCards.map((card) => {
           const Icon = card.icon
           return (
-            <div key={card.label} className="flex items-center gap-3.5 rounded-2xl border border-[#e6e9f0] bg-white p-4">
+            <div key={card.label} className="flex items-center gap-3.5 rounded-2xl border border-[#e3e9f2] bg-white p-4">
               <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
                 <Icon className="h-5 w-5" />
               </span>
@@ -247,11 +247,11 @@ export function HelpCenterCallsView({
       </div>
 
       {/* ── Calls panel ── */}
-      <div className="overflow-hidden rounded-2xl border border-[#e6e9f0] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[#e3e9f2] bg-white">
         {/* Header */}
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#e6e9f0] px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#e3e9f2] px-4 py-3.5">
           <h2 className="text-base font-bold text-slate-900">Calls View</h2>
-          <span className="inline-flex items-center gap-1 rounded-md border border-[#c7d6fb] bg-[#eaf0ff] px-2 py-0.5 text-xs font-semibold text-[#2459e0]">
+          <span className="inline-flex items-center gap-1 rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 text-xs font-semibold text-[#2563eb]">
             <Hash className="h-3.5 w-3.5" /> Ticket Calls Only
           </span>
           <span className="text-[13px] text-slate-500">
@@ -260,7 +260,7 @@ export function HelpCenterCallsView({
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#e6e9f0] px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#e3e9f2] px-4 py-3.5">
           <select
             value={status}
             onChange={(e) => {
@@ -341,7 +341,7 @@ export function HelpCenterCallsView({
             </button>
           )}
           <button type="button" onClick={() => query.refetch()} disabled={query.isFetching} className={BTN}>
-            <RefreshCw className={`h-3.5 w-3.5 ${query.isFetching ? 'animate-spin text-[#2459e0]' : 'text-slate-500'}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${query.isFetching ? 'animate-spin text-[#2563eb]' : 'text-slate-500'}`} />
             Refresh
           </button>
         </div>
@@ -350,7 +350,7 @@ export function HelpCenterCallsView({
         <div className="overflow-x-auto">
           {query.isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-              <Loader2 className="mb-2 h-8 w-8 animate-spin text-[#2459e0]" />
+              <Loader2 className="mb-2 h-8 w-8 animate-spin text-[#2563eb]" />
               <p className="text-sm font-medium">Fetching call records…</p>
             </div>
           ) : query.isError ? (
@@ -388,7 +388,7 @@ export function HelpCenterCallsView({
                         </div>
                         <span
                           className={`mt-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            outbound ? 'bg-[#e8f0fe] text-[#1550ad]' : 'bg-[#f3e8ff] text-[#7e3bc9]'
+                            outbound ? 'bg-[#e8f0fe] text-[#1550ad]' : 'bg-[#d3e2fd] text-[#2563eb]'
                           }`}
                         >
                           <DirIcon className="h-3.5 w-3.5" />
@@ -408,7 +408,7 @@ export function HelpCenterCallsView({
                           title="Filter by this customer"
                           className="group text-left"
                         >
-                          <span className="block max-w-[200px] truncate font-semibold text-slate-800 group-hover:text-[#2459e0]">
+                          <span className="block max-w-[200px] truncate font-semibold text-slate-800 group-hover:text-[#2563eb]">
                             {c.destinationName || c.customerName || 'Customer'}
                           </span>
                           <span className="mt-0.5 block font-mono text-xs text-slate-500">{c.destinationNumber || ''}</span>
@@ -422,7 +422,7 @@ export function HelpCenterCallsView({
                             type="button"
                             onClick={() => setTicketInput(c.ticketNumber || '')}
                             title="Filter by this ticket"
-                            className="mt-1.5 whitespace-nowrap rounded-md border border-[#c7d6fb] bg-[#eaf0ff] px-2 py-0.5 font-mono text-xs font-semibold text-[#2459e0] transition-colors hover:bg-[#dbe6ff]"
+                            className="mt-1.5 whitespace-nowrap rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 font-mono text-xs font-semibold text-[#2563eb] transition-colors hover:bg-[#dbe6ff]"
                           >
                             {c.ticketNumber}
                           </button>
@@ -455,7 +455,7 @@ export function HelpCenterCallsView({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e9f0] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e3e9f2] px-4 py-3">
           <span className="text-[13px] text-slate-500">
             {total} call{total === 1 ? '' : 's'} · {isDepartmentHead ? 'Department scope' : 'Your calls only'}
             {totalPages > 1 ? ` · Page ${page + 1} of ${totalPages}` : ''}

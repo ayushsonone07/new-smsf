@@ -24,7 +24,7 @@ export function PaymentFailurePage() {
   const reason = redirect?.reason || (redirect?.gateway === 'PayU' ? redirect.description : '')
 
   return (
-    <main className="min-h-screen bg-[#f4f6fb] flex items-center justify-center p-4 font-['Jost']">
+    <main className="min-h-screen bg-[#f5f8fc] flex items-center justify-center p-4 font-sans">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm text-center space-y-5">
         <img src="/mbg-card-logo.svg" alt="MBG Card" className="h-10 mx-auto" />
 

@@ -13,6 +13,7 @@ import {
   Hash,
   Info,
   Lock,
+  LogIn,
   MapPin,
   Package,
   Pencil,
@@ -361,10 +362,15 @@ const WIZARD_STYLES = `
 .rb-step-in{animation:rbStepIn .35s cubic-bezier(.2,.7,.2,1) both}
 .rb-panel-in{animation:rbPanelIn .3s cubic-bezier(.2,.7,.2,1) both}
 .rb-pop{animation:rbPop .4s}
-.rb-registration{font-family:var(--app-font-family);background:#f4f6fb}
+.rb-registration{font-family:var(--app-font-family);background:linear-gradient(180deg,#d6ecfb 0,#eaf4fd 260px,#f5f8fc 520px)}
+.rb-head{background:rgba(255,255,255,.6);backdrop-filter:blur(10px);border-bottom:1px solid rgba(214,223,235,.7)}
+.rb-head__pill{align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #d6dfeb;background:rgba(255,255,255,.85);color:#1d4ed8;font-weight:600;font-size:13px;white-space:nowrap;cursor:pointer;transition:background-color .15s,border-color .15s}
+.rb-head__pill:hover{background:#fff;border-color:#93c5fd}
+.rb-head__pill--primary{background:#2563eb;border-color:#1d4ed8;color:#fff}
+.rb-head__pill--primary:hover{background:#1d4ed8;border-color:#1d4ed8}
 .rb-registration input,.rb-registration textarea,.rb-registration select{font-weight:var(--app-font-weight-body)}
-.rb-registration input::placeholder,.rb-registration textarea::placeholder{color:#94a3b8}
-.rb-registration ::selection{background:#ffe08a}
+.rb-registration input::placeholder,.rb-registration textarea::placeholder{color:#8a99ae}
+.rb-registration ::selection{background:#7fb2fb}
 @media (prefers-reduced-motion:reduce){.rb-step-in,.rb-panel-in,.rb-pop{animation:none!important}}
 `
 
@@ -2110,11 +2116,11 @@ export function RegisterBusinessPage() {
     `h-10 w-full rounded-[10px] border bg-white px-3 py-1 text-[13px] font-semibold text-slate-900 transition-all placeholder:text-slate-400 focus:outline-none focus:ring-[3px] disabled:cursor-not-allowed disabled:bg-slate-100 ${
       hasError
         ? 'border-red-400 bg-red-50/30 ring-1 ring-red-100 focus:ring-red-100'
-        : 'border-[#e2e6ee] hover:border-slate-300 focus:border-[#2459e0] focus:ring-[#dde7ff]'
+        : 'border-[#e3e9f2] hover:border-slate-300 focus:border-[#2563eb] focus:ring-[#dde7ff]'
     }`
 
   const textareaClass =
-    'w-full resize-none rounded-[10px] border border-[#e2e6ee] bg-white p-3 text-[13px] font-semibold text-slate-900 transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#2459e0] focus:outline-none focus:ring-[3px] focus:ring-[#dde7ff]'
+    'w-full resize-none rounded-[10px] border border-[#e3e9f2] bg-white p-3 text-[13px] font-semibold text-slate-900 transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-[#2563eb] focus:outline-none focus:ring-[3px] focus:ring-[#dde7ff]'
 
   /* Footer hint text */
   const footerHint = requiredFieldsLeft > 0
@@ -2153,10 +2159,10 @@ export function RegisterBusinessPage() {
     ]
 
     return (
-      <div className="rb-registration grid min-h-screen place-items-center bg-[#f4f6fb] p-4 text-slate-900">
+      <div className="rb-registration grid min-h-screen place-items-center bg-[#f5f8fc] p-4 text-slate-900">
         <style>{WIZARD_STYLES}</style>
         <section className="rb-step-in w-full max-w-[840px] rounded-[22px] border border-[#dfe4ed] bg-white px-6 py-10 sm:px-8 sm:py-11">
-          <div className="mx-auto grid h-[108px] w-[108px] place-items-center rounded-full bg-[#dcfce7] text-[#16a34a]">
+          <div className="mx-auto grid h-[108px] w-[108px] place-items-center rounded-full bg-[#cfe9ef] text-[#0e7490]">
             <Check className="h-12 w-12 stroke-[2.4]" />
           </div>
           <div className="mt-5 text-center leading-tight">
@@ -2178,14 +2184,14 @@ export function RegisterBusinessPage() {
               </div>
             ))}
           </div>
-          <div className="mt-5 rounded-2xl border border-[#ffe19a] bg-[#fffbea] px-5 py-4 text-base font-semibold leading-relaxed text-[#8a5a00]">
+          <div className="mt-5 rounded-2xl border border-[#a3c4fb] bg-[#eef4ff] px-5 py-4 text-base font-semibold leading-relaxed text-[#1e3a8a]">
             Assigned to an onboarding executive by round robin. The customer gets the confirmation link on WhatsApp and email.
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={resetForm} className="h-[62px] rounded-2xl border border-[#dfe4ed] bg-white px-6 text-base font-bold text-slate-900 transition-colors hover:bg-[#f7f9fd]">
               Register another business
             </button>
-            <button type="button" onClick={() => navigate({ to: '/onboarding-head/customers' as never })} className="h-[62px] rounded-2xl bg-[#2459e0] px-6 text-base font-bold text-white transition-colors hover:bg-[#1a45b8]">
+            <button type="button" onClick={() => navigate({ to: '/onboarding-head/customers' as never })} className="h-[62px] rounded-2xl bg-[#2563eb] px-6 text-base font-bold text-white transition-colors hover:bg-[#1e40af]">
               Go to Customer List
             </button>
           </div>
@@ -2199,8 +2205,8 @@ export function RegisterBusinessPage() {
       <style>{WIZARD_STYLES}</style>
 
       {/* ─── Sticky header: back, title, progress ─── */}
-      <header className="sticky top-0 z-30 border-b border-[#e6e9f0] bg-white/95 backdrop-blur">
-        <div className="flex min-h-[58px] items-center gap-2.5 px-3 py-2 sm:px-4">
+      <header className="rb-head sticky top-0 z-30">
+        <div className="mx-auto flex min-h-[72px] w-full max-w-[1120px] items-center gap-2.5 px-3 py-2 sm:gap-4 sm:px-4">
           <button
             type="button"
             onClick={() => {
@@ -2210,49 +2216,44 @@ export function RegisterBusinessPage() {
                 navigate({ to: '/login' as never })
               }
             }}
-            className="flex h-9 w-9 flex-none items-center justify-center rounded-[10px] border border-[#e6e9f0] text-slate-500 transition-colors hover:bg-[#f4f6fb] hover:text-slate-900"
+            className="flex h-9 w-9 flex-none items-center justify-center rounded-[10px] border border-[#e3e9f2] text-slate-500 transition-colors hover:bg-[#f5f8fc] hover:text-slate-900"
             aria-label="Back"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <div
-            aria-label="MBG"
-            className="grid h-[34px] w-[34px] flex-none place-items-center rounded-[10px] bg-[#2459e0] text-[12px] font-bold text-white shadow-[inset_0_-3px_0_#ffc629]"
-          >
-            <span aria-hidden="true">M<span className="text-[#ffc629]">B</span>G</span>
-          </div>
+          <img src="/mbg-card-logo.svg" alt="MBG Card" className="h-10 w-auto flex-none sm:h-[52px]" />
+          <span className="hidden h-9 w-px flex-none bg-[#d6dfeb] sm:block" aria-hidden="true" />
           <div className="mr-auto min-w-0 leading-tight">
-            <h1 className="truncate text-base font-bold text-slate-900">Register your business</h1>
-            <p className="truncate text-xs font-semibold text-slate-500">MBG Card · New customer</p>
+            <h1 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-slate-900 sm:text-[22px]">Register your business</h1>
+            <p className="truncate text-xs text-slate-500 sm:text-[13px]">New customer · no login needed</p>
           </div>
-          <div className="hidden items-center gap-2 rounded-full bg-[#f4f6fb] px-2.5 py-1.5 sm:flex">
-            <span className="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#e2e6ee]">
+          <div className="hidden items-center gap-2 rounded-full bg-[#f5f8fc] px-2.5 py-1.5 sm:flex">
+            <span className="h-1.5 w-[60px] overflow-hidden rounded-full bg-[#e3e9f2]">
               <span className="block h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${progressPct}%` }} />
             </span>
-            <span className="whitespace-nowrap text-xs font-bold tabular-nums text-[#1a45b8]">{completedCount}/{SECTIONS.length} done</span>
+            <span className="whitespace-nowrap text-xs font-bold tabular-nums text-[#1e40af]">{completedCount}/{SECTIONS.length} done</span>
           </div>
           <button
             type="button"
             onClick={() => {
               window.location.href = '/hrm/login'
             }}
-            className="relative hidden h-[34px] cursor-pointer items-center overflow-hidden rounded-[10px] px-3 text-[13px] font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.98] md:inline-flex"
+            className="rb-head__pill hidden md:inline-flex"
           >
-            <HrmOrangeBg />
-            <span className="relative z-10">HRM Login</span>
+            <span>HRM Login</span>
           </button>
           <button
             type="button"
             onClick={() => navigate({ to: '/login' as never })}
-            className="relative inline-flex h-[34px] cursor-pointer items-center overflow-hidden rounded-[10px] px-3 text-[13px] font-semibold text-white shadow-sm transition hover:brightness-105 active:scale-[0.98] sm:px-4"
+            className="rb-head__pill rb-head__pill--primary inline-flex"
           >
-            <LoginBlueBg />
-            <span className="relative z-10">Login</span>
+            <LogIn className="h-[15px] w-[15px]" aria-hidden="true" />
+            <span>Sign in</span>
           </button>
         </div>
         <div className="h-0.5 bg-[#eef1f6] sm:hidden">
           <div
-            className="h-full bg-[#2459e0] transition-all duration-500"
+            className="h-full bg-[#2563eb] transition-all duration-500"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -2275,16 +2276,16 @@ export function RegisterBusinessPage() {
                   aria-current={isActive ? 'step' : undefined}
                   className={`group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
                     isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
-                  } ${isActive ? 'bg-[#eaf0ff]' : 'hover:bg-[#f7f9fd]'}`}
+                  } ${isActive ? 'bg-[#eaf1fe]' : 'hover:bg-[#f7f9fd]'}`}
                 >
                   <span
                     className={`grid h-[30px] w-[30px] flex-none place-items-center rounded-full border-[1.5px] transition-all duration-200 ${
                       done
                         ? `rb-pop border-emerald-500 bg-emerald-500 text-white ${
-                            isActive ? 'shadow-[0_0_0_4px_#d1fae5]' : ''
+                            isActive ? 'shadow-[0_0_0_4px_#cfe9ef]' : ''
                           }`
                         : isActive
-                          ? 'border-[#2459e0] bg-[#2459e0] text-white shadow-[0_0_0_4px_#dde7ff]'
+                          ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-[0_0_0_4px_#dde7ff]'
                           : isLocked
                             ? 'border-slate-200 bg-slate-50 text-slate-300'
                             : 'border-slate-300 bg-white text-slate-500 group-hover:border-blue-400 group-hover:text-blue-600'
@@ -2332,13 +2333,13 @@ export function RegisterBusinessPage() {
             onChangeCapture={() => {
               skipAutoAdvanceRef.current = false
             }}
-            className="rb-step-in flex min-h-[calc(100vh-100px)] flex-col overflow-hidden rounded-2xl border border-[#e6e9f0] bg-white"
+            className="rb-step-in flex min-h-[calc(100vh-100px)] flex-col overflow-hidden rounded-2xl border border-[#e3e9f2] bg-white"
           >
             {/* Card header */}
             <div className="relative flex items-center gap-3 border-b border-[#eef1f6] px-4 pb-5 pt-3.5 sm:px-[18px]">
               <span
                 className={`grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl text-base font-bold text-white ${
-                  pageComplete ? 'bg-emerald-500' : 'bg-[#2459e0]'
+                  pageComplete ? 'bg-emerald-500' : 'bg-[#2563eb]'
                 }`}
               >
                 {pageComplete ? (
@@ -2377,8 +2378,8 @@ export function RegisterBusinessPage() {
                 </span>
               )}
               <div className="absolute bottom-2 left-[18px] right-[18px] grid grid-cols-2 gap-1.5">
-                <span className="h-1 rounded-full bg-[#2459e0]" />
-                <span className={`h-1 rounded-full ${pageNumber === 2 ? 'bg-[#2459e0]' : 'bg-[#e6e9f0]'}`} />
+                <span className="h-1 rounded-full bg-[#2563eb]" />
+                <span className={`h-1 rounded-full ${pageNumber === 2 ? 'bg-[#2563eb]' : 'bg-[#e3e9f2]'}`} />
               </div>
             </div>
 
@@ -2392,7 +2393,9 @@ export function RegisterBusinessPage() {
                   {isFirstPage && (
                     <section className="space-y-4 pt-2">
                       <SectionHeading number={1} title="Business details" subtitle="Who the customer is" />
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {/* Design: three columns on wide screens (client, business, email / phone, city,
+                        onboarding city / website, webinar, invoice / remark). */}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <Field label="Client Name" htmlFor="ownerName" required>
                         <input
                           id="ownerName"
@@ -2415,7 +2418,7 @@ export function RegisterBusinessPage() {
                           className={inputClass()}
                         />
                       </Field>
-                      <div className="sm:col-span-2">
+                      <div className="sm:col-span-2 lg:col-span-1">
                         <Field
                           label="Email"
                           htmlFor="email"
@@ -2618,7 +2621,7 @@ export function RegisterBusinessPage() {
                           />
                         </div>
                       </div>
-                                            <div className="sm:col-span-2">
+                      <div className="sm:col-span-2 lg:col-span-1">
                         <span className="mb-1 block text-xs font-semibold text-slate-600">
                           Invoice Details <span className="text-red-500">*</span>
                         </span>
@@ -2648,7 +2651,7 @@ export function RegisterBusinessPage() {
                         </div>
                       </div>
                       {formData.invoiceOption === 'gstin' && (
-                        <div className="sm:col-span-2">
+                        <div className="sm:col-span-2 lg:col-span-3">
                           <Field
                             label="GSTIN Number"
                             htmlFor="gstinForInvoice"
@@ -2687,7 +2690,7 @@ export function RegisterBusinessPage() {
                         </div>
                       )}
                       {formData.invoiceOption === 'address' && (
-                        <div className="sm:col-span-2">
+                        <div className="sm:col-span-2 lg:col-span-3">
                           <Field
                             label="Complete Address"
                             htmlFor="completeAddress"
@@ -2706,7 +2709,7 @@ export function RegisterBusinessPage() {
                           </Field>
                         </div>
                       )}
-                      <div className="sm:col-span-2 min-[1100px]:col-span-4">
+                      <div className="sm:col-span-2 lg:col-span-3">
                         <Field
                           label="Remark (optional)"
                           htmlFor="remark"
@@ -2789,7 +2792,7 @@ export function RegisterBusinessPage() {
                                   </div>
                                 )}
                               </div>
-                              <button type="button" disabled={otpBusy || !(otpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="h-11 shrink-0 rounded-xl bg-[#2459e0] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a45b8] focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:text-white" onClick={async () => {
+                              <button type="button" disabled={otpBusy || !(otpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="h-11 shrink-0 rounded-xl bg-[#2563eb] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1e40af] focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:text-white" onClick={async () => {
                                 setOtpBusy(true); setOtpMessage(''); setOtpValue(''); setVerifiedContact(''); clearPaymentAccess()
                                 try { await sendPaymentContactOtp(chosenContact); setOtpContact(chosenContact); setOtpMessage('OTP sent successfully.') }
                                 catch { setOtpContact(''); setOtpMessage('Could not request a code. Please try again.') }
@@ -2813,8 +2816,8 @@ export function RegisterBusinessPage() {
                                 style={{
                                   color:
                                     otpMessage === 'OTP sent successfully.' || otpMessage === 'Contact verified.'
-                                      ? '#15803d'
-                                      : '#dc2626',
+                                      ? '#155e75'
+                                      : '#4338ca',
                                 }}
                               >
                                 {otpMessage}
@@ -3229,7 +3232,7 @@ export function RegisterBusinessPage() {
                                             : 'cursor-pointer border-slate-200 bg-slate-50/60 hover:border-blue-300 hover:bg-white'
                                       } ${
                                         isViewingFeatures
-                                          ? 'shadow-[0_0_0_2px_#60a5fa,0_4px_10px_rgba(15,23,42,0.1)]'
+                                          ? 'shadow-[0_0_0_2px_#60a5fa,0_4px_10px_rgba(15,27,45,0.1)]'
                                           : ''
                                       }`}
                                     >
@@ -3262,7 +3265,7 @@ export function RegisterBusinessPage() {
                                             {pkg.name}
                                           </h3>
                                           {isSelected ? (
-                                            <span className="flex-shrink-0 rounded-full bg-[#2459e0] px-3 py-1 text-xs font-bold text-white">
+                                            <span className="flex-shrink-0 rounded-full bg-[#2563eb] px-3 py-1 text-xs font-bold text-white">
                                               Selected
                                             </span>
                                           ) : isExceedingPayment ? (
@@ -3270,7 +3273,7 @@ export function RegisterBusinessPage() {
                                               Exceeds payment
                                             </span>
                                           ) : (
-                                            <span className="flex-shrink-0 rounded-full bg-[#dcfce7] px-3 py-1 text-xs font-bold text-[#15803d]">
+                                            <span className="flex-shrink-0 rounded-full bg-[#cfe9ef] px-3 py-1 text-xs font-bold text-[#155e75]">
                                               Fits payment
                                             </span>
                                           )}
@@ -3735,7 +3738,7 @@ export function RegisterBusinessPage() {
               <button
                 type="button"
                 onClick={() => goToStep('packages')}
-                className={`h-10 cursor-pointer rounded-xl border border-[#e2e6ee] bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-[#f4f6fb] ${
+                className={`h-10 cursor-pointer rounded-xl border border-[#e3e9f2] bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-[#f5f8fc] ${
                   isFirstPage ? 'invisible' : ''
                 }`}
               >
@@ -3755,7 +3758,7 @@ export function RegisterBusinessPage() {
                       : goToStep('financial')
                   }
                   disabled={!pageComplete}
-                  className="h-10 cursor-pointer rounded-xl bg-[#2459e0] px-[18px] text-[13px] font-semibold text-white transition-colors hover:bg-[#1a45b8] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-white"
+                  className="h-10 cursor-pointer rounded-xl bg-[#2563eb] px-[18px] text-[13px] font-semibold text-white transition-colors hover:bg-[#1e40af] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-white"
                 >
                   {!isFirstPage ? 'Complete Registration' : 'Continue →'}
                 </button>
@@ -4455,74 +4458,6 @@ export function RegisterBusinessPage() {
    Presentational subcomponents
    ───────────────────────────────────────────────────────────────── */
 
-/* Abstract blue background for the header "Login" button. */
-function LoginBlueBg() {
-  return (
-    <svg
-      className="absolute inset-0 h-full w-full"
-      viewBox="0 0 120 44"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="loginBlueGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3b82f6" />
-          <stop offset="1" stopColor="#1d4ed8" />
-        </linearGradient>
-      </defs>
-      <rect width="120" height="44" fill="url(#loginBlueGrad)" />
-      <circle cx="104" cy="6" r="22" fill="#60a5fa" opacity="0.35" />
-      <circle cx="10" cy="42" r="18" fill="#1e40af" opacity="0.45" />
-      <path
-        d="M0 30 C25 18 45 40 70 28 S105 20 120 30 V44 H0Z"
-        fill="#93c5fd"
-        opacity="0.25"
-      />
-      <path
-        d="M0 14 C20 6 40 22 62 12 S100 4 120 12"
-        stroke="#bfdbfe"
-        strokeOpacity="0.4"
-        strokeWidth="1.5"
-        fill="none"
-      />
-    </svg>
-  )
-}
-
-/* Abstract orange background for the header "HRM Login" button. */
-function HrmOrangeBg() {
-  return (
-    <svg
-      className="absolute inset-0 h-full w-full"
-      viewBox="0 0 120 44"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="hrmOrangeGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fb923c" />
-          <stop offset="1" stopColor="#ea580c" />
-        </linearGradient>
-      </defs>
-      <rect width="120" height="44" fill="url(#hrmOrangeGrad)" />
-      <circle cx="102" cy="4" r="22" fill="#fdba74" opacity="0.4" />
-      <circle cx="12" cy="42" r="18" fill="#c2410c" opacity="0.4" />
-      <path
-        d="M0 30 C25 18 45 40 70 28 S105 20 120 30 V44 H0Z"
-        fill="#fed7aa"
-        opacity="0.25"
-      />
-      <path
-        d="M0 14 C20 6 40 22 62 12 S100 4 120 12"
-        stroke="#ffedd5"
-        strokeOpacity="0.45"
-        strokeWidth="1.5"
-        fill="none"
-      />
-    </svg>
-  )
-}
-
 function SectionHeading({
   number,
   title,
@@ -4534,7 +4469,7 @@ function SectionHeading({
 }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-[#e8efff] text-[13px] font-bold text-[#1a45b8]">
+      <span className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-[#e8efff] text-[13px] font-bold text-[#1e40af]">
         {number}
       </span>
       <div className="min-w-0 leading-tight">
@@ -4621,7 +4556,7 @@ function FeaturesPanel({
       role="dialog"
       aria-modal="false"
       aria-label="Included Features"
-      className="rb-panel-in sticky top-[82px] z-10 flex h-[calc(100vh-120px)] w-[380px] flex-none flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_25px_rgba(15,23,42,0.1)] max-[1100px]:fixed max-[1100px]:inset-y-0 max-[1100px]:right-0 max-[1100px]:top-0 max-[1100px]:z-50 max-[1100px]:h-auto max-[1100px]:w-[88vw] max-[1100px]:max-w-[400px] max-[1100px]:rounded-none"
+      className="rb-panel-in sticky top-[82px] z-10 flex h-[calc(100vh-120px)] w-[380px] flex-none flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_25px_rgba(15,27,45,0.1)] max-[1100px]:fixed max-[1100px]:inset-y-0 max-[1100px]:right-0 max-[1100px]:top-0 max-[1100px]:z-50 max-[1100px]:h-auto max-[1100px]:w-[88vw] max-[1100px]:max-w-[400px] max-[1100px]:rounded-none"
     >
       {/* Header */}
       <div className="flex justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3.5">
@@ -4801,8 +4736,8 @@ function ChoiceCard({
       htmlFor={id}
       className={`flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border px-3 text-[13px] font-semibold transition-all ${
         selected
-          ? 'border-[#2459e0] bg-[#f4f7ff] text-[#1a45b8] shadow-[0_0_0_3px_#e8efff]'
-          : 'border-[#e2e6ee] bg-white text-slate-700 hover:border-blue-300'
+          ? 'border-[#2563eb] bg-[#f4f7ff] text-[#1e40af] shadow-[0_0_0_3px_#e8efff]'
+          : 'border-[#e3e9f2] bg-white text-slate-700 hover:border-blue-300'
       }`}
     >
       <input

@@ -819,7 +819,7 @@ export function DepartmentUsersPage() {
       {isAutowebsionDept ? (
         <div className="space-y-4 mb-4">
           {/* Top Toolbar: Tabs on left, Actions on right */}
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
             {/* Tabs: Department 1, Department 2, AUTOWEBSION */}
             <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100/90 p-1.5 border border-slate-200/80">
               <button
@@ -898,8 +898,9 @@ export function DepartmentUsersPage() {
               </button>
             </div>
 
-            {/* Action Buttons: Export, Department Learning, Add User */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            {/* Action Buttons: Export, Department Learning, Bulk Assign, Add User — always one row
+                (bug list); the row scrolls sideways on a narrow phone instead of wrapping. */}
+            <div className="flex flex-nowrap items-center gap-2.5 max-w-full overflow-x-auto whitespace-nowrap [&>*]:shrink-0">
               <Button
                 type="button"
                 variant="secondary"
@@ -1060,7 +1061,7 @@ export function DepartmentUsersPage() {
               />
             )}
           />
-          <div className="p-4 border-t border-[#e7ebf3] bg-[#fafcff]/60">
+          <div className="p-4 border-t border-[#e3e9f2] bg-[#fafcff]/60">
             <TablePagination
               page={page}
               pageSize={pageSize}

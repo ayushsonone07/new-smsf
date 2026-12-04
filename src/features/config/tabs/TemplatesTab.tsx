@@ -158,10 +158,10 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
     Object.entries(SAMPLE_PREVIEW_VARS).forEach(([tag, val]) => {
       text = text.replaceAll(
         tag,
-        `<strong style="color:#2563eb;background:#eff6ff;padding:0 4px;border-radius:4px">${val}</strong>`,
+        `<strong style="color:#2563eb;background:#eaf1fe;padding:0 4px;border-radius:4px">${val}</strong>`,
       )
     })
-    return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:12px/1.6 ui-sans-serif,system-ui,sans-serif;color:#334155;white-space:pre-wrap;word-break:break-word}</style></head><body>${text}</body></html>`
+    return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:12px/1.6 ui-sans-serif,system-ui,sans-serif;color:#3d4b5f;white-space:pre-wrap;word-break:break-word}</style></head><body>${text}</body></html>`
   }
 
   return (

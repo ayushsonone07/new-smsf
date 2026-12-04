@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgb(15 23 42 / 58%);
+  background: rgb(15 27 45 / 58%);
   backdrop-filter: blur(5px);
 }
 
@@ -16,11 +16,11 @@
   max-height: min(72vh, 560px);
   overflow-x: hidden;
   overflow-y: auto;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 20px;
   background: #fff;
-  box-shadow: 0 28px 80px rgb(15 23 42 / 28%);
-  scrollbar-color: #94a3b8 #f1f5f9;
+  box-shadow: 0 28px 80px rgb(15 27 45 / 28%);
+  scrollbar-color: #8a99ae #eff3f8;
   scrollbar-width: thin;
 }
 
@@ -31,17 +31,17 @@
 .department-flow__modal::-webkit-scrollbar-track {
   margin-block: 12px;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: #eff3f8;
 }
 
 .department-flow__modal::-webkit-scrollbar-thumb {
-  border: 2px solid #f1f5f9;
+  border: 2px solid #eff3f8;
   border-radius: 999px;
-  background: #94a3b8;
+  background: #8a99ae;
 }
 
 .department-flow__modal::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #5f6f84;
 }
 
 .department-flow__header {
@@ -51,7 +51,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 28px 32px 22px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eff3f8;
 }
 
 .department-flow__title-row,
@@ -63,20 +63,20 @@
 
 .department-flow__title-row {
   gap: 12px;
-  color: #2459e0;
+  color: #2563eb;
 }
 
 .department-flow__title-row > svg {
   flex: 0 0 auto;
   padding: 4px;
   border-radius: 9px;
-  background: #eff6ff;
+  background: #eaf1fe;
   box-sizing: content-box;
 }
 
 .department-flow__title-row h2 {
   margin: 0;
-  color: #111827;
+  color: #0f1b2d;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -86,7 +86,7 @@
   flex-wrap: wrap;
   gap: 10px;
   margin: 9px 0 0 44px;
-  color: #64748b;
+  color: #5f6f84;
   font-size: 15px;
 }
 
@@ -111,21 +111,21 @@
 }
 
 .department-flow__status--pending {
-  border-color: #fde68a;
-  color: #b45309;
-  background: #fffbeb;
+  border-color: #c7dbfd;
+  color: #1e4fa8;
+  background: #eef4ff;
 }
 
 .department-flow__status--in-progress {
-  border-color: #bfdbfe;
+  border-color: #bcd2fb;
   color: #1d4ed8;
-  background: #eff6ff;
+  background: #eaf1fe;
 }
 
 .department-flow__status--completed {
-  border-color: #a7f3d0;
-  color: #047857;
-  background: #ecfdf5;
+  border-color: #a5d8e3;
+  color: #155e75;
+  background: #e6f4f7;
 }
 
 .department-flow__close-icon {
@@ -154,17 +154,17 @@
 
 .department-flow__section {
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 14px;
   background: #fff;
-  box-shadow: 0 2px 5px rgb(15 23 42 / 3%);
+  box-shadow: 0 2px 5px rgb(15 27 45 / 3%);
 }
 
 .department-flow__section h3 {
   margin: 0;
   padding: 15px 20px;
   border-bottom: 1px solid #e8edf4;
-  background: #f8fafc;
+  background: #f5f8fc;
   color: #263244;
   font-size: 15px;
   font-weight: 700;
@@ -199,7 +199,7 @@
 .department-flow__message {
   margin: 0;
   padding: 30px 16px;
-  color: #64748b;
+  color: #5f6f84;
   text-align: center;
 }
 
@@ -221,14 +221,14 @@
   height: 52px;
   border: 1px solid #edf1f6;
   border-radius: 11px;
-  background: linear-gradient(90deg, #f8fafc 25%, #eef2f7 50%, #f8fafc 75%);
+  background: linear-gradient(90deg, #f5f8fc 25%, #eef2f7 50%, #f5f8fc 75%);
   background-size: 200% 100%;
   animation: department-flow-shimmer 1.4s ease-in-out infinite;
 }
 
 .department-flow__skeleton--heading {
   height: 46px;
-  background-color: #f1f5f9;
+  background-color: #eff3f8;
 }
 
 .department-flow__skeleton--short {
@@ -245,13 +245,13 @@
   align-items: center;
   gap: 7px;
   padding: 38px 20px;
-  color: #64748b;
+  color: #5f6f84;
   font-size: 13px;
   text-align: center;
 }
 
 .department-flow__empty strong {
-  color: #334155;
+  color: #3d4b5f;
   font-size: 15px;
 }
 
@@ -262,7 +262,7 @@
   height: 48px;
   margin-bottom: 5px;
   border-radius: 14px;
-  background: #eff6ff;
+  background: #eaf1fe;
   color: #2563eb;
 }
 
@@ -271,13 +271,13 @@
   flex: 0 0 auto;
   justify-content: flex-end;
   padding: 16px 32px 24px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #eff3f8;
 }
 
 .department-flow__footer button {
   min-width: 102px;
   padding: 11px 20px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #e3e9f2;
   border-radius: 11px;
   background: white;
   color: #111;
@@ -289,11 +289,11 @@
 
 .department-flow__footer button:hover,
 .department-flow__close-icon:hover {
-  background: #f8fafc;
+  background: #f5f8fc;
 }
 
 .department-flow__footer button:hover {
-  border-color: #cbd5e1;
+  border-color: #cfd9e6;
 }
 
 .department-flow__close-icon:focus-visible,

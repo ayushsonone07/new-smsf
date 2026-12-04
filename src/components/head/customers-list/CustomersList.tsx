@@ -762,7 +762,7 @@ export function AssigneeDropdown({
               )
             })}
             {hasMore && (
-              <div style={{ textAlign: 'center', padding: '6px 0', fontSize: 11, color: '#94a3b8' }}>
+              <div style={{ textAlign: 'center', padding: '6px 0', fontSize: 11, color: '#8a99ae' }}>
                 Scroll for more ({visibleAssignees.length} / {filteredAssignees.length})…
               </div>
             )}
@@ -1300,12 +1300,12 @@ function CustomerRow({
                   alignItems: 'center',
                   gap: '4px',
                   borderRadius: '9999px',
-                  border: '1px solid #ffe19a',
-                  backgroundColor: '#fff5d6',
+                  border: '1px solid #a3c4fb',
+                  backgroundColor: '#dbe7fd',
                   padding: '2px 8px',
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#8a5a00',
+                  color: '#1e3a8a',
                   cursor: 'pointer',
                 }}
               >
@@ -1428,10 +1428,10 @@ function CustomerRow({
                 const pct = Number(rawPct)
                 const pctStyle =
                   pct >= 80
-                    ? { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' }
+                    ? { bg: '#e6f4f7', color: '#155e75', border: '#a5d8e3' }
                     : pct >= 40
-                      ? { bg: '#fffbeb', color: '#b45309', border: '#fde68a' }
-                      : { bg: '#fff1f2', color: '#be123c', border: '#fecdd3' }
+                      ? { bg: '#eef4ff', color: '#1e4fa8', border: '#c7dbfd' }
+                      : { bg: '#eef0fd', color: '#3730a3', border: '#c7cbf6' }
                 return (
                   <span
                     style={{
@@ -1486,9 +1486,9 @@ function CustomerRow({
                       gap: '5px',
                       padding: '3px 9px',
                       borderRadius: '8px',
-                      border: isDelivered ? '1px solid #a7f3d0' : '1px solid #cbd5e1',
-                      backgroundColor: isDelivered ? '#ecfdf5' : '#f8fafc',
-                      color: isDelivered ? '#047857' : '#475569',
+                      border: isDelivered ? '1px solid #a5d8e3' : '1px solid #cfd9e6',
+                      backgroundColor: isDelivered ? '#e6f4f7' : '#f5f8fc',
+                      color: isDelivered ? '#155e75' : '#4a5a6f',
                       fontSize: '11.5px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1536,9 +1536,9 @@ function CustomerRow({
                       gap: '4px',
                       padding: '3px 8px',
                       borderRadius: '8px',
-                      border: '1px solid #99f6e4',
-                      backgroundColor: '#f0fdfa',
-                      color: '#0f766e',
+                      border: '1px solid #a5d8e3',
+                      backgroundColor: '#e6f4f7',
+                      color: '#155e75',
                       fontSize: '11px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1564,12 +1564,12 @@ function CustomerRow({
               const isInProgress = st === 'IN_PROGRESS' || st === 'INPROGRESS' || st.includes('PROGRESS')
 
               const badgeColors = isCompleted
-                ? { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0', icon: 'check' as const, cls: 'cl-service-pill--completed' }
+                ? { bg: '#e6f4f7', color: '#155e75', border: '#a5d8e3', icon: 'check' as const, cls: 'cl-service-pill--completed' }
                 : isWaitingAck
-                  ? { bg: '#faf5ff', color: '#7e22ce', border: '#e9d5ff', icon: 'clock' as const, cls: 'cl-service-pill--waiting-ack' }
+                  ? { bg: '#eaf1fe', color: '#1d4ed8', border: '#bcd2fb', icon: 'clock' as const, cls: 'cl-service-pill--waiting-ack' }
                   : isInProgress
-                    ? { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe', icon: 'clock' as const, cls: 'cl-service-pill--in-progress' }
-                    : { bg: '#fffbeb', color: '#b45309', border: '#fde68a', icon: 'alert' as const, cls: 'cl-service-pill--pending' }
+                    ? { bg: '#eaf1fe', color: '#1d4ed8', border: '#bcd2fb', icon: 'clock' as const, cls: 'cl-service-pill--in-progress' }
+                    : { bg: '#eef4ff', color: '#1e4fa8', border: '#c7dbfd', icon: 'alert' as const, cls: 'cl-service-pill--pending' }
 
               return (
                 <button
@@ -1605,8 +1605,8 @@ function CustomerRow({
                   fontSize: '11px',
                   fontWeight: 700,
                   color: '#2563eb',
-                  background: '#eff6ff',
-                  border: '1px solid #bfdbfe',
+                  background: '#eaf1fe',
+                  border: '1px solid #bcd2fb',
                   padding: '2px 7px',
                   borderRadius: '9999px',
                   cursor: 'pointer',
@@ -1950,7 +1950,7 @@ function CustomerRow({
                 style={{
                   position: 'relative',
                   padding: '6px 8px',
-                  backgroundColor: '#f8fafc',
+                  backgroundColor: '#f5f8fc',
                   borderRadius: '6px',
                   minHeight: '32px',
                 }}
@@ -1983,7 +1983,7 @@ function CustomerRow({
                   alignItems: 'center',
                   gap: '4px',
                   fontSize: '11px',
-                  color: '#94a3b8',
+                  color: '#8a99ae',
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',

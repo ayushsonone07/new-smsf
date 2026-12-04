@@ -21,9 +21,9 @@
 }
 
 .crm-route-alert.is-success {
-  background-color: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
+  background-color: #e6f4f7;
+  border: 1px solid #a5d8e3;
+  color: #134e5e;
 }
 
 .crm-route-alert.is-error {
@@ -48,7 +48,7 @@
 .crm-route-label {
   font-size: max(0.82rem, 11px);
   font-weight: 650;
-  color: #1e293b;
+  color: #1b2738;
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -57,16 +57,16 @@
 .crm-route-badge-subtle {
   font-size: max(0.68rem, 11px);
   font-weight: 600;
-  color: #64748b;
-  background: #f1f5f9;
+  color: #5f6f84;
+  background: #eff3f8;
   padding: 0.1rem 0.45rem;
   border-radius: 9999px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
 }
 
 .crm-route-helper {
   font-size: max(0.74rem, 11px);
-  color: #64748b;
+  color: #5f6f84;
   line-height: 1.35;
 }
 
@@ -85,9 +85,9 @@
   padding: 0.35rem 0.75rem;
   font-size: max(0.75rem, 11px);
   font-weight: 600;
-  color: #334155;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  color: #3d4b5f;
+  background: #f5f8fc;
+  border: 1px solid #e3e9f2;
   border-radius: 9999px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -95,14 +95,14 @@
 }
 
 .crm-preset-chip-btn:hover:not(:disabled) {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: #eff3f8;
+  border-color: #cfd9e6;
+  color: #0f1b2d;
   transform: translateY(-1px);
 }
 
 .crm-preset-chip-btn.is-active {
-  background: #eff6ff;
+  background: #eaf1fe;
   border-color: #3b82f6;
   color: #1d4ed8;
   font-weight: 700;
@@ -125,19 +125,19 @@
 .crm-route-input-icon {
   position: absolute;
   left: 0.85rem;
-  color: #94a3b8;
+  color: #8a99ae;
   pointer-events: none;
 }
 
 .crm-route-text-input {
   width: 100%;
   padding: 0.6rem 0.85rem 0.6rem 2.4rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: max(0.82rem, 11px);
   font-weight: 500;
-  color: #0f172a;
+  color: #0f1b2d;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 0.65rem;
   outline: none;
   transition: all 0.15s ease;
@@ -149,13 +149,13 @@
 }
 
 .crm-route-text-input::placeholder {
-  color: #94a3b8;
+  color: #8a99ae;
   font-family: inherit;
 }
 
 .crm-route-text-input:disabled {
-  background: #f8fafc;
-  color: #94a3b8;
+  background: #f5f8fc;
+  color: #8a99ae;
   cursor: not-allowed;
 }
 
@@ -166,8 +166,8 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.45rem 0.75rem;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: #eaf1fe;
+  border: 1px solid #bcd2fb;
   border-radius: 0.55rem;
   font-size: max(0.76rem, 11px);
   color: #1e40af;
@@ -180,7 +180,7 @@
   background: rgba(255, 255, 255, 0.6);
   padding: 0.1rem 0.35rem;
   border-radius: 0.35rem;
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
 }
 
 .crm-route-apply-btn {
@@ -208,25 +208,25 @@
   gap: 0.75rem;
   margin-top: 0.65rem;
   padding-top: 0.85rem;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #eff3f8;
 }
 
 .crm-route-btn-cancel {
   padding: 0.5rem 1rem;
   font-size: max(0.8rem, 11px);
   font-weight: 600;
-  color: #475569;
+  color: #4a5a6f;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 0.6rem;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .crm-route-btn-cancel:hover:not(:disabled) {
-  background: #f8fafc;
-  color: #0f172a;
-  border-color: #94a3b8;
+  background: #f5f8fc;
+  color: #0f1b2d;
+  border-color: #8a99ae;
 }
 
 .crm-route-btn-cancel:disabled {

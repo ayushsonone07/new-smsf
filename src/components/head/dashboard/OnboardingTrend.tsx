@@ -49,8 +49,8 @@ export function OnboardingTrend({
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const series = [
     { name: 'New', values: newCustomers, color: '#2563eb' },
-    { name: 'Completed', values: completed, color: '#eab308' },
-    { name: 'Prev. period', values: previousPeriod, color: '#94a3b8', dashed: true },
+    { name: 'Completed', values: completed, color: '#60a5fa' },
+    { name: 'Prev. period', values: previousPeriod, color: '#8a99ae', dashed: true },
   ].filter((item) => item.values.length > 0)
   const pointCount = Math.max(
     labels.length,
@@ -145,14 +145,14 @@ export function OnboardingTrend({
                 const label = Math.round(maxValue * (1 - index / 4))
                 return (
                   <g key={index}>
-                    <line x1="35" y1={y} x2="520" y2={y} stroke="#e8edf5" strokeDasharray="2 3" />
-                    <text x="24" y={y + 4} fill="#64748b" fontSize="11" textAnchor="end">
+                    <line x1="35" y1={y} x2="520" y2={y} stroke="#e3e9f2" strokeDasharray="2 3" />
+                    <text x="24" y={y + 4} fill="#5f6f84" fontSize="11" textAnchor="end">
                       {label}
                     </text>
                   </g>
                 )
               })}
-              <line x1="35" y1={chartBottom} x2="520" y2={chartBottom} stroke="#e2e8f0" />
+              <line x1="35" y1={chartBottom} x2="520" y2={chartBottom} stroke="#e3e9f2" />
 
               {series.map((item) => {
                 const path = makeLinePath(item.values, maxValue)
@@ -178,7 +178,7 @@ export function OnboardingTrend({
 
               {activeIndex !== null && (
                 <g>
-                  <line x1={activeX} y1={chartTop} x2={activeX} y2={chartBottom} stroke="#94a3b8" strokeDasharray="2 3" />
+                  <line x1={activeX} y1={chartTop} x2={activeX} y2={chartBottom} stroke="#8a99ae" strokeDasharray="2 3" />
                   {series.map((item) => {
                     const value = item.values[activeIndex]
                     if (!Number.isFinite(value)) return null
@@ -205,7 +205,7 @@ export function OnboardingTrend({
                     key={index}
                     x={x}
                     y="151"
-                    fill={index === activeIndex ? '#1d4ed8' : '#94a3b8'}
+                    fill={index === activeIndex ? '#1d4ed8' : '#8a99ae'}
                     fontSize="10.5"
                     fontWeight={index === activeIndex ? '700' : '400'}
                     textAnchor="middle"

@@ -2,16 +2,6 @@
 import { Fragment, useState, useRef, useEffect } from 'react'
 
 import {
-  LayoutDashboard,
-  UsersRound,
-  UserRoundCheck,
-  BriefcaseBusiness,
-  History,
-  Workflow,
-  ChartNoAxesColumnIncreasing,
-  Clock3,
-  ChartColumnIncreasing,
-  CircleHelp,
   ChevronDown,
   Menu,
   X,
@@ -43,6 +33,7 @@ import {
   type HelpCenterTab,
 } from '../../../features/departments/head/utils/helpCenterTab'
 
+import { getMenuIcon } from './headMenuIcons'
 import './HeadSidebar.css'
 
 const HELP_TAB_ICONS: Record<HelpCenterTab, LucideIcon> = {
@@ -68,30 +59,6 @@ interface HeadSidebarProps {
   role?: HeadRole
   onRoleChange?: (role: HeadRole) => void
   onLogout: () => void
-}
-
-/*
- * Map dynamic menu labels to Lucide icons.
- * Existing HeadNavItem data and navigation keys
- * remain unchanged.
- */
-const MENU_ICONS: Record<string, LucideIcon> = {
-  dashboard: LayoutDashboard,
-  'department user': UsersRound,
-  'customer list': UserRoundCheck,
-  'billing list': BriefcaseBusiness,
-  history: History,
-  'service flow': Workflow,
-  'member performance': ChartNoAxesColumnIncreasing,
-  attendance: Clock3,
-  analytics: ChartColumnIncreasing,
-  '': CircleHelp,
-}
-
-function getMenuIcon(item: HeadNavItem): LucideIcon {
-  const normalizedLabel = item.label.toLowerCase().trim()
-
-  return MENU_ICONS[normalizedLabel] ?? CircleHelp
 }
 
 export function HeadSidebar({
@@ -171,12 +138,14 @@ export function HeadSidebar({
         title={item.label}
         onClick={() => handleSelect(item)}
       >
-        <NavIcon
-          className="hnav__icon"
-          size={16}
-          strokeWidth={1.9}
-          aria-hidden="true"
-        />
+        <span className="hnav__tile">
+          <NavIcon
+            className="hnav__icon"
+            size={15}
+            strokeWidth={1.9}
+            aria-hidden="true"
+          />
+        </span>
 
         <span className="hnav__label" aria-hidden={!open}>
           {item.label}

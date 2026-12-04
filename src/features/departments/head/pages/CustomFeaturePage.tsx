@@ -320,7 +320,7 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
         <button className="dynamic-action-button dynamic-view-button" type="button" onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>
           <FileText size={15} /> View <ExternalLink size={12} />
         </button>
-      ) : <span style={{ color: '#94a3b8' }}>No bill</span>
+      ) : <span style={{ color: '#8a99ae' }}>No bill</span>
     }
     return displayValue(valueForColumn(row, columnName))
   }
@@ -347,12 +347,12 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
           style={{
             background: '#ffffff',
             borderRadius: '14px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             padding: '1.25rem 1.5rem',
           }}
         >
           <div className="dynamic-route-toolbar">
-            <h3 style={{ margin: 0, fontSize: '1rem', color: '#1e293b' }}>Route Data</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem', color: '#1b2738' }}>Route Data</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span className="dynamic-route-count">
                 {filteredRows.length} row{filteredRows.length === 1 ? '' : 's'}
@@ -473,19 +473,19 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
               height="69"
               rx="10"
               fill="#fff"
-              stroke="#2459e0"
+              stroke="#2563eb"
               strokeWidth="5"
             />
-            <path d="M95 120h50l8 12H87l8-12Z" fill="#2459e0" />
+            <path d="M95 120h50l8 12H87l8-12Z" fill="#2563eb" />
             <path
               d="m104 78 12 12-12 12M122 102h19"
               fill="none"
-              stroke="#ffc629"
+              stroke="#60a5fa"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="7"
             />
-            <circle cx="177" cy="50" r="20" fill="#ffc629" />
+            <circle cx="177" cy="50" r="20" fill="#60a5fa" />
             <path
               d="m168 50 6 6 12-13"
               fill="none"
@@ -509,7 +509,7 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
           <div className={`modal billing-modal${closingModal === 'upload' ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="upload-bill-title">
             <div className="billing-modal__header">
               <div>
-                <h2 className="billing-modal__title" id="upload-bill-title"><Upload size={20} color="#0284c7" /> Upload Bill</h2>
+                <h2 className="billing-modal__title" id="upload-bill-title"><Upload size={20} color="#2563eb" /> Upload Bill</h2>
                 <p className="billing-modal__subtitle">{uploadCustomer.ownerName || 'Customer'}{uploadCustomer.businessName ? ` · ${uploadCustomer.businessName}` : ''}</p>
               </div>
               <button className="close-button" type="button" aria-label="Close" disabled={busy} onClick={closeUploadModal}><X size={18} /></button>

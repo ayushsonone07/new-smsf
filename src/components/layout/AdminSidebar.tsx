@@ -8,182 +8,14 @@ import {
   getSession,
 } from '../../app/auth/session'
 
-import type { UserRole } from '../../features/auth/types/auth.types'
 import { ProfileMenu } from '../common/ProfileMenu'
 import { Icon } from '../head/shared/Icon'
 
-import {
-  LayoutDashboard,
-  Building2,
-  ListChecks,
-  CreditCard,
-  Workflow,
-  UsersRound,
-  Target,
-  Wallet,
-  Bell,
-  CalendarCheck,
-  LifeBuoy,
-  Mail,
-  ChevronDown,
-  CircleDot,
-  Flag,
-  BarChart3,
-  Megaphone,
-  MapPinned,
-  type LucideIcon,
-} from 'lucide-react'
+
+import { ChevronDown, CalendarCheck } from 'lucide-react'
+import { NAV_ITEMS, type NavItem, type NavPath } from './adminNav'
 
 import './AdminSidebar.css'
-
-type NavPath =
-  | '/admin'
-  | '/admin/overview'
-  | '/admin/create-department'
-  | '/admin/customers'
-  | '/admin/services'
-  | '/admin/plans'
-  | '/admin/timelines'
-  | '/admin/service-flow'
-  | '/admin/notification-history'
-  | '/admin/bulk-email'
-  | '/admin/voice-campaigns'
-  | '/admin/field-sales'
-  | '/admin/help-support'
-  | '/admin/help-support/analytics'
-  | '/admin/help-support/departments'
-  | '/admin/help-support/status'
-  | '/admin/help-support/priority'
-  | '/manage-leads'
-  | '/manage-customers-payment'
-  | '/head'
-  | '/users'
-
-interface NavItem {
-  to: NavPath
-  label: string
-  icon: LucideIcon
-  roles: UserRole[]
-  isActive: (pathname: string) => boolean
-  badge?: number
-  children?: Array<{ to: NavPath; label: string; icon: LucideIcon }>
-}
-
-const NAV_ITEMS: NavItem[] = [
-  {
-    to: '/admin/overview',
-    label: 'Overview',
-    icon: LayoutDashboard,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/overview'),
-  },
-  {
-    to: '/admin',
-    label: 'Departments',
-    icon: Building2,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname === '/admin' ||
-      pathname.startsWith('/admin/departments') ||
-      pathname === '/admin/create-department',
-  },
-  {
-    to: '/admin/services',
-    label: 'Service List',
-    icon: ListChecks,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/services') ||
-      pathname === '/services',
-  },
-  {
-    to: '/admin/plans',
-    label: 'Plans',
-    icon: CreditCard,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/plans') ||
-      pathname === '/plans',
-  },
-  {
-    to: '/admin/timelines',
-    label: 'Services & SOP',
-    icon: Workflow,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/timelines') ||
-      pathname.startsWith('/admin/service-flow'),
-  },
-  {
-    to: '/admin/customers',
-    label: 'Customers',
-    icon: UsersRound,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/customers'),
-  },
-  {
-    to: '/manage-leads',
-    label: 'Leads',
-    icon: Target,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/manage-leads') ||
-      pathname.startsWith('/leads'),
-  },
-  {
-    to: '/admin/field-sales',
-    label: 'Field Sales',
-    icon: MapPinned,
-    roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/field-sales'),
-  },
-  {
-    to: '/manage-customers-payment',
-    label: 'Payments',
-    icon: Wallet,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/manage-customers-payment') ||
-      pathname.startsWith('/admin/payments'),
-  },
-  {
-    to: '/admin/help-support/departments',
-    label: 'Help & Support',
-    icon: LifeBuoy,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/help-support'),
-    children: [
-      { to: '/admin/help-support/departments', label: 'All Departments', icon: Building2 },
-      { to: '/admin/help-support/status', label: 'Status', icon: CircleDot },
-      { to: '/admin/help-support/priority', label: 'Priority', icon: Flag },
-    ],
-  },
-  {
-    to: '/admin/notification-history',
-    label: 'Notification History',
-    icon: Bell,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/notification-history'),
-  },
-  {
-    to: '/admin/bulk-email',
-    label: 'Bulk Email',
-    icon: Mail,
-    roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/bulk-email'),
-  },
-  {
-    to: '/admin/voice-campaigns',
-    label: 'Voice Campaigns',
-    icon: Megaphone,
-    roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/voice-campaigns') || pathname.startsWith('/admin/campaigns'),
-  },
-]
 
 interface AdminSidebarProps {
   onNavigate?: () => void
@@ -236,6 +68,8 @@ export function AdminSidebar({
   const visibleItems = NAV_ITEMS.filter(
     (item) => role ? item.roles.includes(role) : false
   )
+  const mainItems = visibleItems.filter((item) => !item.group)
+  const managementItems = visibleItems.filter((item) => item.group === 'Management')
 
   function handleLogout() {
     revokeServerSession()
@@ -248,6 +82,85 @@ export function AdminSidebar({
     setPanelOpen(false)
     onNavigate?.()
     navigate({ to })
+  }
+
+  function renderItem(item: NavItem) {
+    const NavIcon = item.icon
+    const active = item.isActive(location.pathname)
+
+    if (item.children) {
+      const expanded = helpSupportOpen || active
+      return (
+        <div className="nav-group" key={item.label}>
+          <button
+            type="button"
+            className={`nav-item nav-item--parent ${active ? 'active' : ''}`}
+            aria-expanded={expanded}
+            onClick={() => setHelpSupportOpen((value) => !value)}
+          >
+            <span className="nav-item-tile"><NavIcon className="nav-item-icon" size={15} strokeWidth={1.9} aria-hidden="true" /></span>
+            <span className="nav-item-label">{item.label}</span>
+            <ChevronDown className={`nav-item-chevron ${expanded ? 'is-open' : ''}`} size={14} aria-hidden="true" />
+          </button>
+          {expanded && (
+            <div className="nav-submenu">
+              {item.children.map((child) => {
+                const ChildIcon = child.icon
+                const childActive = location.pathname === child.to
+                return (
+                  <a
+                    key={child.to}
+                    href={child.to}
+                    className={`nav-subitem ${childActive ? 'active' : ''}`}
+                    aria-current={childActive ? 'page' : undefined}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      handleNavigation(child.to)
+                    }}
+                  >
+                    <ChildIcon size={13} strokeWidth={2} aria-hidden="true" />
+                    <span>{child.label}</span>
+                  </a>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )
+    }
+
+    return (
+      <a
+        key={item.to}
+        href={item.to}
+        aria-current={active ? 'page' : undefined}
+        className={`nav-item ${active ? 'active' : ''}`}
+        onClick={(event) => {
+          event.preventDefault()
+          handleNavigation(item.to)
+        }}
+      >
+        <span className="nav-item-tile">
+          <NavIcon
+            className="nav-item-icon"
+            size={15}
+            strokeWidth={1.9}
+            aria-hidden="true"
+          />
+        </span>
+
+        <span className="nav-item-label">
+          {item.label}
+        </span>
+
+        {item.badge !== undefined &&
+          item.badge > 0 && (
+            <span className="nav-item-badge">
+              {item.badge}
+            </span>
+          )}
+      </a>
+    )
   }
 
   return (
@@ -284,82 +197,7 @@ export function AdminSidebar({
       >
         <p className="nav-label">MAIN MENU</p>
 
-        {visibleItems.map((item) => {
-          const NavIcon = item.icon
-          const active = item.isActive(location.pathname)
-
-          if (item.children) {
-            const expanded = helpSupportOpen || active
-            return (
-              <div className="nav-group" key={item.label}>
-                <button
-                  type="button"
-                  className={`nav-item nav-item--parent ${active ? 'active' : ''}`}
-                  aria-expanded={expanded}
-                  onClick={() => setHelpSupportOpen((value) => !value)}
-                >
-                  <NavIcon className="nav-item-icon" size={16} strokeWidth={1.9} aria-hidden="true" />
-                  <span className="nav-item-label">{item.label}</span>
-                  <ChevronDown className={`nav-item-chevron ${expanded ? 'is-open' : ''}`} size={14} aria-hidden="true" />
-                </button>
-                {expanded && (
-                  <div className="nav-submenu">
-                    {item.children.map((child) => {
-                      const ChildIcon = child.icon
-                      const childActive = location.pathname === child.to
-                      return (
-                        <a
-                          key={child.to}
-                          href={child.to}
-                          className={`nav-subitem ${childActive ? 'active' : ''}`}
-                          aria-current={childActive ? 'page' : undefined}
-                          onClick={(event) => {
-                            event.preventDefault()
-                            handleNavigation(child.to)
-                          }}
-                        >
-                          <ChildIcon size={13} strokeWidth={2} aria-hidden="true" />
-                          <span>{child.label}</span>
-                        </a>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          }
-
-          return (
-            <a
-              key={item.to}
-              href={item.to}
-              aria-current={active ? 'page' : undefined}
-              className={`nav-item ${active ? 'active' : ''}`}
-              onClick={(event) => {
-                event.preventDefault()
-                handleNavigation(item.to)
-              }}
-            >
-              <NavIcon
-                className="nav-item-icon"
-                size={16}
-                strokeWidth={1.9}
-                aria-hidden="true"
-              />
-
-              <span className="nav-item-label">
-                {item.label}
-              </span>
-
-              {item.badge !== undefined &&
-                item.badge > 0 && (
-                  <span className="nav-item-badge">
-                    {item.badge}
-                  </span>
-                )}
-            </a>
-          )
-        })}
+        {mainItems.map(renderItem)}
 
         {/* HRM System uses cross-router navigation */}
         {role === 'ADMIN' && (
@@ -382,17 +220,26 @@ export function AdminSidebar({
               window.location.href = '/hrm/dashboard'
             }}
           >
-            <CalendarCheck
-              className="nav-item-icon"
-              size={19}
-              strokeWidth={1.9}
-              aria-hidden="true"
-            />
+            <span className="nav-item-tile">
+              <CalendarCheck
+                className="nav-item-icon"
+                size={15}
+                strokeWidth={1.9}
+                aria-hidden="true"
+              />
+            </span>
 
             <span className="nav-item-label">
               HRM System
             </span>
           </a>
+        )}
+
+        {managementItems.length > 0 && (
+          <>
+            <p className="nav-label nav-label--group">MANAGEMENT</p>
+            {managementItems.map(renderItem)}
+          </>
         )}
       </nav>
 

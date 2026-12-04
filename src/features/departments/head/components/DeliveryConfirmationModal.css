@@ -16,7 +16,7 @@
 
 .delivery-conf-header {
   padding: 1.25rem 1.5rem 0.75rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eff3f8;
 }
 
 .delivery-conf-header-title {
@@ -28,7 +28,7 @@
 .delivery-conf-header-title h2 {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #0f1b2d;
   margin: 0;
   letter-spacing: -0.01em;
 }
@@ -36,7 +36,7 @@
 .delivery-conf-header-sub {
   margin: 0.35rem 0 0;
   font-size: max(0.85rem, 11px);
-  color: #64748b;
+  color: #5f6f84;
 }
 
 .delivery-conf-readonly-alert {
@@ -45,8 +45,8 @@
   gap: 0.6rem;
   margin: 0.75rem 1.5rem 0;
   padding: 0.65rem 0.9rem;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: #eaf1fe;
+  border: 1px solid #bcd2fb;
   border-radius: 8px;
   color: #1e40af;
   font-size: max(0.82rem, 11px);
@@ -86,16 +86,16 @@
   gap: 0.5rem;
   font-size: max(0.85rem, 11px);
   font-weight: 600;
-  color: #334155;
+  color: #3d4b5f;
 }
 
 .delivery-conf-input {
   height: 42px;
   padding: 0 0.85rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 10px;
   font-size: max(0.88rem, 11px);
-  color: #0f172a;
+  color: #0f1b2d;
   background: #ffffff;
   outline: none;
   transition: all 0.15s ease-in-out;
@@ -107,10 +107,10 @@
 }
 
 .delivery-conf-input:disabled {
-  background: #f8fafc;
-  color: #64748b;
+  background: #f5f8fc;
+  color: #5f6f84;
   cursor: not-allowed;
-  border-color: #e2e8f0;
+  border-color: #e3e9f2;
 }
 
 /* Positive Review QR Card */
@@ -148,12 +148,12 @@
 .delivery-conf-sublabel {
   font-size: max(0.76rem, 11px);
   font-weight: 600;
-  color: #64748b;
+  color: #5f6f84;
 }
 
 .delivery-conf-hint {
   font-size: max(0.72rem, 11px);
-  color: #94a3b8;
+  color: #8a99ae;
   margin-top: 0.15rem;
 }
 
@@ -164,16 +164,16 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.9rem 1.5rem;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #eff3f8;
   background: #ffffff;
 }
 
 .delivery-conf-btn-cancel {
   height: 38px;
   padding: 0 1.25rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   background: #ffffff;
-  color: #334155;
+  color: #3d4b5f;
   border-radius: 8px;
   font-size: max(0.86rem, 11px);
   font-weight: 600;
@@ -182,8 +182,8 @@
 }
 
 .delivery-conf-btn-cancel:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: #f5f8fc;
+  border-color: #8a99ae;
 }
 
 .delivery-conf-btn-submit {

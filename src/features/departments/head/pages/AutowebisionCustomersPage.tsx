@@ -1381,8 +1381,8 @@ export function AutowebisionCustomersPage({
           />
         ) : rawRows.length === 0 ? (
           <div className="cl-empty" style={{ padding: '48px 16px', textAlign: 'center' }}>
-            <Building size={36} style={{ color: '#94a3b8', margin: '0 auto 12px' }} />
-            <p style={{ color: '#64748b', fontSize: '14px', fontWeight: 500 }}>
+            <Building size={36} style={{ color: '#8a99ae', margin: '0 auto 12px' }} />
+            <p style={{ color: '#5f6f84', fontSize: '14px', fontWeight: 500 }}>
               No customers found matching the selected filters.
             </p>
           </div>
@@ -1551,12 +1551,12 @@ export function AutowebisionCustomersPage({
                                 alignItems: 'center',
                                 gap: '4px',
                                 borderRadius: '9999px',
-                                border: '1px solid #ffe19a',
-                                backgroundColor: '#fff5d6',
+                                border: '1px solid #a3c4fb',
+                                backgroundColor: '#dbe7fd',
                                 padding: '2px 8px',
                                 fontSize: '11px',
                                 fontWeight: 600,
-                                color: '#8a5a00',
+                                color: '#1e3a8a',
                                 cursor: 'pointer',
                               }}
                             >
@@ -2101,8 +2101,8 @@ export function AutowebisionCustomersPage({
                               }`}
                               style={
                                 customer.isMailSent
-                                  ? { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' }
-                                  : { backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }
+                                  ? { backgroundColor: '#e6f4f7', borderColor: '#a5d8e3', color: '#155e75' }
+                                  : { backgroundColor: '#eaf1fe', borderColor: '#bcd2fb', color: '#1d4ed8' }
                               }
                               title={
                                 customer.isMailSent
@@ -2120,8 +2120,8 @@ export function AutowebisionCustomersPage({
                               }`}
                               style={
                                 customer.isMailSent
-                                  ? { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' }
-                                  : { backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }
+                                  ? { backgroundColor: '#e6f4f7', borderColor: '#a5d8e3', color: '#155e75' }
+                                  : { backgroundColor: '#eaf1fe', borderColor: '#bcd2fb', color: '#1d4ed8' }
                               }
                               title={
                                 customer.isMailSent
@@ -2311,7 +2311,7 @@ export function AutowebisionCustomersPage({
         )}
 
         {/* Pagination matching Google UI styling */}
-        <div style={{ padding: '12px 16px', borderTop: '1px solid #e2e8f0', background: '#fff' }}>
+        <div style={{ padding: '12px 16px', borderTop: '1px solid #e3e9f2', background: '#fff' }}>
           <TablePagination
             page={page}
             pageSize={size}
@@ -2880,7 +2880,7 @@ export function AutowebisionCustomersPage({
                 type="button"
                 disabled={Boolean(updatingWebsiteExistsId)}
                 onClick={() => setConfirmWebsiteExistsTarget(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#f3ede2] hover:bg-[#eae0d0] text-slate-700 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#dbe7fd] hover:bg-[#c7dbfd] text-slate-700 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -2888,7 +2888,7 @@ export function AutowebisionCustomersPage({
                 type="button"
                 disabled={Boolean(updatingWebsiteExistsId)}
                 onClick={() => handleConfirmWebsiteExists(confirmWebsiteExistsTarget)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#d97706] hover:bg-[#b45309] text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#3b82f6] hover:bg-[#1e4fa8] text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 {updatingWebsiteExistsId === confirmWebsiteExistsTarget.customerId ? (
                   <>
