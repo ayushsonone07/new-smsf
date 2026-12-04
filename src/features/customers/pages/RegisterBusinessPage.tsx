@@ -464,7 +464,8 @@ export function RegisterBusinessPage() {
     (amountsQuery.isFetching && !amountsQuery.isLoading)
 
   const [formData, setFormData] = useState({ ...INITIAL_FORM_DATA })
-  const [otpContactType, setOtpContactType] = useState<'email' | 'phone'>('email')
+  const [otpChannelOverride, setOtpChannelOverride] = useState<{ key: string; channel: 'email' | 'phone' } | null>(null)
+  const [settledContactKey, setSettledContactKey] = useState('')
   const [showOtpContactMenu, setShowOtpContactMenu] = useState(false)
   const [otpValue, setOtpValue] = useState('')
   const [otpContact, setOtpContact] = useState('')
@@ -2762,7 +2763,7 @@ export function RegisterBusinessPage() {
                                         role="option"
                                         aria-selected={otpContactType === value}
                                         onClick={() => {
-                                          setOtpContactType(value)
+                                          setOtpChannelOverride({ key: contactKey, channel: value })
                                           setShowOtpContactMenu(false)
                                           setOtpContact('')
                                           setOtpValue('')
