@@ -23,7 +23,6 @@ import {
   Info,
   CalendarDays,
   Paperclip,
-  ShieldCheck,
   ChevronDown,
   type LucideIcon,
 } from 'lucide-react'
@@ -1383,53 +1382,6 @@ export function AssignedTicketsView({
                     <Paperclip className="mb-1.5 h-5 w-5 text-slate-300" />
                     <p className="text-[13px] font-semibold text-slate-600">No attachments</p>
                     <p className="mt-0.5 text-xs text-slate-400">The customer didn't add any files to this ticket.</p>
-                  </div>
-                )}
-              </DrawerSection>
-
-              {/* 6. Update Status */}
-              <DrawerSection step={6} icon={ShieldCheck} title="Update Status" tone="bg-slate-100 text-slate-600">
-                {canUpdateStatus ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-slate-500">Current status</p>
-                      <div className="mt-1">{renderStatusBadge(selectedTicket)}</div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setCallsView({ ticketNumber: selectedTicket.ticketNumber })}
-                        className={BTN}
-                        title={`Call history for ${selectedTicket.ticketNumber}`}
-                      >
-                        <PhoneCall className="h-3.5 w-3.5 text-slate-500" />
-                        <span>Call History</span>
-                      </button>
-                      {canViewHistory && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenHistoryModal(selectedTicket.ticketNumber, selectedTicket.ticketStatus)}
-                          className={BTN}
-                          title={`Status history for ${selectedTicket.ticketNumber}`}
-                        >
-                          <History className="h-3.5 w-3.5 text-slate-500" />
-                          <span>History</span>
-                        </button>
-                      )}
-                      <button type="button" onClick={() => handleOpenStatusModal()} className={BTN_PRIMARY}>
-                        Update status
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-start gap-2.5 rounded-[10px] border border-dashed border-slate-300 bg-slate-50 px-3.5 py-3">
-                    <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
-                    <div>
-                      <p className="text-[13px] font-semibold text-slate-700">You can't change the status</p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Department heads can't change ticket status. Re-assign the ticket to a department user instead.
-                      </p>
-                    </div>
                   </div>
                 )}
               </DrawerSection>
