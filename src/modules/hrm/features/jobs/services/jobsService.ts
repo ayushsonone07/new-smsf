@@ -76,10 +76,18 @@ export const jobsService = {
     applicationId: number,
     status: JobApplicationStatus,
     hrNotes?: string,
+    rating?: number | null,
   ): Promise<JobApplication> {
     const { data } = await http.patch<HrApiEnvelope<JobApplication>>(
       JOBS_ENDPOINT_BUILDERS.applicationStatus(applicationId),
-      { status, hrNotes },
+      { status, hrNotes, ...(rating ? { rating } : {}) },
+    );
+    return unwrap(data);
+  },
+
+  async moveToCandidates(applicationId: number): Promise<JobApplication> {
+    const { data } = await http.post<HrApiEnvelope<JobApplication>>(
+      JOBS_ENDPOINT_BUILDERS.moveToCandidates(applicationId),
     );
     return unwrap(data);
   },
