@@ -818,16 +818,16 @@
 /* Draft Pill Styles: Sent = Green, Send Draft = Blue */
 .autoweb-cl-table .cl-draft-pill--sent,
 .cl-draft-pill--sent {
-  background: #e6f4f7 !important;
-  border: 1px solid #a5d8e3 !important;
-  color: #155e75 !important;
+  background: #f0fdf4 !important;
+  border: 1px solid #86efac !important;
+  color: #166534 !important;
 }
 
 .autoweb-cl-table .cl-draft-pill--sent:hover,
 .cl-draft-pill--sent:hover {
-  background: #cfe9ef !important;
-  border-color: #6fc0d1 !important;
-  color: #134e5e !important;
+  background: #dcfce7 !important;
+  border-color: #4ade80 !important;
+  color: #14532d !important;
 }
 
 .autoweb-cl-table .cl-draft-pill--unsent,

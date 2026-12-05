@@ -366,10 +366,11 @@
 
   --danger: 0 72% 51%;
   --danger-soft: 0 86% 97%;
-  --success: 193 82% 31%;
-  --success-soft: 191 52% 94%;
-  --warning: 217 91% 60%;
-  --warning-soft: 219 100% 97%;
+  /* Status colours: green = done, yellow = waiting, blue = in progress (info). */
+  --success: 142 72% 29%;
+  --success-soft: 138 76% 97%;
+  --warning: 32 95% 44%;
+  --warning-soft: 48 100% 96%;
   --info: 221 83% 53%;
   --info-soft: 219 91% 96%;
 
@@ -2581,13 +2582,13 @@ tr.is-selected-row td {
 }
 
 .pill--success {
-  background: #cfe9ef;
-  color: #155e75;
+  background: #dcfce7;
+  color: #166534;
 }
 
 .pill--warning {
-  background: #dbe7fd;
-  color: #1e4fa8;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .pill--info {
@@ -3257,8 +3258,8 @@ button.profile-chip--clickable:focus-visible {
 .profile-menu__list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  max-height: 190px;
+  gap: 2px;
+  max-height: min(340px, 50vh);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -3285,9 +3286,9 @@ button.profile-chip--clickable:focus-visible {
 .profile-menu__item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   width: 100%;
-  padding: 4px 6px;
+  padding: 7px 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -3309,9 +3310,9 @@ button.profile-chip--clickable:focus-visible {
   display: grid;
   place-items: center;
   flex: none;
-  width: 24px;
-  height: 24px;
-  font-size: 12px;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
   border: 1px solid #e3e9f2;
   border-radius: 6px;
   background: #f5f8fc;
@@ -3328,12 +3329,14 @@ button.profile-chip--clickable:focus-visible {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .profile-menu__item-text strong {
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 600;
   color: #0f1b2d;
 }
 
@@ -3342,7 +3345,7 @@ button.profile-chip--clickable:focus-visible {
 }
 
 .profile-menu__item-text span {
-  font-size: 11px;
+  font-size: 11.5px;
   color: #5f6f84;
   white-space: nowrap;
   overflow: hidden;
@@ -4663,4 +4666,29 @@ html.dark a {
 .dark .sidebar-footer--clickable:hover,
 html.dark .sidebar-footer--clickable:hover {
   background: hsl(222 28% 14%);
+}
+
+/* Native date fields (UI polish): readable width, inherited font and a clickable calendar icon.
+   In the base layer so any page or Tailwind class still wins. */
+@layer base {
+  input[type='date'] {
+    min-width: 140px;
+    font-family: inherit;
+    color-scheme: light;
+    cursor: text;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    padding: 2px;
+    border-radius: 4px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.15s, background-color 0.15s;
+  }
+
+  input[type='date']:hover::-webkit-calendar-picker-indicator,
+  input[type='date']:focus-visible::-webkit-calendar-picker-indicator {
+    background-color: rgb(37 99 235 / 10%);
+    opacity: 1;
+  }
 }

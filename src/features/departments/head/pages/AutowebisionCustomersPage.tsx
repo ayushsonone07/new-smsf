@@ -12,7 +12,6 @@ import {
   Mail,
   Building,
   Eye,
-  CheckCircle,
   AlertCircle,
   Search,
   Layers,
@@ -82,6 +81,7 @@ import {
 import { CustomersListSearchBar } from '../../../../components/head/customers-list/CustomersListSearchBar'
 import '../../../../components/head/customers-list/CustomersList.css'
 import './AutowebisionCustomers.css'
+import { showToast } from '../../../../components/ui/showToast'
 import {
   getWebsiteServiceStatus,
   getAutomationServiceStatus,
@@ -381,7 +381,8 @@ export function AutowebisionCustomersPage({
   const [confirmWebsiteExistsTarget, setConfirmWebsiteExistsTarget] = useState<AutowebsionCustomerLightDTO | null>(null)
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null)
   const [callingCustomerId, setCallingCustomerId] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  // Messages go to the app-wide toaster (components/ui/Toaster).
+  const setToast = showToast
   const [localStatusMap, setLocalStatusMap] = useState<Record<string, string>>({})
   const [validationModal, setValidationModal] = useState<{
     open: boolean
@@ -445,11 +446,6 @@ export function AutowebisionCustomersPage({
     return () => clearTimeout(handler)
   }, [search])
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 4000)
-    return () => clearTimeout(timer)
-  }, [toast])
 
   const departmentTypeParam =
     activeSubTab === 'WEBSITE'
@@ -1240,13 +1236,6 @@ export function AutowebisionCustomersPage({
 
   return (
     <div className="autoweb-container">
-      {/* Toast Notification */}
-      {toast && (
-        <div className={`autoweb-toast autoweb-toast-${toast.type}`}>
-          {toast.type === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
-          <span>{toast.message}</span>
-        </div>
-      )}
 
       {/* Top Header & Sub-Tab Switcher matching Google UI design */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
@@ -1432,11 +1421,11 @@ export function AutowebisionCustomersPage({
                 return (
                   <tr key={customerId || index} className="cl-row">
                     {/* 1. Row Index */}
-                    {isIndexVisible && <td className="cl-td cl-col-num">{page * size + index + 1}</td>}
+                    {isIndexVisible && <td className="cl-td cl-col-num cl-td--num" data-label="#">{page * size + index + 1}</td>}
 
                     {/* 3. Business */}
                     {isCustomerVisible && (
-                      <td className="cl-td cl-col-biz">
+                      <td className="cl-td cl-col-biz" data-label="Business">
                         <div className="cl-biz-line">
                           <button
                             type="button"
@@ -1578,7 +1567,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 4. Contact */}
                     {isContactVisible && (
-                      <td className="cl-td cl-col-contact">
+                      <td className="cl-td cl-col-contact" data-label="Contact">
                         <div className="cl-email" title={customer.email || '—'}>
                           {customer.email || '—'}
                         </div>
@@ -1622,7 +1611,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 6. Services */}
                     {isServicesVisible && (
-                      <td className="cl-td cl-col-services">
+                      <td className="cl-td cl-col-services" data-label="Services">
                         <div className="flex flex-col gap-1 items-start">
                           {activeSubTab === 'WEBSITE' ? (
                             <div className="flex items-center gap-1.5 flex-wrap">
@@ -1808,7 +1797,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 7. Status */}
                     {isStatusVisible && (
-                      <td className="cl-td cl-col-status">
+                      <td className="cl-td cl-col-status" data-label="Status">
                         {canEditStatus ? (
                           /* Department User: Editable status dropdowns styled with cl-status-btn */
                           <div className="flex flex-col gap-1.5 items-start">
@@ -1965,7 +1954,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 10. Internal Remark */}
                     {isInternalRemarkVisible && (
-                      <td className="cl-td cl-col-internal-remark">
+                      <td className="cl-td cl-col-internal-remark" data-label="Internal Remark">
                         <div className="flex flex-col gap-1 items-start">
                           {activeSubTab === 'WEBSITE' ? (
                             <InternalRemarkBadge
@@ -2090,7 +2079,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 11. Draft Sent */}
                     {isDraftSentVisible && (
-                      <td className="cl-td cl-col-draft">
+                      <td className="cl-td cl-col-draft" data-label="Draft">
                         <div className="flex items-center gap-1.5">
                           {canEditDraft ? (
                             <button
@@ -2101,7 +2090,7 @@ export function AutowebisionCustomersPage({
                               }`}
                               style={
                                 customer.isMailSent
-                                  ? { backgroundColor: '#e6f4f7', borderColor: '#a5d8e3', color: '#155e75' }
+                                  ? { backgroundColor: '#f0fdf4', borderColor: '#86efac', color: '#166534' }
                                   : { backgroundColor: '#eaf1fe', borderColor: '#bcd2fb', color: '#1d4ed8' }
                               }
                               title={
@@ -2120,7 +2109,7 @@ export function AutowebisionCustomersPage({
                               }`}
                               style={
                                 customer.isMailSent
-                                  ? { backgroundColor: '#e6f4f7', borderColor: '#a5d8e3', color: '#155e75' }
+                                  ? { backgroundColor: '#f0fdf4', borderColor: '#86efac', color: '#166534' }
                                   : { backgroundColor: '#eaf1fe', borderColor: '#bcd2fb', color: '#1d4ed8' }
                               }
                               title={
@@ -2149,16 +2138,16 @@ export function AutowebisionCustomersPage({
 
                     {/* 12. Assigned To */}
                     {isAssigneeVisible && (
-                      <td className="cl-td cl-col-assign">
+                      <td className="cl-td cl-col-assign" data-label="Assign To">
                         <div className="relative flex flex-col gap-1 items-start">
                           {/* Website Assigned User Pill */}
                           {(customer.websiteAssignedUserName || customer.websiteAssignedUserEmail) && (
                             <div
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"
+                              className="inline-flex max-w-[150px] items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"
                               title={`Website Assigned to: ${customer.websiteAssignedUserEmail || customer.websiteAssignedUserName}`}
                             >
                               <Globe size={11} className="text-blue-600 flex-shrink-0" />
-                              <span className="truncate max-w-[130px]">
+                              <span className="min-w-0 truncate">
                                 {customer.websiteAssignedUserName || customer.websiteAssignedUserEmail}
                               </span>
                             </div>
@@ -2167,11 +2156,11 @@ export function AutowebisionCustomersPage({
                           {/* Automation Assigned User Pill */}
                           {(customer.automationAssignedUserName || customer.automationAssignedUserEmail) && (
                             <div
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200"
+                              className="inline-flex max-w-[150px] items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200"
                               title={`Automation Assigned to: ${customer.automationAssignedUserEmail || customer.automationAssignedUserName}`}
                             >
                               <Bot size={11} className="text-purple-600 flex-shrink-0" />
-                              <span className="truncate max-w-[130px]">
+                              <span className="min-w-0 truncate">
                                 {customer.automationAssignedUserName || customer.automationAssignedUserEmail}
                               </span>
                             </div>
@@ -2182,11 +2171,11 @@ export function AutowebisionCustomersPage({
                             !customer.automationAssignedUserEmail &&
                             (customer.assignedUserName || customer.assignedUserEmail) && (
                               <div
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"
+                                className="inline-flex max-w-[150px] items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"
                                 title={`Assigned to: ${customer.assignedUserEmail || customer.assignedUserName}`}
                               >
                                 <Layers size={11} className="text-slate-500 flex-shrink-0" />
-                                <span className="truncate max-w-[130px]">
+                                <span className="min-w-0 truncate">
                                   {customer.assignedUserName || customer.assignedUserEmail}
                                 </span>
                               </div>

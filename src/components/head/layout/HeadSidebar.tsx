@@ -1,5 +1,6 @@
 
-import { Fragment, useState, useRef, useEffect } from 'react'
+import { Fragment, useCallback, useState, useRef, useEffect, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 
 import {
   ChevronDown,
@@ -82,14 +83,47 @@ export function HeadSidebar({
   const helpTab = useHelpCenterTab()
   const helpTabs = HELP_CENTER_TABS.filter((t) => !t.headOnly || canSeeHelpCenterMembers())
   const accountRef = useRef<HTMLDivElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const [popoverStyle, setPopoverStyle] = useState<CSSProperties | null>(null)
+
+  // The sidebar is only ~195px wide and clips its content, so the profile menu is drawn in a
+  // portal: wider than the sidebar, anchored above the account row, and centred on phones.
+  const placePopover = useCallback(() => {
+    const row = accountRef.current?.getBoundingClientRect()
+    if (!row) return
+    const viewportWidth = window.innerWidth
+    const width = Math.min(320, viewportWidth - 24)
+    const left =
+      viewportWidth < 769
+        ? (viewportWidth - width) / 2
+        : Math.min(Math.max(12, row.left + 6), viewportWidth - width - 12)
+    setPopoverStyle({
+      position: 'fixed',
+      left,
+      width,
+      bottom: Math.max(12, window.innerHeight - row.top + 8),
+      maxHeight: Math.max(220, row.top - 20),
+      overflowY: 'auto',
+      zIndex: 1200,
+    })
+  }, [])
+
+  // Positioned when it opens (click handler below) and again whenever the window is resized.
+  useEffect(() => {
+    if (!panelOpen) return
+    window.addEventListener('resize', placePopover)
+    return () => window.removeEventListener('resize', placePopover)
+  }, [panelOpen, placePopover])
 
   useEffect(() => {
     if (!panelOpen) return
 
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node
       if (
         accountRef.current &&
-        !accountRef.current.contains(event.target as Node)
+        !accountRef.current.contains(target) &&
+        !popoverRef.current?.contains(target)
       ) {
         setPanelOpen(false)
       }
@@ -298,7 +332,10 @@ export function HeadSidebar({
             title="Open profile settings"
             aria-label="Open profile settings"
             aria-expanded={panelOpen}
-            onClick={() => setPanelOpen((value) => !value)}
+            onClick={() => {
+              if (!panelOpen) placePopover()
+              setPanelOpen(!panelOpen)
+            }}
           >
             <Avatar
               name={account.initial ?? account.label}
@@ -326,24 +363,19 @@ export function HeadSidebar({
             </span>
           </button>
 
-          {open && panelOpen && (
-            <div
-              className="sidebar-profile-menu-popover"
-              style={{
-                position: 'absolute',
-                bottom: 'calc(100% + 8px)',
-                left: 0,
-                right: 0,
-                zIndex: 100,
-                maxHeight: 'calc(100dvh - 160px)',
-                overflowY: 'auto',
-              }}
-            >
-              <ProfileMenu
-                onNavigate={() => setPanelOpen(false)}
-              />
-            </div>
-          )}
+          {open && panelOpen && popoverStyle &&
+            createPortal(
+              <div
+                ref={popoverRef}
+                className="sidebar-profile-menu-popover sidebar-profile-menu-popover--floating"
+                style={popoverStyle}
+              >
+                <ProfileMenu
+                  onNavigate={() => setPanelOpen(false)}
+                />
+              </div>,
+              document.body,
+            )}
 
           {role && onRoleChange && (
             <SegmentedControl

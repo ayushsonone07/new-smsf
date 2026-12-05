@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
+import { formatIfDate } from '../../../utils/displayDate'
 import { createPortal } from 'react-dom'
 import { motion, type Variants } from 'framer-motion'
 import { Icon } from '../shared/Icon'
@@ -1319,8 +1320,8 @@ function CustomerRow({
             )}
           </div>
 
-          <div className="cl-biz-meta" title={`${customer.contactName} · ${customer.contactDate}`}>
-            {customer.contactName} · {customer.contactDate}
+          <div className="cl-biz-meta" title={`${customer.contactName} · ${formatIfDate(String(customer.contactDate ?? ''))}`}>
+            {customer.contactName} · {formatIfDate(String(customer.contactDate ?? ''))}
           </div>
         </td>
       )}

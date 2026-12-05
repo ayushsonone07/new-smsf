@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { formatIfDate } from '../../../utils/displayDate'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -2466,7 +2467,7 @@ export function RegisterBusinessPage() {
                                   <dt className="text-slate-500">Payment reference</dt>
                                   <dd className="min-w-0 break-all font-bold text-slate-900">{matchedPaymentInfo?.paymentReference || '—'}</dd>
                                   <dt className="text-slate-500">Created at</dt>
-                                  <dd className="min-w-0 text-slate-900">{matchedPaymentInfo?.createdAt || '—'}</dd>
+                                  <dd className="min-w-0 text-slate-900">{matchedPaymentInfo?.createdAt ? formatIfDate(String(matchedPaymentInfo.createdAt)) : '—'}</dd>
                                   <dt className="text-slate-500">Customer phone</dt>
                                   <dd className="min-w-0 text-slate-900">{matchedPaymentInfo?.customerPhone || '—'}</dd>
                                   <dt className="text-slate-500">Customer email</dt>

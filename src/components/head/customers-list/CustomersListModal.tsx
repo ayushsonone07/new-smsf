@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from 'react'
+import { formatIfDate } from '../../../utils/displayDate'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import { useIsFetching, useQuery, type Query } from '@tanstack/react-query'
@@ -1310,7 +1311,7 @@ export function CustomersListModal({
                 <h2>{contactName}</h2>
                 {current.contactDate && (
                   <span className="cl-drawer__date-time">
-                    {current.contactDate}
+                    {formatIfDate(String(current.contactDate))}
                   </span>
                 )}
                 {sourceLabel && (
@@ -1650,13 +1651,17 @@ export function CustomersListModal({
               <div className="cl-drawer__stat-label">Services</div>
               <div className="cl-drawer__stat-value">
                 {apiDetails.serviceRowsLoading
-                  ? '—/—'
+                  ? '…'
                   : hasDepartmentServiceSummary
                     ? `${doneCount}/${services.length}`
-                    : '—/—'}
+                    : '0'}
               </div>
               <div className="cl-drawer__stat-sub">
-                {hasDepartmentServiceSummary ? 'completed' : 'summary unavailable'}
+                {apiDetails.serviceRowsLoading
+                  ? 'loading'
+                  : hasDepartmentServiceSummary
+                    ? 'completed'
+                    : 'no department services'}
               </div>
             </div>
             <div className="cl-drawer__stat">
@@ -2629,7 +2634,7 @@ export function CustomersListModal({
                       ? 'Loading services...'
                       : hasDepartmentServiceSummary
                         ? `${doneCount} of ${services.length} services completed`
-                        : 'Service summary unavailable'}
+                        : 'No department services for this customer yet'}
                   </strong>
                   <strong>
                     {apiDetails.serviceRowsLoading
@@ -3427,7 +3432,8 @@ function formatTimestamp(value: string): string {
 }
 
 function formatValue(value: unknown): string {
-      if (typeof value === 'string') return value
+      // API dates arrive as "2026-11-12T11:46:28"; show them readable, never with the "T".
+      if (typeof value === 'string') return formatIfDate(value)
       if (Array.isArray(value)) {
         return value.map((item) => formatValue(item)).filter(Boolean).join(', ')
       }

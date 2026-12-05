@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
   AlertTriangle,
   BellRing,
   CalendarClock,
+  CalendarRange,
   CheckCircle2,
   History,
   IndianRupee,
@@ -32,11 +33,15 @@ import {
   RecurringUpdateModal,
 } from '../components/recurring/RecurringModals'
 import { formatCurrency, formatDate } from '../components/recurring/recurringFormat'
+import { RenewalsPanel } from '../components/recurring/RenewalsPanel'
+import { PageTabs } from '../../../../components/ui/PageTabs'
 import type { FeaturePermission } from '../../../permissions/types/permission.types'
 
 interface RecurringDashboardPageProps {
   feature?: FeaturePermission
 }
+
+type RecurringTab = 'dues' | 'renewals'
 
 const STAGE_LABEL: Record<RecurringStage, string> = {
   OVERDUE: 'Overdue',
@@ -75,6 +80,9 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const [modal, setModal] = useState<ModalState>(null)
+  const [tab, setTab] = useState<RecurringTab>('dues')
+  const queryClient = useQueryClient()
+  const renewalsFetching = useIsFetching({ queryKey: ['recurring-renewals'] })
 
   const summaryQuery = useQuery({
     queryKey: ['recurring-summary'],
@@ -162,13 +170,17 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
         <button
           type="button"
           onClick={() => {
+            if (tab === 'renewals') {
+              void queryClient.invalidateQueries({ queryKey: ['recurring-renewals'] })
+              return
+            }
             void summaryQuery.refetch()
             void duesQuery.refetch()
           }}
-          disabled={isRefreshing}
+          disabled={tab === 'renewals' ? renewalsFetching > 0 : isRefreshing}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
         >
-          {isRefreshing ? (
+          {(tab === 'renewals' ? renewalsFetching > 0 : isRefreshing) ? (
             <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
           ) : (
             <RefreshCw className="w-4 h-4 text-slate-600" />
@@ -177,6 +189,20 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
         </button>
       </div>
 
+      <PageTabs<RecurringTab>
+        ariaLabel="Recurring dashboard sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: 'dues', label: 'Dues & follow-ups', icon: <Wallet className="w-4 h-4" /> },
+          { value: 'renewals', label: 'Renewals', icon: <CalendarRange className="w-4 h-4" /> },
+        ]}
+      />
+
+      {tab === 'renewals' ? (
+        <RenewalsPanel />
+      ) : (
+      <>
       {error && (
         <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <AlertCircle className="w-5 h-5 shrink-0" />
@@ -463,6 +489,9 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
           disabled={duesQuery.isFetching}
         />
       </div>
+
+      </>
+      )}
 
       {modal?.kind === 'pay' && <RecordPaymentModal due={modal.due} onClose={() => setModal(null)} />}
       {modal?.kind === 'update' && <RecurringUpdateModal due={modal.due} onClose={() => setModal(null)} />}

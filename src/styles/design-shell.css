@@ -255,7 +255,7 @@
   margin: 2px 0 4px 22px;
   padding-left: 10px;
   border-left: 1px solid var(--d-line);
-  animation: d-fade-up 0.25s both;
+  animation: d-fade-up 0.25s backwards;
 }
 
 .admin-sidebar-v2 .nav-subitem,
@@ -414,6 +414,19 @@
   border-radius: 9px;
   background: var(--d-card);
   color: var(--d-ink2);
+}
+
+/* Only one menu button at a time: the sidebar has its own open/close toggle, so the top-bar
+   button shows only when the sidebar is closed (admin) or on tablet/phone widths (head portals,
+   same 1024px breakpoint as styles/head.css). */
+.app-shell.sidebar-open .menu-button {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .htop__menu-btn {
+    display: none;
+  }
 }
 
 /* "Jump to a page…" */
@@ -590,10 +603,13 @@
 }
 
 /* --- Page body: design entrance + width ------------------------- */
+/* Fill mode must stay `backwards`, not `both`: a transform animation that stays in effect after it
+   ends makes the page body the containing block for position: fixed children, so every modal,
+   toast and drawer inside a page was centred on the full scroll height (showed at the bottom). */
 
 .main-content > .page-content,
 .hbody {
-  animation: d-fade-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: d-fade-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -761,6 +777,25 @@
   padding: 0;
 }
 
+/* The custom-range calendar is its own floating card; its wrapper must not draw a second,
+   empty white box above it. */
+.hdb-banner__range-pop:has(.hdb-custom-range--calendar) {
+  width: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hdb-banner__range-pop .hdb-custom-range--calendar {
+  width: auto;
+  padding: 0;
+}
+
+.hdb-banner__range-pop .hdb-custom-range--calendar .cl-date-picker {
+  top: 0;
+  right: 0;
+}
+
 /* KPI tiles: one row of six on wide screens (no illustration card) */
 .hdb-stats-layout--row .hdb-stats-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -840,7 +875,7 @@
   align-items: center;
   gap: 14px;
   margin: 2px 0 16px;
-  animation: d-fade-up 0.35s ease both;
+  animation: d-fade-up 0.35s ease backwards;
 }
 
 .hpage-head__icon {

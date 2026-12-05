@@ -814,32 +814,35 @@ export function CustomersListFilters({
             />
           </div>
 
-          <div className="cl-range">
-            <div className="cl-range__head">
-              <span className="cl-range__title cl-range__title--green">
-                Completed between
-              </span>
-              <button
-                type="button"
-                className="cl-range__reset"
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  changeCompleted('', '')
-                }}
-              >
-                Reset
-              </button>
+          {/* Only where the list API can filter by completion date (the page passes onCompletedChange). */}
+          {onCompletedChange && (
+            <div className="cl-range">
+              <div className="cl-range__head">
+                <span className="cl-range__title cl-range__title--green">
+                  Completed between
+                </span>
+                <button
+                  type="button"
+                  className="cl-range__reset"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    changeCompleted('', '')
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+              <DateRangePicker
+                key={`completed-${doneFrom}-${doneTo}`}
+                label="Completed between"
+                from={doneFrom}
+                to={doneTo}
+                onChange={changeCompleted}
+                onReset={() => changeCompleted('', '')}
+              />
             </div>
-            <DateRangePicker
-              key={`completed-${doneFrom}-${doneTo}`}
-              label="Completed between"
-              from={doneFrom}
-              to={doneTo}
-              onChange={changeCompleted}
-              onReset={() => changeCompleted('', '')}
-            />
-          </div>
+          )}
           {activeFilterCount > 0 && (
             <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', paddingTop: 8, borderTop: '1px solid #eff3f8' }}>
               <button

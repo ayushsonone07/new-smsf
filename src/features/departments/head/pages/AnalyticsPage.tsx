@@ -9,6 +9,7 @@ import { SectionCard } from '../../../../components/head/shared/SectionCard'
 import { Pill } from '../../../../components/ui/Pill'
 import { LoadingState } from '../../../../components/ui/LoadingState'
 import { ErrorState } from '../../../../components/ui/ErrorState'
+import { DateRangePicker } from '../../../../components/head/customers-list/CustomersListFilters'
 import type { FeaturePermission } from '../../../permissions/types/permission.types'
 import type { DepartmentUserAnalyticItem } from '../../../../api/history.api'
 import './MeetingPage.css'
@@ -105,35 +106,22 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
             </select>
           </div>
 
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span style={{ fontSize: 13, color: '#5f6f84' }}>From:</span>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => {
-                setDateFrom(e.target.value)
+          {/* Same range picker as the customer list (presets + calendar), sized like the user dropdown. */}
+          <div className="analytics-range">
+            <DateRangePicker
+              label="Analytics"
+              from={dateFrom}
+              to={dateTo}
+              onChange={(from, to) => {
+                setDateFrom(from || todayIso)
+                setDateTo(to || from || todayIso)
                 setPage(0)
               }}
-              style={{
-                padding: '6px 10px',
-                borderRadius: 8,
-                border: '1px solid #cfd9e6',
-                fontSize: 13,
-              }}
-            />
-            <span style={{ fontSize: 13, color: '#5f6f84' }}>To:</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => {
-                setDateTo(e.target.value)
+              onReset={() => {
+                // The analytics API needs a range: reset goes back to today (the page default).
+                setDateFrom(todayIso)
+                setDateTo(todayIso)
                 setPage(0)
-              }}
-              style={{
-                padding: '6px 10px',
-                borderRadius: 8,
-                border: '1px solid #cfd9e6',
-                fontSize: 13,
               }}
             />
           </div>

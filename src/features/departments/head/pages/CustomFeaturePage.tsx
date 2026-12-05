@@ -21,6 +21,7 @@ import { useDepartmentCustomerRows } from '../../hooks/useDepartmentUsersList'
 import type { DepartmentCustomerRowItem } from '../../../../api/department-users.api'
 import { applyDynamicColumnOrder, readDynamicColumnOrder } from '../../../../utils/dynamicColumnOrder'
 import './CustomFeaturePage.css'
+import { showToast } from '../../../../components/ui/showToast'
 import { notifyBillGenerated } from '../../../../api/notification-factory'
 
 function normalizedKey(value: string): string {
@@ -145,7 +146,8 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  // Messages go to the app-wide toaster (components/ui/Toaster).
+  const setToast = showToast
   const [invoice, setInvoice] = useState({ invoiceNo: '', date: '', amount: '', status: 'PENDING', billingLink: '' })
   const [rowSearch, setRowSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
@@ -172,11 +174,6 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
     }, 180)
   }
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), 3500)
-    return () => window.clearTimeout(timer)
-  }, [toast])
 
   const billingById = useMemo(() => new Map(
     (billingQuery.data ?? []).map((customer) => [String(customer.id), customer]),
@@ -605,7 +602,6 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
         </div>
       ) : null}
 
-      {toast ? <div className={`billing-toast billing-toast--${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'}>{toast.message}</div> : null}
     </div>
   )
 }

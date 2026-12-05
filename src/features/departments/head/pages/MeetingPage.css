@@ -359,3 +359,18 @@
     flex-wrap: wrap;
   }
 }
+
+/* Analytics: the date-range trigger matches the "All Department Users" dropdown beside it. */
+.analytics-range {
+  min-width: 200px;
+}
+
+.analytics-range .cl-range-picker__trigger {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #cfd9e6;
+  border-radius: 8px;
+  color: #1b2738;
+  font-size: 13px;
+}

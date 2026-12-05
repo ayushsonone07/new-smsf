@@ -39,10 +39,88 @@ Implements the updated design file **TaskCRM UI.html**. The screens and their fe
 | 7 | Customer portal: remove My Services, Billing, Apps; AI Service "Coming Soon" | Menu items hidden and their portal URLs go back to the dashboard (pages kept in code). AI Service shows **Coming Soon** (the AI tools view is kept). Public `/customer-billing` links are unchanged. | `CustomerDashboardSidebar.tsx`, `app/router.tsx`, `features/customers/pages/CustomerAiServicePage.tsx` |
 | 8 | Email / Additional Number editable by customers | For customers: Additional Number is locked; Email is locked once saved (stays open only while empty, because it is required). Staff can still edit both. | `components/customers-dashboard/CustomerDetailsPage.tsx` |
 
+## Recurring: Renewals dashboard (4 Dec 2026, branch `recurring-renewals`)
+
+New **Renewals** tab on the Recurring dashboard, next to **Dues & follow-ups** (shared `PageTabs`). Read-only; CRM data only (no outside sheet or payment gateway).
+
+| Part | What it shows |
+|------|---------------|
+| Filters | Group by **Renewal date** (`customers.serviceExpiration`) or **Onboarding date** (`customers.createdAt`), From / To (default: this year; **All dates** clears them), Package, Payment (Fully paid / Partly paid / Not paid / No amount), Month. |
+| Tiles | Clients, Amount paid, To be taken (`amount_pending`), Renewal value (paid + to be taken). Shared `StatTileRow`. |
+| Chart | Stacked monthly bars by package (top 6 packages, the rest as "Other packages"); **Show** switches between clients, value, paid, to be taken. Click a bar to filter that month. recharts. |
+| Tables | Month by month, Package-wise (with share of value), Date-wise (paged), Client details (search, paged, payment badge). Click a month / package / date to filter. Shared `DataTable`, `TablePagination`, `SearchInput`, `Select`. |
+
+- Package = the customer's plan names (`customers.plans` → `plan_types.plan_name`) joined with " + "; "No package" when none.
+- Amounts are the text fields on the customer, parsed the same way as the Dues tab; text that is not a number counts as 0 in totals and shows "—".
+- Customers without a renewal date are left out when grouping by renewal date (local copy: 107 of 110); every customer has an onboarding date.
+- Who can see it: Recurring department head / users / sub-users and admins (an admin opening `/recurring-head/...` is switched to the head as before).
+- Backend (taskcrm-backend, same branch name): `GET /api/recurring/renewals?groupBy=RENEWAL|ONBOARDING&from=yyyy-MM-dd&to=yyyy-MM-dd` (both dates included, optional). One native query, up to 20000 rows; the page groups on the client. Files: `controller/RenewalController.java`, `services/RenewalDashboardService.java`, `dto/RenewalRowView.java`, `response/RenewalRowResponse.java`, `CustomersEntityRepository.findRenewalRows`, test `RenewalDashboardServiceTest`.
+- Frontend files: `api/recurring.api.ts` (`getRenewals`), `features/departments/head/components/recurring/RenewalsPanel.tsx` (new), `renewalsData.ts` (new, grouping helpers) + `renewalsData.test.ts`, `pages/RecurringDashboardPage.tsx` (tabs).
+- Not included: the design's "Payments check" section (needs payment-gateway data the CRM does not store per renewal).
+
+## Developer change list (5 Dec 2026, from the PDF review)
+
+Before changing anything, the routes, layouts, shared components and roles were listed (summary at the end of this section). Fixes are made in shared code wherever one exists.
+
+| # | Reported | Cause | Fix | Where |
+|---|---|---|---|---|
+| 1 | Modals (Service Tags, Service Flow, Choose Package) and toasts show at the bottom of the page after scrolling | The page wrapper's entrance animation kept its last frame (`animation-fill-mode: both`). A kept `transform` makes the wrapper the box that every `position: fixed` child is placed in, so "centred" meant centred on the whole scroll height | Fill mode `backwards` on `.page-content` / `.hbody`, `.hpage-head`, `.hnav__sub`. Every fixed modal, menu and toast is placed on the screen again (about 50 overlays, no per-modal change) | `styles/design-shell.css` |
+| 2 | Extra hamburger icon | Admin: the header button stayed visible while the sidebar (with its own close button) was open. Head: the header toggle showed on desktop next to the sidebar's own toggle | Header menu button hidden when the admin sidebar is open, and on desktop (≥1025px) in the head shell | `styles/design-shell.css` |
+| 3 | No success toast after saving; "doing / done / failed" feedback | Pages had their own toast boxes or `alert()` | Customer list: remark save, status change and assign show **loading → success / failed** in the app toaster. Department users, Automation/Website and Custom feature pages send their messages to the same toaster. `alert()` replaced by toasts on the customer list and department users pages. New helper `showToast` | `components/ui/showToast.ts` (+ test), `CustomerListPage`, `DepartmentUsersPage`, `AutowebisionCustomersPage`, `CustomFeaturePage` |
+| 4 | Created / Updated / Expiration show `2026-11-12T11:46:28` | Raw API text printed | Shared `utils/displayDate.ts` (`formatIfDate`, + test). Used by the drawer's detail grids (recurring summary, profile), drawer header, list row date, payment info | `utils/displayDate.ts`, `CustomersListModal`, `CustomersList`, `RegisterBusinessPage` |
+| 5 | Pale status colours | All statuses were light blue / teal | Pending = yellow, In progress = blue, Completed = green; `--success` / `--warning` tokens and `Pill` success / warning tones; "Draft sent" green | `index.css`, `CustomersList.css`, `AutowebisionCustomers.css` |
+| 6 | Profile menu cramped | Drawn inside the 195px sidebar, which clips its content; list capped at 190px | Drawn in a portal: 320px wide, above the account row on desktop, centred on phones; roomier rows (shared `ProfileMenu` styles) | `HeadSidebar.tsx`, `index.css` |
+| 7 | Empty box above the custom date range (dashboard) | The calendar's wrapper drew its own white card | Wrapper made transparent; the calendar opens right under the chips | `styles/design-shell.css` |
+| 8 | Services shows "—/— summary unavailable" | Customers with no department services (e.g. created in 2025) | Shows `0` / "no department services" (and "…" while loading) | `CustomersListModal.tsx` |
+| 9 | Long names overflow | Assignee pills sized wider than their column; owner line in phone cards | Pills capped at 150px with "…"; owner line ends in "…" inside the card | `AutowebisionCustomersPage.tsx`, `CustomersList.css` |
+| 10 | Counts do not match the list | Tab counts were memoised without `activeTab` / the list total, so they stayed stale after switching tabs | Dependencies fixed; the open tab shows the list's own total | `CustomerListPage.tsx` |
+| 11 | "Completed between" not working (onboarding) | The page never passed the range to the API | The onboarding list now sends `completionStartDate` / `completionEndDate`. The box is shown only where the API accepts it (onboarding, Automation / Website). Backend fixed locally (see below) | `CustomerListPage.tsx`, `CustomersListFilters.tsx` |
+| 12 | Customer list (Automation / Website) shows empty rows on phones | Phone cards show only cells labelled `Business` / `Status`; this table had no labels | Cells labelled like the main list. Loading rows also get the card look | `AutowebisionCustomersPage.tsx`, `CustomersList.css` |
+| 13 | Department 1 / Department 2 / AUTOWEBSION tabs not responsive | Fixed-width text tabs | On phones: icon + count, full name in tooltip / screen-reader label, tabs share the row | `DepartmentUsersPage.tsx` |
+| 14 | Date viewer looks default; width like the dropdown | Native inputs | Analytics uses the shared range picker (presets + calendar) sized like the user dropdown. Shared picker opens centred on phones (it ran off the left edge). Native date fields get a light base-layer polish | `AnalyticsPage.tsx`, `MeetingPage.css`, `CustomersList.css`, `index.css` |
+| 15 | "This confirmation link belongs to another customer" after acknowledgement | The backend loads the signed-in account by e-mail and checks staff accounts first. When a customer's e-mail is also a staff/admin e-mail, the link's token was made for (and read back as) the staff account, so the customer check failed. (An expired link gives a 401 "Invalid or expired JWT token", not this message.) | Page retries once with the customer's current login; otherwise asks them to log in and open the link again (no more "another customer"). Backend fixed locally (see below) | `OnboardingConfirmationPage.tsx` |
+| 16 | Calendly link field in Add Department User | — | Came with `main` (merged): shown when creating a Sales department user | `UserFormModal.tsx` |
+| 17 | Bulk email "Could not send the verification email" (BAD_GATEWAY) | Backend could not send the e-mail (mail service). Locally all mail is switched off, so this is expected there | Not a frontend bug; check the mail settings on the server if it happens live | — |
+
+### Completion report
+
+**Shared components and styles updated:** page wrapper animation (`design-shell.css`), header menu buttons, `ProfileMenu` styles, `Pill` tones and status tokens, `DateRangePicker` (phone placement), customer-list phone cards and skeleton, `CustomersListFilters` (completed range), new `utils/displayDate.ts`, new `components/ui/showToast.ts`.
+
+**Pages reviewed in the browser** (local stack, admin "viewing as" each head; desktop 1280×800 and phone 375×812):
+- **Onboarding head:** dashboard (custom range), customer list (counts, statuses, filters, drawer: header date, services, recurring dates), department users (Add user modal centred).
+- **Automation head:** customer list (phone cards, statuses), department users (tabs, phone sidebar, profile menu).
+- **SEO head:** analytics (range picker, desktop and phone).
+
+**Not audited** (not opened in this pass):
+- Customer portal pages, which need a customer login. Local data is a copy of real customers, so no customer account was used.
+- Sales / leads pages, Help Center views, HRM module, Config tabs, Billing, Field sales.
+
+The modal / toast fix (1) is global, so it also applies to those screens, but they were not checked one by one.
+
+**Functional bugs found and fixed:**
+- Stale tab counts (10).
+- Completed filter not sent (11).
+- Phone rows empty on Automation / Website (12).
+- Misleading confirmation error (15).
+
+**Tests / build:**
+- `npx tsc -p tsconfig.app.json --noEmit` ✔
+- `npx vite build` ✔
+- `npx vitest run` ✔ 329/329, including new tests for `displayDate` and `showToast`.
+- ESLint on the changed files: no new findings. One finding fixed (the missing count dependencies). The remaining findings in those files were there before.
+
+**Backend fixes (taskcrm-backend, branch `recurring-renewals`, local only, not committed or pushed):**
+- **Completed between (onboarding):** `CustomersEntityRepository.findOnboardingCustomersForUser` and `countOnboardingCustomersByStatus` now filter on `c.onBoardedCompletionTime` between `completionStartDate` and `completionEndDate`; `AuthenticationService` passes them. The old 9-argument call (Pabbly, scheduler) still works. Checked locally: Nov 1–5 returns 38, Nov 10–12 returns 27, both equal to the count by completion day.
+- **Acknowledgement links:** the link token is now always made for the customer record (`SmtpConfigService.loadCustomerUserDetails`, `CustomerService.getOnboardingLink`), never for a staff account with the same e-mail. Links already sent still work: `ConfirmationService.confirmedByOwner` also accepts a server-signed token whose role is CUSTOMER and whose e-mail belongs to this business's family. Tests added (`CustomerAcknowledgementTest`, `OnboardingLinkSecurityTest`); `mvn verify` 412 tests, 0 failures.
+
+**Remaining (need manual attention):**
+- **Bulk email OTP (BAD_GATEWAY):** check the server mail settings.
+- Pages that still use their own toast box: RegisterBusiness, CustomerDetails, Attendance, Delivered customers, Manage services, Salary, Service flow, Plans, Leads. They now appear on screen (fix 1), but in their own style. Move them to `showToast` when those pages are next touched.
+
 ## Not done (no data for it yet)
 - The design's **Onboarding trend** line chart on the admin overview needs a daily time series from the backend (`/api/admin/summary` returns totals only). The department dashboards already have their own trend chart.
 - The portal switcher at the bottom of the design sidebar is a preview control of the design file, not a product feature.
 
 ## Check
-- `npx tsc -b` ✔, `npx vite build` ✔, `npx vitest run` (in `node:22-alpine`) ✔ 317/317.
+- `npx tsc -b` ✔, `npx vite build` ✔, `npx vitest run` (in `node:22-alpine`) ✔ 329/329 (with the Renewals, displayDate and showToast tests).
 - Checked in the browser against the local stack: login, admin overview, departments, approvals, onboarding head dashboard and customer list, mobile width.
