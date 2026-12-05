@@ -110,10 +110,7 @@ function UserForm({
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const isPhoneValid = phoneNumber.replace(/\D/g, "").length >= 10;
   const isPasswordValid = password.length >= 6 && password.length <= 12;
-  const isCalendlyValid = !requiresCalendly || (
-    /^https?:\/\//i.test(calendlyLink) &&
-    calendlyLink.toLowerCase().includes("calendly.com")
-  );
+  const isCalendlyValid = !calendlyLink || /^https?:\/\/[^\s.]+(?:\.[^\s.]+)+(?:[:/?#][^\s]*)?$/i.test(calendlyLink);
 
   const isCreateValid = isUsernameValid && isEmailValid && isPhoneValid && isPasswordValid && isCalendlyValid;
   const isEditValid = isUsernameValid && isPhoneValid && isEmailValid && (password.length === 0 || isPasswordValid);
@@ -300,13 +297,13 @@ function UserForm({
           {requiresCalendly && (
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Calendly Link <span className="text-red-500">*</span>
+                Appointment Link (optional)
               </label>
               <input
                 type="url"
                 name="calendlyLink"
                 value={values.calendlyLink || ""}
-                placeholder="https://calendly.com/yourusername"
+                placeholder="https://example.com/book"
                 autoComplete="off"
                 onBlur={() => setTouched((current) => ({ ...current, calendlyLink: true }))}
                 onChange={(event) => update("calendlyLink", event.target.value)}
@@ -318,8 +315,8 @@ function UserForm({
               />
               <p className={`text-[11px] ${touched.calendlyLink && !isCalendlyValid ? "text-red-500" : "text-slate-400"}`}>
                 {touched.calendlyLink && !isCalendlyValid
-                  ? "Enter a valid Calendly URL beginning with https://calendly.com/"
-                  : "Required for Sales Department appointments"}
+                  ? "Enter a valid http or https URL"
+                  : "Add a booking link if available"}
               </p>
             </div>
           )}
