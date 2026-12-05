@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useCustomerSession } from '../../features/customers/hooks/useCustomerSession'
+import { getCustomerAccountSession } from '../../features/customers/hooks/useCustomerSession'
 import {
   TrendingUp,
   MessageSquare,
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 
 export function CustomerAppsView() {
-  const { session } = useCustomerSession()
+  const session = getCustomerAccountSession()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [revealedPass, setRevealedPass] = useState<string | null>(null)
   const [activeSlide, setActiveSlide] = useState(0)
