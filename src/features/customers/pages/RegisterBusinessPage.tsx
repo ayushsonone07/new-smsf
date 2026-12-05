@@ -471,6 +471,11 @@ export function RegisterBusinessPage() {
   const [verifiedContact, setVerifiedContact] = useState('')
   const [otpMessage, setOtpMessage] = useState('')
   const [otpBusy, setOtpBusy] = useState(false)
+  const [settledContactKey, setSettledContactKey] = useState('')
+  const [otpChannelOverride, setOtpChannelOverride] = useState<{
+    key: string
+    channel: 'email' | 'phone'
+  } | null>(null)
 
   const normalizedGstin = formData.gstinForInvoice.trim().toUpperCase()
   const gstinQuery = useQuery({
@@ -827,11 +832,11 @@ export function RegisterBusinessPage() {
   })
   const checkingOtpChannel = hasBothContacts && !manualOtpChannel && !otpChannelQuery.data &&
     (settledContactKey !== contactKey || otpChannelQuery.isFetching)
-  const otpContactType = hasBothContacts
+  const effectiveOtpContactType = hasBothContacts
     ? (manualOtpChannel ?? otpChannelQuery.data ?? 'email')
     : (hasValidPhone ? 'phone' : 'email')
-  const chosenContact = otpContactType === 'email' ? paymentEmail : paymentPhone
-  const canSendOtp = otpContactType === 'email' ? hasValidEmail : hasValidPhone
+  const chosenContact = effectiveOtpContactType === 'email' ? paymentEmail : paymentPhone
+  const canSendOtp = effectiveOtpContactType === 'email' ? hasValidEmail : hasValidPhone
   const contactVerified = Boolean(verifiedContact && verifiedContact === chosenContact)
   const canEnterPaymentId = (hasValidPhone || hasValidEmail) && contactVerified
 
