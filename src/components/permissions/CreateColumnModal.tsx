@@ -88,10 +88,10 @@ export function CreateColumnModal({
           <div
             style={{
               padding: '0.75rem 1rem',
-              backgroundColor: '#ecfdf5',
-              border: '1px solid #10b981',
+              backgroundColor: '#e6f4f7',
+              border: '1px solid #0e7490',
               borderRadius: '8px',
-              color: '#065f46',
+              color: '#134e5e',
               fontSize: 'max(0.875rem, 11px)',
             }}
           >
@@ -103,10 +103,10 @@ export function CreateColumnModal({
           <div
             style={{
               padding: '0.75rem 1rem',
-              backgroundColor: '#fef2f2',
-              border: '1px solid #ef4444',
+              backgroundColor: '#eef0fd',
+              border: '1px solid #4338ca',
               borderRadius: '8px',
-              color: '#991b1b',
+              color: '#312e81',
               fontSize: 'max(0.875rem, 11px)',
             }}
           >
@@ -116,7 +116,7 @@ export function CreateColumnModal({
 
         {/* Department Type */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #334155)' }}>
+          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #3d4b5f)' }}>
             Department
           </label>
           <ScrollableSelect
@@ -131,14 +131,14 @@ export function CreateColumnModal({
             maxHeight={200}
             width="100%"
           />
-          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
             Select the department enum this column will be registered under.
           </span>
         </div>
 
         {/* Target Route Selection (column belongs to exactly one route: route_id) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #334155)' }}>
+          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #3d4b5f)' }}>
             Target Route
           </label>
           <select
@@ -149,9 +149,9 @@ export function CreateColumnModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cbd5e1)',
+              border: '1px solid var(--border-color, #cfd9e6)',
               backgroundColor: 'var(--bg-surface, #ffffff)',
-              color: 'var(--text-color, #1e293b)',
+              color: 'var(--text-color, #1b2738)',
               fontSize: 'max(0.875rem, 11px)',
               cursor: 'pointer',
             }}
@@ -163,14 +163,14 @@ export function CreateColumnModal({
               </option>
             ))}
           </select>
-          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
             Every column belongs to exactly one route. To show the same column on another screen, create it again on that route.
           </span>
         </div>
 
         {/* Column Name */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #334155)' }}>
+          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #3d4b5f)' }}>
             Column Name / Key
           </label>
           <input
@@ -183,21 +183,21 @@ export function CreateColumnModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cbd5e1)',
+              border: '1px solid var(--border-color, #cfd9e6)',
               backgroundColor: 'var(--bg-surface, #ffffff)',
-              color: 'var(--text-color, #1e293b)',
+              color: 'var(--text-color, #1b2738)',
               fontSize: 'max(0.875rem, 11px)',
             }}
           >
           </input>
-          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
             Enter the exact column name to store in the <code>access_customer_columns</code> database table.
           </span>
         </div>
 
         {/* Default Access Level */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #334155)' }}>
+          <label style={{ fontSize: 'max(0.875rem, 11px)', fontWeight: 600, color: 'var(--text-color, #3d4b5f)' }}>
             Default Access Level
           </label>
           <select
@@ -207,9 +207,9 @@ export function CreateColumnModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cbd5e1)',
+              border: '1px solid var(--border-color, #cfd9e6)',
               backgroundColor: 'var(--bg-surface, #ffffff)',
-              color: 'var(--text-color, #1e293b)',
+              color: 'var(--text-color, #1b2738)',
               fontSize: 'max(0.875rem, 11px)',
               cursor: 'pointer',
             }}

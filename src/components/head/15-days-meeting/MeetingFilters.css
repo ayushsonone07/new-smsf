@@ -9,7 +9,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
-  background: #f1f5f9;
+  background: #eff3f8;
 }
 
 .meeting-filters__status-tab {
@@ -20,7 +20,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #334155;
+  color: #3d4b5f;
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
@@ -29,7 +29,7 @@
 }
 
 .meeting-filters__status-tab:hover {
-  background: #e2e8f0;
+  background: #e3e9f2;
 }
 
 .meeting-filters__status-tab.is-active {
@@ -44,8 +44,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #475569;
+  background: #e3e9f2;
+  color: #4a5a6f;
   font-size: 11px;
   font-weight: 600;
 }

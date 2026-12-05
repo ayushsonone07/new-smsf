@@ -225,10 +225,13 @@ export function FieldTrackingPage({ variant = 'portal' }: FieldTrackingPageProps
           {/* UI standard: inside the department portal the shell topbar already shows the page
               title (h1); a second h1 here duplicated it. Only the admin page renders its own. */}
           {variant === 'admin' ? <h1 className="text-xl font-bold text-slate-900">Field Tracking</h1> : null}
-          <p className="text-sm text-slate-500">
-            Lystloc attendance, visits, distance and live location
-            {canManage ? ' for your field sales team' : ''}.
-          </p>
+          {/* Inside the department portal the shell's page header already shows this line. */}
+          {variant === 'admin' ? (
+            <p className="text-sm text-slate-500">
+              Lystloc attendance, visits, distance and live location
+              {canManage ? ' for your field sales team' : ''}.
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs font-semibold text-slate-600">

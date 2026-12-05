@@ -246,7 +246,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
+        backgroundColor: 'rgba(15, 27, 45, 0.65)',
         backdropFilter: 'blur(4px)',
         display: 'flex',
         alignItems: 'center',
@@ -264,7 +264,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
           display: 'flex',
           flexDirection: 'column',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #e3e9f2',
           overflow: 'hidden',
         }}
       >
@@ -272,11 +272,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
         <div
           style={{
             padding: '18px 24px',
-            borderBottom: '1px solid #f1f5f9',
+            borderBottom: '1px solid #eff3f8',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+            background: 'linear-gradient(135deg, #1b2738 0%, #0f1b2d 100%)',
             color: '#ffffff',
           }}
         >
@@ -302,8 +302,8 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                   style={{
                     fontSize: '11px',
                     fontWeight: 700,
-                    backgroundColor: 'rgba(34, 197, 94, 0.2)',
-                    color: '#4ade80',
+                    backgroundColor: 'rgba(14, 116, 144, 0.2)',
+                    color: '#3aa5bd',
                     padding: '2px 8px',
                     borderRadius: '999px',
                     display: 'flex',
@@ -314,7 +314,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                   <ShieldCheck size={12} /> SuperAdmin Only
                 </span>
               </div>
-              <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#94a3b8' }}>
+              <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#8a99ae' }}>
                 Manage Cloudshope outbound voice campaign credentials and defaults
               </p>
             </div>
@@ -326,7 +326,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: '#8a99ae',
               cursor: 'pointer',
               padding: '6px',
               borderRadius: '8px',
@@ -344,8 +344,8 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
             display: 'flex',
             gap: '8px',
             padding: '10px 24px',
-            borderBottom: '1px solid #e2e8f0',
-            backgroundColor: '#f8fafc',
+            borderBottom: '1px solid #e3e9f2',
+            backgroundColor: '#f5f8fc',
           }}
         >
           <button
@@ -354,9 +354,9 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
             style={{
               padding: '7px 14px',
               borderRadius: '8px',
-              border: activeSection === 'triggers' ? '1px solid #2563eb' : '1px solid #e2e8f0',
-              backgroundColor: activeSection === 'triggers' ? '#eff6ff' : '#ffffff',
-              color: activeSection === 'triggers' ? '#1d4ed8' : '#475569',
+              border: activeSection === 'triggers' ? '1px solid #2563eb' : '1px solid #e3e9f2',
+              backgroundColor: activeSection === 'triggers' ? '#eaf1fe' : '#ffffff',
+              color: activeSection === 'triggers' ? '#1d4ed8' : '#4a5a6f',
               fontSize: '12.5px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -374,9 +374,9 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
             style={{
               padding: '7px 14px',
               borderRadius: '8px',
-              border: activeSection === 'global' ? '1px solid #2563eb' : '1px solid #e2e8f0',
-              backgroundColor: activeSection === 'global' ? '#eff6ff' : '#ffffff',
-              color: activeSection === 'global' ? '#1d4ed8' : '#475569',
+              border: activeSection === 'global' ? '1px solid #2563eb' : '1px solid #e3e9f2',
+              backgroundColor: activeSection === 'global' ? '#eaf1fe' : '#ffffff',
+              color: activeSection === 'global' ? '#1d4ed8' : '#4a5a6f',
               fontSize: '12.5px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -393,7 +393,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
         {/* Scrollable Body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '40px 0', color: '#64748b' }}>
+            <div style={{ textAlign: 'center', padding: '40px 0', color: '#5f6f84' }}>
               <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 8px auto' }} />
               <p style={{ fontSize: '13px', margin: 0 }}>Loading voice configuration...</p>
             </div>
@@ -403,9 +403,9 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
               {saveSuccessMsg && (
                 <div
                   style={{
-                    backgroundColor: '#f0fdf4',
-                    border: '1px solid #bbf7d0',
-                    color: '#15803d',
+                    backgroundColor: '#e6f4f7',
+                    border: '1px solid #a5d8e3',
+                    color: '#155e75',
                     padding: '10px 14px',
                     borderRadius: '8px',
                     fontSize: '13px',
@@ -422,9 +422,9 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
               {errorMsg && (
                 <div
                   style={{
-                    backgroundColor: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    color: '#b91c1c',
+                    backgroundColor: '#eef0fd',
+                    border: '1px solid #c7cbf6',
+                    color: '#3730a3',
                     padding: '10px 14px',
                     borderRadius: '8px',
                     fontSize: '13px',
@@ -443,10 +443,10 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                     <div>
-                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f1b2d' }}>
                         OBD Voice Call Event Triggers
                       </div>
-                      <div style={{ fontSize: '12px', color: '#64748b' }}>
+                      <div style={{ fontSize: '12px', color: '#5f6f84' }}>
                         Configure toggle, campaign prefix, voice file ID, and optional caller ID per event.
                       </div>
                     </div>
@@ -479,7 +479,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                         padding: '14px',
                         borderRadius: '10px',
                         border: '1px dashed #2563eb',
-                        backgroundColor: '#eff6ff',
+                        backgroundColor: '#eaf1fe',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '10px',
@@ -490,7 +490,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#334155', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#3d4b5f', marginBottom: '3px' }}>
                             Trigger Label *
                           </label>
                           <input
@@ -498,11 +498,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={newRuleLabel}
                             onChange={(e) => setNewRuleLabel(e.target.value)}
                             placeholder="e.g. Payment Reminder"
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#334155', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#3d4b5f', marginBottom: '3px' }}>
                             Event Key (auto if blank)
                           </label>
                           <input
@@ -510,11 +510,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={newRuleKey}
                             onChange={(e) => setNewRuleKey(e.target.value)}
                             placeholder="e.g. PAYMENT_REMINDER"
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', fontFamily: 'monospace', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12.5px', backgroundColor: '#fff', fontFamily: 'monospace', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#334155', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#3d4b5f', marginBottom: '3px' }}>
                             Campaign Prefix
                           </label>
                           <input
@@ -522,11 +522,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={newRulePrefix}
                             onChange={(e) => setNewRulePrefix(e.target.value)}
                             placeholder="e.g. PAY_REM_"
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', fontFamily: 'monospace', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12.5px', backgroundColor: '#fff', fontFamily: 'monospace', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#334155', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#3d4b5f', marginBottom: '3px' }}>
                             Voice File ID
                           </label>
                           <input
@@ -534,11 +534,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={newRuleVoiceFileId}
                             onChange={(e) => setNewRuleVoiceFileId(e.target.value)}
                             placeholder={`Default: ${defaultVoiceFileId || '120447'}`}
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#334155', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#3d4b5f', marginBottom: '3px' }}>
                             Calling Number (Optional)
                           </label>
                           <input
@@ -546,14 +546,14 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={newRuleCallingNumber}
                             onChange={(e) => setNewRuleCallingNumber(e.target.value)}
                             placeholder={`Default: ${callingNumber || 'Global CLI'}`}
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12.5px', backgroundColor: '#fff', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#334155', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#3d4b5f', marginBottom: '3px' }}>
                             Generated Campaign Name
                           </label>
-                          <div style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid #bfdbfe', backgroundColor: '#ffffff', fontSize: '12px', fontFamily: 'monospace', color: '#1e40af', fontWeight: 600 }}>
+                          <div style={{ padding: '7px 10px', borderRadius: '6px', border: '1px solid #bcd2fb', backgroundColor: '#ffffff', fontSize: '12px', fontFamily: 'monospace', color: '#1e40af', fontWeight: 600 }}>
                             {previewCampaignName({ eventKey: newRuleKey || newRuleLabel, source: 'CUSTOM', campaignPrefix: newRulePrefix })}
                           </div>
                         </div>
@@ -562,7 +562,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                         <button
                           type="button"
                           onClick={() => setShowAddRule(false)}
-                          style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#fff', fontSize: '12px', cursor: 'pointer' }}
+                          style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cfd9e6', backgroundColor: '#fff', fontSize: '12px', cursor: 'pointer' }}
                         >
                           Cancel
                         </button>
@@ -583,8 +583,8 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                       style={{
                         padding: '14px',
                         borderRadius: '10px',
-                        border: rule.enabled ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
-                        backgroundColor: rule.enabled ? '#fafffe' : '#f8fafc',
+                        border: rule.enabled ? '1px solid #a5d8e3' : '1px solid #e3e9f2',
+                        backgroundColor: rule.enabled ? '#fafffe' : '#f5f8fc',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '10px',
@@ -592,10 +592,10 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>
+                          <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f1b2d' }}>
                             {rule.label}
                           </span>
-                          <code style={{ fontSize: '11px', backgroundColor: '#e2e8f0', color: '#334155', padding: '2px 6px', borderRadius: '4px' }}>
+                          <code style={{ fontSize: '11px', backgroundColor: '#e3e9f2', color: '#3d4b5f', padding: '2px 6px', borderRadius: '4px' }}>
                             {rule.eventKey}
                           </code>
                           {rule.source && (
@@ -611,7 +611,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                               type="button"
                               onClick={() => handleDeleteRule(rule.eventKey)}
                               title="Delete custom trigger"
-                              style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '4px' }}
+                              style={{ background: 'transparent', border: 'none', color: '#4338ca', cursor: 'pointer', padding: '4px' }}
                             >
                               <Trash2 size={14} />
                             </button>
@@ -628,7 +628,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                                 position: 'absolute',
                                 cursor: 'pointer',
                                 inset: 0,
-                                backgroundColor: rule.enabled ? '#10b981' : '#cbd5e1',
+                                backgroundColor: rule.enabled ? '#0e7490' : '#cfd9e6',
                                 borderRadius: '34px',
                                 transition: '0.25s',
                               }}
@@ -652,7 +652,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 110px', gap: '10px' }}>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#4a5a6f', marginBottom: '3px' }}>
                             Campaign Prefix
                           </label>
                           <input
@@ -660,11 +660,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={rule.campaignPrefix}
                             onChange={(e) => updateRule(rule.eventKey, { campaignPrefix: e.target.value })}
                             placeholder="e.g. TKT_CREATE_"
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', fontFamily: 'monospace', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12px', fontFamily: 'monospace', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#4a5a6f', marginBottom: '3px' }}>
                             Voice File ID
                           </label>
                           <input
@@ -672,11 +672,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={rule.voiceFileId || ''}
                             onChange={(e) => updateRule(rule.eventKey, { voiceFileId: e.target.value })}
                             placeholder={`Global: ${defaultVoiceFileId || '120447'}`}
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12px', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#4a5a6f', marginBottom: '3px' }}>
                             Calling Number (Optional)
                           </label>
                           <input
@@ -684,11 +684,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                             value={rule.callingNumber || ''}
                             onChange={(e) => updateRule(rule.eventKey, { callingNumber: e.target.value })}
                             placeholder={`Global: ${callingNumber || 'CLI'}`}
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12px', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#475569', marginBottom: '3px' }}>
+                          <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#4a5a6f', marginBottom: '3px' }}>
                             Cooldown (min)
                           </label>
                           <input
@@ -701,7 +701,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                                 cooldownMinutes: Number.isNaN(parsed) ? 0 : Math.max(0, parsed),
                               })
                             }}
-                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
+                            style={{ width: '100%', padding: '7px 10px', borderRadius: '6px', border: '1px solid #cfd9e6', fontSize: '12px', backgroundColor: '#ffffff', boxSizing: 'border-box' }}
                           />
                         </div>
                       </div>
@@ -713,11 +713,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                           justifyContent: 'space-between',
                           padding: '6px 10px',
                           borderRadius: '6px',
-                          backgroundColor: '#f1f5f9',
+                          backgroundColor: '#eff3f8',
                           fontSize: '11.5px',
                         }}
                       >
-                        <span style={{ color: '#475569', fontWeight: 600 }}>Generated Campaign Name:</span>
+                        <span style={{ color: '#4a5a6f', fontWeight: 600 }}>Generated Campaign Name:</span>
                         <code style={{ color: '#1e40af', fontWeight: 700, fontSize: '12px' }}>
                           {previewCampaignName(rule)}
                         </code>
@@ -737,15 +737,15 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                   justifyContent: 'space-between',
                   padding: '14px 16px',
                   borderRadius: '10px',
-                  backgroundColor: enabled ? '#f0fdf4' : '#f8fafc',
-                  border: enabled ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
+                  backgroundColor: enabled ? '#e6f4f7' : '#f5f8fc',
+                  border: enabled ? '1px solid #a5d8e3' : '1px solid #e3e9f2',
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f1b2d' }}>
                     Automated Voice Calling Status
                   </div>
-                  <div style={{ fontSize: '12px', color: '#64748b' }}>
+                  <div style={{ fontSize: '12px', color: '#5f6f84' }}>
                     {enabled ? 'Calls are currently ACTIVE upon ticket creation' : 'Outbound calling is DISABLED system-wide'}
                   </div>
                 </div>
@@ -761,7 +761,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                       position: 'absolute',
                       cursor: 'pointer',
                       inset: 0,
-                      backgroundColor: enabled ? '#10b981' : '#cbd5e1',
+                      backgroundColor: enabled ? '#0e7490' : '#cfd9e6',
                       borderRadius: '34px',
                       transition: '0.3s',
                     }}
@@ -788,18 +788,18 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                 style={{
                   padding: '16px',
                   borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #e3e9f2',
                   backgroundColor: '#ffffff',
                 }}
               >
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#3d4b5f', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Sliders size={15} style={{ color: '#2563eb' }} />
                   <span>Calling Parameters</span>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4a5a6f', marginBottom: '4px' }}>
                       Caller ID (CLI Number)
                     </label>
                     <input
@@ -812,16 +812,16 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                         width: '100%',
                         padding: '9px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #cfd9e6',
                         fontSize: '13px',
                         boxSizing: 'border-box',
                       }}
                     />
-                    <span style={{ fontSize: '11px', color: '#64748b' }}>Must match registered CLI in Cloudshope</span>
+                    <span style={{ fontSize: '11px', color: '#5f6f84' }}>Must match registered CLI in Cloudshope</span>
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4a5a6f', marginBottom: '4px' }}>
                       Voice File ID (Audio Clip)
                     </label>
                     <input
@@ -834,17 +834,17 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                         width: '100%',
                         padding: '9px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #cfd9e6',
                         fontSize: '13px',
                         boxSizing: 'border-box',
                       }}
                     />
-                    <span style={{ fontSize: '11px', color: '#64748b' }}>ID of the uploaded .wav in Cloudshope</span>
+                    <span style={{ fontSize: '11px', color: '#5f6f84' }}>ID of the uploaded .wav in Cloudshope</span>
                   </div>
                 </div>
 
                 <div style={{ marginTop: '14px' }}>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4a5a6f', marginBottom: '4px' }}>
                     Delivery / CDR Webhook Callback URL
                   </label>
                   <input
@@ -856,12 +856,12 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                       width: '100%',
                       padding: '9px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #cfd9e6',
                       fontSize: '13px',
                       boxSizing: 'border-box',
                     }}
                   />
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>Receives live call answered/failed status from Cloudshope</span>
+                  <span style={{ fontSize: '11px', color: '#5f6f84' }}>Receives live call answered/failed status from Cloudshope</span>
                 </div>
               </div>
 
@@ -870,35 +870,35 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                 style={{
                   padding: '16px',
                   borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #e3e9f2',
                   backgroundColor: '#ffffff',
                 }}
               >
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#334155', marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#3d4b5f', marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Key size={15} style={{ color: '#2563eb' }} />
                     <span>Cloudshope API Credentials (Secured)</span>
                   </div>
                   {tokenConfigured ? (
-                    <span style={{ fontSize: '11px', color: '#16a34a', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+                    <span style={{ fontSize: '11px', color: '#0e7490', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
                       <CheckCircle2 size={13} /> Token Configured
                     </span>
                   ) : (
-                    <span style={{ fontSize: '11px', color: '#dc2626', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+                    <span style={{ fontSize: '11px', color: '#4338ca', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
                       <AlertCircle size={13} /> Token Missing
                     </span>
                   )}
                 </div>
 
                 {maskedToken && (
-                  <div style={{ marginBottom: '12px', padding: '8px 12px', backgroundColor: '#f8fafc', borderRadius: '8px', fontSize: '12px', color: '#475569' }}>
+                  <div style={{ marginBottom: '12px', padding: '8px 12px', backgroundColor: '#f5f8fc', borderRadius: '8px', fontSize: '12px', color: '#4a5a6f' }}>
                     <span style={{ fontWeight: 600 }}>Active Token: </span>
-                    <code style={{ fontSize: '11px', color: '#0f172a' }}>{maskedToken}</code>
+                    <code style={{ fontSize: '11px', color: '#0f1b2d' }}>{maskedToken}</code>
                   </div>
                 )}
 
                 <div style={{ marginBottom: '12px' }}>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4a5a6f', marginBottom: '4px' }}>
                     Update API Bearer Token
                   </label>
                   <div style={{ position: 'relative' }}>
@@ -911,7 +911,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                         width: '100%',
                         padding: '9px 40px 9px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #cfd9e6',
                         fontSize: '13px',
                         boxSizing: 'border-box',
                       }}
@@ -926,7 +926,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                         transform: 'translateY(-50%)',
                         background: 'transparent',
                         border: 'none',
-                        color: '#64748b',
+                        color: '#5f6f84',
                         cursor: 'pointer',
                         padding: 0,
                       }}
@@ -934,15 +934,15 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                       {showToken ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>Leave blank to preserve existing token safely</span>
+                  <span style={{ fontSize: '11px', color: '#5f6f84' }}>Leave blank to preserve existing token safely</span>
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#475569', marginBottom: '4px' }}>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#4a5a6f', marginBottom: '4px' }}>
                     API Endpoint URL
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Globe size={15} style={{ color: '#94a3b8' }} />
+                    <Globe size={15} style={{ color: '#8a99ae' }} />
                     <input
                       type="text"
                       value={apiUrl}
@@ -952,7 +952,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                         width: '100%',
                         padding: '9px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #cfd9e6',
                         fontSize: '13px',
                         boxSizing: 'border-box',
                       }}
@@ -967,7 +967,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                   padding: '16px',
                   borderRadius: '12px',
                   border: '1px dashed #3b82f6',
-                  backgroundColor: '#eff6ff',
+                  backgroundColor: '#eaf1fe',
                 }}
               >
                 <div style={{ fontSize: '13px', fontWeight: 700, color: '#1e40af', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -988,7 +988,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                       flex: 1,
                       padding: '8px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #93c5fd',
+                      border: '1px solid #9bbcf8',
                       fontSize: '13px',
                       backgroundColor: '#ffffff',
                     }}
@@ -1024,8 +1024,8 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
                       padding: '8px 12px',
                       borderRadius: '6px',
                       fontSize: '12px',
-                      backgroundColor: testResult.success ? '#dcfce7' : '#fee2e2',
-                      color: testResult.success ? '#15803d' : '#b91c1c',
+                      backgroundColor: testResult.success ? '#cfe9ef' : '#e0e3fb',
+                      color: testResult.success ? '#155e75' : '#3730a3',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px',
@@ -1046,8 +1046,8 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
         <div
           style={{
             padding: '16px 24px',
-            borderTop: '1px solid #f1f5f9',
-            backgroundColor: '#f8fafc',
+            borderTop: '1px solid #eff3f8',
+            backgroundColor: '#f5f8fc',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-end',
@@ -1060,9 +1060,9 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
             style={{
               padding: '9px 18px',
               borderRadius: '8px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #cfd9e6',
               backgroundColor: '#ffffff',
-              color: '#475569',
+              color: '#4a5a6f',
               fontSize: '13px',
               fontWeight: 600,
               cursor: 'pointer',

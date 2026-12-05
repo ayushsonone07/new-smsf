@@ -56,7 +56,7 @@ export function CustomerMetaAdsScriptView() {
   }
 
   return (
-    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f5f8fc' }}>
       {/* Back button */}
       <button
         onClick={() => navigate({ to: '/customers/ai-service' })}
@@ -66,9 +66,9 @@ export function CustomerMetaAdsScriptView() {
           gap: '6px',
           padding: '6px 12px',
           borderRadius: '6px',
-          border: '1px solid #cbd5e1',
+          border: '1px solid #cfd9e6',
           background: '#ffffff',
-          color: '#334155',
+          color: '#3d4b5f',
           fontSize: '12px',
           fontWeight: 600,
           cursor: 'pointer',
@@ -86,8 +86,8 @@ export function CustomerMetaAdsScriptView() {
               width: '32px',
               height: '32px',
               borderRadius: '8px',
-              background: '#ede9fe',
-              color: '#7c3aed',
+              background: '#d3e2fd',
+              color: '#2563eb',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -95,11 +95,11 @@ export function CustomerMetaAdsScriptView() {
           >
             <Megaphone size={18} />
           </div>
-          <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+          <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f1b2d', margin: 0 }}>
             Meta & Reel Ad Script Generator
           </h1>
         </div>
-        <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
+        <p style={{ margin: 0, fontSize: '13px', color: '#5f6f84' }}>
           Craft high-converting 60-second direct-to-camera ad scripts formatted with hook, problem, solution & call to action
         </p>
       </div>
@@ -118,13 +118,13 @@ export function CustomerMetaAdsScriptView() {
           style={{
             background: '#ffffff',
             borderRadius: '14px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             padding: '24px',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Business Name
             </label>
             <input
@@ -137,7 +137,7 @@ export function CustomerMetaAdsScriptView() {
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
               }}
@@ -145,7 +145,7 @@ export function CustomerMetaAdsScriptView() {
           </div>
 
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Business Category
             </label>
             <input
@@ -158,7 +158,7 @@ export function CustomerMetaAdsScriptView() {
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
               }}
@@ -166,7 +166,7 @@ export function CustomerMetaAdsScriptView() {
           </div>
 
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Script Language
             </label>
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -179,9 +179,9 @@ export function CustomerMetaAdsScriptView() {
                     flex: 1,
                     padding: '8px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: language === lang ? '#0f172a' : '#ffffff',
-                    color: language === lang ? '#ffffff' : '#334155',
+                    border: '1px solid #cfd9e6',
+                    background: language === lang ? '#0f1b2d' : '#ffffff',
+                    color: language === lang ? '#ffffff' : '#3d4b5f',
                     fontSize: '12px',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -194,7 +194,7 @@ export function CustomerMetaAdsScriptView() {
           </div>
 
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Customer Problem / Pain Point
             </label>
             <textarea
@@ -207,7 +207,7 @@ export function CustomerMetaAdsScriptView() {
                 width: '100%',
                 padding: '8px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
                 resize: 'vertical',
@@ -216,7 +216,7 @@ export function CustomerMetaAdsScriptView() {
           </div>
 
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Key Offer / Call To Action
             </label>
             <input
@@ -229,7 +229,7 @@ export function CustomerMetaAdsScriptView() {
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
               }}
@@ -244,7 +244,7 @@ export function CustomerMetaAdsScriptView() {
               padding: '11px',
               borderRadius: '8px',
               border: 'none',
-              background: '#0f172a',
+              background: '#0f1b2d',
               color: '#ffffff',
               fontSize: '13px',
               fontWeight: 700,
@@ -267,17 +267,17 @@ export function CustomerMetaAdsScriptView() {
               style={{
                 background: '#ffffff',
                 borderRadius: '14px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid #e3e9f2',
                 padding: '24px',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
                 <div>
-                  <h3 style={{ margin: '0 0 2px 0', fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                  <h3 style={{ margin: '0 0 2px 0', fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>
                     Complete Script Breakdown
                   </h3>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>Language: {language} · Duration ~60 sec</span>
+                  <span style={{ fontSize: '12px', color: '#5f6f84' }}>Language: {language} · Duration ~60 sec</span>
                 </div>
 
                 <button
@@ -288,9 +288,9 @@ export function CustomerMetaAdsScriptView() {
                     gap: '6px',
                     padding: '8px 14px',
                     borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: copiedSection === 'full' ? '#ecfdf5' : '#ffffff',
-                    color: copiedSection === 'full' ? '#059669' : '#0f172a',
+                    border: '1px solid #cfd9e6',
+                    background: copiedSection === 'full' ? '#e6f4f7' : '#ffffff',
+                    color: copiedSection === 'full' ? '#0e7490' : '#0f1b2d',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -304,67 +304,67 @@ export function CustomerMetaAdsScriptView() {
               {/* Sections */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {/* 1. Hook */}
-                <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '14px', border: '1px solid #e2e8f0' }}>
+                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#dc2626', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#4338ca', textTransform: 'uppercase' }}>
                       1. The Hook (0-5s)
                     </span>
                     <button
                       onClick={() => handleCopy(scriptResult.hook, 'hook')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'hook' ? '#059669' : '#94a3b8' }}
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'hook' ? '#0e7490' : '#8a99ae' }}
                     >
                       {copiedSection === 'hook' ? <Check size={12} /> : <Copy size={12} />}
                     </button>
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#0f172a', fontWeight: 600 }}>{scriptResult.hook}</p>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#0f1b2d', fontWeight: 600 }}>{scriptResult.hook}</p>
                 </div>
 
                 {/* 2. Problem */}
-                <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '14px', border: '1px solid #e2e8f0' }}>
+                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#d97706', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#3b82f6', textTransform: 'uppercase' }}>
                       2. The Pain Point & Agitation (5-20s)
                     </span>
                     <button
                       onClick={() => handleCopy(scriptResult.problem, 'problem')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'problem' ? '#059669' : '#94a3b8' }}
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'problem' ? '#0e7490' : '#8a99ae' }}
                     >
                       {copiedSection === 'problem' ? <Check size={12} /> : <Copy size={12} />}
                     </button>
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#334155' }}>{scriptResult.problem}</p>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#3d4b5f' }}>{scriptResult.problem}</p>
                 </div>
 
                 {/* 3. Solution */}
-                <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '14px', border: '1px solid #e2e8f0' }}>
+                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase' }}>
                       3. The Solution & Proof (20-45s)
                     </span>
                     <button
                       onClick={() => handleCopy(scriptResult.solution, 'solution')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'solution' ? '#059669' : '#94a3b8' }}
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'solution' ? '#0e7490' : '#8a99ae' }}
                     >
                       {copiedSection === 'solution' ? <Check size={12} /> : <Copy size={12} />}
                     </button>
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#334155' }}>{scriptResult.solution}</p>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#3d4b5f' }}>{scriptResult.solution}</p>
                 </div>
 
                 {/* 4. CTA */}
-                <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '14px', border: '1px solid #e2e8f0' }}>
+                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#059669', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#0e7490', textTransform: 'uppercase' }}>
                       4. Call to Action (45-60s)
                     </span>
                     <button
                       onClick={() => handleCopy(scriptResult.cta, 'cta')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'cta' ? '#059669' : '#94a3b8' }}
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'cta' ? '#0e7490' : '#8a99ae' }}
                     >
                       {copiedSection === 'cta' ? <Check size={12} /> : <Copy size={12} />}
                     </button>
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#0f172a', fontWeight: 600 }}>{scriptResult.cta}</p>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#0f1b2d', fontWeight: 600 }}>{scriptResult.cta}</p>
                 </div>
               </div>
             </div>

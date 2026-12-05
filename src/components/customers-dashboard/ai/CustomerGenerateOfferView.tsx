@@ -63,7 +63,7 @@ export function CustomerGenerateOfferView() {
   }
 
   return (
-    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f8fafc' }}>
+    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f5f8fc' }}>
       {/* Back button */}
       <button
         onClick={() => navigate({ to: '/customers/ai-service' })}
@@ -73,9 +73,9 @@ export function CustomerGenerateOfferView() {
           gap: '6px',
           padding: '6px 12px',
           borderRadius: '6px',
-          border: '1px solid #cbd5e1',
+          border: '1px solid #cfd9e6',
           background: '#ffffff',
-          color: '#334155',
+          color: '#3d4b5f',
           fontSize: '12px',
           fontWeight: 600,
           cursor: 'pointer',
@@ -93,8 +93,8 @@ export function CustomerGenerateOfferView() {
               width: '32px',
               height: '32px',
               borderRadius: '8px',
-              background: '#fef3c7',
-              color: '#d97706',
+              background: '#dbe7fd',
+              color: '#3b82f6',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -102,11 +102,11 @@ export function CustomerGenerateOfferView() {
           >
             <Gift size={18} />
           </div>
-          <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+          <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f1b2d', margin: 0 }}>
             Generate High-Converting Offers
           </h1>
         </div>
-        <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
+        <p style={{ margin: 0, fontSize: '13px', color: '#5f6f84' }}>
           Generate 10 scroll-stopping WhatsApp & Instagram DM offers customized to your business in seconds
         </p>
       </div>
@@ -125,13 +125,13 @@ export function CustomerGenerateOfferView() {
           style={{
             background: '#ffffff',
             borderRadius: '14px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             padding: '24px',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
           }}
         >
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Business / Brand Name
             </label>
             <input
@@ -144,7 +144,7 @@ export function CustomerGenerateOfferView() {
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
               }}
@@ -152,7 +152,7 @@ export function CustomerGenerateOfferView() {
           </div>
 
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Business Category
             </label>
             <input
@@ -165,7 +165,7 @@ export function CustomerGenerateOfferView() {
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
               }}
@@ -173,7 +173,7 @@ export function CustomerGenerateOfferView() {
           </div>
 
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Target Month / Season
             </label>
             <select
@@ -183,7 +183,7 @@ export function CustomerGenerateOfferView() {
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 background: '#ffffff',
                 boxSizing: 'border-box',
@@ -198,7 +198,7 @@ export function CustomerGenerateOfferView() {
           </div>
 
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
               Campaign Theme / Focus (Optional)
             </label>
             <input
@@ -210,7 +210,7 @@ export function CustomerGenerateOfferView() {
                 width: '100%',
                 padding: '9px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #cfd9e6',
                 fontSize: '13px',
                 boxSizing: 'border-box',
               }}
@@ -225,7 +225,7 @@ export function CustomerGenerateOfferView() {
               padding: '11px',
               borderRadius: '8px',
               border: 'none',
-              background: '#0f172a',
+              background: '#0f1b2d',
               color: '#ffffff',
               fontSize: '13px',
               fontWeight: 700,
@@ -245,10 +245,10 @@ export function CustomerGenerateOfferView() {
         {offers.length > 0 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0f1b2d' }}>
                 Generated Offers ({offers.length})
               </h3>
-              <span style={{ fontSize: '12px', color: '#64748b' }}>Click copy to paste into WhatsApp / Instagram</span>
+              <span style={{ fontSize: '12px', color: '#5f6f84' }}>Click copy to paste into WhatsApp / Instagram</span>
             </div>
 
             {offers.map((offerText, idx) => (
@@ -257,7 +257,7 @@ export function CustomerGenerateOfferView() {
                 style={{
                   background: '#ffffff',
                   borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #e3e9f2',
                   padding: '16px',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
                   display: 'flex',
@@ -272,8 +272,8 @@ export function CustomerGenerateOfferView() {
                       width: '24px',
                       height: '24px',
                       borderRadius: '50%',
-                      background: '#f1f5f9',
-                      color: '#475569',
+                      background: '#eff3f8',
+                      color: '#4a5a6f',
                       fontSize: '11px',
                       fontWeight: 700,
                       display: 'flex',
@@ -284,7 +284,7 @@ export function CustomerGenerateOfferView() {
                   >
                     {idx + 1}
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#1e293b', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#1b2738', lineHeight: 1.5 }}>
                     {offerText}
                   </p>
                 </div>
@@ -297,9 +297,9 @@ export function CustomerGenerateOfferView() {
                     gap: '4px',
                     padding: '6px 10px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: copiedIdx === idx ? '#ecfdf5' : '#ffffff',
-                    color: copiedIdx === idx ? '#059669' : '#334155',
+                    border: '1px solid #cfd9e6',
+                    background: copiedIdx === idx ? '#e6f4f7' : '#ffffff',
+                    color: copiedIdx === idx ? '#0e7490' : '#3d4b5f',
                     fontSize: '11px',
                     fontWeight: 600,
                     cursor: 'pointer',

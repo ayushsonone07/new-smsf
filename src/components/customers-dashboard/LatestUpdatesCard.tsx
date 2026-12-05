@@ -43,7 +43,7 @@ export function LatestUpdatesCard({ updates }: LatestUpdatesCardProps) {
 
       <div className="cdb-updates-list">
         {updates.length === 0 ? (
-          <p style={{ margin: 0, color: '#94a3b8', fontSize: '13px', padding: '10px 0' }}>
+          <p style={{ margin: 0, color: '#8a99ae', fontSize: '13px', padding: '10px 0' }}>
             No updates at this time.
           </p>
         ) : (

@@ -10,14 +10,14 @@
   margin: 40px;
   padding: 30px;
   background: #fff;
-  border: 1px solid #fecdca;
+  border: 1px solid #fecaca;
   border-radius: 10px;
   text-align: center;
 }
 
 .error-state strong {
   display: block;
-  color: #b42318;
+  color: #b91c1c;
   font-size: 15px;
 }
 
@@ -31,7 +31,7 @@
   padding: 10px 12px;
   border-radius: 7px;
   background: #fef3f2;
-  border: 1px solid #fecdca;
-  color: #b42318;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
   font-size: 11px;
 }

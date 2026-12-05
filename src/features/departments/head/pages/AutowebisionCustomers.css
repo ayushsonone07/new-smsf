@@ -21,9 +21,9 @@
 }
 
 .autoweb-toast-success {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background: #e6f4f7;
+  color: #155e75;
+  border: 1px solid #a5d8e3;
 }
 
 .autoweb-toast-error {
@@ -52,27 +52,27 @@
   flex-wrap: wrap;
   padding: 16px 20px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 12px;
 }
 
 .autoweb-title-group h2 {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: #0f1b2d;
   margin: 0 0 2px 0;
 }
 
 .autoweb-title-group p {
   font-size: 13px;
-  color: #64748b;
+  color: #5f6f84;
   margin: 0;
 }
 
 .autoweb-subtabs {
   display: inline-flex;
   align-items: center;
-  background: #f1f5f9;
+  background: #eff3f8;
   padding: 4px;
   border-radius: 10px;
   gap: 4px;
@@ -85,7 +85,7 @@
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
-  color: #64748b;
+  color: #5f6f84;
   background: transparent;
   border: none;
   border-radius: 8px;
@@ -94,7 +94,7 @@
 }
 
 .autoweb-subtab-btn:hover {
-  color: #1e293b;
+  color: #1b2738;
 }
 
 .autoweb-subtab-btn.active {
@@ -116,17 +116,17 @@
   flex-wrap: wrap;
   padding: 12px 18px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 12px;
 }
 
 .autoweb-status-tabs {
   display: inline-flex;
   align-items: center;
-  background: #f8fafc;
+  background: #f5f8fc;
   padding: 3px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   gap: 2px;
 }
 
@@ -137,7 +137,7 @@
   padding: 6px 12px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #64748b;
+  color: #5f6f84;
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -146,12 +146,12 @@
 }
 
 .autoweb-status-btn:hover {
-  color: #1e293b;
+  color: #1b2738;
 }
 
 .autoweb-status-btn.active {
   background: #ffffff;
-  color: #0f172a;
+  color: #0f1b2d;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
@@ -165,13 +165,13 @@
   font-size: 11px;
   font-weight: 700;
   border-radius: 9999px;
-  background: #e2e8f0;
-  color: #475569;
+  background: #e3e9f2;
+  color: #4a5a6f;
 }
 
 .autoweb-status-badge.pending {
-  background: #fef3c7;
-  color: #b45309;
+  background: #dbe7fd;
+  color: #1e4fa8;
 }
 
 .autoweb-status-badge.in-progress {
@@ -180,8 +180,8 @@
 }
 
 .autoweb-status-badge.completed {
-  background: #dcfce7;
-  color: #15803d;
+  background: #cfe9ef;
+  color: #155e75;
 }
 
 /* Search Box */
@@ -197,7 +197,7 @@
 .autoweb-search-icon {
   position: absolute;
   left: 12px;
-  color: #94a3b8;
+  color: #8a99ae;
   pointer-events: none;
 }
 
@@ -206,9 +206,9 @@
   height: 36px;
   padding: 0 32px 0 34px;
   font-size: 13px;
-  color: #1e293b;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+  color: #1b2738;
+  background: #f5f8fc;
+  border: 1px solid #cfd9e6;
   border-radius: 8px;
   outline: none;
   transition: all 0.15s ease;
@@ -229,7 +229,7 @@
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  color: #94a3b8;
+  color: #8a99ae;
   background: none;
   border: none;
   cursor: pointer;
@@ -252,9 +252,9 @@
   height: 34px;
   padding: 0 8px;
   font-size: 12px;
-  color: #334155;
+  color: #3d4b5f;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 6px;
   outline: none;
 }
@@ -265,7 +265,7 @@
 
 .autoweb-date-sep {
   font-size: 11px;
-  color: #94a3b8;
+  color: #8a99ae;
 }
 
 .autoweb-refresh-btn {
@@ -274,23 +274,23 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  background: #f8fafc;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: #f5f8fc;
+  color: #4a5a6f;
+  border: 1px solid #cfd9e6;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .autoweb-refresh-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: #e3e9f2;
+  color: #0f1b2d;
 }
 
 /* Table Card */
 .autoweb-table-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -309,36 +309,36 @@
 }
 
 .autoweb-table th {
-  background: #f8fafc;
-  color: #475569;
+  background: #f5f8fc;
+  color: #4a5a6f;
   font-weight: 600;
   font-size: 11px;
   letter-spacing: 0.04em;
   padding: 12px 14px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e3e9f2;
   white-space: nowrap;
 }
 
 .autoweb-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eff3f8;
   vertical-align: middle;
-  color: #1e293b;
+  color: #1b2738;
 }
 
 .autoweb-table tr:hover td {
-  background: #f8fafc;
+  background: #f5f8fc;
 }
 
 .autoweb-td-index {
-  color: #94a3b8;
+  color: #8a99ae;
   font-size: 12px;
   font-weight: 600;
 }
 
 .autoweb-cell-date {
   font-size: 12px;
-  color: #64748b;
+  color: #5f6f84;
   white-space: nowrap;
 }
 
@@ -357,24 +357,24 @@
 }
 
 .autoweb-toggle-btn.exists {
-  background: #f0fdf4;
-  color: #16a34a;
-  border-color: #bbf7d0;
+  background: #e6f4f7;
+  color: #0e7490;
+  border-color: #a5d8e3;
 }
 
 .autoweb-toggle-btn.exists:hover {
-  background: #dcfce7;
+  background: #cfe9ef;
 }
 
 .autoweb-toggle-btn.not-exists {
-  background: #f8fafc;
-  color: #64748b;
-  border-color: #cbd5e1;
+  background: #f5f8fc;
+  color: #5f6f84;
+  border-color: #cfd9e6;
 }
 
 .autoweb-toggle-btn.not-exists:hover {
-  background: #f1f5f9;
-  color: #334155;
+  background: #eff3f8;
+  color: #3d4b5f;
 }
 
 /* Business Cell */
@@ -387,7 +387,7 @@
 .autoweb-business-title {
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
+  color: #0f1b2d;
 }
 
 .autoweb-duplicate-badge {
@@ -396,8 +396,8 @@
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 4px;
-  background: #fef2f2;
-  color: #dc2626;
+  background: #eef0fd;
+  color: #4338ca;
   width: max-content;
 }
 
@@ -414,7 +414,7 @@
   gap: 4px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #334155;
+  color: #3d4b5f;
 }
 
 .autoweb-phone-row {
@@ -425,8 +425,8 @@
 
 .autoweb-phone-text {
   font-size: 12px;
-  color: #64748b;
-  font-family: monospace;
+  color: #5f6f84;
+  font-family: var(--font-mono);
 }
 
 .autoweb-call-btn {
@@ -436,16 +436,16 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1px solid #bbf7d0;
-  background: #f0fdf4;
-  color: #16a34a;
+  border: 1px solid #a5d8e3;
+  background: #e6f4f7;
+  color: #0e7490;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .autoweb-call-btn:hover {
-  background: #16a34a;
+  background: #0e7490;
   color: #ffffff;
 }
 
@@ -454,7 +454,7 @@
   align-items: center;
   gap: 4px;
   font-size: 11px;
-  color: #94a3b8;
+  color: #8a99ae;
   max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -477,15 +477,15 @@
   font-size: 11px;
   font-weight: 600;
   border-radius: 6px;
-  background: #eff6ff;
+  background: #eaf1fe;
   color: #2563eb;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #bcd2fb;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .autoweb-service-chip:hover {
-  background: #dbeafe;
+  background: #d3e2fd;
 }
 
 /* Status Select */
@@ -501,9 +501,9 @@
 }
 
 .autoweb-status-select.status-pending {
-  background: #fef3c7;
-  color: #92400e;
-  border-color: #fde68a;
+  background: #dbe7fd;
+  color: #1e3a8a;
+  border-color: #c7dbfd;
 }
 
 .autoweb-status-select.status-in_progress {
@@ -513,9 +513,9 @@
 }
 
 .autoweb-status-select.status-completed {
-  background: #dcfce7;
-  color: #166534;
-  border-color: #bbf7d0;
+  background: #cfe9ef;
+  color: #134e5e;
+  border-color: #a5d8e3;
 }
 
 /* Assignee Select */
@@ -524,9 +524,9 @@
   max-width: 170px;
   padding: 0 8px;
   font-size: 12px;
-  color: #334155;
+  color: #3d4b5f;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 6px;
   outline: none;
   cursor: pointer;
@@ -539,7 +539,7 @@
 /* Remark Cell */
 .autoweb-remark-cell {
   font-size: 12px;
-  color: #64748b;
+  color: #5f6f84;
   max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -554,17 +554,17 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   background: #ffffff;
-  color: #475569;
+  color: #4a5a6f;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .autoweb-detail-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-  border-color: #94a3b8;
+  background: #eff3f8;
+  color: #0f1b2d;
+  border-color: #8a99ae;
 }
 
 /* Empty State */
@@ -575,11 +575,11 @@
   justify-content: center;
   padding: 48px 24px;
   gap: 12px;
-  color: #94a3b8;
+  color: #8a99ae;
 }
 
 .autoweb-empty-icon {
-  color: #cbd5e1;
+  color: #cfd9e6;
 }
 
 /* Animation utilities */
@@ -601,9 +601,9 @@
   max-width: 160px;
   padding: 0 8px;
   font-size: 12px;
-  color: #334155;
+  color: #3d4b5f;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 6px;
   outline: none;
   cursor: pointer;
@@ -616,7 +616,7 @@
 /* ── Autowebsion Google UI Table Layout & Overlap Fix ────────────────── */
 .autoweb-cl-wrapper {
   overflow-x: auto;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 14px;
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -633,29 +633,29 @@
 }
 
 .autoweb-cl-table thead tr {
-  background: #f8fafc !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  background: #f5f8fc !important;
+  border-bottom: 1px solid #e3e9f2 !important;
 }
 
 .autoweb-cl-table .cl-th {
   position: sticky !important;
   top: 0 !important;
   z-index: 10 !important;
-  background: #f8fafc !important;
+  background: #f5f8fc !important;
   padding: 8px 10px !important;
   text-align: left !important;
   font-size: 11px !important;
   font-weight: 700 !important;
   letter-spacing: 0.05em !important;
   text-transform: uppercase !important;
-  color: #64748b !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  color: #5f6f84 !important;
+  border-bottom: 1px solid #e3e9f2 !important;
   white-space: nowrap !important;
 }
 
 .autoweb-cl-table .cl-td {
   padding: 8px 10px !important;
-  border-bottom: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid #eff3f8 !important;
   vertical-align: middle !important;
   overflow: visible !important;
   white-space: nowrap !important;
@@ -744,50 +744,50 @@
 
 /* Completed: Green */
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--completed {
-  background: #f0fdf4 !important;
-  border: 1px solid #bbf7d0 !important;
-  color: #15803d !important;
+  background: #e6f4f7 !important;
+  border: 1px solid #a5d8e3 !important;
+  color: #155e75 !important;
 }
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--completed:hover {
-  background: #dcfce7 !important;
-  border-color: #86efac !important;
-  color: #166534 !important;
+  background: #cfe9ef !important;
+  border-color: #6fc0d1 !important;
+  color: #134e5e !important;
 }
 
 /* Waiting Customer Acknowledgment: Violet / Purple */
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--waiting-ack {
-  background: #faf5ff !important;
-  border: 1px solid #e9d5ff !important;
-  color: #7e22ce !important;
+  background: #eaf1fe !important;
+  border: 1px solid #bcd2fb !important;
+  color: #1d4ed8 !important;
 }
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--waiting-ack:hover {
-  background: #f3e8ff !important;
-  border-color: #d8b4fe !important;
-  color: #6b21a8 !important;
+  background: #d3e2fd !important;
+  border-color: #9bbcf8 !important;
+  color: #1e40af !important;
 }
 
 /* In Progress: Blue */
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--in-progress {
-  background: #eff6ff !important;
-  border: 1px solid #bfdbfe !important;
+  background: #eaf1fe !important;
+  border: 1px solid #bcd2fb !important;
   color: #1d4ed8 !important;
 }
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--in-progress:hover {
-  background: #dbeafe !important;
-  border-color: #93c5fd !important;
+  background: #d3e2fd !important;
+  border-color: #9bbcf8 !important;
   color: #1e40af !important;
 }
 
 /* Pending: Amber / Yellow */
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--pending {
-  background: #fff8eb !important;
-  border: 1px solid #fde68a !important;
-  color: #b45309 !important;
+  background: #eef4ff !important;
+  border: 1px solid #c7dbfd !important;
+  color: #1e4fa8 !important;
 }
 .autoweb-cl-table .cl-col-services .cl-service-type-badge.cl-service-pill--pending:hover {
-  background: #fef3c7 !important;
-  border-color: #fcd34d !important;
-  color: #92400e !important;
+  background: #dbe7fd !important;
+  border-color: #a3c4fb !important;
+  color: #1e3a8a !important;
 }
 
 /* Status Column - Compact spacing */
@@ -819,28 +819,28 @@
 .autoweb-cl-table .cl-draft-pill--sent,
 .cl-draft-pill--sent {
   background: #f0fdf4 !important;
-  border: 1px solid #bbf7d0 !important;
-  color: #15803d !important;
+  border: 1px solid #86efac !important;
+  color: #166534 !important;
 }
 
 .autoweb-cl-table .cl-draft-pill--sent:hover,
 .cl-draft-pill--sent:hover {
   background: #dcfce7 !important;
-  border-color: #86efac !important;
-  color: #166534 !important;
+  border-color: #4ade80 !important;
+  color: #14532d !important;
 }
 
 .autoweb-cl-table .cl-draft-pill--unsent,
 .cl-draft-pill--unsent {
-  background: #eff6ff !important;
-  border: 1px solid #bfdbfe !important;
+  background: #eaf1fe !important;
+  border: 1px solid #bcd2fb !important;
   color: #1d4ed8 !important;
 }
 
 .autoweb-cl-table .cl-draft-pill--unsent:hover,
 .cl-draft-pill--unsent:hover {
-  background: #dbeafe !important;
-  border-color: #93c5fd !important;
+  background: #d3e2fd !important;
+  border-color: #9bbcf8 !important;
   color: #1e40af !important;
 }
 

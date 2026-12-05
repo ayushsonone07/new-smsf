@@ -61,7 +61,7 @@
 }
 
 .sop-page__search.head-search:focus-within {
-  border-color: #93c5fd;
+  border-color: #9bbcf8;
   box-shadow: 0 0 0 3px rgb(29 78 216 / 10%);
 }
 
@@ -103,19 +103,19 @@
   border: 1px solid var(--head-border);
   border-radius: 10px;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  box-shadow: 0 1px 2px rgb(15 27 45 / 4%);
   overflow: hidden;
   transition: box-shadow 0.15s, border-color 0.15s;
 }
 
 .sop-card:hover {
-  box-shadow: 0 2px 8px rgb(15 23 42 / 6%);
+  box-shadow: 0 2px 8px rgb(15 27 45 / 6%);
   border-color: #c7d2fe;
 }
 
 .sop-card--editing {
-  border-color: #93c5fd;
-  box-shadow: 0 0 0 1px #93c5fd, 0 4px 12px rgb(29 78 224 / 10%);
+  border-color: #9bbcf8;
+  box-shadow: 0 0 0 1px #9bbcf8, 0 4px 12px rgb(29 78 224 / 10%);
 }
 
 .sop-card__header {
@@ -318,7 +318,7 @@
 }
 
 .sop-step-edit__action-btn:hover:not(:disabled) {
-  background: rgba(15, 23, 42, 0.06);
+  background: rgba(15, 27, 45, 0.06);
   color: var(--head-text);
 }
 
@@ -373,7 +373,7 @@
 }
 
 .sop-card__add-step-select:focus {
-  border-color: #93c5fd;
+  border-color: #9bbcf8;
   box-shadow: 0 0 0 3px rgb(29 78 224 / 10%);
 }
 
@@ -395,7 +395,7 @@
 }
 
 .sop-card__add-step-btn:hover {
-  background: #eab308;
+  background: #60a5fa;
 }
 
 .sop-card__add-step-btn:focus-visible {

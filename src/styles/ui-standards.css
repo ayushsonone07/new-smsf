@@ -9,7 +9,7 @@
    ===================================================================================== */
 
 /* ── 1. Buttons: one brand colour + readable size ──────────────────────────────────────
-   Mistake: the kit's `.primary-button` was indigo #4f46e5 while every shell uses blue #2459e0,
+   Mistake: the kit's `.primary-button` was indigo #4f46e5 while every shell uses blue #2563eb,
    and kit buttons were ~26px tall with 11.5px text (hard to read, hard to tap). */
 .primary-button,
 .secondary-button,
@@ -265,13 +265,13 @@ body.ui-scroll-locked {
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  color: #334155;
+  color: #3d4b5f;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.ui-btn-ghost:hover:not(:disabled) { background: #f1f5f9; color: #0f172a; }
+.ui-btn-ghost:hover:not(:disabled) { background: #eff3f8; color: #0f1b2d; }
 .ui-btn-link { min-height: 0; padding: 2px 0; color: hsl(var(--brand)); }
 .ui-btn-link:hover:not(:disabled) { text-decoration: underline; }
 
@@ -285,17 +285,17 @@ body.ui-scroll-locked {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 8px;
   background: #fff;
-  color: #475569;
+  color: #4a5a6f;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
 .ui-icon-btn--md { width: 36px; height: 36px; }
 .ui-icon-btn--sm { width: 32px; height: 32px; }
-.ui-icon-btn:hover:not(:disabled) { background: #f8fafc; color: #0f172a; }
+.ui-icon-btn:hover:not(:disabled) { background: #f5f8fc; color: #0f1b2d; }
 .ui-icon-btn--danger:hover:not(:disabled) { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
 .ui-icon-btn--brand:hover:not(:disabled) { border-color: hsl(var(--brand) / 0.35); background: hsl(var(--brand-soft)); color: hsl(var(--brand)); }
 .ui-icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -307,9 +307,9 @@ body.ui-scroll-locked {
 
 /* Field + standard input (components/ui/Field.tsx) */
 .ui-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ui-field__label { font-size: 13px; font-weight: 600; color: #334155; }
-.ui-field__required { margin-left: 3px; color: #dc2626; }
-.ui-field__hint { margin: 0; font-size: 12px; color: #64748b; }
+.ui-field__label { font-size: 13px; font-weight: 600; color: #3d4b5f; }
+.ui-field__required { margin-left: 3px; color: #4338ca; }
+.ui-field__hint { margin: 0; font-size: 12px; color: #5f6f84; }
 .ui-field__error { margin: 0; font-size: 12px; font-weight: 600; color: #dc2626; }
 
 .ui-input {
@@ -317,10 +317,10 @@ body.ui-scroll-locked {
   width: 100%;
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 8px;
   background: #fff;
-  color: #0f172a;
+  color: #0f1b2d;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
@@ -328,12 +328,12 @@ body.ui-scroll-locked {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.ui-input::placeholder { color: #94a3b8; }
+.ui-input::placeholder { color: #8a99ae; }
 .ui-input:focus { outline: none; border-color: hsl(var(--brand)); box-shadow: 0 0 0 3px hsl(var(--brand) / 0.15); }
-.ui-input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.ui-input:disabled { background: #eff3f8; color: #5f6f84; cursor: not-allowed; }
 .ui-field--error .ui-input,
 .ui-input[aria-invalid='true'] { border-color: #dc2626; }
-.ui-field--error .ui-input:focus { box-shadow: 0 0 0 3px rgb(220 38 38 / 0.15); }
+.ui-field--error .ui-input:focus { box-shadow: 0 0 0 3px rgb(67 56 202 / 0.15); }
 
 /* Responsive form grid */
 .ui-form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
@@ -362,9 +362,9 @@ body.ui-scroll-locked {
 .ui-tabs {
   gap: 4px;
   padding: 4px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 10px;
-  background: #f8fafc;
+  background: #f5f8fc;
 }
 
 .ui-tab {
@@ -376,22 +376,22 @@ body.ui-scroll-locked {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #475569;
+  color: #4a5a6f;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.ui-tab:hover { background: #fff; color: #0f172a; }
-.ui-tab.is-active { background: #fff; color: hsl(var(--brand)); box-shadow: 0 1px 2px rgb(15 23 42 / 0.08); }
+.ui-tab:hover { background: #fff; color: #0f1b2d; }
+.ui-tab.is-active { background: #fff; color: hsl(var(--brand)); box-shadow: 0 1px 2px rgb(15 27 45 / 0.08); }
 
 .ui-tab__badge {
   min-width: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #334155;
+  background: #e3e9f2;
+  color: #3d4b5f;
   font-size: 11px;
   line-height: 18px;
   text-align: center;
@@ -406,7 +406,7 @@ body.ui-scroll-locked {
   z-index: var(--z-drawer);
   display: flex;
   justify-content: flex-end;
-  background: rgb(15 23 42 / 0.45);
+  background: rgb(15 27 45 / 0.45);
 }
 
 .ui-drawer-backdrop--left { justify-content: flex-start; }
@@ -416,8 +416,8 @@ body.ui-scroll-locked {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  background: #f8fafc;
-  box-shadow: 0 0 40px rgb(15 23 42 / 0.25);
+  background: #f5f8fc;
+  box-shadow: 0 0 40px rgb(15 27 45 / 0.25);
   outline: none;
 }
 
@@ -426,11 +426,11 @@ body.ui-scroll-locked {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e3e9f2;
   background: #fff;
 }
 
-.ui-drawer__title { margin: 0; flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: #0f172a; }
+.ui-drawer__title { margin: 0; flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: #0f1b2d; }
 .ui-drawer__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 /* Modal (components/ui/Modal.tsx): full-size option + bottom sheet on phones.

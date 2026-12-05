@@ -20,7 +20,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--head-muted);
-  background: #f8fafc;
+  background: #f5f8fc;
   border-bottom: 1px solid var(--head-border);
   white-space: nowrap;
 }
@@ -33,7 +33,7 @@
 
 .meeting-list__td {
   padding: 5px 10px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eff3f8;
   vertical-align: middle;
 }
 
@@ -142,16 +142,16 @@
   font-size: 12px;
   font-weight: 600;
   height: 28px;
-  background: #15803d;
-  border-color: #15803d;
+  background: #155e75;
+  border-color: #155e75;
   color: #fff;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .meeting-list__done-btn:hover:not(:disabled) {
-  background: #166534;
-  border-color: #166534;
+  background: #134e5e;
+  border-color: #134e5e;
 }
 
 .meeting-list__done-btn:disabled {
@@ -214,7 +214,7 @@
     border: 1px solid var(--head-border);
     border-radius: 14px;
     background: #fff;
-    box-shadow: 0 2px 8px rgb(15 23 42 / 4%);
+    box-shadow: 0 2px 8px rgb(15 27 45 / 4%);
   }
 
   .meeting-list__td {
@@ -231,7 +231,7 @@
   .meeting-list__td::before {
     content: attr(data-label);
     padding-top: 2px;
-    color: #64748b;
+    color: #5f6f84;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.09em;

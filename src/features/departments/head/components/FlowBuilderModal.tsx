@@ -48,15 +48,15 @@ const WORKFLOW_ICON = 'M6 3v6m0 0a3 3 0 1 0 3 3V9a3 3 0 0 0-3-3Zm12 6v6m0 0a3 3 
 
 const STEP_COLORS = [
   '#2563eb', // blue
-  '#8b5cf6', // purple
+  '#3b82f6', // purple
   '#3b82f6', // indigo
-  '#0d9488', // teal
-  '#7c3aed', // violet
-  '#0284c7', // sky
+  '#0e7490', // teal
+  '#2563eb', // violet
+  '#2563eb', // sky
   '#6366f1', // indigo-light
   '#2563eb',
-  '#0d9488',
-  '#7c3aed',
+  '#0e7490',
+  '#2563eb',
 ]
 
 export function FlowBuilderModal({

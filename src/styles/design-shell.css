@@ -1,0 +1,1102 @@
+/* ===============================================================
+   DESIGN LAYER — "TaskCRM UI" (updated UI design).
+   Loaded last (main.tsx), so it restyles the existing shells without changing their markup
+   rules in index.css / head.css / AdminSidebar.css / HeadSidebar.css.
+   Design tokens:
+     sky  #2563eb / #1d4ed8 / #1e40af, soft #eaf1fe #d3e2fd #9bbcf8
+     ok   #0e7490 (done)   bad #4338ca (delayed)   yel #60a5fa (pending)
+     ink  #0f1b2d #3d4b5f, mute #5f6f84, lines #e3e9f2 #cfd9e6, page #f5f8fc
+   Font: Geist (numbers in Geist Mono).
+   =============================================================== */
+
+:root {
+  --d-sky: #2563eb;
+  --d-sky6: #1d4ed8;
+  --d-sky7: #1e40af;
+  --d-sky1: #eaf1fe;
+  --d-sky2: #d3e2fd;
+  --d-sky3: #9bbcf8;
+  --d-ok: #0e7490;
+  --d-ok1: #e6f4f7;
+  --d-ok7: #155e75;
+  --d-bad: #4338ca;
+  --d-bad1: #eef0fd;
+  --d-bad7: #3730a3;
+  --d-yel: #dbe7fd;
+  --d-yel1: #eef4ff;
+  --d-yel3: #c7dbfd;
+  --d-yel5: #60a5fa;
+  --d-yel7: #1e3a8a;
+  --d-bg: #f5f8fc;
+  --d-card: #ffffff;
+  --d-line: #e3e9f2;
+  --d-line2: #cfd9e6;
+  --d-ink: #0f1b2d;
+  --d-ink2: #3d4b5f;
+  --d-mute: #5f6f84;
+  --d-mute1: #eff3f8;
+  --d-sh1: 0 1px 2px rgba(15, 27, 45, 0.05), 0 1px 1px rgba(15, 27, 45, 0.03);
+  --d-sh2: 0 12px 32px -12px rgba(30, 64, 175, 0.22);
+  --d-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+}
+
+::selection {
+  background: var(--d-sky2);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--d-line2);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+@keyframes d-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes d-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes d-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 300% 50%;
+  }
+}
+
+@keyframes d-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);
+  }
+}
+
+/* --- Sidebars (admin + department head / user) ----------------- */
+
+@media (min-width: 901px) {
+  .app-shell.sidebar-open {
+    grid-template-columns: 244px minmax(0, 1fr);
+  }
+
+  .admin-sidebar-v2 {
+    width: 244px;
+    min-width: 244px;
+    max-width: 244px;
+  }
+}
+
+.head-sidebar-v2 {
+  --head-sidebar-width: 244px;
+}
+
+.admin-sidebar-v2,
+.head-sidebar-v2 {
+  background: var(--d-card);
+  border-right: 1px solid var(--d-line);
+  padding: 0 0 0;
+}
+
+.admin-sidebar-v2 .brand,
+.head-sidebar-v2 .hbrand {
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 14px 12px;
+}
+
+.admin-sidebar-v2 .brand strong,
+.app-shell .admin-sidebar-v2 .brand strong,
+.head-sidebar-v2 .hbrand__text strong {
+  color: var(--d-ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.admin-sidebar-v2 .brand span,
+.app-shell .admin-sidebar-v2 .brand span,
+.head-sidebar-v2 .hbrand__text span {
+  color: var(--d-sky7);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-sidebar-v2 .brand-mark,
+.head-sidebar-v2 .hbrand__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.admin-sidebar-v2 .navigation,
+.head-sidebar-v2 .hnav {
+  padding: 4px 10px 10px;
+  gap: 2px;
+}
+
+.admin-sidebar-v2 .nav-label,
+.app-shell .admin-sidebar-v2 .nav-label,
+.head-sidebar-v2 .hnav__heading,
+.head-sidebar-v2 .hnav__group {
+  margin: 0;
+  padding: 4px 10px 6px;
+  color: var(--d-mute);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-sidebar-v2 .nav-label--group,
+.head-sidebar-v2 .hnav__group {
+  margin-top: 12px;
+}
+
+.admin-sidebar-v2 .nav-item,
+.app-shell .admin-sidebar-v2 .nav-item,
+.head-sidebar-v2 .hnav__item {
+  gap: 10px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--d-ink2);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: none !important;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.admin-sidebar-v2 .nav-item:not(.active):hover,
+.app-shell .admin-sidebar-v2 .nav-item:not(.active):hover,
+.head-sidebar-v2 .hnav__item:not(.is-on):hover {
+  background: var(--d-sky1);
+  color: var(--d-sky7);
+}
+
+.admin-sidebar-v2 .nav-item.active,
+.app-shell .admin-sidebar-v2 .nav-item.active,
+.head-sidebar-v2 .hnav__item.is-on {
+  background: var(--d-sky1);
+  color: var(--d-sky7);
+  font-weight: 600;
+}
+
+/* A parent with an open sub-menu stays transparent (design) */
+.admin-sidebar-v2 .nav-item--parent.active {
+  background: transparent;
+}
+
+.head-sidebar-v2 .hnav__item.is-on .hnav__bar,
+.head-sidebar-v2 .hnav__item::before {
+  display: none !important;
+}
+
+.nav-item-tile,
+.hnav__tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--d-mute1);
+  color: var(--d-ink2);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-item.active .nav-item-tile,
+.hnav__item.is-on .hnav__tile {
+  background: var(--d-sky);
+  color: #fff;
+}
+
+.nav-item-tile .nav-item-icon,
+.hnav__tile .hnav__icon {
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  color: currentColor;
+}
+
+.admin-sidebar-v2 .nav-submenu,
+.head-sidebar-v2 .hnav__sub {
+  gap: 1px;
+  margin: 2px 0 4px 22px;
+  padding-left: 10px;
+  border-left: 1px solid var(--d-line);
+  animation: d-fade-up 0.25s backwards;
+}
+
+.admin-sidebar-v2 .nav-subitem,
+.head-sidebar-v2 .hnav__subitem {
+  gap: 8px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--d-ink2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.admin-sidebar-v2 .nav-subitem:hover,
+.head-sidebar-v2 .hnav__subitem:hover {
+  background: var(--d-sky1);
+  color: var(--d-sky7);
+}
+
+.admin-sidebar-v2 .nav-subitem.active,
+.head-sidebar-v2 .hnav__subitem.is-on {
+  background: var(--d-sky1);
+  color: var(--d-sky7);
+  font-weight: 600;
+}
+
+/* Account card */
+.admin-sidebar-v2 .sidebar-footer-container,
+.head-sidebar-v2 .haccount {
+  padding: 10px;
+  border-top: 1px solid var(--d-line);
+}
+
+.admin-sidebar-v2 .sidebar-footer,
+.app-shell .admin-sidebar-v2 .sidebar-footer {
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--d-mute1);
+}
+
+.app-shell .admin-sidebar-v2 .sidebar-footer:hover {
+  background: var(--d-sky1);
+  border-color: transparent;
+}
+
+.admin-sidebar-v2 .admin-avatar,
+.app-shell .sidebar-footer .admin-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--d-sky);
+  box-shadow: none;
+}
+
+.admin-sidebar-v2 .admin-info strong,
+.app-shell .admin-info strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.admin-sidebar-v2 .admin-info span,
+.app-shell .admin-info span {
+  color: var(--d-mute);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.app-shell .admin-sidebar-v2 .logout-button {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--d-card);
+  color: var(--d-bad);
+}
+
+.app-shell .admin-sidebar-v2 .logout-button:hover {
+  background: var(--d-bad1);
+  border-color: transparent;
+}
+
+/* --- Top bars --------------------------------------------------- */
+
+.shell-topbar,
+.app-shell .shell-topbar,
+.htop {
+  min-height: 56px;
+  padding: 0 16px;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--d-line);
+}
+
+.htop {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.shell-title {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-width: 120px;
+  line-height: 1.2;
+}
+
+.shell-title__portal {
+  color: var(--d-mute);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.shell-title__page {
+  overflow: hidden;
+  color: var(--d-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.htop__title h1 {
+  color: var(--d-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.htop__title span {
+  color: var(--d-mute);
+}
+
+.menu-button,
+.app-shell .menu-button,
+.htop__menu-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--d-line);
+  border-radius: 9px;
+  background: var(--d-card);
+  color: var(--d-ink2);
+}
+
+/* Only one menu button at a time: the sidebar has its own open/close toggle, so the top-bar
+   button shows only when the sidebar is closed (admin) or on tablet/phone widths (head portals,
+   same 1024px breakpoint as styles/head.css). */
+.app-shell.sidebar-open .menu-button {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .htop__menu-btn {
+    display: none;
+  }
+}
+
+/* "Jump to a page…" */
+.jump-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 300px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--d-line);
+  border-radius: 9px;
+  background: var(--d-bg);
+  color: var(--d-mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.jump-trigger:hover {
+  border-color: var(--d-sky3);
+}
+
+.jump-trigger__text {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.jump-trigger__kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--d-line);
+  border-radius: 5px;
+  background: var(--d-card);
+  color: var(--d-mute);
+  font-family: var(--d-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.htop .jump-trigger {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .jump-trigger {
+    flex: 0 0 36px;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .jump-trigger__text,
+  .jump-trigger > .jump-trigger__kbd {
+    display: none;
+  }
+}
+
+.jump-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 1300);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  background: rgba(11, 34, 52, 0.35);
+  animation: d-fade-in 0.15s both;
+}
+
+@keyframes d-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.jump-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 70vh;
+  overflow: hidden;
+  border: 1px solid var(--d-line);
+  border-radius: 14px;
+  background: var(--d-card);
+  box-shadow: var(--d-sh2), 0 24px 60px -20px rgba(15, 27, 45, 0.35);
+  font-family: var(--app-font-family);
+  animation: d-pop 0.2s both;
+}
+
+.jump-dialog__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--d-line);
+  color: var(--d-mute);
+}
+
+.jump-dialog__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--d-ink);
+  font: inherit;
+  font-size: 14.5px;
+}
+
+.jump-dialog__list {
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.jump-dialog__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--d-ink2);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.jump-dialog__item.is-on {
+  background: var(--d-sky1);
+  color: var(--d-sky7);
+}
+
+.jump-dialog__icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--d-mute1);
+}
+
+.jump-dialog__item.is-on .jump-dialog__icon {
+  background: var(--d-sky);
+  color: #fff;
+}
+
+.jump-dialog__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jump-dialog__group {
+  color: var(--d-mute);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.jump-dialog__empty {
+  padding: 28px 12px;
+  color: var(--d-mute);
+  text-align: center;
+}
+
+/* --- Page body: design entrance + width ------------------------- */
+/* Fill mode must stay `backwards`, not `both`: a transform animation that stays in effect after it
+   ends makes the page body the containing block for position: fixed children, so every modal,
+   toast and drawer inside a page was centred on the full scroll height (showed at the bottom). */
+
+.main-content > .page-content,
+.hbody {
+  animation: d-fade-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-content > .page-content,
+  .hbody,
+  .jump-overlay,
+  .jump-dialog,
+  .admin-sidebar-v2 .nav-submenu,
+  .head-sidebar-v2 .hnav__sub {
+    animation: none;
+  }
+}
+
+/* the open sidebar has its own close button; the top-bar menu button only re-opens it */
+.app-shell.sidebar-open .menu-button {
+  display: none;
+}
+
+/* --- Department dashboards (head / user): hero banner + stat cards ---------- */
+
+.hshell .hdb-banner {
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  padding: 14px 16px;
+  color: var(--d-ink);
+  background:
+    linear-gradient(115deg, #eaf1fe 0%, #f7faff 60%, #e8f0fe 100%) padding-box,
+    linear-gradient(100deg, var(--d-sky2), var(--d-sky), var(--d-sky7), var(--d-sky3), var(--d-sky2)) border-box;
+  background-size: 100% 100%, 300% 100%;
+  box-shadow: none;
+  animation: d-banner-flow 9s linear infinite;
+}
+
+@keyframes d-banner-flow {
+  from {
+    background-position: 0 0, 0% 50%;
+  }
+  to {
+    background-position: 0 0, 300% 50%;
+  }
+}
+
+.hshell .hdb-banner__icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--d-yel);
+  color: var(--d-yel7);
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55);
+}
+
+.hshell .hdb-banner__text h1 {
+  color: var(--d-ink);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hshell .hdb-banner__text p {
+  color: var(--d-ink2);
+  font-size: 13px;
+}
+
+.hshell .hdb-banner__dropdown-btn,
+.hshell .hdb-banner__btn,
+.hshell .hdb-banner__menu {
+  border: 1px solid var(--d-line2);
+  background: var(--d-card);
+  color: var(--d-ink);
+  font-weight: 600;
+}
+
+.hshell .hdb-banner__dropdown-btn:hover,
+.hshell .hdb-banner__btn:hover,
+.hshell .hdb-banner__menu:hover {
+  border-color: var(--d-line2);
+  background: var(--d-sky1);
+}
+
+.hshell .hdb-banner__badge {
+  background: var(--d-sky);
+  color: #fff;
+}
+
+.hshell .hdb-stat-card {
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border-color: var(--d-line);
+  box-shadow: var(--d-sh1);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.hshell .hdb-stat-card:hover {
+  border-color: var(--d-sky3);
+  box-shadow: var(--d-sh2);
+  transform: translateY(-2px);
+}
+
+.hshell .hdb-stat-card__top {
+  margin-bottom: 0;
+}
+
+.hshell .hdb-stat-card__label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.hshell .hdb-stat-card__value {
+  font-family: var(--d-mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.hshell .hdb-stat-card__sub {
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hshell .hdb-banner {
+    animation: none;
+  }
+}
+
+/* Period chips in the dashboard banner (design: Today / 7 days / 30 days segmented control) */
+.hdb-banner__chips {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--d-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.hdb-banner__chip {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--d-ink2);
+  font: 600 12.5px/1 var(--app-font-family, inherit);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.hdb-banner__chip:hover {
+  color: var(--d-sky7);
+}
+
+.hdb-banner__chip.is-active {
+  background: var(--d-card);
+  color: var(--d-sky7);
+  box-shadow: var(--d-sh1);
+}
+
+.hdb-banner__range-pop {
+  min-width: 0;
+  padding: 0;
+}
+
+/* The custom-range calendar is its own floating card; its wrapper must not draw a second,
+   empty white box above it. */
+.hdb-banner__range-pop:has(.hdb-custom-range--calendar) {
+  width: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.hdb-banner__range-pop .hdb-custom-range--calendar {
+  width: auto;
+  padding: 0;
+}
+
+.hdb-banner__range-pop .hdb-custom-range--calendar .cl-date-picker {
+  top: 0;
+  right: 0;
+}
+
+/* KPI tiles: one row of six on wide screens (no illustration card) */
+.hdb-stats-layout--row .hdb-stats-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none;
+}
+
+@media (min-width: 640px) {
+  .hdb-stats-layout--row .hdb-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1180px) {
+  .hdb-stats-layout--row .hdb-stats-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .hdb-stats-layout--row {
+    flex-direction: row;
+  }
+}
+
+/* Arc gauge */
+.hdb-gauge-wrap .hdb-gauge__svg-box {
+  width: min(230px, 100%);
+  height: auto;
+  aspect-ratio: 220 / 170;
+}
+
+.hdb-gauge-wrap .hdb-gauge__center {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -40%);
+}
+
+.hdb-gauge-wrap .hdb-gauge__percent {
+  font-family: var(--d-mono);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.hdb-gauge-wrap .hdb-gauge__stat-val {
+  font-family: var(--d-mono);
+  font-weight: 600;
+}
+
+.hdb-gauge__value {
+  transition: stroke-dasharray 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Chart cards on department pages: design card radius, border and title */
+.hshell .hdb-card {
+  border: 1px solid var(--d-line);
+  border-radius: 14px;
+  box-shadow: var(--d-sh1);
+}
+
+.hshell .hdb-card__title {
+  color: var(--d-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.hshell .hdb-stat-card__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Department pages: page header (icon tile + title + description), as on every design screen */
+.hpage-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 2px 0 16px;
+  animation: d-fade-up 0.35s ease backwards;
+}
+
+.hpage-head__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--d-sky2);
+  border-radius: 13px;
+  background: var(--d-sky1);
+  color: var(--d-sky7);
+}
+
+.hpage-head__text {
+  min-width: 0;
+}
+
+.hpage-head__text h2 {
+  margin: 0;
+  color: var(--d-ink);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.hpage-head__text p {
+  margin: 3px 0 0;
+  color: var(--d-mute);
+  font-size: 13.5px;
+}
+
+.htop__title--portal {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .hpage-head__text h2 {
+    font-size: 19px;
+  }
+}
+
+/* Customer List KPI tiles (design) */
+.cl-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+@media (min-width: 900px) {
+  .cl-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.cl-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--d-line);
+  border-radius: 13px;
+  background: var(--d-card);
+  box-shadow: var(--d-sh1);
+  color: var(--d-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+
+.cl-kpi:hover,
+.cl-kpi.is-active {
+  border-color: var(--d-sky3);
+  box-shadow: var(--d-sh2);
+}
+
+.cl-kpi:hover {
+  transform: translateY(-2px);
+}
+
+.cl-kpi__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cl-kpi__label {
+  overflow: hidden;
+  color: var(--d-ink2);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cl-kpi__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--d-sky1);
+  color: var(--d-sky7);
+}
+
+.cl-kpi--yel .cl-kpi__icon {
+  background: var(--d-yel1);
+  color: var(--d-yel7);
+}
+
+.cl-kpi--ok .cl-kpi__icon {
+  background: var(--d-ok1);
+  color: var(--d-ok7);
+}
+
+.cl-kpi__value {
+  font-family: var(--d-mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.cl-kpi--yel .cl-kpi__value {
+  color: var(--d-yel7);
+}
+
+.cl-kpi__sub {
+  color: var(--d-mute);
+  font-size: 12px;
+}
+
+/* Chart card headers: title over subtitle, legend on the right (wraps under on narrow cards) */
+.hshell .hdb-card__header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.hshell .hdb-card__title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hshell .hdb-card__title {
+  white-space: nowrap;
+}
+
+.hshell .hdb-card__subtitle {
+  margin: 0;
+  color: var(--d-mute);
+  font-size: 12px;
+}
+
+.hshell .hdb-trend__legend {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.hshell .hdb-trend__legend-item {
+  white-space: nowrap;
+}
+
+/* Pending status pill (design "yel" tone). The plain-CSS base pill used to override the
+   Tailwind amber classes, so pending leads showed in the "done" colour. */
+.admin-customer-status.admin-customer-status--pending {
+  border-color: var(--d-yel3, #c7dbfd);
+  background: var(--d-yel1);
+  color: var(--d-yel7);
+}
+
+.hshell .hdb-card__header > .hdb-card__badge {
+  margin-left: auto;
+}
+
+/* ── Shared page tabs (components/ui/PageTabs.tsx) ─────────────────────────── */
+.ptabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--d-line, #e3e9f2);
+  border-radius: 12px;
+  background: var(--d-bg2, #f5f8fc);
+  overflow-x: auto;
+  scrollbar-width: none;
+  width: max-content;
+  max-width: 100%;
+}
+.ptabs::-webkit-scrollbar { display: none; }
+.ptabs--page { margin-bottom: 14px; }
+.ptabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--d-ink2, #3b4a60);
+  font: 500 13px/1 var(--app-font-family);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.ptabs__tab:hover { background: #fff; color: var(--d-ink, #0f1b2d); }
+.ptabs__tab.is-active {
+  background: #2563eb;
+  color: #fff;
+  box-shadow: 0 6px 14px -8px rgba(37, 99, 235, 0.8);
+}
+.ptabs__tab:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.ptabs__icon { display: inline-flex; }
+.ptabs__icon svg { width: 16px; height: 16px; }

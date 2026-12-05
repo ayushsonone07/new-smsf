@@ -4,13 +4,13 @@
   flex-direction: column;
   width: 100%;
   font-family: inherit;
-  color: #0f172a;
+  color: #0f1b2d;
 }
 
 /* MAIN WHITE CARD */
 .sop-main-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 1.15rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
   padding: 1.25rem 1.4rem;
@@ -48,7 +48,7 @@
 .sop-page-title {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #0f1b2d;
   margin: 0;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -58,8 +58,8 @@
 .sop-nav-tabs {
   display: inline-flex;
   align-items: center;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: #eff3f8;
+  border: 1px solid #e3e9f2;
   border-radius: 0.65rem;
   padding: 3px;
   gap: 3px;
@@ -70,7 +70,7 @@
   font-size: max(0.76rem, 11px);
   font-weight: 600;
   border-radius: 0.45rem;
-  color: #64748b;
+  color: #5f6f84;
   text-decoration: none;
   border: none;
   background: transparent;
@@ -80,7 +80,7 @@
 }
 
 .sop-nav-tab:hover {
-  color: #0f172a;
+  color: #0f1b2d;
 }
 
 .sop-nav-tab.is-active {
@@ -96,7 +96,7 @@
   align-items: center;
   gap: 0.5rem;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 0.75rem;
   padding: 0.45rem 0.85rem;
   width: 100%;
@@ -105,7 +105,7 @@
 }
 
 .sop-search-wrap:focus-within {
-  border-color: #94a3b8;
+  border-color: #8a99ae;
 }
 
 .sop-search-input {
@@ -115,12 +115,12 @@
   background: transparent;
   font-size: max(0.82rem, 11px);
   font-weight: 500;
-  color: #0f172a;
+  color: #0f1b2d;
   width: 100%;
 }
 
 .sop-search-input::placeholder {
-  color: #94a3b8;
+  color: #8a99ae;
 }
 
 /* Toolbar Right Controls */
@@ -139,16 +139,16 @@
   padding: 0.42rem 0.75rem;
   font-size: max(0.76rem, 11px);
   font-weight: 700;
-  color: #b45309;
-  background: #fef3c7;
-  border: 1px solid #fde68a;
+  color: #1e4fa8;
+  background: #dbe7fd;
+  border: 1px solid #c7dbfd;
   border-radius: 0.65rem;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .sop-approvals-pill-btn:hover {
-  background: #fde68a;
+  background: #c7dbfd;
 }
 
 .sop-dept-select {
@@ -156,9 +156,9 @@
   padding: 0 1.85rem 0 0.85rem;
   font-size: max(0.78rem, 11px);
   font-weight: 600;
-  color: #334155;
+  color: #3d4b5f;
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 0.65rem;
   cursor: pointer;
   outline: none;
@@ -167,12 +167,12 @@
   background-position: right 0.5rem center;
   background-repeat: no-repeat;
   background-size: 1.15em 1.15em;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.04);
   transition: all 0.15s ease;
 }
 
 .sop-dept-select:focus {
-  border-color: #94a3b8;
+  border-color: #8a99ae;
 }
 
 .sop-add-service-btn {
@@ -203,7 +203,7 @@
   height: 2.25rem;
   border-radius: 0.6rem;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -213,8 +213,8 @@
 }
 
 .sop-refresh-btn:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: #f5f8fc;
+  border-color: #cfd9e6;
 }
 
 .sop-refresh-btn:disabled {
@@ -224,15 +224,15 @@
 
 /* 2. Authority Yellow Alert Banner */
 .sop-authority-banner {
-  background-color: #fefce8;
-  border: 1px solid #fef08a;
+  background-color: #eef4ff;
+  border: 1px solid #c7dbfd;
   border-radius: 0.75rem;
   padding: 0.5rem 0.85rem;
   display: flex;
   align-items: center;
   gap: 0.55rem;
   font-size: max(0.76rem, 11px);
-  color: #854d0e;
+  color: #1e3a8a;
   font-weight: 500;
   line-height: 1.35;
   flex-shrink: 0;
@@ -240,7 +240,7 @@
 
 .sop-authority-banner strong {
   font-weight: 700;
-  color: #713f12;
+  color: #1e3a8a;
 }
 
 /* Feedback message */
@@ -255,15 +255,15 @@
 }
 
 .sop-feedback-alert.is-ok {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: #e6f4f7;
+  color: #134e5e;
+  border: 1px solid #a5d8e3;
 }
 
 .sop-feedback-alert.is-err {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
+  background: #eef0fd;
+  color: #312e81;
+  border: 1px solid #c7cbf6;
 }
 
 /* 3. Table Container & Sticky Thead */
@@ -274,7 +274,7 @@
   overflow-x: auto;
   overflow-y: auto;
   border-radius: 0.75rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   background: #ffffff;
 }
 
@@ -284,16 +284,16 @@
 }
 
 .sop-table-wrap::-webkit-scrollbar-track {
-  background: #f8fafc;
+  background: #f5f8fc;
 }
 
 .sop-table-wrap::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cfd9e6;
   border-radius: 9999px;
 }
 
 .sop-table-wrap::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8a99ae;
 }
 
 .sop-table {
@@ -308,14 +308,14 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #f8fafc;
-  color: #64748b;
+  background: #f5f8fc;
+  color: #5f6f84;
   font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e3e9f2;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
@@ -332,23 +332,23 @@
 }
 
 .sop-row:hover {
-  background-color: #f8fafc;
+  background-color: #f5f8fc;
 }
 
 .sop-row td {
   padding: 0.8rem 0.85rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eff3f8;
   vertical-align: middle;
 }
 
 .sop-service-name {
   font-weight: 700;
-  color: #0f172a;
+  color: #0f1b2d;
   font-size: max(0.82rem, 11px);
 }
 
 .sop-dept-name {
-  color: #475569;
+  color: #4a5a6f;
   font-weight: 600;
   font-size: max(0.78rem, 11px);
 }
@@ -366,8 +366,8 @@
   font-size: max(0.7rem, 11px);
   font-weight: 600;
   color: #1e40af;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  background: #eaf1fe;
+  border: 1px solid #d3e2fd;
   padding: 0.2rem 0.6rem;
   border-radius: 9999px;
   white-space: nowrap;
@@ -391,7 +391,7 @@
 
 .sop-status-none {
   font-size: max(0.72rem, 11px);
-  color: #94a3b8;
+  color: #8a99ae;
   font-style: italic;
 }
 
@@ -402,9 +402,9 @@
   gap: 0.35rem;
   font-size: max(0.72rem, 11px);
   font-weight: 700;
-  color: #15803d;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  color: #155e75;
+  background: #e6f4f7;
+  border: 1px solid #a5d8e3;
   padding: 0.2rem 0.65rem;
   border-radius: 9999px;
   white-space: nowrap;
@@ -412,7 +412,7 @@
 
 .sop-tat-not-set {
   font-size: max(0.75rem, 11px);
-  color: #94a3b8;
+  color: #8a99ae;
   font-weight: 500;
 }
 
@@ -424,9 +424,9 @@
   text-align: center;
   font-size: max(0.8rem, 11px);
   font-weight: 700;
-  color: #0f172a;
+  color: #0f1b2d;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 0.5rem;
   outline: none;
   transition: border-color 0.15s ease;
@@ -461,7 +461,7 @@
 .sop-empty-state {
   text-align: center;
   padding: 3rem 1rem;
-  color: #64748b;
+  color: #5f6f84;
   font-size: max(0.82rem, 11px);
 }
 

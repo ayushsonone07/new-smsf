@@ -88,7 +88,7 @@ export function AdminApprovalsPage() {
             <h2>Pending Timeline Approvals</h2>
             <span
               style={{
-                backgroundColor: pendingList.length > 0 ? '#ef4444' : '#10b981',
+                backgroundColor: pendingList.length > 0 ? '#4338ca' : '#0e7490',
                 color: '#fff',
                 fontSize: '11px',
                 fontWeight: 700,
@@ -118,9 +118,9 @@ export function AdminApprovalsPage() {
               fontSize: 'max(0.875rem, 11px)',
               fontWeight: 500,
               marginBottom: '1rem',
-              backgroundColor: feedback.type === 'ok' ? '#ecfdf5' : '#fef2f2',
-              color: feedback.type === 'ok' ? '#065f46' : '#991b1b',
-              border: `1px solid ${feedback.type === 'ok' ? '#a7f3d0' : '#fecaca'}`,
+              backgroundColor: feedback.type === 'ok' ? '#e6f4f7' : '#eef0fd',
+              color: feedback.type === 'ok' ? '#134e5e' : '#312e81',
+              border: `1px solid ${feedback.type === 'ok' ? '#a5d8e3' : '#c7cbf6'}`,
             }}
           >
             {feedback.type === 'ok' ? '✓ ' : '✕ '}
@@ -135,11 +135,11 @@ export function AdminApprovalsPage() {
             style={{
               padding: '3rem 1.5rem',
               textAlign: 'center',
-              color: '#64748b',
+              color: '#5f6f84',
             }}
           >
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✓</div>
-            <strong style={{ display: 'block', fontSize: '1rem', color: '#1e293b' }}>
+            <strong style={{ display: 'block', fontSize: '1rem', color: '#1b2738' }}>
               No Pending Requests
             </strong>
             <span style={{ fontSize: 'max(0.875rem, 11px)' }}>
@@ -186,8 +186,8 @@ export function AdminApprovalsPage() {
                               gap: '4px',
                               padding: '2px 8px',
                               borderRadius: '6px',
-                              backgroundColor: '#fef3c7',
-                              color: '#b45309',
+                              backgroundColor: '#dbe7fd',
+                              color: '#1e4fa8',
                               fontWeight: 600,
                               fontSize: 'max(0.8125rem, 11px)',
                             }}
@@ -236,8 +236,8 @@ export function AdminApprovalsPage() {
                               )
                             }}
                             style={{
-                              backgroundColor: '#10b981',
-                              borderColor: '#10b981',
+                              backgroundColor: '#0e7490',
+                              borderColor: '#0e7490',
                               color: '#ffffff',
                               padding: '0.35rem 0.75rem',
                               fontSize: 'max(0.8125rem, 11px)',
@@ -277,8 +277,8 @@ export function AdminApprovalsPage() {
                             style={{
                               padding: '0.35rem 0.75rem',
                               fontSize: 'max(0.8125rem, 11px)',
-                              color: '#ef4444',
-                              borderColor: '#fca5a5',
+                              color: '#4338ca',
+                              borderColor: '#a5aaf0',
                             }}
                           >
                             ✕ Reject
