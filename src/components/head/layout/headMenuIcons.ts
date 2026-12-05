@@ -1,0 +1,86 @@
+import {
+  LayoutDashboard,
+  UsersRound,
+  History,
+  Workflow,
+  ChartNoAxesColumnIncreasing,
+  Clock3,
+  ChartColumnIncreasing,
+  CircleHelp,
+  PhoneCall,
+  LifeBuoy,
+  Banknote,
+  Target,
+  CalendarDays,
+  MapPinned,
+  Receipt,
+  ContactRound,
+  type LucideIcon,
+} from 'lucide-react'
+import type { HeadNavItem } from '../../../features/departments/head/types/head.types'
+
+/*
+ * Map dynamic menu labels to Lucide icons.
+ * Existing HeadNavItem data and navigation keys
+ * remain unchanged.
+ */
+const MENU_ICONS: Record<string, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  'department user': UsersRound,
+  'customer list': ContactRound,
+  'billing list': Receipt,
+  history: History,
+  'service flow': Workflow,
+  'member performance': ChartNoAxesColumnIncreasing,
+  attendance: Clock3,
+  analytics: ChartColumnIncreasing,
+  // Design icons for the remaining menu entries (they showed the "?" fallback before)
+  'department users': UsersRound,
+  'customers list': ContactRound,
+  'help center': LifeBuoy,
+  'help & support': LifeBuoy,
+  'help and support': LifeBuoy,
+  'salary management': Banknote,
+  'my airtel calls': PhoneCall,
+  'airtel calls': PhoneCall,
+  'manage leads': Target,
+  'leads': Target,
+  '15 days meeting': CalendarDays,
+  'field tracking': MapPinned,
+  billing: Receipt,
+  '': CircleHelp,
+}
+
+export function getMenuIcon(item: Pick<HeadNavItem, 'label'>): LucideIcon {
+  const normalizedLabel = item.label.toLowerCase().trim()
+
+  return MENU_ICONS[normalizedLabel] ?? CircleHelp
+}
+
+/* One-line page descriptions from the design, used when the backend menu has none. */
+const PAGE_DESCRIPTIONS: Record<string, string> = {
+  'department user': 'Team members, targets and attendance.',
+  'department users': 'Team members, targets and attendance.',
+  'customer list': 'Every customer in your department, phase and owner.',
+  'customers list': 'Every customer in your department, phase and owner.',
+  'billing list': 'Billing for your department’s customers.',
+  history: 'Every task and status change by your team.',
+  'service flow': 'Service steps and timelines for your department.',
+  'member performance': 'Workload and progress of each team member.',
+  attendance: 'Check in, check out and your monthly calendar.',
+  analytics: 'Team results for the selected dates.',
+  'help center': 'Tickets raised by customers and other departments.',
+  'help & support': 'Tickets raised by customers and other departments.',
+  'help and support': 'Tickets raised by customers and other departments.',
+  'salary management': 'Targets and achievement-based pay for your team.',
+  'my airtel calls': 'Direct and department calls (non-ticket).',
+  'airtel calls': 'Direct and department calls (non-ticket).',
+  'manage leads': 'Assign leads and follow them up.',
+  leads: 'Assign leads and follow them up.',
+  '15 days meeting': 'Follow-up meeting 15 days after onboarding.',
+  'field tracking': 'Attendance, visits, distance and live location.',
+}
+
+export function getPageDescription(label: string | undefined): string {
+  return PAGE_DESCRIPTIONS[(label ?? '').toLowerCase().trim()] ?? ''
+}

@@ -6,7 +6,7 @@
   gap: 1rem;
   width: 100%;
   font-family: inherit;
-  color: #0f172a;
+  color: #0f1b2d;
 }
 
 /* Toolbar Header */
@@ -17,21 +17,21 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e3e9f2;
 }
 
 .dept-routes-toolbar-title strong {
   display: block;
   font-size: 0.92rem;
   font-weight: 750;
-  color: #0f172a;
+  color: #0f1b2d;
   line-height: 1.2;
 }
 
 .dept-routes-toolbar-title span {
   display: block;
   font-size: max(0.74rem, 11px);
-  color: #64748b;
+  color: #5f6f84;
   margin-top: 0.15rem;
 }
 
@@ -45,8 +45,8 @@
 .dept-routes-count-badge {
   font-size: max(0.72rem, 11px);
   font-weight: 700;
-  color: #475569;
-  background: #e2e8f0;
+  color: #4a5a6f;
+  background: #e3e9f2;
   padding: 0.2rem 0.55rem;
   border-radius: 9999px;
 }
@@ -56,8 +56,8 @@
   align-items: center;
   gap: 0.35rem;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  border: 1px solid #cfd9e6;
+  color: #3d4b5f;
   font-size: max(0.74rem, 11px);
   font-weight: 600;
   padding: 0.35rem 0.65rem;
@@ -67,9 +67,9 @@
 }
 
 .dept-route-add-btn:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
-  color: #0f172a;
+  background: #f5f8fc;
+  border-color: #8a99ae;
+  color: #0f1b2d;
 }
 
 /* Two-Column Split Layout */
@@ -90,7 +90,7 @@
 /* Left Panel: Routes List */
 .dept-routes-left-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 1rem;
   padding: 0.65rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -107,17 +107,17 @@
 }
 
 .dept-routes-left-card::-webkit-scrollbar-track {
-  background: #f8fafc;
+  background: #f5f8fc;
   border-radius: 9999px;
 }
 
 .dept-routes-left-card::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cfd9e6;
   border-radius: 9999px;
 }
 
 .dept-routes-left-card::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8a99ae;
 }
 
 @media (min-width: 900px) {
@@ -135,21 +135,21 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.55rem 0.75rem;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: #f5f8fc;
+  border: 1px solid #eff3f8;
   border-radius: 0.75rem;
   transition: all 0.15s ease;
   cursor: pointer;
 }
 
 .dept-route-row-item:hover {
-  background: #f1f5f9;
-  border-color: #e2e8f0;
+  background: #eff3f8;
+  border-color: #e3e9f2;
 }
 
 .dept-route-row-item.is-selected {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: #eaf1fe;
+  border-color: #bcd2fb;
   border-left: 4px solid #2563eb;
   box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
 }
@@ -173,7 +173,7 @@
 .dept-route-name-text {
   font-size: max(0.75rem, 11px);
   font-weight: 700;
-  color: #0f172a;
+  color: #0f1b2d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -189,7 +189,7 @@
 .dept-route-chevron {
   font-size: max(0.75rem, 11px);
   font-weight: 700;
-  color: #94a3b8;
+  color: #8a99ae;
   flex-shrink: 0;
 }
 
@@ -216,7 +216,7 @@
 .dept-role-toggle-label {
   font-size: max(0.72rem, 11px);
   font-weight: 600;
-  color: #475569;
+  color: #4a5a6f;
 }
 
 /* Custom Mini Toggle Switch */
@@ -225,7 +225,7 @@
   display: inline-flex;
   width: 2.15rem;
   height: 1.25rem;
-  background-color: #cbd5e1;
+  background-color: #cfd9e6;
   border-radius: 9999px;
   border: none;
   cursor: pointer;
@@ -267,28 +267,28 @@
   align-items: center;
   justify-content: center;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #64748b;
+  border: 1px solid #e3e9f2;
+  color: #5f6f84;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .dept-route-btn-action:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: #eff3f8;
+  border-color: #cfd9e6;
+  color: #0f1b2d;
 }
 
 .dept-route-btn-action.is-delete:hover {
-  background: #fff1f2;
-  border-color: #fecdd3;
-  color: #e11d48;
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
 }
 
 /* Right Panel: Columns for Selected Route */
 .dept-columns-right-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 1rem;
   padding: 1rem 1.25rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -305,17 +305,17 @@
 }
 
 .dept-columns-right-card::-webkit-scrollbar-track {
-  background: #f8fafc;
+  background: #f5f8fc;
   border-radius: 9999px;
 }
 
 .dept-columns-right-card::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cfd9e6;
   border-radius: 9999px;
 }
 
 .dept-columns-right-card::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8a99ae;
 }
 
 .dept-columns-header {
@@ -324,26 +324,26 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-bottom: 0.85rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eff3f8;
 }
 
 .dept-columns-header-label {
   font-size: max(0.74rem, 11px);
-  color: #64748b;
+  color: #5f6f84;
   font-weight: 500;
 }
 
 .dept-columns-header-route {
   font-size: max(0.88rem, 11px);
   font-weight: 750;
-  color: #0f172a;
+  color: #0f1b2d;
   word-break: break-all;
   margin-top: 0.2rem;
 }
 
 .dept-columns-empty-text {
   font-size: max(0.78rem, 11px);
-  color: #64748b;
+  color: #5f6f84;
   font-weight: 500;
   text-align: center;
   padding: 3rem 1rem;
@@ -365,8 +365,8 @@
   justify-content: space-between;
   gap: 0.65rem;
   padding: 0.6rem 0.85rem;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: #f5f8fc;
+  border: 1px solid #eff3f8;
   border-radius: 0.75rem;
 }
 
@@ -379,12 +379,12 @@
 .dept-column-name {
   font-size: max(0.78rem, 11px);
   font-weight: 700;
-  color: #0f172a;
+  color: #0f1b2d;
 }
 
 .dept-column-id-badge {
   font-size: max(0.68rem, 11px);
-  color: #94a3b8;
+  color: #8a99ae;
 }
 
 .dept-column-order-controls {
@@ -398,7 +398,7 @@
   height: 1.45rem;
   border-radius: 0.35rem;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -407,7 +407,7 @@
 }
 
 .dept-column-order-btn:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: #eff3f8;
 }
 
 .dept-column-order-btn:disabled {

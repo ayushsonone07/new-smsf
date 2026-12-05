@@ -41,10 +41,10 @@
   width: min(100%, 390px);
   min-height: 42px;
   padding: 0 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 10px;
   background: #fff;
-  color: #64748b;
+  color: #5f6f84;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -59,17 +59,17 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #0f172a;
+  color: #0f1b2d;
   font: inherit;
 }
 
 .admin-customers-search input::placeholder {
-  color: #94a3b8;
+  color: #8a99ae;
 }
 
 .admin-customers-card__heading p {
   margin-top: 4px;
-  color: #64748b;
+  color: #5f6f84;
   font-size: 13px;
 }
 
@@ -85,7 +85,7 @@
 }
 
 .admin-customer-identity span:not(.admin-customer-avatar) {
-  color: #64748b;
+  color: #5f6f84;
   font-size: 12px;
 }
 
@@ -105,16 +105,16 @@
   display: inline-flex;
   padding: 5px 9px;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #15803d;
+  background: #cfe9ef;
+  color: #155e75;
   font-size: 11px;
   font-weight: 700;
 }
 
 .admin-customer-status--inactive,
 .admin-customer-status--disabled {
-  background: #f1f5f9;
-  color: #64748b;
+  background: #eff3f8;
+  color: #5f6f84;
 }
 
 .admin-customer-view-button {
@@ -122,18 +122,18 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 9px;
   background: #fff;
-  color: #94a3b8;
+  color: #8a99ae;
   cursor: pointer;
   transition: border-color 150ms ease, background 150ms ease;
 }
 
 .admin-customer-view-button:hover {
-  border-color: #94a3b8;
+  border-color: #8a99ae;
   background: #fff;
-  color: #64748b;
+  color: #5f6f84;
 }
 
 .admin-customer-view-button:focus-visible {
@@ -155,10 +155,10 @@
   right: 0;
   width: 220px;
   padding: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 10px;
   background: #fff;
-  box-shadow: 0 12px 30px rgb(15 23 42 / 16%);
+  box-shadow: 0 12px 30px rgb(15 27 45 / 16%);
 }
 
 .admin-customer-actions__menu button {
@@ -170,7 +170,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #334155;
+  color: #3d4b5f;
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -178,7 +178,7 @@
 }
 
 .admin-customer-actions__menu button:hover {
-  background: #f8fafc;
+  background: #f5f8fc;
   color: #4f46e5;
 }
 
@@ -200,7 +200,7 @@
 .plan-duration-section {
   display: grid;
   gap: 7px;
-  color: #0f172a;
+  color: #0f1b2d;
   font-size: 13px;
   font-weight: 600;
 }
@@ -209,11 +209,11 @@
 .plan-duration-section input {
   min-height: 43px;
   padding: 0 12px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 9px;
   outline: none;
   background: #fff;
-  color: #0f172a;
+  color: #0f1b2d;
   font: inherit;
   font-weight: 400;
 }
@@ -230,7 +230,7 @@
   gap: 10px;
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #e3e9f2;
 }
 
 .admin-customer-dialog__error {
@@ -242,16 +242,16 @@
 .plan-duration-current {
   margin-bottom: 20px;
   padding: 11px 13px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 9px;
-  background: #f8fafc;
-  color: #64748b;
+  background: #f5f8fc;
+  color: #5f6f84;
   font-size: 13px;
 }
 
-.plan-duration-current strong { color: #1e293b; }
+.plan-duration-current strong { color: #1b2738; }
 .plan-duration-section { margin-top: 17px; }
-.plan-duration-section small { color: #94a3b8; font-weight: 400; }
+.plan-duration-section small { color: #8a99ae; font-weight: 400; }
 
 .plan-duration-presets {
   display: flex;
@@ -261,7 +261,7 @@
 
 .plan-duration-presets button {
   padding: 8px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 8px;
   background: #fff;
   cursor: pointer;
@@ -275,8 +275,8 @@
   align-items: center;
   gap: 16px;
   padding: 16px 20px;
-  border-top: 1px solid #e2e8f0;
-  color: #64748b;
+  border-top: 1px solid #e3e9f2;
+  color: #5f6f84;
   font-size: 13px;
 }
 
@@ -294,7 +294,7 @@
 .admin-customers-pagination select {
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   border-radius: 8px;
   background: #fff;
 }
@@ -351,9 +351,9 @@
   height: 32px !important;
   padding: 0 10px !important;
   border-radius: 8px !important;
-  border: 1px solid #e2e8f0 !important;
+  border: 1px solid #e3e9f2 !important;
   background: #ffffff !important;
-  color: #334155 !important;
+  color: #3d4b5f !important;
   font-size: 12px !important;
   font-weight: 400 !important;
   gap: 8px !important;
@@ -365,13 +365,13 @@
 }
 .leads-filter-date-picker .cl-range-picker__trigger:hover,
 .leads-filter-date-picker .cl-range-picker__trigger.is-open {
-  background: #f8fafc !important;
-  border-color: #cbd5e1 !important;
+  background: #f5f8fc !important;
+  border-color: #cfd9e6 !important;
 }
 .leads-filter-date-picker .cl-range-picker__trigger svg {
   width: 14px !important;
   height: 14px !important;
-  color: #64748b !important;
+  color: #5f6f84 !important;
   flex-shrink: 0 !important;
 }
 .leads-filter-date-picker .cl-range-picker__trigger span {
@@ -379,11 +379,11 @@
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
   font-size: 12px !important;
-  color: #334155 !important;
+  color: #3d4b5f !important;
 }
 .leads-filter-date-picker .cl-range-picker__trigger.has-range {
   border-color: #3b82f6 !important;
-  background: #eff6ff !important;
+  background: #eaf1fe !important;
   color: #1d4ed8 !important;
 }
 .leads-filter-date-picker .cl-range-picker__trigger.has-range svg {
@@ -425,13 +425,13 @@
 }
 
 .admin-customer-family--main {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+  background: #eaf1fe;
+  border-color: #bcd2fb;
   color: #1d4ed8;
 }
 
 .admin-customer-family--linked {
-  background: #fffbeb;
-  border-color: #fde68a;
-  color: #b45309;
+  background: #eef4ff;
+  border-color: #c7dbfd;
+  color: #1e4fa8;
 }

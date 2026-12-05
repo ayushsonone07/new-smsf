@@ -150,7 +150,7 @@ describe('Help Center Config - Ticket Status', () => {
         isDefault: false,
         isSystem: false,
         sortOrder: 2,
-        color: '#EF4444',
+        color: '#4338ca',
       },
     ])
 

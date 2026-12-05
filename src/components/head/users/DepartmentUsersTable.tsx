@@ -262,7 +262,7 @@ export function DepartmentUsersTable({
                   color: '#2563eb',
                   fontSize: 13,
                   fontWeight: 500,
-                  background: '#f8fafc',
+                  background: '#f5f8fc',
                 }}
               >
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -271,7 +271,7 @@ export function DepartmentUsersTable({
                       display: 'inline-block',
                       width: 14,
                       height: 14,
-                      border: '2px solid #93c5fd',
+                      border: '2px solid #9bbcf8',
                       borderTopColor: '#2563eb',
                       borderRadius: '50%',
                       animation: 'spin 0.8s linear infinite',
@@ -292,10 +292,10 @@ export function DepartmentUsersTable({
           justifyContent: 'space-between',
           alignItems: 'center',
           padding: '12px 18px',
-          borderTop: '1px solid var(--border-color, #e2e8f0)',
+          borderTop: '1px solid var(--border-color, #e3e9f2)',
           background: 'var(--surface-color, #ffffff)',
           fontSize: '13px',
-          color: 'var(--text-secondary, #64748b)',
+          color: 'var(--text-secondary, #5f6f84)',
         }}
       >
         <span>
@@ -305,7 +305,7 @@ export function DepartmentUsersTable({
 
         {hasNextPage ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ color: '#94a3b8', fontSize: 12 }}>
+            <span style={{ color: '#8a99ae', fontSize: 12 }}>
               Scroll down to load more
             </span>
             <button
@@ -313,9 +313,9 @@ export function DepartmentUsersTable({
               onClick={onLoadMore}
               disabled={isFetchingNextPage}
               style={{
-                background: '#eff6ff',
+                background: '#eaf1fe',
                 color: '#2563eb',
-                border: '1px solid #bfdbfe',
+                border: '1px solid #bcd2fb',
                 borderRadius: '6px',
                 padding: '4px 10px',
                 fontSize: '12px',
@@ -327,7 +327,7 @@ export function DepartmentUsersTable({
             </button>
           </div>
         ) : users.length > 0 ? (
-          <span style={{ color: '#16a34a', fontSize: 12, fontWeight: 500 }}>
+          <span style={{ color: '#0e7490', fontSize: 12, fontWeight: 500 }}>
             ✓ All {users.length} users loaded
           </span>
         ) : null}
@@ -393,15 +393,15 @@ function WhiteTooltip({ text, children, className }: WhiteTooltipProps) {
             left: pos.left,
             transform: pos.placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
             backgroundColor: '#ffffff',
-            color: '#0f172a',
-            border: '1px solid #cbd5e1',
+            color: '#0f1b2d',
+            border: '1px solid #cfd9e6',
             borderRadius: '6px',
             padding: '5px 10px',
             fontSize: '12px',
             fontWeight: 600,
             lineHeight: 1.3,
             whiteSpace: 'nowrap',
-            boxShadow: '0 4px 16px rgba(15, 23, 42, 0.12), 0 2px 4px rgba(15, 23, 42, 0.06)',
+            boxShadow: '0 4px 16px rgba(15, 27, 45, 0.12), 0 2px 4px rgba(15, 27, 45, 0.06)',
             zIndex: 999999,
             pointerEvents: 'none',
           }}
@@ -417,7 +417,7 @@ function WhiteTooltip({ text, children, className }: WhiteTooltipProps) {
                     transform: 'translateX(-50%)',
                     borderLeft: '5px solid transparent',
                     borderRight: '5px solid transparent',
-                    borderBottom: '5px solid #cbd5e1',
+                    borderBottom: '5px solid #cfd9e6',
                   }
                 : {
                     top: '100%',
@@ -425,7 +425,7 @@ function WhiteTooltip({ text, children, className }: WhiteTooltipProps) {
                     transform: 'translateX(-50%)',
                     borderLeft: '5px solid transparent',
                     borderRight: '5px solid transparent',
-                    borderTop: '5px solid #cbd5e1',
+                    borderTop: '5px solid #cfd9e6',
                   }),
               width: 0,
               height: 0,

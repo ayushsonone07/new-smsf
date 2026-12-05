@@ -1,16 +1,11 @@
 import { motion, type Variants } from 'framer-motion'
 import { DashboardStatCard } from './DashboardStatCard'
-import heroImg from '../../../assets/hero.png'
 
 const statsGridVariants: Variants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.05 } },
 }
 
-const heroVariants: Variants = {
-  hidden: { opacity: 0, y: 10 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
-}
 
 export interface DashboardStatsData {
   totalCustomers: { value: string; growth: string; sub: string }
@@ -41,8 +36,7 @@ export interface DashboardStatCardsProps {
 }
 
 /**
- * Top Stat Cards Grid (6 Cards + Hero Illustration Card).
- * Exactly matches the reference layout.
+ * Top KPI tiles: six cards in one row (design: TaskCRM UI).
  */
 export function DashboardStatCards({
   stats = DEFAULT_STATS,
@@ -51,7 +45,7 @@ export function DashboardStatCards({
   const data = { ...DEFAULT_STATS, ...stats }
 
   return (
-    <div className="hdb-stats-layout">
+    <div className="hdb-stats-layout hdb-stats-layout--row">
       <motion.div
         className="hdb-stats-grid"
         initial="hidden"
@@ -114,19 +108,6 @@ export function DashboardStatCards({
         />
       </motion.div>
 
-      {/* Hero 3D Illustration Card */}
-      <motion.div
-        className="hdb-hero-card"
-        initial="hidden"
-        animate="visible"
-        variants={heroVariants}
-      >
-        <img
-          src={heroImg}
-          alt="Team performance illustration"
-          loading="eager"
-        />
-      </motion.div>
     </div>
   )
 }

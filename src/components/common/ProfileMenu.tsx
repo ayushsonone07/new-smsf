@@ -116,7 +116,7 @@ export function ProfileMenu({ onNavigate, variant = 'light' }: ProfileMenuProps)
       icon: '📊',
       label: 'Department Performance',
       description: 'Department performance and completion metrics',
-      to: '/department-performance',
+      to: '/admin/department-performance',
     })
   }
 

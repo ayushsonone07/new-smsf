@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { revokeServerSession } from '../../../api/auth.api'
 import {
   clearSession,
   getSession,
@@ -10,6 +11,7 @@ export function ForbiddenPage() {
   const session = getSession()
 
   function handleLogout() {
+    revokeServerSession()
     clearSession()
     navigate({ to: '/login' })
   }

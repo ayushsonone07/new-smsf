@@ -212,7 +212,7 @@ export function CustomerLoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowForgotPassword(true)}
-                  className="text-xs font-semibold text-[#2459e0] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                  className="text-xs font-semibold text-[#2563eb] hover:underline cursor-pointer bg-transparent border-0 p-0"
                 >
                   Forgot password?
                 </button>
@@ -253,7 +253,7 @@ export function CustomerLoginPage() {
                     type="button"
                     onClick={handleSendOtp}
                     disabled={isLoading}
-                    className="text-xs font-semibold text-[#2459e0] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                    className="text-xs font-semibold text-[#2563eb] hover:underline cursor-pointer bg-transparent border-0 p-0"
                   >
                     Resend OTP
                   </button>

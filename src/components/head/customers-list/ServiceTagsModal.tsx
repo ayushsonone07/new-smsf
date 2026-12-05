@@ -390,7 +390,7 @@ export function ServiceTagsModal({
             <div className="stm-header-title-row">
               <h2 className="stm-title">{readOnly ? 'View Service Tags' : 'Manage Service Tags'}</h2>
               {readOnly ? (
-                <span className="stm-case-badge" style={{ background: '#f1f5f9', color: '#475569', borderColor: '#cbd5e1' }}>
+                <span className="stm-case-badge" style={{ background: '#eff3f8', color: '#4a5a6f', borderColor: '#cfd9e6' }}>
                   READ ONLY
                 </span>
               ) : (
@@ -461,7 +461,7 @@ export function ServiceTagsModal({
               </div>
             </div>
           ) : readOnly ? (
-            <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b', fontSize: 'max(0.85rem, 11px)' }}>
+            <div style={{ padding: '24px 16px', textAlign: 'center', color: '#5f6f84', fontSize: 'max(0.85rem, 11px)' }}>
               <p style={{ margin: 0 }}>No service tags assigned to this customer.</p>
             </div>
           ) : null}
@@ -527,7 +527,7 @@ export function ServiceTagsModal({
                         </div>
                       ))}
                       {filteredCategories.length === 0 && (
-                        <div style={{ textAlign: 'center', padding: '16px', color: '#64748b', fontSize: 'max(0.85rem, 11px)' }}>
+                        <div style={{ textAlign: 'center', padding: '16px', color: '#5f6f84', fontSize: 'max(0.85rem, 11px)' }}>
                           No tags found matching "{search}"
                         </div>
                       )}

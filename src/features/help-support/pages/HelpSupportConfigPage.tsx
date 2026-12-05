@@ -444,7 +444,7 @@ export function HelpSupportConfigPage({ type }: HelpSupportConfigPageProps) {
                     <td className="px-3 py-3.5 font-bold text-slate-500">{item.sortOrder}</td>
                     <td className="px-3 py-3.5">
                       <div className="flex items-center gap-2.5">
-                        <span className="h-3 w-3 rounded-full border border-black/5" style={{ backgroundColor: item.color || '#94A3B8' }} />
+                        <span className="h-3 w-3 rounded-full border border-black/5" style={{ backgroundColor: item.color || '#8a99ae' }} />
                         <span className="font-bold text-slate-900">{item.name}</span>
                         {item.isDefault && (
                           <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 ring-1 ring-inset ring-blue-700/10">

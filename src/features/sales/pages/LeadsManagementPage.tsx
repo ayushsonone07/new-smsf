@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { PageTabs } from '../../../components/ui/PageTabs'
 import { createPortal } from 'react-dom'
 import {
   Search,
@@ -1302,49 +1303,17 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         </div>
       )}
 
-      {/* Main Tabs Navigation (Leads, Summary, Payments).
-          UI fix: the row neither wrapped nor scrolled, so the 3 tabs overflowed at 320px.
-          `ui-scroll-x` makes it scroll sideways and stops the buttons from shrinking. */}
-      <div className="ui-scroll-x items-center gap-1.5 border-b border-slate-200 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveMainTab('leads')}
-          className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
-            activeMainTab === 'leads'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <LayoutGrid className="w-4 h-4" />
-          <span>Leads Management</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveMainTab('summary')}
-          className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
-            activeMainTab === 'summary'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Sales Summary</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveMainTab('payments')}
-          className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
-            activeMainTab === 'payments'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>Customer Payments</span>
-        </button>
-      </div>
+      {/* Main tabs (Leads, Summary, Payments): shared design tab row. */}
+      <PageTabs<typeof activeMainTab>
+        ariaLabel="Leads sections"
+        value={activeMainTab}
+        onChange={setActiveMainTab}
+        tabs={[
+          { value: 'leads', label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> },
+          { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
+          { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
+        ]}
+      />
 
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
@@ -1711,7 +1680,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                               isDone
                                 ? ''
                                 : isPending
-                                ? 'bg-amber-100/80 text-amber-800'
+                                ? 'admin-customer-status--pending'
                                 : 'admin-customer-status--inactive'
                             }`}
                             title="Click to update status"

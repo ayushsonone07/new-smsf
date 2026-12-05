@@ -477,7 +477,7 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
             aria-busy={salaryQuery.isFetching}
           >
             <table className="w-full min-w-[1120px] border-collapse text-sm">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 shadow-[0_1px_0_#e2e8f0]">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 shadow-[0_1px_0_#e3e9f2]">
                 <tr>
                   <SalaryHeading icon={<UserRound size={14} />} label="User" />
                   <SalaryHeading icon={<BriefcaseBusiness size={14} />} label="Role" />

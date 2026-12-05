@@ -7,6 +7,13 @@ import './OnboardingConfirmationPage.css'
 
 type ConfirmationState = 'loading' | 'verifying' | 'success' | 'failure' | 'error'
 
+/**
+ * The backend answers "belongs to another customer" whenever the call is not signed in as that
+ * customer, including when the login token inside the email link has expired (the link lives
+ * 7 days, its token only as long as a normal login).
+ */
+const NOT_SIGNED_IN_AS_OWNER = /belongs to another customer|unauthori[sz]ed|forbidden/i
+
 interface ConfirmationPayload {
   customerId?: number | string
   token?: string
@@ -103,17 +110,30 @@ export function OnboardingConfirmationPage() {
         search.set('domainConnect', String(booleanValue(details.domainConnect)))
         search.set('themeSelection', String(booleanValue(details.themeSelection)))
       }
-      const response = await apiRequest<ConfirmationResponse>(
-        `/api/confirm/${isDepartment ? 'department' : 'Onboarding'}?${search.toString()}`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            username: details.username || customerSession?.username || email,
+      const post = async (bearer: string) => {
+        const result = await apiRequest<ConfirmationResponse>(
+          `/api/confirm/${isDepartment ? 'department' : 'Onboarding'}?${search.toString()}`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${bearer}`,
+              username: details.username || customerSession?.username || email,
+            },
           },
-        },
-      )
-      if (response.success === false) throw new Error(response.message || 'Confirmation could not be completed.')
+        )
+        if (result.success === false) throw new Error(result.message || 'Confirmation could not be completed.')
+        return result
+      }
+      let response: ConfirmationResponse
+      try {
+        response = await post(token)
+      } catch (linkError) {
+        // The link's own token may have expired: try once more with the customer's current login.
+        const sessionToken = customerSession?.accessToken
+        const notOwner = linkError instanceof Error && NOT_SIGNED_IN_AS_OWNER.test(linkError.message)
+        if (!notOwner || !sessionToken || sessionToken === token) throw linkError
+        response = await post(sessionToken)
+      }
       setBusinessName(response.data?.businessName || details.businessName || customerSession?.company || 'Your business')
       setConfirmedAt(response.data?.confirmedAt || new Date().toISOString())
       if (response.data?.serviceName) setServiceName(response.data.serviceName)
@@ -132,6 +152,13 @@ export function OnboardingConfirmationPage() {
         setMessage(`Your ${currentService.toLowerCase()} acknowledgement has already been completed.`)
         rememberCompletedConfirmation()
         setState('success')
+        return
+      }
+      if (NOT_SIGNED_IN_AS_OWNER.test(text)) {
+        setMessage(
+          'We could not verify this link for your account. Please log in to your customer account, then open the link from your email again.',
+        )
+        setState('error')
         return
       }
       setMessage(text)
@@ -202,7 +229,7 @@ export function OnboardingConfirmationPage() {
           >
             {/* MBG Logo */}
             <div className="onboarding-confirmation__brand">
-              <span>M<strong style={{ color: '#ffc629', fontWeight: 700 }}>B</strong>G</span>
+              <span>M<strong style={{ color: '#60a5fa', fontWeight: 700 }}>B</strong>G</span>
               <strong>MBG Card</strong>
             </div>
 

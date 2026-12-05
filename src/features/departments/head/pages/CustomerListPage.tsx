@@ -60,6 +60,8 @@ import {
 import { useRoundRobinStatus, useUpdateRoundRobinStatus } from '../../hooks/useRoundRobin'
 import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog'
 import { notifyCustomerAssigned, notifyServiceCompleted } from '../../../../api/notification-factory'
+import { notify } from '../../../../components/ui/Toaster'
+import { showToast } from '../../../../components/ui/showToast'
 import { TablePagination } from '../../../../components/ui/TablePagination'
 import { getLatestInternalRemark } from '../../../../utils/internalRemarkUtils'
 import { getCustomerFormUrl } from '../../../../utils/urlEncryption'
@@ -121,6 +123,9 @@ export function CustomerListPage() {
     useState<string | null | 'all'>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  // "Completed between" — only the onboarding list API (/api/auth/onboarding/customers) accepts it.
+  const [completedFrom, setCompletedFrom] = useState('')
+  const [completedTo, setCompletedTo] = useState('')
   const [selectedCustomer, setSelectedCustomer] =
     useState<OnboardingCustomer | null>(null)
   const [modalTab, setModalTab] = useState<any>(undefined)
@@ -142,11 +147,8 @@ export function CustomerListPage() {
   const [selectedSubServiceName, setSelectedSubServiceName] = useState<string | undefined>(undefined)
   const [serviceTagsCustomer, setServiceTagsCustomer] = useState<OnboardingCustomer | null>(null)
   const [googleInfoCustomer, setGoogleInfoCustomer] = useState<OnboardingCustomer | null>(null)
-  const [toast, setToast] = useState<{
-    type: 'success' | 'error'
-    title?: string
-    message: string
-  } | null>(null)
+  // Messages go to the app-wide toaster (components/ui/Toaster).
+  const setToast = showToast
   const [callingCustomerId, setCallingCustomerId] = useState<string | null>(null)
   const [deliveryModalCustomer, setDeliveryModalCustomer] = useState<{
     customer: OnboardingCustomer
@@ -241,11 +243,6 @@ export function CustomerListPage() {
     }
   }
 
-  useEffect(() => {
-    if (!toast) return
-    const timeout = window.setTimeout(() => setToast(null), 4500)
-    return () => window.clearTimeout(timeout)
-  }, [toast])
 
   const role = (session?.user?.role || '').toUpperCase()
 
@@ -382,12 +379,19 @@ export function CustomerListPage() {
     setDateTo(to)
     setPage(0)
   }
+  const handleCompletedChange = (from: string, to: string) => {
+    setCompletedFrom(from)
+    setCompletedTo(to)
+    setPage(0)
+  }
   const handleResetFilters = () => {
     setSearch('')
     setActiveTab('all')
     setSelectedAssigneeId('all')
     setDateFrom('')
     setDateTo('')
+    setCompletedFrom('')
+    setCompletedTo('')
     setPage(0)
   }
 
@@ -409,6 +413,8 @@ export function CustomerListPage() {
     searchParam: debouncedSearch.trim() || undefined,
     startDate: dateFrom || undefined,
     endDate: dateTo || undefined,
+    completionStartDate: completedFrom || undefined,
+    completionEndDate: completedTo || undefined,
     status:
       activeTab === 'all'
         ? undefined
@@ -766,12 +772,21 @@ export function CustomerListPage() {
         : onboardingCustomers.length
 
     return {
-      all,
+      // The open tab always shows the same number as the list below it.
+      all: activeTab === 'all' && onboardingApiQuery.data ? activeApiCount : all,
       pending: activeTab === 'pending' ? activeApiCount : pending,
       inProgress: activeTab === 'in-progress' ? activeApiCount : inProgress,
       completed: activeTab === 'completed' ? activeApiCount : completed,
     }
-  }, [useRowsEndpoint, departmentRowsQuery.data, authSummaryQuery.data, onboardingApiQuery.data?.summary])
+    // activeTab and the list total must be listed, or the counts stay stale after a tab switch.
+  }, [
+    useRowsEndpoint,
+    activeTab,
+    departmentRowsQuery.data,
+    authSummaryQuery.data,
+    onboardingApiQuery.data,
+    onboardingCustomers.length,
+  ])
 
   const filteredCustomers = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase()
@@ -829,11 +844,12 @@ export function CustomerListPage() {
 
   async function handleAssignUser(customerId: string, assigneeId: string | null) {
     if (!canEditAssignTo) {
-      alert("You don't have permission to update the assignee.")
+      notify.error("You don't have permission to update the assignee.")
       return
     }
     if (!assigneeId) return
     setLocalAssigneeMap((prev) => ({ ...prev, [customerId]: assigneeId }))
+    const toastId = notify.loading('Assigning customer…')
     try {
       await assignCustomerUser({
         customerId,
@@ -842,11 +858,12 @@ export function CustomerListPage() {
       })
       const customer = onboardingCustomers.find((item) => item.id === customerId)
       notifyCustomerAssigned(customer ?? { id: customerId }, assigneeId)
+      notify.success('Customer assigned', { id: toastId })
       await activeCustomerQuery.refetch()
     } catch (err: unknown) {
       console.error('Failed to assign user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to assign customer'
-      alert(`Assignment failed: ${msg}`)
+      notify.error('Assignment failed', { id: toastId, description: msg })
       setLocalAssigneeMap((prev) => {
         const next = { ...prev }
         delete next[customerId]
@@ -906,7 +923,7 @@ export function CustomerListPage() {
 
   async function handleStatusChange(customerId: string, status: OnboardingStatus) {
     if (!canEditStatus) {
-      alert("You don't have permission to update status.")
+      notify.error("You don't have permission to update status.")
       return
     }
 
@@ -918,7 +935,7 @@ export function CustomerListPage() {
       currentCustomer?.status === 'completed' ||
       (currentCustomer as any)?.onboardingStatus?.toLowerCase() === 'completed'
     ) {
-      alert('Completed status cannot be changed.')
+      notify.error('Completed status cannot be changed.')
       return
     }
 
@@ -1040,6 +1057,7 @@ export function CustomerListPage() {
 
     const prevStatus = localStatusMap[customerId]
     setLocalStatusMap((prev) => ({ ...prev, [customerId]: status }))
+    const statusToastId = notify.loading('Updating status…')
 
     const targetCustomer =
       filteredCustomers.find((c) => c.id === customerId) ||
@@ -1109,6 +1127,8 @@ export function CustomerListPage() {
           : prev
       )
 
+      notify.success('Status updated', { id: statusToastId })
+
       if (status === 'completed') {
         const customer = onboardingCustomers.find((item) => item.id === customerId)
         notifyServiceCompleted(customer ?? { id: customerId }, sType, currentDepartment)
@@ -1116,7 +1136,7 @@ export function CustomerListPage() {
     } catch (err: unknown) {
       console.error('Failed to update status:', err)
       const msg = err instanceof Error ? err.message : 'Unable to update status'
-      alert(`Status update failed: ${msg}`)
+      notify.error('Status update failed', { id: statusToastId, description: msg })
       setLocalStatusMap((prev) => {
         const next = { ...prev }
         if (prevStatus !== undefined) {
@@ -1130,7 +1150,18 @@ export function CustomerListPage() {
   }
 
   function patchCustomer(id: string, patch: UpdateCustomerRequest) {
-    updateMutation.mutate({ id, data: patch })
+    const toastId = notify.loading('Saving…')
+    updateMutation.mutate(
+      { id, data: patch },
+      {
+        onSuccess: () => notify.success('Saved', { id: toastId }),
+        onError: (err) =>
+          notify.error('Could not save', {
+            id: toastId,
+            description: err instanceof Error ? err.message : undefined,
+          }),
+      },
+    )
   }
 
   // Update one sub-service status optimistically in UI & cache (0ms instant update, no full list refetch).
@@ -1277,6 +1308,9 @@ export function CustomerListPage() {
         dateFrom={dateFrom}
         dateTo={dateTo}
         onDateChange={handleDateChange}
+        {...(isOnboardingDept
+          ? { completedFrom, completedTo, onCompletedChange: handleCompletedChange }
+          : {})}
         onReset={handleResetFilters}
       />
 
@@ -1336,11 +1370,11 @@ export function CustomerListPage() {
           onAssigneeChange={handleAssignUser}
           onRemarkChange={(id, remark) => {
             if (isHead) {
-              alert("Department Head cannot add or update internal remarks.")
+              notify.error('Department Head cannot add or update internal remarks.')
               return
             }
             if (!canEditRemark) {
-              alert("You don't have permission to update internal remarks.")
+              notify.error("You don't have permission to update internal remarks.")
               return
             }
             patchCustomer(id, { remark })
@@ -1578,21 +1612,6 @@ export function CustomerListPage() {
         onConfirm={handleConfirmRoundRobin}
       />
 
-      {toast ? (
-        <div
-          className={`cl-toast cl-toast--${toast.type}`}
-          role={toast.type === 'error' ? 'alert' : 'status'}
-          aria-live="polite"
-        >
-          <span>
-            <strong className="cl-toast-title">{toast.title || (toast.type === 'success' ? 'Success' : 'Error')}</strong>
-            <small className="cl-toast-message">{toast.message}</small>
-          </span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}>
-            ×
-          </button>
-        </div>
-      ) : null}
     </>
   )
 }

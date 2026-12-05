@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Menu } from 'lucide-react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { SHELL_OVERLAY_MAX, maxWidthQuery } from '../../constants/breakpoints'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { AdminSidebar } from './AdminSidebar'
-import { ProfileChip } from '../common/ProfileChip'
+import { ADMIN_NAV_ITEMS, adminRouteTitle } from './adminNav'
+import { JumpToPage, type JumpTarget } from './JumpToPage'
 import { useSuperAdminNotifications } from './useSuperAdminNotifications'
 import './AdminTheme.css'
 import {
@@ -38,6 +40,22 @@ export function AdminLayout({
     if (isOverlay) setSidebarOpen(false)
   }, [isOverlay])
   const { items, unreadCount, loadLatest, markAllRead } = useSuperAdminNotifications()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // Design: "Jump to a page" lists every sidebar page (and Help & Support sub-pages).
+  const jumpTargets = useMemo<JumpTarget[]>(() => {
+    const go = (to: string) => () => navigate({ to })
+    const list: JumpTarget[] = []
+    for (const item of ADMIN_NAV_ITEMS) {
+      list.push({ key: item.to, label: item.label, icon: item.icon, group: item.group ?? 'Main menu', onSelect: go(item.to) })
+      for (const child of item.children ?? []) {
+        if (child.to === item.to) continue
+        list.push({ key: child.to, label: child.label, icon: child.icon, group: item.label, onSelect: go(child.to) })
+      }
+    }
+    return list
+  }, [navigate])
 
   // Only close on Escape key or explicit user action (button click / backdrop)
   useEffect(() => {
@@ -85,14 +103,16 @@ export function AdminLayout({
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            <span className="shell-brand">
-              <img src="/mbg-card-logo.svg" alt="MBG Card" />
-              <span className="shell-brand__label">Admin Portal</span>
-            </span>
+            {/* Design: portal name + current page instead of the logo (the logo is in the sidebar);
+                the account card lives in the sidebar footer, so the profile chip is not repeated here. */}
+            <div className="shell-title">
+              <span className="shell-title__portal">Admin portal</span>
+              <strong className="shell-title__page">{adminRouteTitle(location.pathname)}</strong>
+            </div>
 
             <div className="shell-topbar__actions">
+              <JumpToPage targets={jumpTargets} />
               <NotificationsMenu />
-              <ProfileChip />
             </div>
           </header>
 

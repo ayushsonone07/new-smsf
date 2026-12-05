@@ -193,11 +193,12 @@ describe('CustomersListModal — Bill Upload tab', () => {
   it('uploads the selected bill file', async () => {
     const user = userEvent.setup()
     const onBillUploaded = vi.fn()
-    const { container } = renderModal({ onBillUploaded })
+    renderModal({ onBillUploaded })
 
     await screen.findByText('23AGNPT5905E1ZB')
 
-    const fileInput = container.querySelector<HTMLInputElement>(
+    // The drawer renders into document.body (portal), not inside the render container.
+    const fileInput = document.body.querySelector<HTMLInputElement>(
       'input[type="file"]',
     )
     expect(fileInput).not.toBeNull()

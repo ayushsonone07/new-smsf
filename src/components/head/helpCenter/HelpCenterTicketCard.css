@@ -12,7 +12,7 @@
 
 .hc-ticket-card:hover {
   border-color: #c7d2fe;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 4%);
+  box-shadow: 0 2px 8px rgb(15 27 45 / 4%);
 }
 
 .hc-ticket-card.is-selected {
@@ -31,20 +31,20 @@
 .hc-ticket-id {
   font-size: 11px;
   font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   color: var(--head-text);
 }
 
 .hc-ticket-id.hc-priority--high {
-  color: #dc2626;
+  color: #4338ca;
 }
 
 .hc-ticket-id.hc-priority--medium {
-  color: #f59e0b;
+  color: #60a5fa;
 }
 
 .hc-ticket-id.hc-priority--low {
-  color: #64748b;
+  color: #5f6f84;
 }
 
 .hc-status-badge {
@@ -59,23 +59,23 @@
 }
 
 .hc-status-badge.hc-status--unassigned {
-  background: #fef2f2;
-  color: #dc2626;
+  background: #eef0fd;
+  color: #4338ca;
 }
 
 .hc-status-badge.hc-status--pending {
-  background: #fffbeb;
-  color: #f59e0b;
+  background: #eef4ff;
+  color: #60a5fa;
 }
 
 .hc-status-badge.hc-status--in-progress {
-  background: #eff6ff;
+  background: #eaf1fe;
   color: #2563eb;
 }
 
 .hc-status-badge.hc-status--completed {
-  background: #f0fdf4;
-  color: #16a34a;
+  background: #e6f4f7;
+  color: #0e7490;
 }
 
 .hc-ticket-card__subject {
@@ -133,5 +133,5 @@
 
 .hc-ticket-card__date {
   color: var(--head-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
 }
