@@ -65,7 +65,7 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .sop-step-row:focus-within {
-  border-color: #93c5fd;
+  border-color: #9bbcf8;
   box-shadow: 0 0 0 3px rgb(29 78 216 / 10%);
 }
 .sop-step-row__number {
@@ -98,7 +98,7 @@
   color: var(--head-muted);
 }
 .sop-step-row__input:focus {
-  border-color: #93c5fd;
+  border-color: #9bbcf8;
   box-shadow: 0 0 0 3px rgb(29 78 216 / 10%);
 }
 .sop-step-row__actions {
@@ -120,7 +120,7 @@
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .sop-step-row__action-btn:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: #eff3f8;
   color: var(--head-text);
 }
 .sop-step-row__action-btn:focus-visible {

@@ -23,9 +23,9 @@ const inputStyle: React.CSSProperties = {
   fontSize: 'max(0.875rem, 11px)',
   fontWeight: 400,
   lineHeight: '1.25rem',
-  color: '#0f172a',
+  color: '#0f1b2d',
   backgroundColor: '#ffffff',
-  border: '1.5px solid #cbd5e1',
+  border: '1.5px solid #cfd9e6',
   borderRadius: '8px',
   outline: 'none',
   boxSizing: 'border-box',
@@ -36,7 +36,7 @@ const labelStyle: React.CSSProperties = {
   display: 'block',
   fontSize: 'max(0.85rem, 11px)',
   fontWeight: 600,
-  color: '#1e293b',
+  color: '#1b2738',
   marginBottom: '0.35rem',
 }
 
@@ -59,7 +59,7 @@ export function DepartmentForm({
       {/* 1. Department Name / Username */}
       <div>
         <label htmlFor="department-username" style={labelStyle}>
-          Department Name (Username) <span style={{ color: '#dc2626' }}>*</span>
+          Department Name (Username) <span style={{ color: '#4338ca' }}>*</span>
         </label>
         <input
           id="department-username"
@@ -75,7 +75,7 @@ export function DepartmentForm({
           placeholder="e.g. WebsiteMBG or MarketingHead"
           style={inputStyle}
         />
-        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#5f6f84', marginTop: '0.25rem' }}>
           3-20 characters, used as login username
         </span>
       </div>
@@ -83,7 +83,7 @@ export function DepartmentForm({
       {/* 2. Email Address */}
       <div>
         <label htmlFor="department-email" style={labelStyle}>
-          Email Address <span style={{ color: '#dc2626' }}>*</span>
+          Email Address <span style={{ color: '#4338ca' }}>*</span>
         </label>
         <input
           id="department-email"
@@ -94,7 +94,7 @@ export function DepartmentForm({
           placeholder="e.g. websitembg@gmail.com"
           style={inputStyle}
         />
-        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#5f6f84', marginTop: '0.25rem' }}>
           Used for login and notifications
         </span>
       </div>
@@ -102,7 +102,7 @@ export function DepartmentForm({
       {/* 3. Phone Number */}
       <div>
         <label htmlFor="department-contact" style={labelStyle}>
-          Phone Number {!isEdit && <span style={{ color: '#dc2626' }}>*</span>}
+          Phone Number {!isEdit && <span style={{ color: '#4338ca' }}>*</span>}
         </label>
         <input
           id="department-contact"
@@ -121,7 +121,7 @@ export function DepartmentForm({
           title="Phone number must contain exactly 10 digits"
           style={inputStyle}
         />
-        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#5f6f84', marginTop: '0.25rem' }}>
           Must be exactly 10 digits
         </span>
       </div>
@@ -130,7 +130,7 @@ export function DepartmentForm({
       <div>
         <label htmlFor="department-password" style={labelStyle}>
           {isEdit ? 'New Password (optional)' : 'Password'}{' '}
-          {!isEdit && <span style={{ color: '#dc2626' }}>*</span>}
+          {!isEdit && <span style={{ color: '#4338ca' }}>*</span>}
         </label>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
           <input
@@ -159,7 +159,7 @@ export function DepartmentForm({
               border: 'none',
               cursor: 'pointer',
               fontSize: '1rem',
-              color: '#64748b',
+              color: '#5f6f84',
               padding: '0.25rem',
               display: 'flex',
               alignItems: 'center',
@@ -169,7 +169,7 @@ export function DepartmentForm({
             {showPassword ? '🙈' : '👁'}
           </button>
         </div>
-        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#64748b', marginTop: '0.25rem' }}>
+        <span style={{ display: 'block', fontSize: 'max(0.75rem, 11px)', color: '#5f6f84', marginTop: '0.25rem' }}>
           Min 6 characters
         </span>
       </div>

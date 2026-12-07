@@ -13,6 +13,19 @@
    - Mobile fixes on login, admin, head/user portals and customer pages.
    - Bug fixes: admin mobile menu didn't close; impersonation exit strip was missing; global CSS leak from customer login; fake dashboard numbers and demo users; chart axis.
 
+3. **Server logout.**
+   - The admin, head-console and "forbidden" logout buttons now also call `POST /api/auth/logout` through `revokeServerSession()` in `src/api/auth.api.ts`, so the token stops working on the server.
+   - The call is fire-and-forget (`keepalive`), so logout never waits.
+   - It is skipped while an admin is viewing as another user.
+   - Needs the backend from the same branch. With an older backend the call just fails silently and logout works as before.
+
+4. **Security audit fixes** (full report: `taskcrm-backend/SECURITY_AUDIT_REPORT.md`)
+   - **Email template preview** (Config → Templates) renders in a sandboxed iframe instead of `dangerouslySetInnerHTML`, so HTML in a template can't run scripts in the CRM.
+   - **`vercel.json` sends security headers:** HSTS, nosniff, `X-Frame-Options: SAMEORIGIN`, Referrer-Policy, CSP `frame-ancestors 'self'; object-src 'none'; base-uri 'self'`.
+   - **`npm audit` fixes** (lockfile only, patch versions): react-router / react-router-dom 7.18.4 → 7.18.7, follow-redirects 1.16.1 → 1.16.3. `npm audit` now reports 0.
+   - **Untracked scratch files** (kept on disk): `src.zip`, `test.js`, `test2.js`, `test-history-api.ts`, `test-internal-remarks.js`.
+   - **Not changed:** `.env` / `.env.production` stay tracked because the Vercel build may read them. Move the `VITE_` values to Vercel project env vars first, then untrack.
+
 ## Verify
 ```bash
 npm ci

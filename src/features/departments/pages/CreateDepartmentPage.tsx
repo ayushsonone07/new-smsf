@@ -44,7 +44,7 @@ export function CreateDepartmentPage() {
             display: 'flex',
             gap: '8px',
             marginBottom: '1.25rem',
-            backgroundColor: '#f1f5f9',
+            backgroundColor: '#eff3f8',
             padding: '4px',
             borderRadius: '10px',
           }}
@@ -65,7 +65,7 @@ export function CreateDepartmentPage() {
               border: 'none',
               cursor: 'pointer',
               backgroundColor: activeStep === 'service' ? '#ffffff' : 'transparent',
-              color: activeStep === 'service' ? '#1d4ed8' : '#64748b',
+              color: activeStep === 'service' ? '#1d4ed8' : '#5f6f84',
               boxShadow: activeStep === 'service' ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -79,7 +79,7 @@ export function CreateDepartmentPage() {
                 width: '22px',
                 height: '22px',
                 borderRadius: '50%',
-                backgroundColor: activeStep === 'service' ? '#2563eb' : '#cbd5e1',
+                backgroundColor: activeStep === 'service' ? '#2563eb' : '#cfd9e6',
                 color: '#ffffff',
                 fontSize: '12px',
                 display: 'inline-flex',
@@ -107,7 +107,7 @@ export function CreateDepartmentPage() {
               border: 'none',
               cursor: 'pointer',
               backgroundColor: activeStep === 'login' ? '#ffffff' : 'transparent',
-              color: activeStep === 'login' ? '#1d4ed8' : '#64748b',
+              color: activeStep === 'login' ? '#1d4ed8' : '#5f6f84',
               boxShadow: activeStep === 'login' ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -121,7 +121,7 @@ export function CreateDepartmentPage() {
                 width: '22px',
                 height: '22px',
                 borderRadius: '50%',
-                backgroundColor: activeStep === 'login' ? '#2563eb' : '#cbd5e1',
+                backgroundColor: activeStep === 'login' ? '#2563eb' : '#cfd9e6',
                 color: '#ffffff',
                 fontSize: '12px',
                 display: 'inline-flex',
@@ -144,15 +144,15 @@ export function CreateDepartmentPage() {
                 style={{
                   padding: '2.5rem',
                   textAlign: 'center',
-                  backgroundColor: '#f0fdf4',
-                  border: '1px solid #bbf7d0',
+                  backgroundColor: '#e6f4f7',
+                  border: '1px solid #a5d8e3',
                   borderRadius: '12px',
                 }}
               >
                 <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>✅</div>
                 <h2
                   style={{
-                    color: '#166534',
+                    color: '#134e5e',
                     fontSize: '1.4rem',
                     fontWeight: 700,
                     marginBottom: '0.5rem',
@@ -162,7 +162,7 @@ export function CreateDepartmentPage() {
                 </h2>
                 <p
                   style={{
-                    color: '#15803d',
+                    color: '#155e75',
                     fontSize: '0.95rem',
                     marginBottom: '1.75rem',
                   }}
@@ -199,7 +199,7 @@ export function CreateDepartmentPage() {
                   padding: '2rem',
                   backgroundColor: '#ffffff',
                   borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #e3e9f2',
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
                 }}
               >
@@ -222,15 +222,15 @@ export function CreateDepartmentPage() {
                 style={{
                   padding: '2.5rem',
                   textAlign: 'center',
-                  backgroundColor: '#f0fdf4',
-                  border: '1px solid #bbf7d0',
+                  backgroundColor: '#e6f4f7',
+                  border: '1px solid #a5d8e3',
                   borderRadius: '12px',
                 }}
               >
                 <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🎉</div>
                 <h2
                   style={{
-                    color: '#166534',
+                    color: '#134e5e',
                     fontSize: '1.4rem',
                     fontWeight: 700,
                     marginBottom: '0.5rem',
@@ -240,7 +240,7 @@ export function CreateDepartmentPage() {
                 </h2>
                 <p
                   style={{
-                    color: '#15803d',
+                    color: '#155e75',
                     fontSize: '0.95rem',
                     marginBottom: '1.75rem',
                   }}
@@ -272,7 +272,7 @@ export function CreateDepartmentPage() {
                   padding: '2rem',
                   backgroundColor: '#ffffff',
                   borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #e3e9f2',
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
                 }}
               >

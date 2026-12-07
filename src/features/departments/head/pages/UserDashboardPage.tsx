@@ -147,14 +147,14 @@ function SemiGauge({ pct }: { pct: number }) {
       <path
         d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
         fill="none"
-        stroke="#f1f5f9"
+        stroke="#eff3f8"
         strokeWidth="14"
         strokeLinecap="round"
       />
       <path
         d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
         fill="none"
-        stroke="#10b981"
+        stroke="#0e7490"
         strokeWidth="14"
         strokeLinecap="round"
         strokeDasharray={`${circ}`}
@@ -165,7 +165,7 @@ function SemiGauge({ pct }: { pct: number }) {
         x={cx}
         y={cy - 4}
         textAnchor="middle"
-        fill="#0f172a"
+        fill="#0f1b2d"
         style={{ fontSize: 24, fontWeight: 700 }}
       >
         {clamped}%
@@ -174,7 +174,7 @@ function SemiGauge({ pct }: { pct: number }) {
         x={cx}
         y={cy + 16}
         textAnchor="middle"
-        fill="#94a3b8"
+        fill="#8a99ae"
         style={{ fontSize: 11, fontWeight: 500 }}
       >
         avg performance
@@ -1071,21 +1071,21 @@ function StandardUserDashboard({ rawDepartment }: { rawDepartment: string }) {
                   style={{
                     padding: '12px',
                     borderRadius: '10px',
-                    backgroundColor: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    backgroundColor: '#f5f8fc',
+                    border: '1px solid #e3e9f2',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '4px',
                   }}
                 >
-                  <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
+                  <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 500 }}>
                     {new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                   </span>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                    <span style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>
+                    <span style={{ fontSize: '20px', fontWeight: 700, color: '#0f1b2d' }}>
                       {d.completedCount}
                     </span>
-                    <span style={{ fontSize: '11px', color: '#16a34a', fontWeight: 600 }}>
+                    <span style={{ fontSize: '11px', color: '#0e7490', fontWeight: 600 }}>
                       completed
                     </span>
                   </div>

@@ -79,7 +79,7 @@ export function CustomerHelpCenterCard({
       {isFormOpen ? (
         <form onSubmit={handleSubmit} className="cdb-ticket-form-box">
           {errorMsg ? (
-            <div className="cdb-form-error" style={{ color: '#dc2626', fontSize: '12px', fontWeight: 600 }}>
+            <div className="cdb-form-error" style={{ color: '#4338ca', fontSize: '12px', fontWeight: 600 }}>
               {errorMsg}
             </div>
           ) : null}

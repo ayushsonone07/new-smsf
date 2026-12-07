@@ -27,7 +27,7 @@ function badgeIcon({
   const html =
     `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};` +
     `color:#fff;display:flex;align-items:center;justify-content:center;font:700 ${fontSize}px/1 system-ui,sans-serif;` +
-    `border:2px solid #fff;box-shadow:${ring}0 1px 4px rgba(15,23,42,.45);">${escapeHtml(text)}</div>`
+    `border:2px solid #fff;box-shadow:${ring}0 1px 4px rgba(15,27,45,.45);">${escapeHtml(text)}</div>`
   return L.divIcon({
     html,
     className: '',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createElement, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SHELL_OVERLAY_MAX, maxWidthQuery } from '../../../constants/breakpoints'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
@@ -6,6 +6,8 @@ import { HeadSidebar } from './HeadSidebar'
 import { HeadTopbar } from './HeadTopbar'
 import { NotificationCenter } from './NotificationCenter'
 import { HeadShellContext } from './HeadShellContext'
+import { getMenuIcon } from './headMenuIcons'
+import type { JumpTarget } from '../../layout/JumpToPage'
 import type {
   HeadAccount,
   HeadNavItem,
@@ -28,6 +30,8 @@ interface HeadShellProps {
   onRoleChange?: (role: HeadRole) => void
   onLogout: () => void
   /* topbar */
+  /** Small label above the page title in the top bar, e.g. "Onboarding head". */
+  portalLabel?: string
   title?: ReactNode
   subtitle?: ReactNode
   topbarContent?: ReactNode
@@ -74,6 +78,7 @@ export function HeadShell({
   children,
   defaultSidebarOpen = true,
   dashboardHeaderMode = false,
+  portalLabel,
 }: HeadShellProps) {
   // UI fix: head.css turns the sidebar into an overlay drawer at <= 1024px and HeadSidebar.css
   // makes it full-screen at <= 768px, but the JS only auto-closed it at <= 760px. On iPad
@@ -101,6 +106,23 @@ export function HeadShell({
     () => setSidebarOpen((value) => !value),
     [],
   )
+
+  const jumpTargets = useMemo<JumpTarget[]>(
+    () =>
+      [...navItems, ...(secondaryNavItems ?? [])].map((item) => ({
+        key: item.key,
+        label: item.label,
+        group: secondaryNavItems?.includes(item) ? 'Customer-facing' : 'Main menu',
+        onSelect: () => onNavigate(item),
+      })),
+    [navItems, secondaryNavItems, onNavigate],
+  )
+
+  const activeItem = [...navItems, ...(secondaryNavItems ?? [])].find((item) => item.key === activeKey)
+  const pageIcon = createElement(getMenuIcon({ label: activeItem?.label ?? '' }), {
+    size: 20,
+    strokeWidth: 1.9,
+  })
 
   const shellContext = useMemo(
     () => ({ toggleSidebar }),
@@ -146,16 +168,18 @@ export function HeadShell({
       />
 
       <main className="hmain">
-        {!dashboardHeaderMode && (
-          <HeadTopbar
-            title={title}
-            subtitle={subtitle}
-            actions={topbarActions}
-            onToggleSidebar={toggleSidebar}
-          >
-            {topbarContent}
-          </HeadTopbar>
-        )}
+        {/* Design (TaskCRM UI): the top bar (title, jump search, bell) shows on every page,
+            the dashboard included; the dashboard banner keeps only its own refresh. */}
+        <HeadTopbar
+          title={title}
+          subtitle={subtitle}
+          portalLabel={portalLabel}
+          actions={dashboardHeaderMode ? null : topbarActions}
+          onToggleSidebar={toggleSidebar}
+          jumpTargets={jumpTargets}
+        >
+          {topbarContent}
+        </HeadTopbar>
 
         {/* UI fix (bug): `impersonating` was passed by HeadConsoleLayout but never rendered, so an
             admin viewing a department as its head had no way back from inside the shell. */}
@@ -170,7 +194,21 @@ export function HeadShell({
           </div>
         ) : null}
 
-        <div className={`hbody${dashboardHeaderMode ? ' hbody--dashboard' : ''}`}>{children}</div>
+        <div className={`hbody${dashboardHeaderMode ? ' hbody--dashboard' : ''}`}>
+          {/* Design: every page opens with an icon tile, title and one-line description. */}
+          {!dashboardHeaderMode && title ? (
+            <div className="hpage-head">
+              <span className="hpage-head__icon" aria-hidden="true">
+                {pageIcon}
+              </span>
+              <div className="hpage-head__text">
+                <h2>{title}</h2>
+                {subtitle ? <p>{subtitle}</p> : null}
+              </div>
+            </div>
+          ) : null}
+          {children}
+        </div>
       </main>
     </div>
     </HeadShellContext.Provider>

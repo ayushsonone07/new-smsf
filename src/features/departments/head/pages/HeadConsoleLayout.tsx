@@ -1,10 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { revokeServerSession } from '../../../../api/auth.api'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { HeadShell } from '../../../../components/head/layout/HeadShell'
 import { useHeadNav } from '../hooks/useHeadNav'
 import { useHeadDepartmentId } from '../hooks/useHeadDepartmentId'
+import { useAdminPortalSwitch } from '../hooks/useAdminPortalSwitch'
+import { LoadingState } from '../../../../components/ui/LoadingState'
+import { ErrorState } from '../../../../components/ui/ErrorState'
 import { SCREEN_REGISTRY } from '../config/screenRegistry'
+import { getPageDescription } from '../../../../components/head/layout/headMenuIcons'
 import {
   clearSession,
   getAdminBackup,
@@ -21,6 +26,9 @@ import { buildDepartmentRoute, resolveDeptFromPath, resolveSlugFromPath } from '
 interface HeadConsoleLayoutProps {
   portalRole: HeadRole
   children?: ReactNode
+  /** Page title / description for shared pages that are not department features (e.g. Plans). */
+  pageTitle?: string
+  pageDescription?: string
 }
 
 /**
@@ -28,18 +36,32 @@ interface HeadConsoleLayoutProps {
  * from the admin-managed feature permissions; the
  * topbar title follows the current slug.
  */
-export function HeadConsoleLayout({ portalRole, children }: HeadConsoleLayoutProps) {
+export function HeadConsoleLayout({ portalRole, children, pageTitle, pageDescription }: HeadConsoleLayoutProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const activeFetchCount = useIsFetching()
   const [isManualRefresh, setIsManualRefresh] = useState(false)
   const session = getSession()
+  const adminSwitch = useAdminPortalSwitch(location.pathname)
   const departmentId = useHeadDepartmentId()
   const deptFromUrl = resolveDeptFromPath(location.pathname) || undefined
 
   const effectiveDepartmentType = session?.user.departmentType || deptFromUrl
   const nav = useHeadNav(departmentId, effectiveDepartmentType)
+
+  // Design: top bar reads "<Department> head / <Page>"; the page header repeats the page name
+  // with a one-line description.
+  const departmentName = effectiveDepartmentType
+    ? effectiveDepartmentType
+        .replace(/_DEPARTMENT$/i, '')
+        .replace(/_/g, ' ')
+        .toLowerCase()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : ''
+  const portalLabel = departmentName
+    ? `${departmentName} ${portalRole === 'USER' ? 'user' : 'head'}`
+    : undefined
 
   const slug = resolveSlugFromPath(location.pathname, portalRole)
   const feature = nav.bySlug(slug)
@@ -77,18 +99,18 @@ export function HeadConsoleLayout({ portalRole, children }: HeadConsoleLayoutPro
   function handleExitImpersonation() {
     if (restoreAdminSession()) {
       const restored = getSession()
-      navigate({
-        to: homeForRole(
-          restored?.user.role ?? 'ADMIN',
-          restored?.user.departmentType,
-        ) as never,
-      })
+      // Full page load: a client-side navigate raced with the department page's own redirect
+      // (landing on /head/department-user), and the head's cached data must not stay in memory.
+      window.location.assign(
+        homeForRole(restored?.user.role ?? 'ADMIN', restored?.user.departmentType),
+      )
     } else {
       handleLogout()
     }
   }
 
   function handleLogout() {
+    revokeServerSession()
     clearSession()
     navigate({ to: '/login' })
   }
@@ -103,6 +125,20 @@ export function HeadConsoleLayout({ portalRole, children }: HeadConsoleLayoutPro
     } finally {
       setIsManualRefresh(false)
     }
+  }
+
+  if (adminSwitch.status === 'switching') {
+    return <LoadingState message={`Opening ${adminSwitch.department} as its department head...`} />
+  }
+  if (adminSwitch.status === 'failed') {
+    return (
+      <ErrorState
+        title="Could not open this department"
+        message={adminSwitch.message}
+        retryLabel="Back to admin"
+        onRetry={() => navigate({ to: '/admin' as never })}
+      />
+    )
   }
 
   return (
@@ -131,8 +167,18 @@ export function HeadConsoleLayout({ portalRole, children }: HeadConsoleLayoutPro
             }
           : null
       }
-      title={registry?.title ?? feature?.name ?? 'Head Panel'}
-      subtitle={feature?.description}
+      portalLabel={portalLabel}
+      title={pageTitle ?? feature?.name ?? registry?.title ?? 'Head Panel'}
+      subtitle={
+        pageDescription ??
+        // Auto-generated backend descriptions ("Dynamic route (sales/manage-leads)") are
+        // internal, so the design's line is shown instead.
+        ((feature?.description &&
+        feature.description !== feature.name &&
+        !/^dynamic route/i.test(feature.description)
+          ? feature.description
+          : getPageDescription(feature?.name)) || departmentName)
+      }
       topbarActions={
         <IconButton
           icon="refresh"

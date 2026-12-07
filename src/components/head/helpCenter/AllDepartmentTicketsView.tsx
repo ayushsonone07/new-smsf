@@ -77,14 +77,14 @@ export function AllDepartmentTicketsView({ headEmail, departmentType, timeFilter
 
   if (error && tickets.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#e6e9f0] bg-white p-8 text-center">
+      <div className="rounded-2xl border border-[#e3e9f2] bg-white p-8 text-center">
         <AlertCircle className="mx-auto mb-2 h-8 w-8 text-rose-500" />
         <p className="text-sm font-semibold text-slate-900">Could not load department tickets</p>
         <p className="mt-1 text-xs text-slate-500">{error}</p>
         <button
           type="button"
           onClick={() => load(true)}
-          className="mt-3 rounded-[10px] bg-[#2459e0] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1a45b8]"
+          className="mt-3 rounded-[10px] bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e40af]"
         >
           Retry
         </button>

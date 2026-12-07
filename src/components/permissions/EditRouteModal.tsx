@@ -104,10 +104,10 @@ export function EditRouteModal({
           <div
             style={{
               padding: '0.75rem 1rem',
-              backgroundColor: '#ecfdf5',
-              border: '1px solid #10b981',
+              backgroundColor: '#e6f4f7',
+              border: '1px solid #0e7490',
               borderRadius: '8px',
-              color: '#065f46',
+              color: '#134e5e',
               fontSize: 'max(0.875rem, 11px)',
             }}
           >
@@ -119,10 +119,10 @@ export function EditRouteModal({
           <div
             style={{
               padding: '0.75rem 1rem',
-              backgroundColor: '#fef2f2',
-              border: '1px solid #ef4444',
+              backgroundColor: '#eef0fd',
+              border: '1px solid #4338ca',
               borderRadius: '8px',
-              color: '#991b1b',
+              color: '#312e81',
               fontSize: 'max(0.875rem, 11px)',
             }}
           >
@@ -135,7 +135,7 @@ export function EditRouteModal({
             style={{
               fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
-              color: 'var(--text-color, #334155)',
+              color: 'var(--text-color, #3d4b5f)',
             }}
           >
             Route ID
@@ -147,9 +147,9 @@ export function EditRouteModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cbd5e1)',
-              backgroundColor: '#f1f5f9',
-              color: '#64748b',
+              border: '1px solid var(--border-color, #cfd9e6)',
+              backgroundColor: '#eff3f8',
+              color: '#5f6f84',
               fontSize: 'max(0.875rem, 11px)',
               cursor: 'not-allowed',
             }}
@@ -161,7 +161,7 @@ export function EditRouteModal({
             style={{
               fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
-              color: 'var(--text-color, #334155)',
+              color: 'var(--text-color, #3d4b5f)',
             }}
           >
             Route Path / Name
@@ -178,9 +178,9 @@ export function EditRouteModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cbd5e1)',
+              border: '1px solid var(--border-color, #cfd9e6)',
               backgroundColor: 'var(--bg-surface, #ffffff)',
-              color: 'var(--text-color, #1e293b)',
+              color: 'var(--text-color, #1b2738)',
               fontSize: 'max(0.875rem, 11px)',
             }}
           />
@@ -194,8 +194,8 @@ export function EditRouteModal({
                 gap: '0.5rem',
                 marginTop: '0.25rem',
                 padding: '0.45rem 0.75rem',
-                backgroundColor: '#eff6ff',
-                border: '1px solid #bfdbfe',
+                backgroundColor: '#eaf1fe',
+                border: '1px solid #bcd2fb',
                 borderRadius: '6px',
                 fontSize: 'max(0.8125rem, 11px)',
                 color: '#1e40af',
@@ -224,7 +224,7 @@ export function EditRouteModal({
               </button>
             </div>
           )}
-          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#64748b' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
             Enter the updated route path. This updates <code>access_routes</code> and any referencing columns.
           </span>
         </div>

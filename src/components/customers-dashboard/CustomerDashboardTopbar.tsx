@@ -2,7 +2,10 @@ import { Icon } from '../head/shared/Icon'
 import { useNotificationCenter } from '../head/layout/NotificationCenter'
 import { getCustomerSession } from '../../features/customers/hooks/useCustomerSession'
 
+import type { ReactNode } from 'react'
+
 interface CustomerDashboardTopbarProps {
+  businessSwitcher?: ReactNode
   notificationCount?: number
   onToggleSidebar?: () => void
 }
@@ -11,6 +14,7 @@ export function CustomerDashboardTopbar({
   // UI fix: defaulted to a fake "3" unread badge when the real count was not available.
   notificationCount = 0,
   onToggleSidebar,
+  businessSwitcher,
 }: CustomerDashboardTopbarProps) {
   const notificationCenter = useNotificationCenter()
   const isCustomerAuthenticated = Boolean(getCustomerSession())
@@ -37,6 +41,7 @@ export function CustomerDashboardTopbar({
       </div>
 
       <div className="cdb-topbar-right">
+        {businessSwitcher}
         {isCustomerAuthenticated ? (
         <button
           type="button"

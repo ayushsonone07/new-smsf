@@ -24,9 +24,9 @@ function cn(...inputs: ClassValue[]) {
 const Badge = ({ children, variant = 'gray' }: { children: React.ReactNode, variant?: 'gray' | 'yellow' | 'blue' | 'green' }) => {
   const variants = {
     gray: "bg-gray-100 text-gray-700",
-    yellow: "bg-[#fef3c7] text-[#b45309]",
+    yellow: "bg-[#dbe7fd] text-[#1e4fa8]",
     blue: "bg-[#e0e7ff] text-[#4338ca]",
-    green: "bg-[#dcfce7] text-[#15803d]",
+    green: "bg-[#cfe9ef] text-[#155e75]",
   };
   return (
     <span className={cn("px-2.5 py-1 text-xs font-semibold rounded-md", variants[variant])}>
@@ -70,7 +70,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({ title, status, statusColor, p
       <div className="flex items-center gap-3 mb-5">
         <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
           <div 
-            className="h-full bg-[#374151] rounded-full" 
+            className="h-full bg-[#3d4b5f] rounded-full" 
             style={{ width: `${progressPercentage}%` }} 
           />
         </div>
@@ -84,10 +84,10 @@ const ServiceCard: React.FC<ServiceCardProps> = ({ title, status, statusColor, p
             <div className="flex items-center gap-2">
               {/* Status Icon */}
               {item.status === 'Completed' ? (
-                <CheckCircle2 className="w-5 h-5 text-[#22c55e]" />
+                <CheckCircle2 className="w-5 h-5 text-[#0e7490]" />
               ) : item.status === 'Pending' ? (
-                <div className="w-5 h-5 rounded-full bg-[#fef3c7] flex items-center justify-center">
-                  <Clock className="w-3.5 h-3.5 text-[#d97706]" />
+                <div className="w-5 h-5 rounded-full bg-[#dbe7fd] flex items-center justify-center">
+                  <Clock className="w-3.5 h-3.5 text-[#3b82f6]" />
                 </div>
               ) : (
                 <div className="w-5 h-5 rounded-full bg-[#e0e7ff] flex items-center justify-center">
@@ -148,7 +148,7 @@ export default function CustomerDashboard() {
             <p className="text-white/80 text-[14px] mb-1">Welcome back, Satyam Tiwari</p>
             <h2 className="text-[32px] font-bold leading-tight mb-3">Lala Company</h2>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="px-3 py-1 bg-[#fcd34d] text-[#92400e] text-[13px] font-bold rounded-md">
+              <span className="px-3 py-1 bg-[#a3c4fb] text-[#1e3a8a] text-[13px] font-bold rounded-md">
                 Pending
               </span>
               <span className="px-3 py-1 bg-white/20 text-white text-[13px] font-medium rounded-md">
@@ -164,14 +164,14 @@ export default function CustomerDashboard() {
               <span className="text-[14px] text-white/80">of your services delivered · 1 of 8 steps</span>
             </div>
             <div className="w-full h-3 bg-white/20 rounded-full overflow-hidden">
-              <div className="h-full bg-[#fcd34d] rounded-full" style={{ width: '13%' }} />
+              <div className="h-full bg-[#a3c4fb] rounded-full" style={{ width: '13%' }} />
             </div>
           </div>
 
           {/* Right: Account Manager */}
           <div className="bg-white/10 rounded-xl p-3 flex items-center gap-4 w-full md:w-auto mt-4 md:mt-0">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-[#fcd34d] rounded-lg flex items-center justify-center text-[#92400e] font-bold text-xl">
+              <div className="w-12 h-12 bg-[#a3c4fb] rounded-lg flex items-center justify-center text-[#1e3a8a] font-bold text-xl">
                 A
               </div>
               <div>
@@ -191,13 +191,13 @@ export default function CustomerDashboard() {
         </div>
 
         {/* --- Upcoming Meeting Banner --- */}
-        <div className="bg-[#fffbeb] border border-[#fde68a] rounded-2xl p-5 flex items-center gap-4">
-          <div className="bg-[#fcd34d] text-[#92400e] rounded-lg w-14 h-14 flex flex-col items-center justify-center shrink-0">
+        <div className="bg-[#eef4ff] border border-[#c7dbfd] rounded-2xl p-5 flex items-center gap-4">
+          <div className="bg-[#a3c4fb] text-[#1e3a8a] rounded-lg w-14 h-14 flex flex-col items-center justify-center shrink-0">
             <span className="text-[11px] font-bold uppercase leading-none">Oct</span>
             <span className="text-[20px] font-bold leading-none">1</span>
           </div>
           <div>
-            <p className="text-[12px] font-bold text-[#b45309] tracking-wider uppercase mb-1">Your Upcoming Meeting</p>
+            <p className="text-[12px] font-bold text-[#1e4fa8] tracking-wider uppercase mb-1">Your Upcoming Meeting</p>
             <h4 className="text-[17px] font-bold text-gray-900 mb-1">1 Oct 2026, 11:00 am · Google Meet</h4>
             <p className="text-[14px] text-gray-600">With Abhishek Sahu from MBG Card · Website theme demo</p>
           </div>
@@ -263,8 +263,8 @@ export default function CustomerDashboard() {
 
             <div className="space-y-5">
               <div className="flex gap-4">
-                <div className="w-8 h-8 rounded-full bg-[#fef3c7] flex items-center justify-center shrink-0 mt-0.5">
-                  <HelpCircle className="w-4 h-4 text-[#d97706]" />
+                <div className="w-8 h-8 rounded-full bg-[#dbe7fd] flex items-center justify-center shrink-0 mt-0.5">
+                  <HelpCircle className="w-4 h-4 text-[#3b82f6]" />
                 </div>
                 <div>
                   <p className="text-[15px] font-medium text-gray-900">Reply on TK-1043: Invoice copy required</p>
@@ -273,8 +273,8 @@ export default function CustomerDashboard() {
               </div>
 
               <div className="flex gap-4">
-                <div className="w-8 h-8 rounded-full bg-[#dcfce7] flex items-center justify-center shrink-0 mt-0.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#16a34a]" />
+                <div className="w-8 h-8 rounded-full bg-[#cfe9ef] flex items-center justify-center shrink-0 mt-0.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#0e7490]" />
                 </div>
                 <div>
                   <p className="text-[15px] font-medium text-gray-900">Invoice generated — completed</p>
@@ -318,12 +318,12 @@ export default function CustomerDashboard() {
           <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
             <div className="flex justify-between items-center mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-[#fef3c7] rounded-lg flex items-center justify-center">
-                  <HelpCircle className="w-4 h-4 text-[#d97706]" />
+                <div className="w-8 h-8 bg-[#dbe7fd] rounded-lg flex items-center justify-center">
+                  <HelpCircle className="w-4 h-4 text-[#3b82f6]" />
                 </div>
                 <h3 className="text-[18px] font-bold text-gray-900">Help Center</h3>
               </div>
-              <button className="px-4 py-2 bg-[#fcd34d] hover:bg-[#fbbf24] text-[#92400e] text-[14px] font-bold rounded-lg transition-colors">
+              <button className="px-4 py-2 bg-[#a3c4fb] hover:bg-[#7fb2fb] text-[#1e3a8a] text-[14px] font-bold rounded-lg transition-colors">
                 + Raise a ticket
               </button>
             </div>

@@ -6,9 +6,9 @@
   gap: 12px;
   padding: 12px 20px;
   background-color: var(--color-surface, #ffffff);
-  border-top: 1px solid var(--color-border, #e2e8f0);
+  border-top: 1px solid var(--color-border, #e3e9f2);
   font-size: 13px;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-muted, #5f6f84);
   border-bottom-left-radius: 12px;
   border-bottom-right-radius: 12px;
 }
@@ -33,7 +33,7 @@
 
 .table-pagination-size-label {
   font-size: 13px;
-  color: #64748b;
+  color: #5f6f84;
   font-weight: 500;
 }
 
@@ -41,11 +41,11 @@
   height: 32px;
   padding: 0 8px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   background-color: #ffffff;
   font-size: 13px;
   font-weight: 500;
-  color: #1e293b;
+  color: #1b2738;
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s ease;
@@ -68,17 +68,17 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #cfd9e6;
   background-color: #ffffff;
-  color: #475569;
+  color: #4a5a6f;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .table-pagination-nav-btn:hover:not(:disabled) {
-  background-color: #f1f5f9;
-  color: #1e293b;
-  border-color: #94a3b8;
+  background-color: #eff3f8;
+  color: #1b2738;
+  border-color: #8a99ae;
 }
 
 .table-pagination-nav-btn:disabled {
@@ -104,14 +104,14 @@
   background-color: transparent;
   font-size: 13px;
   font-weight: 500;
-  color: #475569;
+  color: #4a5a6f;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .table-pagination-page-btn:hover:not(:disabled):not(.is-active) {
-  background-color: #f1f5f9;
-  color: #1e293b;
+  background-color: #eff3f8;
+  color: #1b2738;
 }
 
 .table-pagination-page-btn.is-active {
@@ -124,7 +124,7 @@
 
 .table-pagination-ellipsis {
   padding: 0 4px;
-  color: #94a3b8;
+  color: #8a99ae;
   font-size: 13px;
 }
 
@@ -135,11 +135,11 @@
 
 .table-pagination-info {
   font-size: 13px;
-  color: #64748b;
+  color: #5f6f84;
 }
 
 .table-pagination-info strong {
-  color: #1e293b;
+  color: #1b2738;
   font-weight: 600;
 }
 

@@ -92,7 +92,7 @@ export function PendingApprovalsModal({
           <span>📋 Pending Service Flow Approvals</span>
           <span
             style={{
-              backgroundColor: pendingList.length > 0 ? '#ef4444' : '#10b981',
+              backgroundColor: pendingList.length > 0 ? '#4338ca' : '#0e7490',
               color: '#fff',
               fontSize: '11px',
               fontWeight: 700,
@@ -124,10 +124,10 @@ export function PendingApprovalsModal({
               fontSize: 'max(0.875rem, 11px)',
               fontWeight: 500,
               marginBottom: '1rem',
-              backgroundColor: feedback.type === 'ok' ? '#ecfdf5' : '#fef2f2',
-              color: feedback.type === 'ok' ? '#065f46' : '#991b1b',
+              backgroundColor: feedback.type === 'ok' ? '#e6f4f7' : '#eef0fd',
+              color: feedback.type === 'ok' ? '#134e5e' : '#312e81',
               border: `1px solid ${
-                feedback.type === 'ok' ? '#a7f3d0' : '#fecaca'
+                feedback.type === 'ok' ? '#a5d8e3' : '#c7cbf6'
               }`,
             }}
           >
@@ -143,7 +143,7 @@ export function PendingApprovalsModal({
             style={{
               padding: '2.5rem 1rem',
               textAlign: 'center',
-              color: '#64748b',
+              color: '#5f6f84',
             }}
           >
             <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>✓</div>
@@ -151,7 +151,7 @@ export function PendingApprovalsModal({
               style={{
                 display: 'block',
                 fontSize: '1.05rem',
-                color: '#1e293b',
+                color: '#1b2738',
                 marginBottom: '0.25rem',
               }}
             >
@@ -167,7 +167,7 @@ export function PendingApprovalsModal({
             style={{
               maxHeight: '400px',
               overflowY: 'auto',
-              border: '1px solid #e2e8f0',
+              border: '1px solid #e3e9f2',
               borderRadius: '8px',
             }}
           >
@@ -196,7 +196,7 @@ export function PendingApprovalsModal({
                           {req.departmentType || 'N/A'}
                         </span>
                       </td>
-                      <td style={{ fontSize: 'max(0.875rem, 11px)', color: '#475569' }}>
+                      <td style={{ fontSize: 'max(0.875rem, 11px)', color: '#4a5a6f' }}>
                         {updation.requestBy || 'N/A'}
                       </td>
                       <td>
@@ -208,8 +208,8 @@ export function PendingApprovalsModal({
                               gap: '4px',
                               padding: '2px 8px',
                               borderRadius: '6px',
-                              backgroundColor: '#fef3c7',
-                              color: '#b45309',
+                              backgroundColor: '#dbe7fd',
+                              color: '#1e4fa8',
                               fontWeight: 600,
                               fontSize: 'max(0.8125rem, 11px)',
                             }}
@@ -234,8 +234,8 @@ export function PendingApprovalsModal({
                             disabled={isBusy}
                             onClick={() => handleDecision(req, 'APPROVE')}
                             style={{
-                              backgroundColor: '#10b981',
-                              borderColor: '#10b981',
+                              backgroundColor: '#0e7490',
+                              borderColor: '#0e7490',
                               color: '#ffffff',
                               padding: '0.35rem 0.75rem',
                               fontSize: 'max(0.8125rem, 11px)',
@@ -251,8 +251,8 @@ export function PendingApprovalsModal({
                             style={{
                               padding: '0.35rem 0.75rem',
                               fontSize: 'max(0.8125rem, 11px)',
-                              color: '#ef4444',
-                              borderColor: '#fca5a5',
+                              color: '#4338ca',
+                              borderColor: '#a5aaf0',
                             }}
                           >
                             ✕ Reject
