@@ -23,6 +23,8 @@ export interface CustomersListFiltersProps {
   activeTab: CustomerTab
   onTabChange: (tab: CustomerTab) => void
   tabCounts: TabCounts
+  /** Show a loading label instead of temporary zeroes while counts are unavailable. */
+  countsLoading?: boolean
 
   /** Search input shown between the tabs and the Date filters button */
   searchSlot: ReactNode
@@ -628,6 +630,7 @@ export function CustomersListFilters({
   activeTab,
   onTabChange,
   tabCounts,
+  countsLoading = false,
   searchSlot,
   dateFrom,
   dateTo,
@@ -674,7 +677,7 @@ export function CustomersListFilters({
       animate="visible"
     >
       {/* ── KPI tiles (design): the same counts as the status tabs; a tile opens its tab ── */}
-      {showStatusTabs !== false && typeof tabCounts.all === 'number' ? (
+      {showStatusTabs !== false && (countsLoading || typeof tabCounts.all === 'number') ? (
         <div className="cl-kpis">
           {KPI_TILES.map((tile) => {
             const count = countFor(tile.key) ?? 0
@@ -695,8 +698,10 @@ export function CustomersListFilters({
                     <Icon name={tile.icon} size={15} strokeWidth={2} />
                   </span>
                 </span>
-                <span className="cl-kpi__value">{count.toLocaleString('en-IN')}</span>
-                <span className="cl-kpi__sub">{completion}</span>
+                <span className="cl-kpi__value">
+                  {countsLoading ? 'Loading...' : count.toLocaleString('en-IN')}
+                </span>
+                <span className="cl-kpi__sub">{countsLoading ? 'Loading counts' : completion}</span>
               </button>
             )
           })}
@@ -725,7 +730,9 @@ export function CustomersListFilters({
                   whileTap={{ scale: 0.95 }}
                 >
                   {tab.label}
-                  {typeof count === 'number' && Number.isFinite(count) && (
+                  {countsLoading ? (
+                    <span className="cl-tab__count" aria-label="Loading counts">...</span>
+                  ) : typeof count === 'number' && Number.isFinite(count) && (
                     <span className="cl-tab__count">{count}</span>
                   )}
                 </motion.button>
