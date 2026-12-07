@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   LayoutGrid,
   RotateCw,
+  Loader2,
   ShieldCheck,
   Maximize2,
   LogIn,
@@ -364,7 +365,7 @@ export function AdminOverview({
     tone: 'ink' | 'sky' | 'ok' | 'bad'
     loading: boolean
   }[] = [
-    { label: 'Customers', icon: Users, value: totals?.totalCustomers ?? 0, sub: 'Unique accounts', tone: 'ink', loading: totalsQuery.isPending },
+    { label: 'Customers', icon: Users, value: totals?.totalCustomers ?? 0, sub: 'Total customers', tone: 'ink', loading: totalsQuery.isPending },
     { label: 'Pending', icon: Clock, value: totals?.pendingServices ?? 0, sub: `${pendingPercent}% of services`, tone: 'sky', loading: totalsQuery.isPending },
     { label: 'In progress', icon: Zap, value: totals?.inProgressServices ?? 0, sub: 'Being worked on', tone: 'sky', loading: totalsQuery.isPending },
     { label: 'Completed', icon: CheckCircle2, value: totals?.completedServices ?? 0, sub: `${completedPercent}% of services`, tone: 'ok', loading: totalsQuery.isPending },
@@ -497,7 +498,11 @@ export function AdminOverview({
                 </i>
               </div>
               <div className="overview-kpi-value">
-                {kpi.loading ? <span className="overview-skeleton" /> : numberFormat.format(kpi.value)}
+                {kpi.loading ? (
+                  <span className="inline-flex items-center gap-2 text-sm" role="status">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading...
+                  </span>
+                ) : numberFormat.format(kpi.value)}
               </div>
               <div className="overview-kpi-sub">{kpi.sub}</div>
             </div>
