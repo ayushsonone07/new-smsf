@@ -7,6 +7,7 @@ import {
   CreditCard,
   Workflow,
   UsersRound,
+  FileSpreadsheet,
   Target,
   Bell,
   LifeBuoy,
@@ -32,6 +33,7 @@ export type NavPath =
   | '/admin/overview'
   | '/admin/create-department'
   | '/admin/customers'
+  | '/admin/department-import'
   | '/admin/services'
   | '/admin/plans'
   | '/admin/timelines'
@@ -120,6 +122,14 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['ADMIN'],
     isActive: (pathname) =>
       pathname.startsWith('/admin/customers'),
+  },
+  {
+    to: '/admin/department-import',
+    label: 'Department Excel Import',
+    icon: FileSpreadsheet,
+    roles: ['ADMIN'],
+    group: 'Management',
+    isActive: (pathname) => pathname.startsWith('/admin/department-import'),
   },
   {
     to: '/manage-leads',
