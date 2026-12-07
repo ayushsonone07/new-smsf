@@ -482,11 +482,6 @@ export function RegisterBusinessPage() {
   const [verifiedContact, setVerifiedContact] = useState('')
   const [otpMessage, setOtpMessage] = useState('')
   const [otpBusy, setOtpBusy] = useState(false)
-  const [settledContactKey, setSettledContactKey] = useState('')
-  const [otpChannelOverride, setOtpChannelOverride] = useState<{
-    key: string
-    channel: 'email' | 'phone'
-  } | null>(null)
 
   const normalizedGstin = formData.gstinForInvoice.trim().toUpperCase()
   const gstinQuery = useQuery({
@@ -2770,7 +2765,7 @@ export function RegisterBusinessPage() {
                                   onClick={() => setShowOtpContactMenu((open) => !open)}
                                   className={`flex h-11 w-full items-center justify-between rounded-xl border bg-white px-3 text-left text-sm text-slate-900 outline-none transition-all hover:border-slate-400 focus:border-blue-600 focus:ring-[3px] focus:ring-blue-100 ${showOtpContactMenu ? 'border-blue-600 ring-[3px] ring-blue-100' : 'border-slate-300'}`}
                                 >
-                                  <span>{otpContactType === 'email' ? 'Email' : 'WhatsApp phone'}</span>
+                                  <span>{effectiveOtpContactType === 'email' ? 'Email' : 'WhatsApp phone'}</span>
                                   <ChevronDown className={`h-4 w-4 transition-transform ${showOtpContactMenu ? 'rotate-180' : ''}`} />
                                 </button>
                                 {showOtpContactMenu && (
@@ -2780,7 +2775,7 @@ export function RegisterBusinessPage() {
                                         key={value}
                                         type="button"
                                         role="option"
-                                        aria-selected={otpContactType === value}
+                                        aria-selected={effectiveOtpContactType === value}
                                         onClick={() => {
                                           setOtpChannelOverride({ key: contactKey, channel: value })
                                           setShowOtpContactMenu(false)
@@ -2790,7 +2785,7 @@ export function RegisterBusinessPage() {
                                           setVerifiedContact('')
                                           clearPaymentAccess()
                                         }}
-                                        className={`flex w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${otpContactType === value ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'}`}
+                                        className={`flex w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${effectiveOtpContactType === value ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-blue-50 hover:text-blue-700'}`}
                                       >
                                         {label}
                                       </button>
@@ -2798,7 +2793,7 @@ export function RegisterBusinessPage() {
                                   </div>
                                 )}
                               </div>
-                              <button type="button" disabled={otpBusy || !(otpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="h-11 shrink-0 rounded-xl bg-[#2563eb] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1e40af] focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:text-white" onClick={async () => {
+                              <button type="button" disabled={otpBusy || !(effectiveOtpContactType === 'email' ? hasValidEmail : hasValidPhone)} className="h-11 shrink-0 rounded-xl bg-[#2563eb] px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1e40af] focus:outline-none focus:ring-[3px] focus:ring-blue-200 disabled:cursor-not-allowed disabled:bg-blue-300 disabled:text-white" onClick={async () => {
                                 setOtpBusy(true); setOtpMessage(''); setOtpValue(''); setVerifiedContact(''); clearPaymentAccess()
                                 try { await sendPaymentContactOtp(chosenContact); setOtpContact(chosenContact); setOtpMessage('OTP sent successfully.') }
                                 catch { setOtpContact(''); setOtpMessage('Could not request a code. Please try again.') }

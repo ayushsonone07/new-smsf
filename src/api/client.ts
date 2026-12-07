@@ -129,11 +129,13 @@ function isPublicAuthExemptPath(pathname: string): boolean {
 
 export class ApiError extends Error {
   status: number
+  responseData?: unknown
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, responseData?: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.responseData = responseData
   }
 }
 
@@ -196,7 +198,7 @@ export async function apiRequest<T>(
       window.location.href = '/login?expired=true'
     }
 
-    throw new ApiError(message, response.status)
+    throw new ApiError(message, response.status, errorData)
   }
 
   if (response.status === 204) {
