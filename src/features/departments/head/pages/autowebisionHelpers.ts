@@ -246,7 +246,7 @@ export function getStatusBadgeStyle(status: string): string {
   if (s.includes('PROGRESS')) {
     return 'bg-blue-50 text-blue-700 border-blue-200/80'
   }
-  return 'bg-[#fff8eb] text-[#b45309] border-amber-200/80'
+  return 'bg-[#eef4ff] text-[#1e4fa8] border-amber-200/80'
 }
 
 export function getStatusSelectStyle(status: string): string {
@@ -257,7 +257,7 @@ export function getStatusSelectStyle(status: string): string {
   if (s.includes('PROGRESS')) {
     return 'bg-blue-50 text-blue-700 border-blue-300 focus:border-blue-500'
   }
-  return 'bg-[#fff8eb] text-[#b45309] border-amber-300 focus:border-amber-500'
+  return 'bg-[#eef4ff] text-[#1e4fa8] border-amber-300 focus:border-amber-500'
 }
 
 export function getStatusIconColor(status: string): string {
@@ -291,9 +291,9 @@ export function getServicePillStyle(status: string): {
       iconClass: 'text-emerald-600',
       label: 'Completed',
       inlineStyle: {
-        backgroundColor: '#f0fdf4',
-        borderColor: '#bbf7d0',
-        color: '#15803d',
+        backgroundColor: '#e6f4f7',
+        borderColor: '#a5d8e3',
+        color: '#155e75',
       },
     }
   }
@@ -303,9 +303,9 @@ export function getServicePillStyle(status: string): {
       iconClass: 'text-purple-600',
       label: 'Waiting Customer Acknowledgment',
       inlineStyle: {
-        backgroundColor: '#faf5ff',
-        borderColor: '#e9d5ff',
-        color: '#7e22ce',
+        backgroundColor: '#eaf1fe',
+        borderColor: '#bcd2fb',
+        color: '#1d4ed8',
       },
     }
   }
@@ -315,20 +315,20 @@ export function getServicePillStyle(status: string): {
       iconClass: 'text-blue-600',
       label: 'In Progress',
       inlineStyle: {
-        backgroundColor: '#eff6ff',
-        borderColor: '#bfdbfe',
+        backgroundColor: '#eaf1fe',
+        borderColor: '#bcd2fb',
         color: '#1d4ed8',
       },
     }
   }
   return {
-    btnClass: 'cl-service-pill--pending bg-[#fff8eb] text-[#b45309] border-amber-200/80 hover:bg-amber-100/70',
+    btnClass: 'cl-service-pill--pending bg-[#eef4ff] text-[#1e4fa8] border-amber-200/80 hover:bg-amber-100/70',
     iconClass: 'text-amber-700',
     label: 'Pending',
     inlineStyle: {
-      backgroundColor: '#fff8eb',
-      borderColor: '#fde68a',
-      color: '#b45309',
+      backgroundColor: '#eef4ff',
+      borderColor: '#c7dbfd',
+      color: '#1e4fa8',
     },
   }
 }

@@ -118,7 +118,7 @@ export function MemberFlowPage(_props?: { feature?: FeaturePermission }) {
             >
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#64748b' }}>
+                  <tr style={{ background: '#f5f8fc', borderBottom: '1px solid #e3e9f2', textAlign: 'left', color: '#5f6f84' }}>
                     <th style={{ padding: '10px 12px', fontWeight: 600 }}>Member</th>
                     <th style={{ padding: '10px 12px', fontWeight: 600, textAlign: 'center' }}>Total Assigned</th>
                     <th style={{ padding: '10px 12px', fontWeight: 600, textAlign: 'center' }}>Completed</th>
@@ -131,7 +131,7 @@ export function MemberFlowPage(_props?: { feature?: FeaturePermission }) {
                 <tbody>
                   {members.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+                      <td colSpan={7} style={{ padding: 32, textAlign: 'center', color: '#8a99ae' }}>
                         No member performance records found.
                       </td>
                     </tr>
@@ -140,34 +140,34 @@ export function MemberFlowPage(_props?: { feature?: FeaturePermission }) {
                       <tr
                         key={member.userId ?? idx}
                         style={{
-                          borderBottom: '1px solid #f1f5f9',
+                          borderBottom: '1px solid #eff3f8',
                           transition: 'background 0.15s',
                         }}
                       >
                         <td style={{ padding: '12px 12px' }}>
-                          <div style={{ fontWeight: 600, color: '#1e293b' }}>
+                          <div style={{ fontWeight: 600, color: '#1b2738' }}>
                             {member.userName || member.name || member.email}
                           </div>
-                          <div style={{ fontSize: 12, color: '#64748b' }}>{member.email}</div>
+                          <div style={{ fontSize: 12, color: '#5f6f84' }}>{member.email}</div>
                         </td>
                         <td style={{ padding: '12px 12px', textAlign: 'center', fontWeight: 600 }}>
                           {member.totalCustomers ?? 0}
                         </td>
-                        <td style={{ padding: '12px 12px', textAlign: 'center', color: '#16a34a', fontWeight: 600 }}>
+                        <td style={{ padding: '12px 12px', textAlign: 'center', color: '#0e7490', fontWeight: 600 }}>
                           {member.completedCustomers ?? 0}
                         </td>
                         <td style={{ padding: '12px 12px', textAlign: 'center', color: '#2563eb' }}>
                           {member.inProgressCustomers ?? 0}
                         </td>
-                        <td style={{ padding: '12px 12px', textAlign: 'center', color: '#d97706' }}>
+                        <td style={{ padding: '12px 12px', textAlign: 'center', color: '#3b82f6' }}>
                           {member.pendingCustomers ?? 0}
                         </td>
                         <td style={{ padding: '12px 12px', textAlign: 'center' }}>
-                          <span style={{ color: '#16a34a', fontWeight: 600 }}>
+                          <span style={{ color: '#0e7490', fontWeight: 600 }}>
                             {member.presentDays ?? 0} Present
                           </span>
                           {' / '}
-                          <span style={{ color: '#dc2626' }}>
+                          <span style={{ color: '#4338ca' }}>
                             {member.absentDays ?? 0} Absent
                           </span>
                         </td>
@@ -202,16 +202,16 @@ export function MemberFlowPage(_props?: { feature?: FeaturePermission }) {
                   style={{
                     padding: '6px 12px',
                     borderRadius: 6,
-                    border: '1px solid #cbd5e1',
-                    background: page === 0 ? '#f1f5f9' : '#fff',
-                    color: page === 0 ? '#94a3b8' : '#334155',
+                    border: '1px solid #cfd9e6',
+                    background: page === 0 ? '#eff3f8' : '#fff',
+                    color: page === 0 ? '#8a99ae' : '#3d4b5f',
                     cursor: page === 0 ? 'not-allowed' : 'pointer',
                     fontSize: 12,
                   }}
                 >
                   Previous
                 </button>
-                <span style={{ padding: '6px 10px', fontSize: 13, color: '#64748b' }}>
+                <span style={{ padding: '6px 10px', fontSize: 13, color: '#5f6f84' }}>
                   Page {page + 1}
                 </span>
                 <button
@@ -221,9 +221,9 @@ export function MemberFlowPage(_props?: { feature?: FeaturePermission }) {
                   style={{
                     padding: '6px 12px',
                     borderRadius: 6,
-                    border: '1px solid #cbd5e1',
-                    background: (page + 1) * pageSize >= totalElements ? '#f1f5f9' : '#fff',
-                    color: (page + 1) * pageSize >= totalElements ? '#94a3b8' : '#334155',
+                    border: '1px solid #cfd9e6',
+                    background: (page + 1) * pageSize >= totalElements ? '#eff3f8' : '#fff',
+                    color: (page + 1) * pageSize >= totalElements ? '#8a99ae' : '#3d4b5f',
                     cursor: (page + 1) * pageSize >= totalElements ? 'not-allowed' : 'pointer',
                     fontSize: 12,
                   }}

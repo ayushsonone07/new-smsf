@@ -157,9 +157,9 @@ export function ScrollableSelect({
           fontSize: '13px',
           fontWeight: 500,
           borderRadius: '8px',
-          border: isOpen ? '1px solid #3b82f6' : '1px solid #cbd5e1',
+          border: isOpen ? '1px solid #3b82f6' : '1px solid #cfd9e6',
           backgroundColor: '#ffffff',
-          color: selectedOption ? '#0f172a' : '#64748b',
+          color: selectedOption ? '#0f1b2d' : '#5f6f84',
           cursor: disabled ? 'not-allowed' : 'pointer',
           outline: 'none',
           boxShadow: isOpen ? '0 0 0 2px rgba(59, 130, 246, 0.2)' : '0 1px 2px rgba(0, 0, 0, 0.04)',
@@ -180,7 +180,7 @@ export function ScrollableSelect({
           size={16}
           style={{
             flexShrink: 0,
-            color: '#64748b',
+            color: '#5f6f84',
             transform: isOpen ? 'rotate(180deg)' : 'none',
             transition: 'transform 0.2s ease',
           }}
@@ -198,7 +198,7 @@ export function ScrollableSelect({
             zIndex: 1000,
             backgroundColor: '#ffffff',
             borderRadius: '8px',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
             boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
             overflow: 'hidden',
             display: 'flex',
@@ -210,14 +210,14 @@ export function ScrollableSelect({
             <div
               style={{
                 padding: '8px',
-                borderBottom: '1px solid #f1f5f9',
+                borderBottom: '1px solid #eff3f8',
                 backgroundColor: '#fafafa',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
               }}
             >
-              <Search size={14} style={{ color: '#94a3b8', flexShrink: 0 }} />
+              <Search size={14} style={{ color: '#8a99ae', flexShrink: 0 }} />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -233,7 +233,7 @@ export function ScrollableSelect({
                   outline: 'none',
                   backgroundColor: 'transparent',
                   fontSize: '12px',
-                  color: '#1e293b',
+                  color: '#1b2738',
                   padding: '2px 0',
                 }}
               />
@@ -246,7 +246,7 @@ export function ScrollableSelect({
               maxHeight: `${maxHeight}px`,
               overflowY: 'auto',
               scrollbarWidth: 'thin',
-              scrollbarColor: '#cbd5e1 #f8fafc',
+              scrollbarColor: '#cfd9e6 #f5f8fc',
             }}
             className="scrollable-select-menu"
             onScroll={handleListScroll}
@@ -257,7 +257,7 @@ export function ScrollableSelect({
                   padding: '12px',
                   textAlign: 'center',
                   fontSize: '12px',
-                  color: '#94a3b8',
+                  color: '#8a99ae',
                 }}
               >
                 No options found
@@ -272,8 +272,8 @@ export function ScrollableSelect({
                     style={{
                       padding: '8px 12px',
                       fontSize: '13px',
-                      color: isSelected ? '#1d4ed8' : '#334155',
-                      backgroundColor: isSelected ? '#eff6ff' : 'transparent',
+                      color: isSelected ? '#1d4ed8' : '#3d4b5f',
+                      backgroundColor: isSelected ? '#eaf1fe' : 'transparent',
                       fontWeight: isSelected ? 600 : 400,
                       cursor: 'pointer',
                       display: 'flex',
@@ -283,7 +283,7 @@ export function ScrollableSelect({
                     }}
                     onMouseEnter={(e) => {
                       if (!isSelected) {
-                        e.currentTarget.style.backgroundColor = '#f8fafc'
+                        e.currentTarget.style.backgroundColor = '#f5f8fc'
                       }
                     }}
                     onMouseLeave={(e) => {

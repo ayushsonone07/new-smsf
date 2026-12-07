@@ -13,9 +13,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', icon: 'grid', to: '/customers' },
   { key: 'my-details', label: 'My Details', icon: 'userIn', to: '/customers/details' },
-  { key: 'services', label: 'My Services', icon: 'brief', to: '/customers/services' },
-  { key: 'billing', label: 'Billing & Bills', icon: 'receipt', to: '/customers/billing' },
-  { key: 'apps', label: 'Apps', icon: 'layers', to: '/customers/apps' },
+  // Bug list: My Services, Billing & Bills and Apps are hidden from customers for now
+  // (their pages stay in the code; the routes send customers back to the dashboard).
   { key: 'ai-service', label: 'AI Service', icon: 'bot', to: '/customers/ai-service' },
   { key: 'help-support', label: 'Help & Support', icon: 'help', to: '/customers/help-support' },
 ]
@@ -125,7 +124,7 @@ export function CustomerDashboardSidebar({
                 </span>
                 <span
                   className="cdb-account-role"
-                  style={{ fontSize: '11px', color: '#64748b' }}
+                  style={{ fontSize: '11px', color: '#5f6f84' }}
                   title={customerEmail}
                 >
                   {customerEmail}

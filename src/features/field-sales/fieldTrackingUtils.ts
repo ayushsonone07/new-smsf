@@ -18,16 +18,16 @@ export interface StatusStyle {
 }
 
 const STATUS_STYLES: Record<string, StatusStyle> = {
-  CHECKED_IN: { label: 'Checked In', color: '#16a34a', textClass: 'text-emerald-600', bgClass: 'bg-emerald-600' },
+  CHECKED_IN: { label: 'Checked In', color: '#0e7490', textClass: 'text-emerald-600', bgClass: 'bg-emerald-600' },
   LOGGED_IN: { label: 'Logged In', color: '#2563eb', textClass: 'text-blue-600', bgClass: 'bg-blue-600' },
-  CHECKED_OUT: { label: 'Checked Out', color: '#d97706', textClass: 'text-amber-600', bgClass: 'bg-amber-600' },
-  LOGGED_OUT: { label: 'Logged Out', color: '#64748b', textClass: 'text-slate-500', bgClass: 'bg-slate-500' },
-  ABSENT: { label: 'Absent', color: '#e11d48', textClass: 'text-rose-600', bgClass: 'bg-rose-500' },
+  CHECKED_OUT: { label: 'Checked Out', color: '#3b82f6', textClass: 'text-amber-600', bgClass: 'bg-amber-600' },
+  LOGGED_OUT: { label: 'Logged Out', color: '#5f6f84', textClass: 'text-slate-500', bgClass: 'bg-slate-500' },
+  ABSENT: { label: 'Absent', color: '#4338ca', textClass: 'text-rose-600', bgClass: 'bg-rose-500' },
 }
 
 const UNKNOWN_STYLE: StatusStyle = {
   label: 'Unknown',
-  color: '#94a3b8',
+  color: '#8a99ae',
   textClass: 'text-slate-400',
   bgClass: 'bg-slate-400',
 }

@@ -172,7 +172,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
             zIndex: 9999,
             padding: '12px 18px',
             borderRadius: 8,
-            backgroundColor: toast.type === 'ok' ? '#15803d' : '#b91c1c',
+            backgroundColor: toast.type === 'ok' ? '#155e75' : '#3730a3',
             color: '#ffffff',
             boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
             display: 'flex',
@@ -234,7 +234,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
               }}
             >
               <span
-                style={{ fontSize: 13, fontWeight: 600, color: '#475569' }}
+                style={{ fontSize: 13, fontWeight: 600, color: '#4a5a6f' }}
               >
                 Department:
               </span>
@@ -248,9 +248,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                   height: 38,
                   padding: '0 12px',
                   borderRadius: 8,
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #cfd9e6',
                   background: '#ffffff',
-                  color: '#0f172a',
+                  color: '#0f1b2d',
                   fontSize: 13,
                   fontWeight: 500,
                   cursor: 'pointer',
@@ -294,9 +294,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
               fontWeight: 600,
               cursor: 'pointer',
               border: 'none',
-              background: '#16a34a',
+              background: '#0e7490',
               color: '#ffffff',
-              boxShadow: '0 1px 3px rgba(22, 163, 74, 0.25)',
+              boxShadow: '0 1px 3px rgba(14, 116, 144, 0.25)',
               transition: 'all 0.15s ease',
             }}
           >
@@ -318,9 +318,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
               fontSize: 13,
               fontWeight: 500,
               cursor: 'pointer',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #cfd9e6',
               background: '#ffffff',
-              color: '#334155',
+              color: '#3d4b5f',
               boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
               transition: 'all 0.15s ease',
             }}
@@ -360,7 +360,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
             }
           >
             {flows.length === 0 ? (
-              <div style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+              <div style={{ padding: 32, textAlign: 'center', color: '#8a99ae' }}>
                 No service flows found for this department.
               </div>
             ) : (
@@ -380,8 +380,8 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                       style={{
                         padding: 16,
                         borderRadius: 12,
-                        border: isPending ? '1.5px solid #fde047' : '1px solid #e2e8f0',
-                        background: isPending ? '#fefce8' : '#ffffff',
+                        border: isPending ? '1.5px solid #a3c4fb' : '1px solid #e3e9f2',
+                        background: isPending ? '#eef4ff' : '#ffffff',
                         boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
                         transition: 'all 0.2s ease',
                       }}
@@ -405,7 +405,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                               width: 42,
                               height: 42,
                               borderRadius: 10,
-                              background: '#eff6ff',
+                              background: '#eaf1fe',
                               color: '#2563eb',
                               flexShrink: 0,
                               marginTop: 2,
@@ -414,11 +414,11 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                             <Icon name="flow" d={GIT_BRANCH_ICON} size={20} strokeWidth={2} />
                           </span>
                           <div>
-                            <h4 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                            <h4 style={{ fontSize: 16, fontWeight: 700, color: '#0f1b2d', margin: 0 }}>
                               {flow.departmentServiceName}
                             </h4>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-                              <span style={{ fontSize: 12, color: '#64748b' }}>
+                              <span style={{ fontSize: 12, color: '#5f6f84' }}>
                                 {flow.departmentType} • {steps.length} {steps.length === 1 ? 'step' : 'steps'}
                               </span>
 
@@ -430,11 +430,11 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                                   gap: 4,
                                   fontSize: 12,
                                   fontWeight: 600,
-                                  color: currentTimeline > 0 ? '#0284c7' : '#94a3b8',
-                                  background: '#f0f9ff',
+                                  color: currentTimeline > 0 ? '#2563eb' : '#8a99ae',
+                                  background: '#eaf1fe',
                                   padding: '2px 8px',
                                   borderRadius: 6,
-                                  border: '1px solid #bae6fd',
+                                  border: '1px solid #bcd2fb',
                                 }}
                               >
                                 <Icon name="clock" d={CLOCK_ICON} size={13} strokeWidth={2} />
@@ -473,7 +473,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                                 style={{
                                   padding: '6px 12px',
                                   borderRadius: 8,
-                                  background: '#16a34a',
+                                  background: '#0e7490',
                                   color: '#ffffff',
                                   border: 'none',
                                   fontSize: 12,
@@ -493,7 +493,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                                 style={{
                                   padding: '6px 12px',
                                   borderRadius: 8,
-                                  background: '#dc2626',
+                                  background: '#4338ca',
                                   color: '#ffffff',
                                   border: 'none',
                                   fontSize: 12,
@@ -520,9 +520,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                               gap: 6,
                               padding: '7px 13px',
                               borderRadius: 8,
-                              border: '1px solid #7dd3fc',
-                              background: '#f0f9ff',
-                              color: '#0369a1',
+                              border: '1px solid #9bbcf8',
+                              background: '#eaf1fe',
+                              color: '#1d4ed8',
                               fontSize: 13,
                               fontWeight: 600,
                               cursor: 'pointer',
@@ -544,9 +544,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                               gap: 6,
                               padding: '7px 13px',
                               borderRadius: 8,
-                              border: '1px solid #cbd5e1',
+                              border: '1px solid #cfd9e6',
                               background: '#ffffff',
-                              color: '#1e293b',
+                              color: '#1b2738',
                               fontSize: 13,
                               fontWeight: 600,
                               cursor: 'pointer',
@@ -563,7 +563,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                       {/* Step sequence */}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                         {steps.length === 0 ? (
-                          <span style={{ fontSize: 12, color: '#94a3b8', fontStyle: 'italic' }}>
+                          <span style={{ fontSize: 12, color: '#8a99ae', fontStyle: 'italic' }}>
                             No step sequence configured
                           </span>
                         ) : (
@@ -576,11 +576,11 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                                   gap: 6,
                                   padding: '5px 12px',
                                   borderRadius: 20,
-                                  background: '#f8fafc',
-                                  border: '1px solid #cbd5e1',
+                                  background: '#f5f8fc',
+                                  border: '1px solid #cfd9e6',
                                   fontSize: 12,
                                   fontWeight: 500,
-                                  color: '#334155',
+                                  color: '#3d4b5f',
                                 }}
                               >
                                 <span
@@ -602,7 +602,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                                 <span>{stepName}</span>
                               </div>
                               {stepIdx < steps.length - 1 && (
-                                <span style={{ color: '#94a3b8', fontSize: 12 }}>→</span>
+                                <span style={{ color: '#8a99ae', fontSize: 12 }}>→</span>
                               )}
                             </div>
                           ))
@@ -624,16 +624,16 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                   style={{
                     padding: '6px 12px',
                     borderRadius: 6,
-                    border: '1px solid #cbd5e1',
-                    background: page === 0 ? '#f1f5f9' : '#fff',
-                    color: page === 0 ? '#94a3b8' : '#334155',
+                    border: '1px solid #cfd9e6',
+                    background: page === 0 ? '#eff3f8' : '#fff',
+                    color: page === 0 ? '#8a99ae' : '#3d4b5f',
                     cursor: page === 0 ? 'not-allowed' : 'pointer',
                     fontSize: 12,
                   }}
                 >
                   Previous
                 </button>
-                <span style={{ padding: '6px 10px', fontSize: 13, color: '#64748b' }}>
+                <span style={{ padding: '6px 10px', fontSize: 13, color: '#5f6f84' }}>
                   Page {page + 1}
                 </span>
                 <button
@@ -643,9 +643,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                   style={{
                     padding: '6px 12px',
                     borderRadius: 6,
-                    border: '1px solid #cbd5e1',
-                    background: (page + 1) * pageSize >= totalElements ? '#f1f5f9' : '#fff',
-                    color: (page + 1) * pageSize >= totalElements ? '#94a3b8' : '#334155',
+                    border: '1px solid #cfd9e6',
+                    background: (page + 1) * pageSize >= totalElements ? '#eff3f8' : '#fff',
+                    color: (page + 1) * pageSize >= totalElements ? '#8a99ae' : '#3d4b5f',
                     cursor: (page + 1) * pageSize >= totalElements ? 'not-allowed' : 'pointer',
                     fontSize: 12,
                   }}
@@ -684,7 +684,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backgroundColor: 'rgba(15, 27, 45, 0.65)',
             backdropFilter: 'blur(2px)',
             display: 'grid',
             placeItems: 'center',
@@ -712,17 +712,17 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
             <div
               style={{
                 padding: '20px 24px',
-                borderBottom: '1px solid #e2e8f0',
+                borderBottom: '1px solid #e3e9f2',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#0f1b2d' }}>
                   {isSuperAdmin ? '⚡ Update Timeline (SuperAdmin)' : 'Request Timeline Update'}
                 </h3>
-                <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748b' }}>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: '#5f6f84' }}>
                   {timelineModalFlow.departmentServiceName} • {timelineModalFlow.departmentType}
                 </p>
               </div>
@@ -733,7 +733,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                   background: 'none',
                   border: 'none',
                   fontSize: 20,
-                  color: '#94a3b8',
+                  color: '#8a99ae',
                   cursor: 'pointer',
                   padding: 4,
                 }}
@@ -751,9 +751,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                     style={{
                       padding: '12px 16px',
                       borderRadius: 10,
-                      background: '#ecfdf5',
-                      border: '1px solid #a7f3d0',
-                      color: '#065f46',
+                      background: '#e6f4f7',
+                      border: '1px solid #a5d8e3',
+                      color: '#134e5e',
                       fontSize: 13,
                     }}
                   >
@@ -764,9 +764,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                     style={{
                       padding: '12px 16px',
                       borderRadius: 10,
-                      background: '#fefce8',
-                      border: '1px solid #fde047',
-                      color: '#854d0e',
+                      background: '#eef4ff',
+                      border: '1px solid #a3c4fb',
+                      color: '#1e3a8a',
                       fontSize: 13,
                     }}
                   >
@@ -776,8 +776,8 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
 
                 {/* Current Active Timeline */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
-                  <span style={{ color: '#64748b', fontWeight: 500 }}>Current Timeline:</span>
-                  <span style={{ fontWeight: 700, color: '#0f172a' }}>
+                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>Current Timeline:</span>
+                  <span style={{ fontWeight: 700, color: '#0f1b2d' }}>
                     {timelineModalFlow.serviceTimeline?.timeline?.time ?? 'Not set'} Days
                   </span>
                 </div>
@@ -786,7 +786,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                 <div>
                   <label
                     htmlFor="timeline-days"
-                    style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#1e293b', marginBottom: 6 }}
+                    style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#1b2738', marginBottom: 6 }}
                   >
                     New Timeline (in Days) *
                   </label>
@@ -802,14 +802,14 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                       width: '100%',
                       padding: '10px 14px',
                       borderRadius: 8,
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #cfd9e6',
                       fontSize: 15,
                       fontWeight: 600,
-                      color: '#0f172a',
+                      color: '#0f1b2d',
                       outline: 'none',
                     }}
                   />
-                  <span style={{ fontSize: 12, color: '#64748b', marginTop: 4, display: 'block' }}>
+                  <span style={{ fontSize: 12, color: '#5f6f84', marginTop: 4, display: 'block' }}>
                     Estimated days required to complete this service.
                   </span>
                 </div>
@@ -819,8 +819,8 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
               <div
                 style={{
                   padding: '16px 24px',
-                  background: '#f8fafc',
-                  borderTop: '1px solid #e2e8f0',
+                  background: '#f5f8fc',
+                  borderTop: '1px solid #e3e9f2',
                   display: 'flex',
                   justifyContent: 'flex-end',
                   gap: 12,
@@ -833,9 +833,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                   style={{
                     padding: '8px 16px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #cfd9e6',
                     background: '#ffffff',
-                    color: '#475569',
+                    color: '#4a5a6f',
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -850,7 +850,7 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
                     padding: '8px 20px',
                     borderRadius: 8,
                     border: 'none',
-                    background: isSuperAdmin ? '#0284c7' : '#2563eb',
+                    background: isSuperAdmin ? '#2563eb' : '#2563eb',
                     color: '#ffffff',
                     fontSize: 14,
                     fontWeight: 600,

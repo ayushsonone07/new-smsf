@@ -64,8 +64,8 @@ export const DailyAttendanceCard: React.FC<DailyAttendanceProps> = ({
       {/* --- Header Row --- */}
       <div className="flex justify-between items-center mb-3">
         <div className="flex items-center gap-2">
-          <div className="flex items-center justify-center w-8 h-8 bg-[#e6f4ea] rounded-[8px]">
-            <Clock className="w-4 h-4 text-[#4caf50]" />
+          <div className="flex items-center justify-center w-8 h-8 bg-[#e6f4f7] rounded-[8px]">
+            <Clock className="w-4 h-4 text-[#3aa5bd]" />
           </div>
           <h2 className="text-[16px] font-bold text-gray-900">
             Today · {date}
@@ -74,8 +74,8 @@ export const DailyAttendanceCard: React.FC<DailyAttendanceProps> = ({
         <span
           className={`px-3 py-0.5 text-[12px] font-bold rounded-full ${
             isPresentStyle
-              ? 'text-[#2e7d32] bg-[#e6f4ea]'
-              : 'text-[#c62828] bg-[#fde8e8]'
+              ? 'text-[#0e7490] bg-[#e6f4f7]'
+              : 'text-[#4338ca] bg-[#eef0fd]'
           }`}
         >
           {effectiveStatus}
@@ -126,7 +126,7 @@ export const DailyAttendanceCard: React.FC<DailyAttendanceProps> = ({
           type="button"
           disabled={isLoading}
           onClick={onMarkLeave}
-          className="text-[13px] font-medium text-[#dc3545] hover:text-[#b02a37] transition-colors cursor-pointer"
+          className="text-[13px] font-medium text-[#4338ca] hover:text-[#3730a3] transition-colors cursor-pointer"
         >
           Mark today as leave / absent
         </button>
@@ -135,19 +135,19 @@ export const DailyAttendanceCard: React.FC<DailyAttendanceProps> = ({
       {/* --- Stats Summary --- */}
       <div className="grid grid-cols-3 gap-2">
         {/* Present Stat */}
-        <div className="bg-[#e8f5e9] rounded-lg py-3 flex flex-col items-center justify-center">
-          <span className="text-[19px] font-bold text-[#2e7d32] leading-tight">
+        <div className="bg-[#e6f4f7] rounded-lg py-3 flex flex-col items-center justify-center">
+          <span className="text-[19px] font-bold text-[#0e7490] leading-tight">
             {stats.present}
           </span>
-          <span className="text-[13px] text-[#2e7d32]">Present</span>
+          <span className="text-[13px] text-[#0e7490]">Present</span>
         </div>
         
         {/* Absent Stat */}
-        <div className="bg-[#fde8e8] rounded-lg py-3 flex flex-col items-center justify-center">
-          <span className="text-[19px] font-bold text-[#c62828] leading-tight">
+        <div className="bg-[#eef0fd] rounded-lg py-3 flex flex-col items-center justify-center">
+          <span className="text-[19px] font-bold text-[#4338ca] leading-tight">
             {stats.absent}
           </span>
-          <span className="text-[13px] text-[#c62828]">Absent</span>
+          <span className="text-[13px] text-[#4338ca]">Absent</span>
         </div>
         
         {/* Percentage Stat */}

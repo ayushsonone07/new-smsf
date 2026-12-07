@@ -1,7 +1,7 @@
 /* Modern Service List Styles matching Department Management */
 .svc-main-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 1.15rem;
   padding: 1.25rem 1.4rem;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03);
@@ -30,7 +30,7 @@
 .svc-page-title {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #0f1b2d;
   margin: 0;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -50,7 +50,7 @@
   transform: translateY(-50%);
   width: 1rem;
   height: 1rem;
-  color: #94a3b8;
+  color: #8a99ae;
   pointer-events: none;
 }
 
@@ -59,9 +59,9 @@
   padding: 0.55rem 0.85rem 0.55rem 2.35rem;
   font-size: max(0.82rem, 11px);
   font-weight: 500;
-  color: #0f172a;
+  color: #0f1b2d;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   border-radius: 0.75rem;
   outline: none;
   transition: all 0.15s ease;
@@ -69,13 +69,13 @@
 
 .svc-search-input:focus,
 .svc-search-input:focus-visible {
-  border-color: #94a3b8;
+  border-color: #8a99ae;
   outline: none !important;
   box-shadow: none !important;
 }
 
 .svc-search-input::placeholder {
-  color: #94a3b8;
+  color: #8a99ae;
 }
 
 /* Right Toolbar Controls */
@@ -91,10 +91,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: #f8fafc;
+  background: #f5f8fc;
   padding: 0.25rem;
   border-radius: 0.65rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
 }
 
 .svc-pill-btn {
@@ -107,19 +107,19 @@
   border-radius: 0.5rem;
   border: none;
   background: transparent;
-  color: #64748b;
+  color: #5f6f84;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .svc-pill-btn:hover {
-  color: #0f172a;
+  color: #0f1b2d;
 }
 
 .svc-pill-btn.is-active {
-  background: #eff6ff;
+  background: #eaf1fe;
   color: #2563eb;
-  border: 1px solid #bfdbfe;
+  border: 1px solid #bcd2fb;
   box-shadow: 0 1px 2px rgba(37, 99, 235, 0.06);
 }
 
@@ -132,7 +132,7 @@
 }
 
 .svc-pill-btn.is-active .svc-pill-count {
-  background: #dbeafe;
+  background: #d3e2fd;
   color: #1d4ed8;
 }
 
@@ -165,21 +165,21 @@
   align-items: center;
   gap: 0.45rem;
   background: #ffffff;
-  color: #334155;
+  color: #3d4b5f;
   font-size: max(0.78rem, 11px);
   font-weight: 600;
   padding: 0.52rem 0.95rem;
   border-radius: 0.65rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.04);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
 
 .svc-export-btn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: #f5f8fc;
+  border-color: #cfd9e6;
 }
 
 .svc-refresh-btn {
@@ -187,7 +187,7 @@
   height: 2.25rem;
   border-radius: 0.6rem;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -197,8 +197,8 @@
 }
 
 .svc-refresh-btn:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: #f5f8fc;
+  border-color: #cfd9e6;
 }
 
 .svc-refresh-btn:disabled {
@@ -214,7 +214,7 @@
   overflow-x: auto;
   overflow-y: auto;
   border-radius: 0.75rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e3e9f2;
   background: #ffffff;
 }
 
@@ -224,16 +224,16 @@
 }
 
 .svc-table-container::-webkit-scrollbar-track {
-  background: #f8fafc;
+  background: #f5f8fc;
 }
 
 .svc-table-container::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cfd9e6;
   border-radius: 9999px;
 }
 
 .svc-table-container::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8a99ae;
 }
 
 .svc-table {
@@ -247,14 +247,14 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #f8fafc;
-  color: #64748b;
+  background: #f5f8fc;
+  color: #5f6f84;
   font-size: max(0.7rem, 11px);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e3e9f2;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }

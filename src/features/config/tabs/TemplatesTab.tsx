@@ -150,12 +150,18 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
     }
   }
 
+  // The template body is admin-written HTML. It is shown in a sandboxed iframe (no scripts,
+  // no same-origin access), so HTML in a template can never run in the CRM page
+  // (security audit, lock 7). Styles are inline because the iframe has no Tailwind.
   const renderPreviewContent = (body: string) => {
     let text = body
     Object.entries(SAMPLE_PREVIEW_VARS).forEach(([tag, val]) => {
-      text = text.replaceAll(tag, `<strong class="text-blue-600 bg-blue-50 px-1 rounded">${val}</strong>`)
+      text = text.replaceAll(
+        tag,
+        `<strong style="color:#2563eb;background:#eaf1fe;padding:0 4px;border-radius:4px">${val}</strong>`,
+      )
     })
-    return text
+    return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:12px/1.6 ui-sans-serif,system-ui,sans-serif;color:#3d4b5f;white-space:pre-wrap;word-break:break-word}</style></head><body>${text}</body></html>`
   }
 
   return (
@@ -460,9 +466,12 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
               </div>
 
               <div className="p-4 border border-slate-200 rounded-xl bg-white shadow-inner min-h-[160px]">
-                <div
-                  className="text-xs leading-relaxed text-slate-700 whitespace-pre-wrap font-sans"
-                  dangerouslySetInnerHTML={{ __html: renderPreviewContent(previewTemplate.emailBody) }}
+                <iframe
+                  title="Email template preview"
+                  sandbox=""
+                  referrerPolicy="no-referrer"
+                  srcDoc={renderPreviewContent(previewTemplate.emailBody)}
+                  className="w-full min-h-[320px] border-0 bg-white"
                 />
               </div>
 

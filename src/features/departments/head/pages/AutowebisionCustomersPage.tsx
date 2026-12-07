@@ -12,7 +12,6 @@ import {
   Mail,
   Building,
   Eye,
-  CheckCircle,
   AlertCircle,
   Search,
   Layers,
@@ -58,11 +57,8 @@ import {
   assignAutowebisionUser,
   updateAutowebisionStatus,
   updateWebsiteExistsStatus,
-  fetchAutowebsionSummaryCounts,
   fetchMeetingsAssigningList,
-  fetchAutomationCount,
   type AutowebsionCustomerLightDTO,
-  type ServiceStatusCount,
 } from '../../../../api/autowebsion.api'
 import { getSession } from '../../../../app/auth/session'
 import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDepartmentColumnPermissions'
@@ -82,6 +78,7 @@ import {
 import { CustomersListSearchBar } from '../../../../components/head/customers-list/CustomersListSearchBar'
 import '../../../../components/head/customers-list/CustomersList.css'
 import './AutowebisionCustomers.css'
+import { showToast } from '../../../../components/ui/showToast'
 import {
   getWebsiteServiceStatus,
   getAutomationServiceStatus,
@@ -381,7 +378,8 @@ export function AutowebisionCustomersPage({
   const [confirmWebsiteExistsTarget, setConfirmWebsiteExistsTarget] = useState<AutowebsionCustomerLightDTO | null>(null)
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null)
   const [callingCustomerId, setCallingCustomerId] = useState<string | null>(null)
-  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  // Messages go to the app-wide toaster (components/ui/Toaster).
+  const setToast = showToast
   const [localStatusMap, setLocalStatusMap] = useState<Record<string, string>>({})
   const [validationModal, setValidationModal] = useState<{
     open: boolean
@@ -445,11 +443,6 @@ export function AutowebisionCustomersPage({
     return () => clearTimeout(handler)
   }, [search])
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 4000)
-    return () => clearTimeout(timer)
-  }, [toast])
 
   const departmentTypeParam =
     activeSubTab === 'WEBSITE'
@@ -493,28 +486,75 @@ export function AutowebisionCustomersPage({
       }),
   })
 
-  // 2. Fetch live combined statistics:
-  // For Department Head: department-wide statistics
-  // For Department User: user-scoped counts via /api/auth/automation-count/{email}
+  // 2. Fetch counts from the same customer-list API used by the table. This keeps
+  // unique-customer totals and all active filters identical to pagination.
   const countsQuery = useQuery({
-    queryKey: ['autowebisionSummaryCounts', isDepartmentUser ? userEmail : 'all'],
+    queryKey: [
+      'autowebisionCustomerListCounts',
+      debouncedSearch,
+      effectiveAssignee,
+      dateFrom,
+      dateTo,
+      completedFrom,
+      completedTo,
+      activeSubTab,
+    ],
     queryFn: async () => {
-      if (isDepartmentUser && userEmail) {
-        const userCounts = await fetchAutomationCount(userEmail)
-        const web = userCounts.find((c: ServiceStatusCount) => c.serviceCategory?.toUpperCase() === 'WEBSITE') || { total: 0, pending: 0, inProgress: 0, completed: 0 }
-        const auto = userCounts.find((c: ServiceStatusCount) => c.serviceCategory?.toUpperCase() === 'AUTOMATION') || { total: 0, pending: 0, inProgress: 0, completed: 0 }
-        return {
-          all: {
-            total: web.total + auto.total,
-            pending: web.pending + auto.pending,
-            inProgress: web.inProgress + auto.inProgress,
-            completed: web.completed + auto.completed,
-          },
-          website: web,
-          automation: auto,
-        }
+      const fetchCount = async (
+        departmentType?: string,
+        status?: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED',
+      ) => {
+        const response = await fetchLightAutowebisionCustomers({
+          page: 0,
+          size: 1,
+          search: debouncedSearch || undefined,
+          status,
+          departmentType,
+          assignedUserEmail: effectiveAssignee,
+          startDate: dateFrom || undefined,
+          endDate: dateTo || undefined,
+          completedStartDate: completedFrom || undefined,
+          completedEndDate: completedTo || undefined,
+        })
+        return response.totalElements ?? 0
       }
-      return fetchAutowebsionSummaryCounts()
+
+      const [allTotal, websiteTotal, automationTotal, pending, inProgress, completed] =
+        await Promise.all([
+          fetchCount(),
+          fetchCount('WEBSITE_DEPARTMENT'),
+          fetchCount('AUTOMATION_DEPARTMENT'),
+          fetchCount(departmentTypeParam, 'PENDING'),
+          fetchCount(departmentTypeParam, 'IN_PROGRESS'),
+          fetchCount(departmentTypeParam, 'COMPLETED'),
+        ])
+
+      const emptyCategory = (total: number) => ({
+        total,
+        pending: 0,
+        inProgress: 0,
+        completed: 0,
+      })
+      const result = {
+        all: emptyCategory(allTotal),
+        website: emptyCategory(websiteTotal),
+        automation: emptyCategory(automationTotal),
+      }
+      const activeCounts = {
+        total:
+          activeSubTab === 'WEBSITE'
+            ? websiteTotal
+            : activeSubTab === 'AUTOMATION'
+              ? automationTotal
+              : allTotal,
+        pending,
+        inProgress,
+        completed,
+      }
+      if (activeSubTab === 'WEBSITE') result.website = activeCounts
+      else if (activeSubTab === 'AUTOMATION') result.automation = activeCounts
+      else result.all = activeCounts
+      return result
     },
     staleTime: 20_000,
   })
@@ -1206,6 +1246,7 @@ export function AutowebisionCustomersPage({
       ? { ...serviceTagsTarget.customer, serviceTags: liveServiceTags }
       : null
   const totalElements = customersQuery.data?.totalElements ?? 0
+  const countsLoading = countsQuery.isPending || (countsQuery.isFetching && !countsQuery.data)
 
   const activeTab: CustomerTab =
     activeStatus === 'PENDING'
@@ -1240,13 +1281,6 @@ export function AutowebisionCustomersPage({
 
   return (
     <div className="autoweb-container">
-      {/* Toast Notification */}
-      {toast && (
-        <div className={`autoweb-toast autoweb-toast-${toast.type}`}>
-          {toast.type === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
-          <span>{toast.message}</span>
-        </div>
-      )}
 
       {/* Top Header & Sub-Tab Switcher matching Google UI design */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
@@ -1267,7 +1301,11 @@ export function AutowebisionCustomersPage({
           >
             <Layers size={14} />
             <span>All Services</span>
-            {countsQuery.data?.all?.total !== undefined ? (
+            {countsLoading ? (
+              <span className="inline-flex items-center gap-1 text-xs" aria-label="Loading counts">
+                <Loader2 size={12} className="animate-spin" /> Loading counts
+              </span>
+            ) : countsQuery.data?.all?.total !== undefined ? (
               <span className="cl-tab__count">{countsQuery.data.all.total}</span>
             ) : (
               <span className="cl-tab__count">{totalElements}</span>
@@ -1284,7 +1322,11 @@ export function AutowebisionCustomersPage({
           >
             <Globe size={14} />
             <span>Website</span>
-            {countsQuery.data?.website?.total !== undefined && (
+            {countsLoading ? (
+              <span className="inline-flex items-center gap-1 text-xs" aria-label="Loading counts">
+                <Loader2 size={12} className="animate-spin" /> Loading counts
+              </span>
+            ) : countsQuery.data?.website?.total !== undefined && (
               <span className="cl-tab__count">{countsQuery.data.website.total}</span>
             )}
           </button>
@@ -1299,7 +1341,11 @@ export function AutowebisionCustomersPage({
           >
             <Bot size={14} />
             <span>Automation</span>
-            {countsQuery.data?.automation?.total !== undefined && (
+            {countsLoading ? (
+              <span className="inline-flex items-center gap-1 text-xs" aria-label="Loading counts">
+                <Loader2 size={12} className="animate-spin" /> Loading counts
+              </span>
+            ) : countsQuery.data?.automation?.total !== undefined && (
               <span className="cl-tab__count">{countsQuery.data.automation.total}</span>
             )}
           </button>
@@ -1311,6 +1357,7 @@ export function AutowebisionCustomersPage({
         activeTab={activeTab}
         onTabChange={handleTabChange}
         tabCounts={tabCounts}
+        countsLoading={countsLoading}
         searchSlot={
           <CustomersListSearchBar
             value={search}
@@ -1381,8 +1428,8 @@ export function AutowebisionCustomersPage({
           />
         ) : rawRows.length === 0 ? (
           <div className="cl-empty" style={{ padding: '48px 16px', textAlign: 'center' }}>
-            <Building size={36} style={{ color: '#94a3b8', margin: '0 auto 12px' }} />
-            <p style={{ color: '#64748b', fontSize: '14px', fontWeight: 500 }}>
+            <Building size={36} style={{ color: '#8a99ae', margin: '0 auto 12px' }} />
+            <p style={{ color: '#5f6f84', fontSize: '14px', fontWeight: 500 }}>
               No customers found matching the selected filters.
             </p>
           </div>
@@ -1432,11 +1479,11 @@ export function AutowebisionCustomersPage({
                 return (
                   <tr key={customerId || index} className="cl-row">
                     {/* 1. Row Index */}
-                    {isIndexVisible && <td className="cl-td cl-col-num">{page * size + index + 1}</td>}
+                    {isIndexVisible && <td className="cl-td cl-col-num cl-td--num" data-label="#">{page * size + index + 1}</td>}
 
                     {/* 3. Business */}
                     {isCustomerVisible && (
-                      <td className="cl-td cl-col-biz">
+                      <td className="cl-td cl-col-biz" data-label="Business">
                         <div className="cl-biz-line">
                           <button
                             type="button"
@@ -1551,12 +1598,12 @@ export function AutowebisionCustomersPage({
                                 alignItems: 'center',
                                 gap: '4px',
                                 borderRadius: '9999px',
-                                border: '1px solid #ffe19a',
-                                backgroundColor: '#fff5d6',
+                                border: '1px solid #a3c4fb',
+                                backgroundColor: '#dbe7fd',
                                 padding: '2px 8px',
                                 fontSize: '11px',
                                 fontWeight: 600,
-                                color: '#8a5a00',
+                                color: '#1e3a8a',
                                 cursor: 'pointer',
                               }}
                             >
@@ -1578,7 +1625,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 4. Contact */}
                     {isContactVisible && (
-                      <td className="cl-td cl-col-contact">
+                      <td className="cl-td cl-col-contact" data-label="Contact">
                         <div className="cl-email" title={customer.email || '—'}>
                           {customer.email || '—'}
                         </div>
@@ -1622,7 +1669,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 6. Services */}
                     {isServicesVisible && (
-                      <td className="cl-td cl-col-services">
+                      <td className="cl-td cl-col-services" data-label="Services">
                         <div className="flex flex-col gap-1 items-start">
                           {activeSubTab === 'WEBSITE' ? (
                             <div className="flex items-center gap-1.5 flex-wrap">
@@ -1808,7 +1855,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 7. Status */}
                     {isStatusVisible && (
-                      <td className="cl-td cl-col-status">
+                      <td className="cl-td cl-col-status" data-label="Status">
                         {canEditStatus ? (
                           /* Department User: Editable status dropdowns styled with cl-status-btn */
                           <div className="flex flex-col gap-1.5 items-start">
@@ -1965,7 +2012,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 10. Internal Remark */}
                     {isInternalRemarkVisible && (
-                      <td className="cl-td cl-col-internal-remark">
+                      <td className="cl-td cl-col-internal-remark" data-label="Internal Remark">
                         <div className="flex flex-col gap-1 items-start">
                           {activeSubTab === 'WEBSITE' ? (
                             <InternalRemarkBadge
@@ -2090,7 +2137,7 @@ export function AutowebisionCustomersPage({
 
                     {/* 11. Draft Sent */}
                     {isDraftSentVisible && (
-                      <td className="cl-td cl-col-draft">
+                      <td className="cl-td cl-col-draft" data-label="Draft">
                         <div className="flex items-center gap-1.5">
                           {canEditDraft ? (
                             <button
@@ -2101,8 +2148,8 @@ export function AutowebisionCustomersPage({
                               }`}
                               style={
                                 customer.isMailSent
-                                  ? { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' }
-                                  : { backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }
+                                  ? { backgroundColor: '#f0fdf4', borderColor: '#86efac', color: '#166534' }
+                                  : { backgroundColor: '#eaf1fe', borderColor: '#bcd2fb', color: '#1d4ed8' }
                               }
                               title={
                                 customer.isMailSent
@@ -2120,8 +2167,8 @@ export function AutowebisionCustomersPage({
                               }`}
                               style={
                                 customer.isMailSent
-                                  ? { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0', color: '#15803d' }
-                                  : { backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }
+                                  ? { backgroundColor: '#f0fdf4', borderColor: '#86efac', color: '#166534' }
+                                  : { backgroundColor: '#eaf1fe', borderColor: '#bcd2fb', color: '#1d4ed8' }
                               }
                               title={
                                 customer.isMailSent
@@ -2149,16 +2196,16 @@ export function AutowebisionCustomersPage({
 
                     {/* 12. Assigned To */}
                     {isAssigneeVisible && (
-                      <td className="cl-td cl-col-assign">
+                      <td className="cl-td cl-col-assign" data-label="Assign To">
                         <div className="relative flex flex-col gap-1 items-start">
                           {/* Website Assigned User Pill */}
                           {(customer.websiteAssignedUserName || customer.websiteAssignedUserEmail) && (
                             <div
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"
+                              className="inline-flex max-w-[150px] items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"
                               title={`Website Assigned to: ${customer.websiteAssignedUserEmail || customer.websiteAssignedUserName}`}
                             >
                               <Globe size={11} className="text-blue-600 flex-shrink-0" />
-                              <span className="truncate max-w-[130px]">
+                              <span className="min-w-0 truncate">
                                 {customer.websiteAssignedUserName || customer.websiteAssignedUserEmail}
                               </span>
                             </div>
@@ -2167,11 +2214,11 @@ export function AutowebisionCustomersPage({
                           {/* Automation Assigned User Pill */}
                           {(customer.automationAssignedUserName || customer.automationAssignedUserEmail) && (
                             <div
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200"
+                              className="inline-flex max-w-[150px] items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200"
                               title={`Automation Assigned to: ${customer.automationAssignedUserEmail || customer.automationAssignedUserName}`}
                             >
                               <Bot size={11} className="text-purple-600 flex-shrink-0" />
-                              <span className="truncate max-w-[130px]">
+                              <span className="min-w-0 truncate">
                                 {customer.automationAssignedUserName || customer.automationAssignedUserEmail}
                               </span>
                             </div>
@@ -2182,11 +2229,11 @@ export function AutowebisionCustomersPage({
                             !customer.automationAssignedUserEmail &&
                             (customer.assignedUserName || customer.assignedUserEmail) && (
                               <div
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"
+                                className="inline-flex max-w-[150px] items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"
                                 title={`Assigned to: ${customer.assignedUserEmail || customer.assignedUserName}`}
                               >
                                 <Layers size={11} className="text-slate-500 flex-shrink-0" />
-                                <span className="truncate max-w-[130px]">
+                                <span className="min-w-0 truncate">
                                   {customer.assignedUserName || customer.assignedUserEmail}
                                 </span>
                               </div>
@@ -2311,7 +2358,7 @@ export function AutowebisionCustomersPage({
         )}
 
         {/* Pagination matching Google UI styling */}
-        <div style={{ padding: '12px 16px', borderTop: '1px solid #e2e8f0', background: '#fff' }}>
+        <div style={{ padding: '12px 16px', borderTop: '1px solid #e3e9f2', background: '#fff' }}>
           <TablePagination
             page={page}
             pageSize={size}
@@ -2880,7 +2927,7 @@ export function AutowebisionCustomersPage({
                 type="button"
                 disabled={Boolean(updatingWebsiteExistsId)}
                 onClick={() => setConfirmWebsiteExistsTarget(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#f3ede2] hover:bg-[#eae0d0] text-slate-700 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#dbe7fd] hover:bg-[#c7dbfd] text-slate-700 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -2888,7 +2935,7 @@ export function AutowebisionCustomersPage({
                 type="button"
                 disabled={Boolean(updatingWebsiteExistsId)}
                 onClick={() => handleConfirmWebsiteExists(confirmWebsiteExistsTarget)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#d97706] hover:bg-[#b45309] text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#3b82f6] hover:bg-[#1e4fa8] text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 {updatingWebsiteExistsId === confirmWebsiteExistsTarget.customerId ? (
                   <>

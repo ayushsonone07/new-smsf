@@ -1,23 +1,23 @@
 /* ===============================================================
    SuperAdmin shell — same look as the department panels (head.css):
-   white sidebar, brand blue, yellow active bar, #f4f6fb background.
+   white sidebar, brand blue, yellow active bar, #f5f8fc background.
    Colours and typography only; layout / responsive rules stay in
    index.css (.app-shell, .sidebar, @media 900px).
    =============================================================== */
 
 .app-shell {
-  --a-blue: #2459e0;
-  --a-blue-dark: #1a45b8;
-  --a-blue-soft: #eaf0ff;
+  --a-blue: #2563eb;
+  --a-blue-dark: #1e40af;
+  --a-blue-soft: #eaf1fe;
   --a-blue-hover: #f1f5ff;
-  --a-yellow: #ffc629;
-  --a-bg: #f4f6fb;
-  --a-border: #e6e9f0;
-  --a-text: #0f172a;
-  --a-text-2: #1e293b;
-  --a-muted: #475569;
-  --a-faint: #64748b;
-  --a-danger: #dc2626;
+  --a-yellow: #60a5fa;
+  --a-bg: #f5f8fc;
+  --a-border: #e3e9f2;
+  --a-text: #0f1b2d;
+  --a-text-2: #1b2738;
+  --a-muted: #4a5a6f;
+  --a-faint: #5f6f84;
+  --a-danger: #4338ca;
 
   background: var(--a-bg);
   color: var(--a-text);
@@ -107,7 +107,7 @@
 .app-shell .sidebar-footer--clickable:hover,
 .app-shell .sidebar-footer:hover {
   background: #e9eef7;
-  border-color: #cbd5e1;
+  border-color: #cfd9e6;
 }
 
 .app-shell .sidebar-footer:focus-visible {
@@ -126,7 +126,7 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(36, 89, 224, 0.25);
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
 }
 
 .app-shell .admin-info {
@@ -181,9 +181,9 @@
 }
 
 .app-shell .logout-button:hover {
-  background: #fee2e2;
-  border-color: #fecaca;
-  color: #b91c1c;
+  background: #e0e3fb;
+  border-color: #c7cbf6;
+  color: #3730a3;
 }
 
 /* --- Top bar -------------------------------------------------- */
@@ -224,7 +224,7 @@
 
 .sidebar-profile-menu-popover {
   border-radius: 12px;
-  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.22), 0 6px 16px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 16px 36px -4px rgba(15, 27, 45, 0.22), 0 6px 16px rgba(15, 27, 45, 0.1);
   animation: sidebarMenuFadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

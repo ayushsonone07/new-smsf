@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { headDepartmentScope } from '../../../app/auth/departmentScope'
 import {
   Workflow,
   Search,
@@ -62,7 +63,9 @@ export function ServiceFlowsDirectoryPage() {
   // Filters & Pagination
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [departmentFilter, setDepartmentFilter] = useState('ALL')
+  // A department head sees only their own department's flows (bug list: configs came from admin).
+  const headDept = headDepartmentScope()
+  const [departmentFilter, setDepartmentFilter] = useState(headDept ?? 'ALL')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(10)
   const [totalElements, setTotalElements] = useState(0)
@@ -179,7 +182,8 @@ export function ServiceFlowsDirectoryPage() {
             />
           </div>
 
-          {/* Department Select */}
+          {/* Department Select (admin only) */}
+          {headDept ? null : (
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-500">Department:</span>
             <select
@@ -197,6 +201,7 @@ export function ServiceFlowsDirectoryPage() {
               ))}
             </select>
           </div>
+          )}
         </div>
 
         <div className="text-xs text-slate-400 font-medium">

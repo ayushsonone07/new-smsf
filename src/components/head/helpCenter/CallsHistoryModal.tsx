@@ -266,7 +266,7 @@ export function CallsHistoryModal({
             <div className="py-16 text-center text-sm text-slate-500">No calls found.</div>
           ) : (
             <table className="w-full min-w-[1050px] text-left text-xs">
-              <thead className="sticky top-0 z-10 bg-white text-[11px] uppercase tracking-wide text-slate-400 shadow-[0_1px_0_#f1f5f9]">
+              <thead className="sticky top-0 z-10 bg-white text-[11px] uppercase tracking-wide text-slate-400 shadow-[0_1px_0_#eff3f8]">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">Date &amp; time</th>
                   <th className="px-3 py-2.5 font-semibold">Type</th>

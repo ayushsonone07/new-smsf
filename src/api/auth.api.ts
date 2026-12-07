@@ -1,5 +1,5 @@
 import { apiRequest, ApiError, sameOriginApiRequest } from './client'
-import { getSession } from '../app/auth/session'
+import { getAdminBackup, getSession } from '../app/auth/session'
 import type {
   AuthSession,
   AuthUser,
@@ -400,6 +400,22 @@ export async function resetForgotPassword(
     },
     true,
   )
+}
+
+/**
+ * Logs out on the server as well: the backend cancels this account's tokens, so a copied or
+ * stolen token stops working at once (before, logout only cleared the browser and the token kept
+ * working until it expired). Fire-and-forget with keepalive, so logout never waits on the network.
+ * Skipped while an admin is viewing as another user, so the real user is not signed out.
+ */
+export function revokeServerSession(): void {
+  const session = getSession()
+  if (!session?.token || getAdminBackup()) return
+  void apiRequest(
+    '/api/auth/logout',
+    { method: 'POST', keepalive: true, headers: { Authorization: `Bearer ${session.token}` } },
+    true,
+  ).catch(() => undefined)
 }
 
 export async function requestCustomerLoginOtp(

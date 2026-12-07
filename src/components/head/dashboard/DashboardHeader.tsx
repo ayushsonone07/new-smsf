@@ -20,11 +20,11 @@ export interface DashboardHeaderProps {
   subtitle?: string
 }
 
-const PERIOD_OPTIONS = [
-  'Today',
-  'Last 3 days',
-  'This month',
-  'Custom range',
+const PERIOD_CHIPS = [
+  { value: 'Today', label: 'Today' },
+  { value: 'Last 3 days', label: '3 days' },
+  { value: 'This month', label: 'This month' },
+  { value: 'Custom range', label: 'Custom' },
 ]
 
 /**
@@ -47,7 +47,6 @@ export function DashboardHeader({
   const canAccessNotifications = getSession()?.user.role !== 'USER'
   const shell = useHeadShell()
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [showCustomRange, setShowCustomRange] = useState(false)
   const [draftFrom, setDraftFrom] = useState(customDateFrom)
   const [draftTo, setDraftTo] = useState(customDateTo)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -78,17 +77,6 @@ export function DashboardHeader({
   return (
     <div className="hdb-banner">
       <div className="hdb-banner__left">
-        {shell ? (
-          <button
-            type="button"
-            className="hdb-banner__menu"
-            title="Toggle navigation"
-            aria-label="Toggle navigation"
-            onClick={shell.toggleSidebar}
-          >
-            <Icon name="menu" size={18} strokeWidth={2} />
-          </button>
-        ) : null}
         <div className="hdb-banner__icon-box">
           <Icon name="bar" size={22} strokeWidth={2.2} />
         </div>
@@ -102,78 +90,55 @@ export function DashboardHeader({
       </div>
 
       <div className="hdb-banner__right">
-        {/* Today Dropdown */}
-        <div className="hdb-banner__dropdown" ref={dropdownRef}>
-          <button
-            type="button"
-            className="hdb-banner__dropdown-btn"
-            onClick={() => setDropdownOpen((o) => !o)}
-            aria-expanded={dropdownOpen}
-            aria-haspopup="listbox"
-          >
-            <Icon name="calendarSmall" size={14} strokeWidth={2} />
-            {datePeriod}
-            <Icon name="chevronDown" size={12} strokeWidth={2.5} />
-          </button>
+        {/* Period chips (design). Values are the periods the backend accepts. */}
+        <div className="hdb-banner__chips" role="tablist" aria-label="Date range" ref={dropdownRef}>
+          {PERIOD_CHIPS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={datePeriod === value}
+              className={`hdb-banner__chip${datePeriod === value ? ' is-active' : ''}`}
+              onClick={() => {
+                if (value === 'Custom range') {
+                  setDraftFrom(customDateFrom)
+                  setDraftTo(customDateTo)
+                  setDropdownOpen((o) => !o)
+                  return
+                }
+                setDropdownOpen(false)
+                onDatePeriodChange?.(value)
+              }}
+            >
+              {value === 'Custom range' && datePeriod === value && customDateFrom
+                ? `${customDateFrom} → ${customDateTo || '…'}`
+                : label}
+            </button>
+          ))}
 
           {dropdownOpen && (
-            <div className="hdb-banner__dropdown-menu" role="listbox">
-              {!showCustomRange ? PERIOD_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  role="option"
-                  aria-selected={datePeriod === opt}
-                  className={`hdb-banner__dropdown-item ${
-                    datePeriod === opt ? 'is-active' : ''
-                  }`}
-                  onClick={() => {
-                    if (opt === 'Custom range') {
-                      setDraftFrom(customDateFrom)
-                      setDraftTo(customDateTo)
-                      setShowCustomRange(true)
-                      return
-                    }
-                    onDatePeriodChange?.(opt)
+            <div className="hdb-banner__dropdown-menu hdb-banner__range-pop">
+              <div className="hdb-custom-range hdb-custom-range--calendar">
+                <DateRangePicker
+                  label="Dashboard"
+                  from={draftFrom}
+                  to={draftTo}
+                  autoOpen
+                  hideTrigger
+                  onChange={(from, to) => {
+                    setDraftFrom(from)
+                    setDraftTo(to)
+                    onCustomDateRangeChange?.(from, to)
+                    onDatePeriodChange?.('Custom range')
                     setDropdownOpen(false)
                   }}
-                >
-                  {opt}
-                </button>
-              )) : (
-                <div className="hdb-custom-range hdb-custom-range--calendar">
-                  <button
-                    type="button"
-                    className="hdb-custom-range__back"
-                    onClick={() => setShowCustomRange(false)}
-                  >
-                    <Icon name="chevronLeft" size={14} /> Date range
-                  </button>
-                  <DateRangePicker
-                    label="Dashboard"
-                    from={draftFrom}
-                    to={draftTo}
-                    autoOpen
-                    hideTrigger
-                    onChange={(from, to) => {
-                      setDraftFrom(from)
-                      setDraftTo(to)
-                      onCustomDateRangeChange?.(from, to)
-                      onDatePeriodChange?.('Custom range')
-                      setShowCustomRange(false)
-                      setDropdownOpen(false)
-                    }}
-                    onReset={() => {
-                      setDraftFrom('')
-                      setDraftTo('')
-                    }}
-                    onDismiss={() => {
-                      setShowCustomRange(false)
-                      setDropdownOpen(false)
-                    }}
-                  />
-                </div>
-              )}
+                  onReset={() => {
+                    setDraftFrom('')
+                    setDraftTo('')
+                  }}
+                  onDismiss={() => setDropdownOpen(false)}
+                />
+              </div>
             </div>
           )}
         </div>
@@ -190,7 +155,7 @@ export function DashboardHeader({
         </button>
 
         {/* Bell Button */}
-        {canAccessNotifications ? <div className="hdb-banner__bell-wrap">
+        {canAccessNotifications && !shell ? <div className="hdb-banner__bell-wrap">
           <button
             type="button"
             className="hdb-banner__btn"

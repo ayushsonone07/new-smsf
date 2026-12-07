@@ -193,3 +193,40 @@ export async function recordRecurringPayment(
   })
   return requireData(response, 'Recurring payment')
 }
+
+/* ---------- Renewals dashboard (GET /api/recurring/renewals, read-only) ---------- */
+
+export type RenewalGroupBy = 'RENEWAL' | 'ONBOARDING'
+
+/** One customer on the Renewals dashboard. Dates are yyyy-MM-dd; amounts null when not a number in the CRM. */
+export interface RenewalRow {
+  customerId: number
+  ownerName: string | null
+  businessName: string | null
+  phoneNumber: string | null
+  email: string | null
+  salesPerson: string | null
+  /** Plan names joined with " + ", or "No package". */
+  packageName: string
+  plans: string[]
+  amountPaid: number | null
+  amountPending: number | null
+  onboardedAt: string | null
+  renewalDate: string | null
+}
+
+export interface RenewalQuery {
+  groupBy: RenewalGroupBy
+  /** yyyy-MM-dd, included; empty = no limit */
+  from?: string
+  /** yyyy-MM-dd, included; empty = no limit */
+  to?: string
+}
+
+export async function getRenewals({ groupBy, from, to }: RenewalQuery): Promise<RenewalRow[]> {
+  const params = new URLSearchParams({ groupBy })
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  const response = await authedApiRequest<ApiEnvelope<RenewalRow[]>>(`/api/recurring/renewals?${params.toString()}`)
+  return response?.data ?? []
+}
