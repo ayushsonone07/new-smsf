@@ -6,6 +6,7 @@ import { CustomerServicesSection } from './CustomerServicesSection'
 import { LatestUpdatesCard } from './LatestUpdatesCard'
 import { CustomerHelpCenterCard } from './CustomerHelpCenterCard'
 import { Icon } from '../head/shared/Icon'
+import { LoadingState } from '../ui/LoadingState'
 import { RefreshButton } from '../ui/RefreshButton'
 import {
   fetchCustomerDashboardData,
@@ -111,8 +112,8 @@ export function CustomerDashboardView() {
 
   if (isLoading) {
     return (
-      <div className="cdb-body" style={{ opacity: 0.7, padding: '40px 0', textAlign: 'center' }}>
-        Loading dashboard...
+      <div className="cdb-body">
+        <LoadingState message="Loading dashboard..." />
       </div>
     )
   }

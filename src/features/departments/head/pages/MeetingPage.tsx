@@ -7,6 +7,7 @@ import { DepartmentFlowModal } from '../../../../components/head/15-days-meeting
 import { IconButton } from '../../../../components/head/shared/IconButton'
 import { Icon } from '../../../../components/head/shared/Icon'
 import { Button } from '../../../../components/ui/Button'
+import { LoadingState } from '../../../../components/ui/LoadingState'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { TablePagination } from '../../../../components/ui/TablePagination'
 import { useAssigningUsers } from '../../hooks/useAssigningUsers'
@@ -224,7 +225,8 @@ export function MeetingPage() {
   }
 
   const isMeetingsRefreshing = recentQuery.isFetching || dueQuery.isFetching
-  const isMeetingsDimmed = isMeetingsRefreshing && !recentQuery.isLoading && !dueQuery.isLoading
+  const isMeetingsInitialLoading = recentQuery.isPending || dueQuery.isPending
+  const isMeetingsDimmed = isMeetingsRefreshing && !isMeetingsInitialLoading
 
   function handleFilterStatusChange(status: MeetingStatus) {
     setStatusFilter(status)
@@ -419,34 +421,40 @@ export function MeetingPage() {
         className={`transition-opacity${isMeetingsDimmed ? ' opacity-60 pointer-events-none' : ''}`}
         aria-busy={isMeetingsDimmed}
       >
-        <MeetingList
-          departmentType={currentDepartment}
-          meetings={meetings}
-          statusFilter={statusFilter}
-          searchQuery={search}
-          onMarkDone={handleMarkDone}
-          onDepartmentClick={(meeting, department) =>
-            setSelectedDepartmentFlow({ meeting, department })
-          }
-          onPhoneClick={handlePhoneClick}
-          onMessageClick={handleMessageClick}
-          onHistoryClick={handleHistoryClick}
-        />
-        {totalResults > 0 && (
-          <div className="mt-4 rounded-xl border border-[#e3e9f2] bg-white p-3.5 shadow-xs">
-            <TablePagination
-              page={page}
-              pageSize={pageSize}
-              totalResults={totalResults}
-              onPageChange={setPage}
-              onPageSizeChange={(newSize) => {
-                setPageSize(newSize)
-                setPage(0)
-              }}
-              pageSizeOptions={[10, 20, 50, 100]}
-              disabled={isMeetingsRefreshing}
+        {isMeetingsInitialLoading ? (
+          <LoadingState message="Loading meetings..." />
+        ) : (
+          <>
+            <MeetingList
+              departmentType={currentDepartment}
+              meetings={meetings}
+              statusFilter={statusFilter}
+              searchQuery={search}
+              onMarkDone={handleMarkDone}
+              onDepartmentClick={(meeting, department) =>
+                setSelectedDepartmentFlow({ meeting, department })
+              }
+              onPhoneClick={handlePhoneClick}
+              onMessageClick={handleMessageClick}
+              onHistoryClick={handleHistoryClick}
             />
-          </div>
+            {totalResults > 0 && (
+              <div className="mt-4 rounded-xl border border-[#e3e9f2] bg-white p-3.5 shadow-xs">
+                <TablePagination
+                  page={page}
+                  pageSize={pageSize}
+                  totalResults={totalResults}
+                  onPageChange={setPage}
+                  onPageSizeChange={(newSize) => {
+                    setPageSize(newSize)
+                    setPage(0)
+                  }}
+                  pageSizeOptions={[10, 20, 50, 100]}
+                  disabled={isMeetingsRefreshing}
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
       <DepartmentFlowModal

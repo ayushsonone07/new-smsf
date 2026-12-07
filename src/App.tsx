@@ -5,6 +5,7 @@ import {
   GlobalPreloader,
   RouteLoadingSkeleton,
 } from './components/ui/GlobalPreloader'
+import { QueryPreloader } from './components/ui/QueryPreloader'
 import { AppToaster } from './components/ui/Toaster'
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
         <RouterProvider router={router} />
       </Suspense>
       <GlobalPreloader />
+      <QueryPreloader />
       {/* UI standard: single toast host for the whole app (see components/ui/Toaster.tsx). */}
       <AppToaster />
     </>
