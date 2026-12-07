@@ -85,9 +85,7 @@ export function AirtelCampaignTab({
     loadResponses(page, dtmfFilter)
   }, [page, dtmfFilter, externalRefreshSignal])
 
-  const handleQuickWavUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawFile = e.target.files?.[0]
-    e.target.value = ''
+  const uploadQuickWav = async (rawFile: File) => {
     if (!rawFile) return
 
     setUploadingAudio(true)
@@ -106,6 +104,18 @@ export function AirtelCampaignTab({
     } finally {
       setUploadingAudio(false)
     }
+  }
+
+  const handleQuickWavUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0]
+    e.target.value = ''
+    if (rawFile) void uploadQuickWav(rawFile)
+  }
+
+  const handleAudioDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const rawFile = e.dataTransfer.files?.[0]
+    if (rawFile) void uploadQuickWav(rawFile)
   }
 
   const handleLaunch = async (e: React.FormEvent) => {
@@ -213,7 +223,7 @@ export function AirtelCampaignTab({
           </label>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
               Campaign Name *
@@ -245,33 +255,51 @@ export function AirtelCampaignTab({
               <label className="block text-[11px] font-semibold text-slate-600">
                 Audio URL *
               </label>
-              <div className="flex items-center gap-2 shrink-0">
-                <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer whitespace-nowrap">
-                  {uploadingAudio ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Upload className="w-3 h-3" />
-                  )}
-                  <span>{uploadingAudio ? 'Uploading...' : 'Upload .wav'}</span>
-                  <input
-                    type="file"
-                    accept=".wav,.mp3,audio/*"
-                    disabled={uploadingAudio}
-                    onChange={handleQuickWavUpload}
-                    className="hidden"
-                  />
-                </label>
-                <button
-                  type="button"
-                  disabled={!audioUrl}
-                  onClick={() => setAudioUrl('')}
-                  className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
-                >
-                  <X className="w-3 h-3" />
-                  <span>Remove File</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={!audioUrl || uploadingAudio}
+                onClick={() => setAudioUrl('')}
+                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+              >
+                <X className="w-3 h-3" />
+                <span>Remove File</span>
+              </button>
             </div>
+
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={handleAudioDrop}
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 px-3 py-3 mb-2 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-500 shadow-sm ring-1 ring-slate-200">
+                  {uploadingAudio ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                  ) : (
+                    <Upload className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="m-0 truncate text-xs font-semibold text-slate-800">
+                    {uploadingAudio ? 'Uploading audio...' : 'Upload audio file here'}
+                  </p>
+                  <p className="m-0 truncate text-[11px] text-slate-500">
+                    WAV or MP3 · Automatically converted to Airtel format
+                  </p>
+                </div>
+              </div>
+              <label className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                Browse
+                <input
+                  type="file"
+                  accept=".wav,.mp3,audio/*"
+                  disabled={uploadingAudio}
+                  onChange={handleQuickWavUpload}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+
             <input
               type="text"
               value={audioUrl}

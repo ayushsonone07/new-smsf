@@ -8,6 +8,9 @@ export interface DepartmentDateRangePickerProps {
   onReset?: () => void
   placeholder?: string
   isLoading?: boolean
+  containerClassName?: string
+  triggerClassName?: string
+  labelClassName?: string
 }
 
 interface QuickPreset {
@@ -45,6 +48,9 @@ export function DepartmentDateRangePicker({
   onReset,
   placeholder = 'Select date range',
   isLoading = false,
+  containerClassName = 'relative inline-block',
+  triggerClassName = '',
+  labelClassName = 'whitespace-nowrap',
 }: DepartmentDateRangePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [leftMonth, setLeftMonth] = useState<Date>(() => startOfDay(startDate || new Date()))
@@ -264,18 +270,18 @@ export function DepartmentDateRangePicker({
   }, [tempStart, tempEnd, placeholder])
 
   return (
-    <div className="relative inline-block" ref={containerRef}>
+    <div className={containerClassName} ref={containerRef}>
       {/* Trigger Button */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         disabled={isLoading}
-        className={`inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium shadow-xs transition-colors hover:bg-slate-50 cursor-pointer ${
+        className={`inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium shadow-xs transition-colors hover:bg-slate-50 cursor-pointer ${triggerClassName} ${
           tempStart || tempEnd ? 'text-indigo-600 border-indigo-200' : 'text-slate-600'
         } ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
       >
         <Calendar className="h-3.5 w-3.5 text-indigo-500" />
-        <span className="whitespace-nowrap">{displayText}</span>
+        <span className={labelClassName}>{displayText}</span>
       </button>
 
       {/* Popover Dropdown */}
