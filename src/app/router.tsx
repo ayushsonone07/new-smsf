@@ -59,6 +59,9 @@ const HelpSupportConfigPage = lazy(() =>
 const AdminAirtelServicePage = lazy(() =>
   import('../features/departments/pages/AdminAirtelServicePage').then((module) => ({ default: module.AdminAirtelServicePage })),
 )
+const AdminDepartmentImportPage = lazy(() =>
+  import('../features/departments/pages/AdminDepartmentImportPage').then((module) => ({ default: module.AdminDepartmentImportPage })),
+)
 const AdminVoiceCampaignPage = lazy(() =>
   import('../features/departments/pages/AdminVoiceCampaignPage').then((module) => ({ default: module.AdminVoiceCampaignPage })),
 )
@@ -513,6 +516,13 @@ const adminCustomersRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/customers',
   component: AdminCustomersPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminDepartmentImportRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/department-import',
+  component: AdminDepartmentImportPage,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -1036,6 +1046,7 @@ const routeTree = rootRoute.addChildren([
     adminCreateDepartmentRoute,
     adminCreateDepartmentNestedRoute,
     adminCustomersRoute,
+    adminDepartmentImportRoute,
     adminNotificationHistoryRoute,
     adminFieldSalesRoute,
     manageLeadsRoute,
