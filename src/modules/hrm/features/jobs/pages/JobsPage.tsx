@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   Edit3,
+  Eye,
   Globe,
   Loader2,
   Plus,
@@ -67,8 +68,6 @@ const EMPLOYMENT_TYPES: Array<{ value: JobEmploymentType; label: string }> = [
 const APPLICATION_STATUS_OPTIONS: Array<{ value: JobApplicationStatus; label: string; tone: string }> = [
   { value: "NEW", label: "New", tone: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300" },
   { value: "SHORTLISTED", label: "Shortlisted", tone: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
-  { value: "INTERVIEW_SCHEDULED", label: "Interview Scheduled", tone: "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300" },
-  { value: "HIRED", label: "Hired", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
   { value: "REJECTED", label: "Rejected", tone: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" },
 ];
 
@@ -292,6 +291,15 @@ export function JobsPage() {
     if (!app.resumeUrl) return;
     try {
       await jobsService.downloadResume(app.resumeUrl, app.resumeFileName ?? "resume.pdf");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  };
+
+  const handleViewResume = async (app: JobApplication) => {
+    if (!app.resumeUrl) return;
+    try {
+      await jobsService.viewResume(app.resumeUrl);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -658,6 +666,7 @@ export function JobsPage() {
                     <th className="py-3 pr-4">Applicant</th>
                     <th className="py-3 pr-4">Applied For</th>
                     <th className="py-3 pr-4">Exp & CTC</th>
+                    <th className="py-3 pr-4">Links</th>
                     <th className="py-3 pr-4">Resume</th>
                     <th className="py-3 pr-4">Status</th>
                     <th className="py-3 text-right">Notes</th>
@@ -698,15 +707,55 @@ export function JobsPage() {
                         </div>
                       </td>
                       <td className="py-3 pr-4">
+                        {app.linkedinUrl || app.portfolioUrl ? (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {app.linkedinUrl && (
+                              <a
+                                href={app.linkedinUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs font-medium text-primary hover:bg-surface-muted"
+                              >
+                                LinkedIn ↗
+                              </a>
+                            )}
+                            {app.portfolioUrl && (
+                              <a
+                                href={app.portfolioUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs font-medium text-primary hover:bg-surface-muted"
+                              >
+                                Portfolio ↗
+                              </a>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4">
                         {app.resumeUrl ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleDownloadResume(app)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-primary hover:bg-surface-muted"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            Resume
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleViewResume(app)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted"
+                              title="View Resume"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDownloadResume(app)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-primary hover:bg-surface-muted"
+                              title="Download Resume"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              Resume
+                            </button>
+                          </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">Not uploaded</span>
                         )}
@@ -714,13 +763,21 @@ export function JobsPage() {
                       <td className="py-3 pr-4">
                         <Select
                           value={app.status}
+                          disabled={app.status === "REJECTED"}
                           onChange={(e) =>
                             void handleAppStatusChange(app, e.target.value as JobApplicationStatus)
                           }
                           className="h-8 w-40 text-xs"
                         >
                           {APPLICATION_STATUS_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
+                            <option
+                              key={opt.value}
+                              value={opt.value}
+                              disabled={
+                                (app.status === "SHORTLISTED" && opt.value === "NEW") ||
+                                (app.status === "REJECTED" && opt.value !== "REJECTED")
+                              }
+                            >
                               {opt.label}
                             </option>
                           ))}
@@ -1017,9 +1074,103 @@ export function JobsPage() {
       <Dialog
         open={Boolean(selectedApp)}
         onClose={() => setSelectedApp(null)}
-        title={selectedApp ? `Notes — ${selectedApp.applicantName}` : "Notes"}
+        title={selectedApp ? `Review — ${selectedApp.applicantName}` : "Review Application"}
       >
         <div className="space-y-4">
+          {selectedApp && (
+            <div className="rounded-xl border border-border bg-surface-muted/60 p-3 text-xs space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                <div>
+                  <span className="font-mono font-semibold text-foreground">{selectedApp.applicationCode}</span>
+                  <span className="mx-1.5 text-muted-foreground">•</span>
+                  <span className="font-medium text-foreground">{selectedApp.jobTitle}</span>
+                  {selectedApp.jobCode && (
+                    <span className="ml-1 text-muted-foreground">({selectedApp.jobCode})</span>
+                  )}
+                </div>
+                {selectedApp.resumeUrl && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleViewResume(selectedApp)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted transition-colors"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadResume(selectedApp)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Resume
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-muted-foreground">
+                <div>
+                  <span className="font-semibold text-foreground">Email: </span>
+                  <a href={`mailto:${selectedApp.email}`} className="text-primary hover:underline break-all">
+                    {selectedApp.email}
+                  </a>
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Phone: </span>
+                  <a href={`tel:${selectedApp.phone}`} className="text-primary hover:underline">
+                    {selectedApp.phone}
+                  </a>
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">City: </span>
+                  {selectedApp.city || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Experience: </span>
+                  {selectedApp.totalExperience || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Current CTC: </span>
+                  {selectedApp.currentCtc || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Expected CTC: </span>
+                  {selectedApp.expectedCtc || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Notice Period: </span>
+                  {selectedApp.noticePeriod || "—"}
+                </div>
+              </div>
+
+              {(selectedApp.linkedinUrl || selectedApp.portfolioUrl) && (
+                <div className="flex flex-wrap gap-3 pt-1 border-t border-border/60">
+                  {selectedApp.linkedinUrl && (
+                    <a
+                      href={selectedApp.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary hover:underline"
+                    >
+                      LinkedIn Profile ↗
+                    </a>
+                  )}
+                  {selectedApp.portfolioUrl && (
+                    <a
+                      href={selectedApp.portfolioUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary hover:underline"
+                    >
+                      Portfolio / Website ↗
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {selectedApp?.coverLetter && (
             <div className="rounded-lg bg-surface-muted p-3 text-xs text-muted-foreground">
               <strong className="block text-foreground mb-1">Cover Letter / Message:</strong>

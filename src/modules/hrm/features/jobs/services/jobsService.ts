@@ -103,4 +103,16 @@ export const jobsService = {
     link.remove();
     window.URL.revokeObjectURL(url);
   },
+
+  async viewResume(resumeUrl: string): Promise<void> {
+    const response = await http.get<Blob>(resumeUrl, { responseType: "blob" });
+    const isPdf = resumeUrl.toLowerCase().includes(".pdf");
+    const mimeType = isPdf
+      ? "application/pdf"
+      : response.data.type || String(response.headers["content-type"] ?? "") || "application/pdf";
+    const blob = new Blob([response.data], { type: mimeType });
+    const url = window.URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+  },
 };
