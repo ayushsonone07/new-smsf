@@ -18,6 +18,7 @@ import {
   Check,
   ArrowLeft,
   X,
+  ChevronDown,
 } from 'lucide-react'
 import {
   getAirtelObdConfig,
@@ -166,6 +167,8 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
 
   // Purpose-wise Audio Rules (synced with backend AirtelObdConfig.purposeRules)
   const [purposeRules, setPurposeRules] = useState<AirtelPurposeAudioRule[]>(DEFAULT_PURPOSE_RULES)
+  const [defaultConfigExpanded, setDefaultConfigExpanded] = useState(false)
+  const [manualConfigExpanded, setManualConfigExpanded] = useState(false)
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null)
   const [uploadingRuleId, setUploadingRuleId] = useState<string | null>(null)
   const [showAddRule, setShowAddRule] = useState(false)
@@ -571,6 +574,33 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
               </label>
             </div>
 
+            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={defaultConfigExpanded}
+                aria-controls="airtel-default-configurations"
+                onClick={() => setDefaultConfigExpanded((expanded) => !expanded)}
+                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer hover:bg-slate-50 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+              >
+                <span className="text-lg sm:text-xl font-extrabold text-slate-900">Default Configurations</span>
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-indigo-700">
+                  {defaultConfigExpanded ? 'Hide details' : 'Show details'}
+                  <ChevronDown
+                    aria-hidden="true"
+                    strokeWidth={3}
+                    className={`h-6 w-6 transition-transform duration-300 ease-in-out ${defaultConfigExpanded ? 'rotate-180' : ''}`}
+                  />
+                </span>
+              </button>
+              <div
+                id="airtel-default-configurations"
+                aria-hidden={!defaultConfigExpanded}
+                inert={!defaultConfigExpanded}
+                className={`grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none ${defaultConfigExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div className="space-y-4 px-5 pb-5">
+
             {/* WAV Upload & Audio URL Card */}
             <div className="p-5 rounded-xl border border-slate-200 bg-white space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -726,10 +756,42 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
               </div>
             </div>
 
-            {/* Purpose-wise Audio Rules (Toggle / Edit / Delete / Add New) */}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={manualConfigExpanded}
+                aria-controls="airtel-manual-configurations"
+                onClick={() => setManualConfigExpanded((expanded) => !expanded)}
+                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer hover:bg-slate-50 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+              >
+                <span className="text-lg sm:text-xl font-extrabold text-slate-900">Manual Configurations</span>
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-indigo-700">
+                  {manualConfigExpanded ? 'Hide details' : 'Show details'}
+                  <ChevronDown
+                    aria-hidden="true"
+                    strokeWidth={3}
+                    className={`h-6 w-6 transition-transform duration-300 ease-in-out ${manualConfigExpanded ? 'rotate-180' : ''}`}
+                  />
+                </span>
+              </button>
+              <div
+                id="airtel-manual-configurations"
+                aria-hidden={!manualConfigExpanded}
+                inert={!manualConfigExpanded}
+                className={`grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none ${manualConfigExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div className="p-5">
+
+            {/* Purpose-wise Audio Rules */}
             <div className="p-5 rounded-xl border border-slate-200 bg-white space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
+                <div className="flex-1">
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
                     <Zap className="w-4 h-4 text-indigo-600" />
                     <span>Purpose-wise Audio Triggers ({purposeRules.length})</span>
@@ -758,6 +820,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
                 </div>
               </div>
 
+              <div className="space-y-4">
               {/* Add New Purpose Form */}
               {showAddRule && (
                 <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
@@ -1115,7 +1178,12 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
                   })}
                 </div>
               )}
+                </div>
+                </div>
+              </div>
             </div>
+              </div>
+            </section>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
               <div className="text-xs text-slate-400">
