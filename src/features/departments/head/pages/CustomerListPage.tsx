@@ -46,7 +46,6 @@ import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.
 import { useAssigningUsers } from '../../hooks/useAssigningUsers'
 import {
   useOnboardingCustomersList,
-  useAuthOnboardingSummary,
   useCustomerList,
   useDepartmentCustomerRows,
 } from '../../hooks/useDepartmentUsersList'
@@ -54,6 +53,9 @@ import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDe
 import { getSession } from '../../../../app/auth/session'
 import {
   assignCustomerUser,
+  getCustomerList,
+  getDepartmentCustomerRows,
+  getOnboardingCustomers,
   LEGACY_CUSTOMER_ROWS_DEPARTMENTS,
   updateOnboardingStatus,
 } from '../../../../api/department-users.api'
@@ -395,17 +397,6 @@ export function CustomerListPage() {
     setPage(0)
   }
 
-  // 2. Summary counts: /api/auth/onboarding/summary (for onboarding)
-  const authSummaryQuery = useAuthOnboardingSummary(
-    {
-      department: currentDepartment,
-      startDate: dateFrom || undefined,
-      endDate: dateTo || undefined,
-      allTime: !dateFrom && !dateTo,
-    },
-    { enabled: false }, // Disabled per user request: no /onboarding/summary call on tab click or refresh
-  )
-
   // 3a. Onboarding customers live API: /api/auth/onboarding/customers?page=0&size=10
   const onboardingApiQuery = useOnboardingCustomersList({
     page,
@@ -456,6 +447,72 @@ export function CustomerListPage() {
   const departmentRowsQuery = useSlimList ? slimListQuery : legacyRowsQuery
 
   const activeCustomerQuery = useRowsEndpoint ? departmentRowsQuery : onboardingApiQuery
+
+  // All status totals come from the same list endpoint and filters as the table.
+  // Autowebsion has its own page/API and does not use this query.
+  const customerCountsQuery = useQuery({
+    queryKey: [
+      'department-customer-list-counts',
+      currentDepartment,
+      debouncedSearch,
+      selectedAssigneeId,
+      dateFrom,
+      dateTo,
+      completedFrom,
+      completedTo,
+      isOnboardingDept,
+      useSlimList,
+    ],
+    queryFn: async () => {
+      const filteredUser =
+        selectedAssigneeId &&
+        selectedAssigneeId !== 'all' &&
+        selectedAssigneeId !== 'assigned' &&
+        selectedAssigneeId !== 'unassigned'
+          ? selectedAssigneeId
+          : undefined
+
+      const fetchCount = async (status?: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED') => {
+        if (isOnboardingDept) {
+          const response = await getOnboardingCustomers({
+            page: 0,
+            size: 1,
+            searchParam: debouncedSearch.trim() || undefined,
+            startDate: dateFrom || undefined,
+            endDate: dateTo || undefined,
+            completionStartDate: completedFrom || undefined,
+            completionEndDate: completedTo || undefined,
+            status,
+            filteredUser,
+          })
+          return response.totalElements ?? 0
+        }
+
+        const params = {
+          page: 0,
+          size: 1,
+          searchParam: debouncedSearch.trim() || undefined,
+          statusFilter: status,
+          userFilter: filteredUser,
+          startDate: dateFrom || undefined,
+          endDate: dateTo || undefined,
+        }
+        const response = useSlimList
+          ? await getCustomerList(params)
+          : await getDepartmentCustomerRows({ ...params, compatible: true })
+        return response.totalElements ?? 0
+      }
+
+      const [all, pending, inProgress, completed] = await Promise.all([
+        fetchCount(),
+        fetchCount('PENDING'),
+        fetchCount('IN_PROGRESS'),
+        fetchCount('COMPLETED'),
+      ])
+      return { all, pending, inProgress, completed }
+    },
+    staleTime: 20_000,
+  })
 
   const onboardingCustomers = useMemo<OnboardingCustomer[]>(() => {
     if (useRowsEndpoint) {
@@ -717,76 +774,12 @@ export function CustomerListPage() {
     size,
   ])
 
-  const tabCounts = useMemo(() => {
-    if (useRowsEndpoint) {
-      const rows = departmentRowsQuery.data?.customers ?? []
-      const total = departmentRowsQuery.data?.totalElements ?? rows.length
-      return {
-        all: activeTab === 'all' ? total : undefined,
-        pending: activeTab === 'pending' ? total : undefined,
-        inProgress: activeTab === 'in-progress' ? total : undefined,
-        completed: activeTab === 'completed' ? total : undefined,
-      }
-    }
-
-    const apiSummary = onboardingApiQuery.data?.summary
-    const authData = authSummaryQuery.data
-
-    const all =
-      apiSummary?.total ??
-      authData?.totalCustomers ??
-      authData?.total ??
-      authData?.summary?.total ??
-      onboardingApiQuery.data?.totalElements ??
-      onboardingCustomers.length
-
-    const pending =
-      apiSummary?.pending ??
-      authData?.totalPendingOnboarding ??
-      authData?.pendingCustomers ??
-      authData?.pending ??
-      authData?.summary?.pending
-
-    const inProgress =
-      apiSummary?.inProgress ??
-      authData?.totalInProgressOnboarding ??
-      authData?.inProgressCustomers ??
-      authData?.inProgress ??
-      authData?.summary?.inProgress
-
-    const completed =
-      apiSummary?.completed ??
-      authData?.totalCompletedOnboarding ??
-      authData?.totalOnboardedCustomers ??
-      authData?.onboardedCustomers ??
-      authData?.completed ??
-      authData?.summary?.completed
-
-    // The customer-list endpoint is already filtered by the selected status.
-    // Its total is authoritative for the active tab; the summary endpoint can
-    // lag behind and has been observed returning 0 while matching rows exist.
-    const filteredApiTotal = onboardingApiQuery.data?.totalElements
-    const activeApiCount =
-      typeof filteredApiTotal === 'number' && filteredApiTotal > 0
-        ? filteredApiTotal
-        : onboardingCustomers.length
-
-    return {
-      // The open tab always shows the same number as the list below it.
-      all: activeTab === 'all' && onboardingApiQuery.data ? activeApiCount : all,
-      pending: activeTab === 'pending' ? activeApiCount : pending,
-      inProgress: activeTab === 'in-progress' ? activeApiCount : inProgress,
-      completed: activeTab === 'completed' ? activeApiCount : completed,
-    }
-    // activeTab and the list total must be listed, or the counts stay stale after a tab switch.
-  }, [
-    useRowsEndpoint,
-    activeTab,
-    departmentRowsQuery.data,
-    authSummaryQuery.data,
-    onboardingApiQuery.data,
-    onboardingCustomers.length,
-  ])
+  const tabCounts: {
+    all?: number
+    pending?: number
+    inProgress?: number
+    completed?: number
+  } = customerCountsQuery.data ?? {}
 
   const filteredCustomers = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase()
@@ -859,7 +852,7 @@ export function CustomerListPage() {
       const customer = onboardingCustomers.find((item) => item.id === customerId)
       notifyCustomerAssigned(customer ?? { id: customerId }, assigneeId)
       notify.success('Customer assigned', { id: toastId })
-      await activeCustomerQuery.refetch()
+      await Promise.all([activeCustomerQuery.refetch(), customerCountsQuery.refetch()])
     } catch (err: unknown) {
       console.error('Failed to assign user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to assign customer'
@@ -876,6 +869,7 @@ export function CustomerListPage() {
   async function handleRefreshList() {
     const [listResult] = await Promise.all([
       activeCustomerQuery.refetch(),
+      customerCountsQuery.refetch(),
       ...(isOnboardingDept ? [customersQuery.refetch()] : []),
     ])
     // Drop optimistic overrides so the freshly fetched status / assignee values are shown.
@@ -1128,6 +1122,7 @@ export function CustomerListPage() {
       )
 
       notify.success('Status updated', { id: statusToastId })
+      await customerCountsQuery.refetch()
 
       if (status === 'completed') {
         const customer = onboardingCustomers.find((item) => item.id === customerId)
@@ -1273,6 +1268,7 @@ export function CustomerListPage() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         tabCounts={tabCounts}
+        countsLoading={customerCountsQuery.isPending || (customerCountsQuery.isFetching && !customerCountsQuery.data)}
         searchSlot={
           <CustomersListSearchBar
             value={search}
@@ -1388,14 +1384,14 @@ export function CustomerListPage() {
         pageSize={size}
         totalResults={(() => {
           const apiTotal = activeCustomerQuery.data?.totalElements
-          if (typeof apiTotal === 'number' && apiTotal > 0) return apiTotal
+          if (typeof apiTotal === 'number') return apiTotal
           const activeCount =
             activeTab === 'all'
               ? tabCounts.all
               : activeTab === 'in-progress'
                 ? tabCounts.inProgress
                 : tabCounts[activeTab]
-          return typeof activeCount === 'number' && activeCount > 0
+          return typeof activeCount === 'number'
             ? activeCount
             : filteredCustomers.length
         })()}

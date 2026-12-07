@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   LayoutGrid,
   RotateCw,
+  Loader2,
   ShieldCheck,
   Maximize2,
   LogIn,
@@ -32,13 +33,14 @@ import { useLoginAsDepartment } from '../../features/auth/hooks/useLoginAsDepart
 import type { Department } from '../../features/departments/types/department.types'
 import './AdminOverview.css'
 
-type RangePreset = '7d' | '30d' | '90d' | '365d'
+type RangePreset = '7d' | '30d' | '90d' | '365d' | 'custom'
 
-const RANGE_OPTIONS: { value: RangePreset; label: string; chip: string; days: number }[] = [
+const RANGE_OPTIONS: { value: RangePreset; label: string; chip: string; days?: number }[] = [
   { value: '7d', label: 'Last 7 days', chip: '7 days', days: 7 },
   { value: '30d', label: 'Last 30 days', chip: '30 days', days: 30 },
   { value: '90d', label: 'Last 90 days', chip: 'Quarter', days: 90 },
   { value: '365d', label: 'Last 12 months', chip: '12 months', days: 365 },
+  { value: 'custom', label: 'Custom range', chip: 'Custom' },
 ]
 
 const numberFormat = new Intl.NumberFormat('en-IN')
@@ -121,15 +123,174 @@ function ServiceStatusDonut({
   )
 }
 
-function useRange(preset: RangePreset) {
+function SkeletonBar({ className = '' }: { className?: string }) {
+  return (
+    <span
+      className={`overview-skeleton-bar skeleton-shimmer ${className}`.trim()}
+      aria-hidden="true"
+    />
+  )
+}
+
+function DelayRowsSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <div className="overview-delay-row" key={index} aria-hidden="true">
+          <SkeletonBar className="overview-skeleton-bar--delay-label" />
+          <SkeletonBar className="overview-skeleton-bar--delay-track" />
+          <SkeletonBar className="overview-skeleton-bar--delay-stat" />
+        </div>
+      ))}
+    </>
+  )
+}
+
+function DepartmentHealthSkeleton({ count }: { count: number }) {
+  return (
+    <div className="overview-dept-grid" aria-hidden="true">
+      {Array.from({ length: Math.max(count, 3) }, (_, index) => (
+        <article className="overview-dept-card overview-skeleton-dept-card" key={index}>
+          <div className="overview-dept-card-top">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="overview-skeleton-avatar skeleton-shimmer" />
+              <div className="overview-skeleton-stack">
+                <SkeletonBar className="overview-skeleton-bar--title" />
+                <SkeletonBar className="overview-skeleton-bar--sub" />
+              </div>
+            </div>
+          </div>
+          <div className="overview-dept-card-counts">
+            <SkeletonBar className="overview-skeleton-bar--value" />
+            <SkeletonBar className="overview-skeleton-bar--tiny" />
+          </div>
+          <span className="overview-skeleton-track skeleton-shimmer" />
+          <div className="overview-dept-legend">
+            <SkeletonBar className="overview-skeleton-bar--legend" />
+            <SkeletonBar className="overview-skeleton-bar--legend" />
+            <SkeletonBar className="overview-skeleton-bar--legend" />
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function HeadsSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <div className="overview-head-row" key={index} aria-hidden="true">
+          <span className="overview-skeleton-rank skeleton-shimmer" />
+          <div className="overview-head-info min-w-0 flex-1">
+            <SkeletonBar className="overview-skeleton-bar--head-name" />
+            <SkeletonBar className="overview-skeleton-bar--sub" />
+          </div>
+          <div className="overview-head-stat-group">
+            <SkeletonBar className="overview-skeleton-bar--head-bar" />
+            <SkeletonBar className="overview-skeleton-bar--tiny" />
+          </div>
+          <span className="overview-skeleton-action skeleton-shimmer" />
+        </div>
+      ))}
+    </>
+  )
+}
+
+export function AdminOverviewSkeleton() {
+  return (
+    <div
+      className="overview-page-wrapper"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading overview"
+    >
+      <div className="overview-hero-frame">
+        <section className="overview-welcome-banner overview-skeleton-banner">
+          <div className="overview-skeleton-banner-left">
+            <span className="overview-skeleton-avatar overview-skeleton-avatar--hero skeleton-shimmer" />
+            <div className="overview-skeleton-stack">
+              <SkeletonBar className="overview-skeleton-bar--hero-title" />
+              <SkeletonBar className="overview-skeleton-bar--hero-sub" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="overview-kpi-grid">
+        {Array.from({ length: 6 }, (_, index) => (
+          <div className="overview-kpi-card" key={index}>
+            <div className="overview-kpi-head">
+              <SkeletonBar className="overview-skeleton-bar--label" />
+              <span className="overview-skeleton-icon skeleton-shimmer" aria-hidden="true" />
+            </div>
+            <SkeletonBar className="overview-skeleton-bar--value" />
+            <SkeletonBar className="overview-skeleton-bar--sub" />
+          </div>
+        ))}
+      </section>
+
+      <section className="overview-status-row">
+        <article className="overview-widget-card overview-skeleton-widget">
+          <SkeletonBar className="overview-skeleton-bar--section-title" />
+          <span className="overview-skeleton-donut skeleton-shimmer" aria-hidden="true" />
+        </article>
+        <article className="overview-widget-card overview-skeleton-widget">
+          <SkeletonBar className="overview-skeleton-bar--section-title" />
+          <div className="overview-delays-list">
+            <DelayRowsSkeleton />
+          </div>
+        </article>
+      </section>
+
+      <section className="overview-health-section">
+        <div className="overview-health-header">
+          <SkeletonBar className="overview-skeleton-bar--section-title" />
+        </div>
+        <DepartmentHealthSkeleton count={6} />
+      </section>
+
+      <section className="overview-bottom-grid overview-bottom-grid--single">
+        <article className="overview-widget-card overview-skeleton-widget">
+          <SkeletonBar className="overview-skeleton-bar--section-title" />
+          <div className="overview-heads-list">
+            <HeadsSkeleton />
+          </div>
+        </article>
+      </section>
+    </div>
+  )
+}
+
+function toDateInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function formatDateInput(value: string): string {
+  if (!value) return ''
+  return new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function useRange(preset: RangePreset, customStart: string, customEnd: string) {
   return useMemo(() => {
+    if (preset === 'custom') {
+      return {
+        startDate: `${customStart}T00:00:00`,
+        endDate: `${customEnd}T23:59:59`,
+      }
+    }
     const days = RANGE_OPTIONS.find((option) => option.value === preset)?.days ?? 30
     const end = new Date()
     const start = new Date(end)
     start.setDate(start.getDate() - days)
     start.setHours(0, 0, 0, 0)
     return { startDate: toLocalDateTimeParam(start), endDate: toLocalDateTimeParam(end) }
-  }, [preset])
+  }, [preset, customStart, customEnd])
 }
 
 type SortFilter = 'delayed' | 'customers' | 'alphabetical'
@@ -152,7 +313,13 @@ export function AdminOverview({
   const [preset, setPreset] = useState<RangePreset>('30d')
   const [sortFilter, setSortFilter] = useState<SortFilter>('delayed')
   const [loggingInEmail, setLoggingInEmail] = useState<string | null>(null)
-  const range = useRange(preset)
+  const [customStart, setCustomStart] = useState(() => {
+    const date = new Date()
+    date.setDate(date.getDate() - 30)
+    return toDateInputValue(date)
+  })
+  const [customEnd, setCustomEnd] = useState(() => toDateInputValue(new Date()))
+  const range = useRange(preset, customStart, customEnd)
 
   // Login-as API mutation
   const loginAsMutation = useLoginAsDepartment()
@@ -162,7 +329,7 @@ export function AdminOverview({
 
   // 1. Fetch Company-wide Totals and All Departments Breakdown in 1 Single Query
   const totalsQuery = useQuery({
-    queryKey: ['admin-summary-all', preset],
+    queryKey: ['admin-summary-all', preset, customStart, customEnd],
     queryFn: () => getAdminAllDepartmentsSummary(range),
     staleTime: 60_000,
   })
@@ -215,7 +382,7 @@ export function AdminOverview({
       const label = departmentLabel(departmentType)
       const headName = head?.name || head?.username || `${label} Head`
       const headEmail = head?.email || ''
-      const userCount = userCountByDept.get(departmentType) || 1
+      const userCount = userCountByDept.get(departmentType)
 
       const totalCustomers = summary?.totalCustomers ?? 0
       const delayedServices = summary?.delayedServices ?? 0
@@ -354,7 +521,21 @@ export function AdminOverview({
       : 0
 
   const activeRangeLabel =
-    RANGE_OPTIONS.find((r) => r.value === preset)?.label ?? 'Last 30 days'
+    preset === 'custom'
+      ? `${formatDateInput(customStart)} – ${formatDateInput(customEnd)}`
+      : RANGE_OPTIONS.find((r) => r.value === preset)?.label ?? 'Last 30 days'
+
+  const changeCustomStart = (value: string) => {
+    if (!value) return
+    setCustomStart(value)
+    if (value > customEnd) setCustomEnd(value)
+  }
+
+  const changeCustomEnd = (value: string) => {
+    if (!value) return
+    setCustomEnd(value)
+    if (value < customStart) setCustomStart(value)
+  }
 
   const kpis: {
     label: string
@@ -364,11 +545,11 @@ export function AdminOverview({
     tone: 'ink' | 'sky' | 'ok' | 'bad'
     loading: boolean
   }[] = [
-    { label: 'Customers', icon: Users, value: totals?.totalCustomers ?? 0, sub: 'Unique accounts', tone: 'ink', loading: totalsQuery.isPending },
-    { label: 'Pending', icon: Clock, value: totals?.pendingServices ?? 0, sub: `${pendingPercent}% of services`, tone: 'sky', loading: totalsQuery.isPending },
-    { label: 'In progress', icon: Zap, value: totals?.inProgressServices ?? 0, sub: 'Being worked on', tone: 'sky', loading: totalsQuery.isPending },
-    { label: 'Completed', icon: CheckCircle2, value: totals?.completedServices ?? 0, sub: `${completedPercent}% of services`, tone: 'ok', loading: totalsQuery.isPending },
-    { label: 'Delayed', icon: AlertTriangle, value: totals?.delayedServices ?? 0, sub: 'Past their TAT', tone: 'bad', loading: totalsQuery.isPending },
+    { label: 'Customers', icon: Users, value: totals?.totalCustomers ?? 0, sub: 'Unique customers in range', tone: 'ink', loading: totalsQuery.isPending },
+    { label: 'Pending services', icon: Clock, value: totals?.pendingServices ?? 0, sub: `${pendingPercent}% of all services`, tone: 'sky', loading: totalsQuery.isPending },
+    { label: 'In progress services', icon: Zap, value: totals?.inProgressServices ?? 0, sub: 'Currently being worked on', tone: 'sky', loading: totalsQuery.isPending },
+    { label: 'Completed services', icon: CheckCircle2, value: totals?.completedServices ?? 0, sub: `${completedPercent}% of all services`, tone: 'ok', loading: totalsQuery.isPending },
+    { label: 'Delayed services', icon: AlertTriangle, value: totals?.delayedServices ?? 0, sub: 'Past their TAT', tone: 'bad', loading: totalsQuery.isPending },
     { label: 'Departments', icon: LayoutGrid, value: departmentTypes.length, sub: 'All users in total', tone: 'ink', loading: false },
   ]
 
@@ -415,6 +596,27 @@ export function AdminOverview({
               </button>
             ))}
           </div>
+
+          {preset === 'custom' && (
+            <div className="overview-custom-range">
+              <input
+                type="date"
+                aria-label="Custom range start"
+                value={customStart}
+                max={customEnd}
+                onChange={(event) => changeCustomStart(event.target.value)}
+              />
+              <span>to</span>
+              <input
+                type="date"
+                aria-label="Custom range end"
+                value={customEnd}
+                min={customStart}
+                max={toDateInputValue(new Date())}
+                onChange={(event) => changeCustomEnd(event.target.value)}
+              />
+            </div>
+          )}
 
           {/* Refresh Button */}
           <button
@@ -497,7 +699,11 @@ export function AdminOverview({
                 </i>
               </div>
               <div className="overview-kpi-value">
-                {kpi.loading ? <span className="overview-skeleton" /> : numberFormat.format(kpi.value)}
+                {kpi.loading ? (
+                  <span className="inline-flex items-center gap-2 text-sm" role="status">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Loading...
+                  </span>
+                ) : numberFormat.format(kpi.value)}
               </div>
               <div className="overview-kpi-sub">{kpi.sub}</div>
             </div>
@@ -530,7 +736,9 @@ export function AdminOverview({
           </div>
 
           <div className="overview-delays-list">
-            {delayedRanking.length === 0 ? (
+            {totalsQuery.isPending ? (
+              <DelayRowsSkeleton />
+            ) : delayedRanking.length === 0 ? (
               <p className="overview-empty-state">No delayed customers reported across departments.</p>
             ) : (
               delayedRanking.map((dept) => {
@@ -591,8 +799,11 @@ export function AdminOverview({
         </div>
 
         {/* Department Health Grid */}
-        <div className="overview-dept-grid">
-          {sortedDepartments.map((dept) => {
+        {totalsQuery.isPending ? (
+          <DepartmentHealthSkeleton count={Math.max(departmentTypes.length, 3)} />
+        ) : (
+          <div className="overview-dept-grid">
+            {sortedDepartments.map((dept) => {
             const visual = getDepartmentVisual(dept.label)
             const completed = dept.completedServices
             const inProgress = dept.inProgressServices
@@ -702,7 +913,8 @@ export function AdminOverview({
               </article>
             )
           })}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* 5. DEPARTMENT HEADS ("Where delays are" moved up next to Service status) */}
@@ -715,7 +927,9 @@ export function AdminOverview({
           </div>
 
           <div className="overview-heads-list">
-            {rankedHeads.map((dept, index) => {
+            {totalsQuery.isPending || userCountsQuery.isPending ? (
+              <HeadsSkeleton />
+            ) : rankedHeads.map((dept, index) => {
               const rank = index + 1
               const rankClass =
                 rank === 1
@@ -741,7 +955,7 @@ export function AdminOverview({
                   <div className="overview-head-info min-w-0 flex-1">
                     <div className="overview-head-name truncate">{dept.headName}</div>
                     <div className="overview-head-sub truncate">
-                      {dept.label} • {dept.userCount} users
+                      {dept.label} • {dept.userCount == null ? '— users' : `${dept.userCount} users`}
                     </div>
                   </div>
 

@@ -6,11 +6,14 @@ import {
   Copy,
   Download,
   Edit3,
+  Eye,
   Globe,
   Loader2,
   Plus,
   Search,
+  Star,
   Trash2,
+  UserPlus,
   Users,
 } from "lucide-react";
 
@@ -33,6 +36,7 @@ import {
   useJobApplications,
   useJobs,
   useJobSummary,
+  useMoveApplicationToCandidates,
   useUpdateApplicationStatus,
   useUpdateJob,
   useUpdateJobStatus,
@@ -64,8 +68,6 @@ const EMPLOYMENT_TYPES: Array<{ value: JobEmploymentType; label: string }> = [
 const APPLICATION_STATUS_OPTIONS: Array<{ value: JobApplicationStatus; label: string; tone: string }> = [
   { value: "NEW", label: "New", tone: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300" },
   { value: "SHORTLISTED", label: "Shortlisted", tone: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
-  { value: "INTERVIEW_SCHEDULED", label: "Interview Scheduled", tone: "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300" },
-  { value: "HIRED", label: "Hired", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
   { value: "REJECTED", label: "Rejected", tone: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" },
 ];
 
@@ -80,6 +82,9 @@ const EMPTY_FORM: JobPostingInput = {
   department: "",
   location: "Jabalpur",
   employmentType: "FULL_TIME",
+  workMode: "ON_SITE",
+  priority: "NORMAL",
+  hiringManagerName: "",
   experienceRequired: "",
   salaryRange: "",
   openingsCount: 1,
@@ -120,6 +125,7 @@ export function JobsPage() {
   const [apiInfoOpen, setApiInfoOpen] = useState(false);
   const [selectedApp, setSelectedApp] = useState<JobApplication | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
+  const [ratingDraft, setRatingDraft] = useState<number>(0);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -162,6 +168,7 @@ export function JobsPage() {
   const updateJobStatus = useUpdateJobStatus();
   const deleteJob = useDeleteJob();
   const updateAppStatus = useUpdateApplicationStatus();
+  const moveToCandidates = useMoveApplicationToCandidates();
 
   const jobs = jobsRes?.data ?? [];
   const jobsMeta = jobsRes?.meta;
@@ -181,6 +188,9 @@ export function JobsPage() {
       department: job.department ?? "",
       location: job.location ?? "Jabalpur",
       employmentType: job.employmentType,
+      workMode: (job.workMode as JobPostingInput["workMode"]) ?? "ON_SITE",
+      priority: (job.priority as JobPostingInput["priority"]) ?? "NORMAL",
+      hiringManagerName: job.hiringManagerName ?? "",
       experienceRequired: job.experienceRequired ?? "",
       salaryRange: job.salaryRange ?? "",
       openingsCount: job.openingsCount ?? 1,
@@ -257,9 +267,21 @@ export function JobsPage() {
         applicationId: selectedApp.id,
         status: selectedApp.status,
         hrNotes: notesDraft,
+        rating: ratingDraft > 0 ? ratingDraft : null,
       });
-      toast.success("HR notes saved");
+      toast.success("HR review saved");
       setSelectedApp(null);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  };
+
+  const handleMoveToCandidates = async (app: JobApplication) => {
+    try {
+      const updated = await moveToCandidates.mutateAsync(app.id);
+      toast.success(
+        `${app.applicantName} moved to Candidates (#${updated.linkedCandidateId ?? ""})`,
+      );
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -269,6 +291,15 @@ export function JobsPage() {
     if (!app.resumeUrl) return;
     try {
       await jobsService.downloadResume(app.resumeUrl, app.resumeFileName ?? "resume.pdf");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    }
+  };
+
+  const handleViewResume = async (app: JobApplication) => {
+    if (!app.resumeUrl) return;
+    try {
+      await jobsService.viewResume(app.resumeUrl);
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     }
@@ -439,9 +470,27 @@ export function JobsPage() {
                   {jobs.map((job) => (
                     <tr key={job.id} className="hover:bg-surface-muted/40">
                       <td className="py-3 pr-4">
-                        <div className="font-semibold text-foreground">{job.title}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {job.jobCode} • Openings: {job.openingsCount}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-foreground">{job.title}</span>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            {job.jobCode}
+                          </span>
+                          {job.priority && job.priority !== "NORMAL" ? (
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                job.priority === "URGENT"
+                                  ? "bg-rose-500/15 text-rose-600"
+                                  : "bg-amber-500/15 text-amber-600"
+                              }`}
+                            >
+                              {job.priority}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          Openings: {job.hiredCount ?? 0}/{job.openingsCount} hired
+                          {job.workMode ? ` • ${job.workMode.replace("_", "-")}` : ""}
+                          {job.hiringManagerName ? ` • HM: ${job.hiringManagerName}` : ""}
                           {job.closingDate ? ` • Closes ${job.closingDate}` : ""}
                         </div>
                       </td>
@@ -469,8 +518,15 @@ export function JobsPage() {
                           className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary hover:bg-primary/20"
                         >
                           <Users className="h-3 w-3" />
-                          {job.applicationCount}
+                          {job.applicationCount} Applied
                         </button>
+                        {job.applicationCount > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+                            <span>Shortlisted: {job.shortlistedCount ?? 0}</span>
+                            <span>• Interview: {job.interviewCount ?? 0}</span>
+                            <span>• Hired: {job.hiredCount ?? 0}</span>
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 pr-4">
                         <Select
@@ -489,6 +545,16 @@ export function JobsPage() {
                       </td>
                       <td className="py-3 text-right">
                         <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(`https://mbgcard.in/careers/${job.slug}`)
+                            }
+                            title="Copy public apply link"
+                            className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-muted hover:text-primary"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(job)}
@@ -600,6 +666,7 @@ export function JobsPage() {
                     <th className="py-3 pr-4">Applicant</th>
                     <th className="py-3 pr-4">Applied For</th>
                     <th className="py-3 pr-4">Exp & CTC</th>
+                    <th className="py-3 pr-4">Links</th>
                     <th className="py-3 pr-4">Resume</th>
                     <th className="py-3 pr-4">Status</th>
                     <th className="py-3 text-right">Notes</th>
@@ -609,7 +676,20 @@ export function JobsPage() {
                   {applications.map((app) => (
                     <tr key={app.id} className="hover:bg-surface-muted/40">
                       <td className="py-3 pr-4">
-                        <div className="font-semibold text-foreground">{app.applicantName}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-foreground">{app.applicantName}</span>
+                          {app.applicationCode ? (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                              {app.applicationCode}
+                            </span>
+                          ) : null}
+                          {app.rating ? (
+                            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-500">
+                              <Star className="h-3 w-3 fill-amber-400" />
+                              {app.rating}
+                            </span>
+                          ) : null}
+                        </div>
                         <div className="text-xs text-muted-foreground">
                           {app.email} • {app.phone}
                           {app.city ? ` • ${app.city}` : ""}
@@ -627,15 +707,55 @@ export function JobsPage() {
                         </div>
                       </td>
                       <td className="py-3 pr-4">
+                        {app.linkedinUrl || app.portfolioUrl ? (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {app.linkedinUrl && (
+                              <a
+                                href={app.linkedinUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs font-medium text-primary hover:bg-surface-muted"
+                              >
+                                LinkedIn ↗
+                              </a>
+                            )}
+                            {app.portfolioUrl && (
+                              <a
+                                href={app.portfolioUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs font-medium text-primary hover:bg-surface-muted"
+                              >
+                                Portfolio ↗
+                              </a>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4">
                         {app.resumeUrl ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleDownloadResume(app)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-primary hover:bg-surface-muted"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            Resume
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleViewResume(app)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted"
+                              title="View Resume"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDownloadResume(app)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-primary hover:bg-surface-muted"
+                              title="Download Resume"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              Resume
+                            </button>
+                          </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">Not uploaded</span>
                         )}
@@ -643,29 +763,57 @@ export function JobsPage() {
                       <td className="py-3 pr-4">
                         <Select
                           value={app.status}
+                          disabled={app.status === "REJECTED"}
                           onChange={(e) =>
                             void handleAppStatusChange(app, e.target.value as JobApplicationStatus)
                           }
                           className="h-8 w-40 text-xs"
                         >
                           {APPLICATION_STATUS_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
+                            <option
+                              key={opt.value}
+                              value={opt.value}
+                              disabled={
+                                (app.status === "SHORTLISTED" && opt.value === "NEW") ||
+                                (app.status === "REJECTED" && opt.value !== "REJECTED")
+                              }
+                            >
                               {opt.label}
                             </option>
                           ))}
                         </Select>
                       </td>
                       <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedApp(app);
-                            setNotesDraft(app.hrNotes ?? "");
-                          }}
-                          className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted"
-                        >
-                          {app.hrNotes ? "View/Edit Notes" : "Add Notes"}
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          {app.linkedCandidateId ? (
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Candidate #{app.linkedCandidateId}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void handleMoveToCandidates(app)}
+                              disabled={moveToCandidates.isPending}
+                              title="Shortlist & move to Candidates recruitment pipeline"
+                              className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 disabled:opacity-50"
+                            >
+                              <UserPlus className="h-3.5 w-3.5" />
+                              Move to Candidates
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedApp(app);
+                              setNotesDraft(app.hrNotes ?? "");
+                              setRatingDraft(app.rating ?? 0);
+                            }}
+                            className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted"
+                          >
+                            {app.hrNotes || app.rating ? "Review" : "Add Notes"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -756,6 +904,38 @@ export function JobsPage() {
                   </option>
                 ))}
               </Select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-foreground">Work Mode</label>
+              <Select
+                value={form.workMode ?? "ON_SITE"}
+                onChange={(e) => setForm({ ...form, workMode: e.target.value })}
+              >
+                <option value="ON_SITE">On-Site</option>
+                <option value="HYBRID">Hybrid</option>
+                <option value="REMOTE">Remote</option>
+              </Select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-foreground">Priority</label>
+              <Select
+                value={form.priority ?? "NORMAL"}
+                onChange={(e) => setForm({ ...form, priority: e.target.value })}
+              >
+                <option value="NORMAL">Normal</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
+              </Select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-foreground">Hiring Manager</label>
+              <input
+                type="text"
+                value={form.hiringManagerName ?? ""}
+                onChange={(e) => setForm({ ...form, hiringManagerName: e.target.value })}
+                placeholder="e.g. Mr. Utkarsh Jain"
+                className={inputClass}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-foreground">Experience Required</label>
@@ -894,15 +1074,131 @@ export function JobsPage() {
       <Dialog
         open={Boolean(selectedApp)}
         onClose={() => setSelectedApp(null)}
-        title={selectedApp ? `Notes — ${selectedApp.applicantName}` : "Notes"}
+        title={selectedApp ? `Review — ${selectedApp.applicantName}` : "Review Application"}
       >
         <div className="space-y-4">
+          {selectedApp && (
+            <div className="rounded-xl border border-border bg-surface-muted/60 p-3 text-xs space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                <div>
+                  <span className="font-mono font-semibold text-foreground">{selectedApp.applicationCode}</span>
+                  <span className="mx-1.5 text-muted-foreground">•</span>
+                  <span className="font-medium text-foreground">{selectedApp.jobTitle}</span>
+                  {selectedApp.jobCode && (
+                    <span className="ml-1 text-muted-foreground">({selectedApp.jobCode})</span>
+                  )}
+                </div>
+                {selectedApp.resumeUrl && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleViewResume(selectedApp)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted transition-colors"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadResume(selectedApp)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground hover:bg-surface-muted transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Resume
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-muted-foreground">
+                <div>
+                  <span className="font-semibold text-foreground">Email: </span>
+                  <a href={`mailto:${selectedApp.email}`} className="text-primary hover:underline break-all">
+                    {selectedApp.email}
+                  </a>
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Phone: </span>
+                  <a href={`tel:${selectedApp.phone}`} className="text-primary hover:underline">
+                    {selectedApp.phone}
+                  </a>
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">City: </span>
+                  {selectedApp.city || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Experience: </span>
+                  {selectedApp.totalExperience || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Current CTC: </span>
+                  {selectedApp.currentCtc || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Expected CTC: </span>
+                  {selectedApp.expectedCtc || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-foreground">Notice Period: </span>
+                  {selectedApp.noticePeriod || "—"}
+                </div>
+              </div>
+
+              {(selectedApp.linkedinUrl || selectedApp.portfolioUrl) && (
+                <div className="flex flex-wrap gap-3 pt-1 border-t border-border/60">
+                  {selectedApp.linkedinUrl && (
+                    <a
+                      href={selectedApp.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary hover:underline"
+                    >
+                      LinkedIn Profile ↗
+                    </a>
+                  )}
+                  {selectedApp.portfolioUrl && (
+                    <a
+                      href={selectedApp.portfolioUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary hover:underline"
+                    >
+                      Portfolio / Website ↗
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {selectedApp?.coverLetter && (
             <div className="rounded-lg bg-surface-muted p-3 text-xs text-muted-foreground">
               <strong className="block text-foreground mb-1">Cover Letter / Message:</strong>
               {selectedApp.coverLetter}
             </div>
           )}
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-foreground">Candidate Rating</label>
+            <div className="flex items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRatingDraft(star)}
+                  className="rounded p-1 hover:bg-surface-muted"
+                >
+                  <Star
+                    className={`h-5 w-5 ${
+                      star <= ratingDraft ? "fill-amber-400 text-amber-500" : "text-slate-300"
+                    }`}
+                  />
+                </button>
+              ))}
+              {ratingDraft > 0 && (
+                <span className="ml-2 text-xs text-muted-foreground">{ratingDraft}/5</span>
+              )}
+            </div>
+          </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-foreground">HR Review Notes</label>
             <textarea

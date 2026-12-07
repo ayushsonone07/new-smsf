@@ -1,5 +1,9 @@
 export type JobPostingStatus = "DRAFT" | "OPEN" | "CLOSED";
 
+export type JobWorkMode = "ON_SITE" | "HYBRID" | "REMOTE";
+
+export type JobPriority = "URGENT" | "HIGH" | "NORMAL";
+
 export type JobEmploymentType =
   | "FULL_TIME"
   | "PART_TIME"
@@ -33,7 +37,14 @@ export interface JobPosting {
   closingDate?: string | null;
   publishedAt?: string | null;
   status: JobPostingStatus;
+  workMode?: JobWorkMode | string | null;
+  priority?: JobPriority | string | null;
+  hiringManagerName?: string | null;
   applicationCount: number;
+  shortlistedCount?: number;
+  interviewCount?: number;
+  hiredCount?: number;
+  rejectedCount?: number;
   createdAt: string;
   updatedAt?: string | null;
 }
@@ -53,6 +64,9 @@ export interface JobPostingInput {
   qualifications?: string;
   closingDate?: string;
   status?: JobPostingStatus;
+  workMode?: JobWorkMode | string;
+  priority?: JobPriority | string;
+  hiringManagerName?: string;
 }
 
 export interface JobPostingSummary {
@@ -74,6 +88,7 @@ export interface JobPostingListParams {
 
 export interface JobApplication {
   id: number;
+  applicationCode?: string | null;
   jobPostingId: number;
   jobCode: string;
   jobTitle: string;
@@ -92,6 +107,8 @@ export interface JobApplication {
   resumeFileName?: string | null;
   status: JobApplicationStatus;
   hrNotes?: string | null;
+  rating?: number | null;
+  linkedCandidateId?: number | null;
   reviewedByName?: string | null;
   reviewedAt?: string | null;
   createdAt: string;
