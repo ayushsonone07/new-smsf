@@ -185,14 +185,40 @@ export interface AirtelObdResponseItem {
   receivedAt?: string
 }
 
+export interface AirtelPurposeAudioRule {
+  id: string
+  eventKey: string
+  label: string
+  source: string
+  enabled: boolean
+  mode: 'DTMF' | 'AUDIO'
+  allowedInput: string
+  cooldownMinutes: number
+  audioUrl: string
+  audioFileName?: string
+  audioUploadedAt?: string
+}
+
 export interface AirtelObdConfig {
   enabled: boolean
   dtmfEnabled: boolean
   defaultAudioUrl: string
+  defaultAudioFileName?: string
+  audioUploadedAt?: string
   allowedInput: string
   cooldownMinutes: number
+  purposeRules?: AirtelPurposeAudioRule[]
   updatedBy?: string
   updatedAt?: string
+}
+
+export interface UploadAirtelAudioResponse {
+  success?: boolean
+  audioUrl: string
+  fileName?: string
+  uploadedAt?: string
+  savedAsDefault?: boolean
+  message?: string
 }
 
 export async function getAirtelObdConfig(): Promise<AirtelObdConfig> {
@@ -207,6 +233,19 @@ export async function updateAirtelObdConfig(input: Partial<AirtelObdConfig>): Pr
     body: JSON.stringify(input),
   })
   return res?.data ?? res
+}
+
+export async function uploadAirtelObdAudio(
+  file: File,
+  saveAsDefault = false,
+): Promise<UploadAirtelAudioResponse> {
+  const formData = new FormData()
+  formData.append('files', file)
+  formData.append('saveAsDefault', String(saveAsDefault))
+  return authedApiRequest<UploadAirtelAudioResponse>(`${VOICE_API_BASE}/airtel/obd/upload-audio`, {
+    method: 'POST',
+    body: formData,
+  })
 }
 
 export interface AirtelObdResponsePage extends VoiceCampaignPagination {

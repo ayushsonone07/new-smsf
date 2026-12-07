@@ -8,26 +8,34 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Power,
-  Save,
+  Upload,
 } from 'lucide-react'
 import {
-  getAirtelObdConfig,
   getAirtelObdResponses,
   launchAirtelObdCampaign,
-  updateAirtelObdConfig,
-  type AirtelObdConfig,
+  uploadAirtelObdAudio,
   type AirtelObdResponseItem,
 } from '../../../api/voice-campaign.api'
+import { AirtelSettingsTab } from './AirtelSettingsTab'
+import { prepareAirtelWavFile } from '../../../utils/wavConverter'
 
 interface AirtelCampaignTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
+  hideConfigBanner?: boolean
+  externalRefreshSignal?: number
+  syncedAudioUrl?: string
 }
 
 const DEFAULT_DTMF_AUDIO =
   'https://openapi.airtel.in/gateway/airtel-xchange/assets/audios/admin/tts/static_tts/30-11-2026/680/1370301680_680.wav'
 
-export function AirtelCampaignTab({ onNotify }: AirtelCampaignTabProps) {
+export function AirtelCampaignTab({
+  onNotify,
+  hideConfigBanner = false,
+  externalRefreshSignal = 0,
+  syncedAudioUrl,
+}: AirtelCampaignTabProps) {
+  const [subView, setSubView] = useState<'campaigns' | 'settings'>('campaigns')
   const [responses, setResponses] = useState<AirtelObdResponseItem[]>([])
   const [loading, setLoading] = useState(true)
   const [dtmfFilter, setDtmfFilter] = useState('')
@@ -42,61 +50,13 @@ export function AirtelCampaignTab({ onNotify }: AirtelCampaignTabProps) {
   const [audioUrl, setAudioUrl] = useState(DEFAULT_DTMF_AUDIO)
   const [allowedInput, setAllowedInput] = useState('1,2')
   const [launching, setLaunching] = useState(false)
-
-  const [config, setConfig] = useState<AirtelObdConfig>({
-    enabled: true,
-    dtmfEnabled: true,
-    defaultAudioUrl: DEFAULT_DTMF_AUDIO,
-    allowedInput: '1,2',
-    cooldownMinutes: 2,
-  })
-  const [savingConfig, setSavingConfig] = useState(false)
-
-  const loadConfig = async () => {
-    try {
-      const cfg = await getAirtelObdConfig()
-      if (cfg) setConfig(cfg)
-    } catch {
-      // Keep default state if backend hasn't been restarted yet
-    }
-  }
+  const [uploadingAudio, setUploadingAudio] = useState(false)
 
   useEffect(() => {
-    loadConfig()
-  }, [])
-
-  const handleToggleService = async () => {
-    const nextEnabled = !config.enabled
-    setSavingConfig(true)
-    try {
-      const updated = await updateAirtelObdConfig({ enabled: nextEnabled })
-      setConfig(updated)
-      onNotify(`Airtel OBD service ${nextEnabled ? 'enabled' : 'disabled'}`, 'success')
-    } catch {
-      onNotify('Failed to update Airtel OBD service status', 'error')
-    } finally {
-      setSavingConfig(false)
+    if (syncedAudioUrl && syncedAudioUrl.trim()) {
+      setAudioUrl(syncedAudioUrl.trim())
     }
-  }
-
-  const handleSaveConfig = async () => {
-    setSavingConfig(true)
-    try {
-      const updated = await updateAirtelObdConfig({
-        enabled: config.enabled,
-        dtmfEnabled: config.dtmfEnabled,
-        defaultAudioUrl: config.defaultAudioUrl,
-        allowedInput: config.allowedInput,
-        cooldownMinutes: config.cooldownMinutes,
-      })
-      setConfig(updated)
-      onNotify('Airtel OBD settings saved', 'success')
-    } catch {
-      onNotify('Failed to save Airtel OBD settings', 'error')
-    } finally {
-      setSavingConfig(false)
-    }
-  }
+  }, [syncedAudioUrl])
 
   const loadResponses = async (targetPage = page, targetDtmf = dtmfFilter) => {
     setLoading(true)
@@ -123,7 +83,30 @@ export function AirtelCampaignTab({ onNotify }: AirtelCampaignTabProps) {
 
   useEffect(() => {
     loadResponses(page, dtmfFilter)
-  }, [page, dtmfFilter])
+  }, [page, dtmfFilter, externalRefreshSignal])
+
+  const handleQuickWavUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0]
+    e.target.value = ''
+    if (!rawFile) return
+
+    setUploadingAudio(true)
+    try {
+      const { file: preparedFile, converted } = await prepareAirtelWavFile(rawFile)
+      const res = await uploadAirtelObdAudio(preparedFile, false)
+      setAudioUrl(res.audioUrl)
+      onNotify(
+        converted
+          ? `Converted "${rawFile.name}" to 8kHz mono PCM .wav & uploaded! Audio URL updated.`
+          : `Uploaded "${preparedFile.name}" to Airtel. Audio URL updated for this campaign.`,
+        'success',
+      )
+    } catch (err: any) {
+      onNotify(err?.message || 'Failed to upload .wav audio prompt to Airtel', 'error')
+    } finally {
+      setUploadingAudio(false)
+    }
+  }
 
   const handleLaunch = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -163,92 +146,43 @@ export function AirtelCampaignTab({ onNotify }: AirtelCampaignTabProps) {
 
   return (
     <div className="space-y-6">
-      {/* Service Toggle & Automated Trigger Settings */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                config.enabled ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              <Power className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Airtel OBD Service Status</h2>
-              <p className="text-[11px] text-slate-500">
-                Enable or disable automated Airtel OBD calls for ticket, SOP &amp; registration events
-              </p>
-            </div>
-          </div>
-
+      {!hideConfigBanner && (
+        <div className="flex items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm w-fit">
           <button
             type="button"
-            disabled={savingConfig}
-            onClick={handleToggleService}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-              config.enabled
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+            onClick={() => setSubView('campaigns')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              subView === 'campaigns'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <Power className="w-3.5 h-3.5" />
-            <span>{config.enabled ? 'Enabled (Click to Disable)' : 'Disabled (Click to Enable)'}</span>
+            Airtel Campaign
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubView('settings')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+              subView === 'settings'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            Airtel OBD Settings
           </button>
         </div>
+      )}
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
-          <div className="md:col-span-2">
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Default Trigger Audio URL
-            </label>
-            <input
-              type="text"
-              value={config.defaultAudioUrl || ''}
-              onChange={(e) => setConfig((c) => ({ ...c, defaultAudioUrl: e.target.value }))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Trigger Mode
-            </label>
-            <select
-              value={config.dtmfEnabled ? 'DTMF' : 'AUDIO'}
-              onChange={(e) => setConfig((c) => ({ ...c, dtmfEnabled: e.target.value === 'DTMF' }))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-            >
-              <option value="DTMF">DTMF (1/2 Input)</option>
-              <option value="AUDIO">Plain Audio</option>
-            </select>
-          </div>
-
-          <div className="flex items-end gap-2">
-            <div className="flex-1">
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                Cooldown (min)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={config.cooldownMinutes ?? 2}
-                onChange={(e) => setConfig((c) => ({ ...c, cooldownMinutes: Number(e.target.value) || 0 }))}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
-            <button
-              type="button"
-              disabled={savingConfig}
-              onClick={handleSaveConfig}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      {!hideConfigBanner && subView === 'settings' ? (
+        <AirtelSettingsTab
+          onBack={() => setSubView('campaigns')}
+          onNotify={onNotify}
+          onSaved={(cfg) => {
+            if (cfg.defaultAudioUrl) setAudioUrl(cfg.defaultAudioUrl)
+          }}
+        />
+      ) : (
+        <>
 
       {/* Launch Campaign Card */}
       <form
@@ -307,9 +241,37 @@ export function AirtelCampaignTab({ onNotify }: AirtelCampaignTabProps) {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-              Audio URL *
-            </label>
+            <div className="flex items-center justify-between mb-1 gap-2">
+              <label className="block text-[11px] font-semibold text-slate-600">
+                Audio URL *
+              </label>
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer whitespace-nowrap">
+                  {uploadingAudio ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Upload className="w-3 h-3" />
+                  )}
+                  <span>{uploadingAudio ? 'Uploading...' : 'Upload .wav'}</span>
+                  <input
+                    type="file"
+                    accept=".wav,.mp3,audio/*"
+                    disabled={uploadingAudio}
+                    onChange={handleQuickWavUpload}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!audioUrl}
+                  onClick={() => setAudioUrl('')}
+                  className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                >
+                  <X className="w-3 h-3" />
+                  <span>Remove File</span>
+                </button>
+              </div>
+            </div>
             <input
               type="text"
               value={audioUrl}
@@ -524,6 +486,9 @@ export function AirtelCampaignTab({ onNotify }: AirtelCampaignTabProps) {
             </pre>
           </div>
         </div>
+      )}
+
+        </>
       )}
     </div>
   )

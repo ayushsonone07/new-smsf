@@ -28,6 +28,7 @@ import {
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 import { VoiceSettingsModal } from './VoiceSettingsModal'
 import { AirtelCampaignTab } from '../../config/tabs/AirtelCampaignTab'
+import { AirtelSettingsTab } from '../../config/tabs/AirtelSettingsTab'
 
 const formatDateTime = (iso?: string | null): string => {
   if (!iso) return '—'
@@ -80,7 +81,7 @@ const CampaignStatusBadge = ({ status }: { status?: string | null }) => {
 }
 
 export function AdminVoiceCampaignPage() {
-  const [activeTab, setActiveTab] = useState<'cloudshope' | 'airtel'>('cloudshope')
+  const [activeTab, setActiveTab] = useState<'cloudshope' | 'airtel' | 'airtel-settings'>('cloudshope')
   const [banner, setBanner] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [page, setPage] = useState(0)
   const pageSize = 15
@@ -90,6 +91,8 @@ export function AdminVoiceCampaignPage() {
   const [toDate, setToDate] = useState('')
   const [selectedCall, setSelectedCall] = useState<VoiceCampaignItem | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [airtelRefreshSignal, setAirtelRefreshSignal] = useState(0)
+  const [syncedAirtelAudioUrl, setSyncedAirtelAudioUrl] = useState<string | undefined>(undefined)
 
   const queryParams: VoiceCampaignQuery = {
     page,
@@ -111,6 +114,7 @@ export function AdminVoiceCampaignPage() {
     queryKey: ['voice-campaigns', queryParams],
     queryFn: () => getVoiceCampaigns(queryParams),
     placeholderData: keepPreviousData,
+    enabled: activeTab === 'cloudshope',
   })
 
   const {
@@ -119,9 +123,14 @@ export function AdminVoiceCampaignPage() {
   } = useQuery({
     queryKey: ['voice-campaigns-analytics'],
     queryFn: getVoiceCampaignAnalytics,
+    enabled: activeTab === 'cloudshope',
   })
 
   const handleRefresh = async () => {
+    if (activeTab === 'airtel') {
+      setAirtelRefreshSignal((n) => n + 1)
+      return
+    }
     await Promise.all([refetchCampaigns(), refetchAnalytics()])
   }
 
@@ -169,26 +178,32 @@ export function AdminVoiceCampaignPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-800 tracking-tight">Voice Campaigns (OBD)</h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Outbound automated voice broadcasting, ticket alerts, and Cloudshope campaign history
+              {activeTab === 'airtel'
+                ? 'Airtel OBD campaign launcher, prompt audio uploads, and live DTMF / CDR responses'
+                : activeTab === 'airtel-settings'
+                  ? 'Airtel OBD configuration, 8kHz PCM .wav prompt uploads & 60-day URL tracking'
+                  : 'Outbound automated voice broadcasting, ticket alerts, and Cloudshope campaign history'}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setIsSettingsOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition shadow-sm"
-          >
-            <Settings className="h-4 w-4 text-slate-500" />
-            <span>Voice OBD Settings</span>
-          </button>
+          {activeTab === 'cloudshope' && (
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen(true)}
+              className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition shadow-sm cursor-pointer"
+            >
+              <Settings className="h-4 w-4 text-slate-500" />
+              <span>Voice OBD Settings</span>
+            </button>
+          )}
           <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />
         </div>
       </div>
 
       {/* Provider Tabs */}
-      <div className="flex items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-sm w-fit">
+      <div className="flex flex-wrap items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-sm w-fit">
         <button
           type="button"
           onClick={() => setActiveTab('cloudshope')}
@@ -211,6 +226,18 @@ export function AdminVoiceCampaignPage() {
         >
           Airtel Campaign
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('airtel-settings')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+            activeTab === 'airtel-settings'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Settings className="h-3.5 w-3.5" />
+          <span>Airtel OBD Settings</span>
+        </button>
       </div>
 
       {banner && (
@@ -225,8 +252,22 @@ export function AdminVoiceCampaignPage() {
         </div>
       )}
 
-      {activeTab === 'airtel' ? (
+      {activeTab === 'airtel-settings' ? (
+        <AirtelSettingsTab
+          onBack={() => setActiveTab('airtel')}
+          onNotify={(msg, type = 'success') => {
+            setBanner({ msg, type })
+            setTimeout(() => setBanner((c) => (c?.msg === msg ? null : c)), 4000)
+          }}
+          onSaved={(cfg) => {
+            if (cfg.defaultAudioUrl) setSyncedAirtelAudioUrl(cfg.defaultAudioUrl)
+          }}
+        />
+      ) : activeTab === 'airtel' ? (
         <AirtelCampaignTab
+          hideConfigBanner
+          externalRefreshSignal={airtelRefreshSignal}
+          syncedAudioUrl={syncedAirtelAudioUrl}
           onNotify={(msg, type = 'success') => {
             setBanner({ msg, type })
             setTimeout(() => setBanner((c) => (c?.msg === msg ? null : c)), 4000)
@@ -594,15 +635,15 @@ export function AdminVoiceCampaignPage() {
           </div>
         </div>
       )}
+        </>
+      )}
 
-      {/* Voice OBD Settings Modal */}
+      {/* Voice OBD Settings Modal (Cloudshope) */}
       <VoiceSettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         onSaved={handleRefresh}
       />
-        </>
-      )}
     </div>
   )
 }
