@@ -135,6 +135,33 @@
   box-shadow: 0 1px 2px rgba(15, 27, 45, 0.08), 0 1px 1px rgba(15, 27, 45, 0.04);
 }
 
+.overview-custom-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #e3e9f2;
+}
+
+.overview-custom-range input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #cfd9e6;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f1b2d;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.overview-custom-range span {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .overview-action-btn {
   width: 36px;
   height: 36px;
@@ -261,21 +288,24 @@
 
 .overview-kpi-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   color: #5f6f84;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
 .overview-kpi-head > span {
   flex: 1;
   min-width: 0;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .overview-kpi-icon {
