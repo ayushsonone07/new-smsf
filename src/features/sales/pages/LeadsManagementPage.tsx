@@ -39,6 +39,7 @@ import { LeadDetailsModal } from '../components/LeadDetailsModal'
 import { TelecallerActionModal } from '../components/TelecallerActionModal'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
 import { GeneratePaymentModal } from '../components/GeneratePaymentModal'
+import { BuyPlanModal } from '../components/BuyPlanModal'
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
 import { SalesSummaryView } from '../components/SalesSummaryView'
@@ -1077,6 +1078,8 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const [leadsToTransfer, setLeadsToTransfer] = useState<LeadInfo[]>([])
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [selectedLeadForPayment, setSelectedLeadForPayment] = useState<LeadInfo | null>(null)
+  const [buyPlanModalOpen, setBuyPlanModalOpen] = useState(false)
+  const [selectedLeadForBuyPlan, setSelectedLeadForBuyPlan] = useState<LeadInfo | null>(null)
 
   const [telecallerModalOpen, setTelecallerModalOpen] = useState(false)
   const [telecallerMode, setTelecallerMode] = useState<'follow_up' | 'assign'>('follow_up')
@@ -1582,20 +1585,21 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                   <th className="py-3 px-4 min-w-[120px]">STATUS</th>
                   <th className="py-3 px-4 min-w-[140px]">ASSIGNED REP</th>
                   <th className="py-3 px-4 min-w-[110px] text-center">PAYMENT</th>
+                  <th className="py-3 px-4 min-w-[115px] text-center">BUY</th>
                   <th className="py-3 px-4 w-14 text-center">ACTIONS</th>
                 </tr>
               </thead>
               <tbody>
                 {loading && !refreshing ? (
                   <tr>
-                    <td colSpan={7} className="py-16 text-center text-slate-400">
+                    <td colSpan={8} className="py-16 text-center text-slate-400">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
                       <span>Loading leads data...</span>
                     </td>
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center">
+                    <td colSpan={8} className="py-12 text-center">
                       <div className="max-w-md mx-auto p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl">
                         <p className="font-semibold text-xs mb-1">Failed to fetch leads</p>
                         <p className="text-xs text-rose-600 mb-2">{error}</p>
@@ -1611,7 +1615,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                   </tr>
                 ) : leads.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-16 text-center">
+                    <td colSpan={8} className="py-16 text-center">
                       <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
                         <FileSpreadsheet className="w-6 h-6" />
                       </div>
@@ -1723,6 +1727,20 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                               Generate Link
                             </button>
                           )}
+                        </td>
+
+                        {/* Buy */}
+                        <td className="py-3 px-4 text-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedLeadForBuyPlan(lead)
+                              setBuyPlanModalOpen(true)
+                            }}
+                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                          >
+                            Buy Plan
+                          </button>
                         </td>
 
                         {/* Actions matching admin-customer-view-button */}
@@ -1856,6 +1874,31 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
               )
             )
           }
+          void fetchLeadsData()
+        }}
+      />
+
+      <BuyPlanModal
+        isOpen={buyPlanModalOpen}
+        onClose={() => {
+          setBuyPlanModalOpen(false)
+          setSelectedLeadForBuyPlan(null)
+        }}
+        lead={selectedLeadForBuyPlan}
+        funnels={funnels}
+        leadTypeOptions={LEAD_TYPE_OPTIONS}
+        onSuccess={(res, updatedLead) => {
+          showToast(
+            res.emailSent
+              ? 'Buy Plan link generated, copied, and proposal emailed!'
+              : 'Buy Plan payment link generated and copied!',
+            'success',
+          )
+          setLeads((prev) =>
+            prev.map((l) =>
+              l.leadId === res.leadId ? { ...l, ...updatedLead, paymentLink: res.paymentLink } : l
+            )
+          )
           void fetchLeadsData()
         }}
       />
