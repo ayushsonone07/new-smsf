@@ -59,10 +59,7 @@ export function LoginPage() {
       <section className="login-card" aria-labelledby="login-title">
         <LoginMascot mood={mood} lookX={Math.min(1, email.length / 28)} />
         <img src="/mbg-card-logo.svg" alt="MBG Card" className="login-card__logo" />
-        <div>
-          <h1 id="login-title" className="login-card__title">Sign in with email</h1>
-          <p className="login-card__sub">One sign-in for admins, department heads, team members and customers.</p>
-        </div>
+        <h1 id="login-title" className="login-card__title">Sign in with email</h1>
 
         <form onSubmit={handleCredentialsSubmit} className="login-form">
           <label className="login-field" htmlFor="login-email">
