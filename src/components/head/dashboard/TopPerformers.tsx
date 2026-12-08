@@ -37,7 +37,7 @@ export function TopPerformers({
             style={{
               padding: '24px 16px',
               textAlign: 'center',
-              color: '#64748b',
+              color: '#5f6f84',
               fontSize: 13,
             }}
           >

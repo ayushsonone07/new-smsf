@@ -1,4 +1,4 @@
-import { authedApiRequest } from './client'
+import { apiRequest, authedApiRequest } from './client'
 import {
   isSalesFamilyDepartment,
   LEAD_ASSIGNABLE_SALES_DEPARTMENTS,
@@ -21,6 +21,7 @@ export interface LeadInfo {
   leadTag?: string
   isPaymentDone?: boolean | string
   packageDescription?: string
+  amountPaid?: string
   description?: string
   telecallerAssigned?: string | null
   telecallerStatus?: string
@@ -91,9 +92,17 @@ export interface UpdateLeadStatusPayload {
   leadTag?: string
   isPaymentDone?: string | boolean
   packageDescription?: string
+  amountPaid?: string
   plan?: string
+  planIds?: string[]
   description?: string
   nextDate?: string
+  paymentLinkSS?: string
+  billingAddress?: string
+  gstNumber?: string
+  serviceExpiration?: string
+  isWebsiteWithSEO?: 'YES' | 'NO'
+  source?: string
 }
 
 export interface UpdateTelecallerStatusPayload {
@@ -169,6 +178,14 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
     isLastPage: Boolean(res?.isLast ?? res?.isLastPage ?? (currentPage >= totalPages - 1)),
     departmentUsers: Array.isArray(res?.departmentUsers) ? res.departmentUsers : undefined,
   }
+}
+
+export async function fetchPaidLeadPaymentLinks(paymentLinks: string[]): Promise<string[]> {
+  const res = await authedApiRequest<{ data?: string[] }>('/api/leads/paid-payment-links', {
+    method: 'POST',
+    body: JSON.stringify(paymentLinks),
+  })
+  return res.data ?? []
 }
 
 export interface CreateLeadPayload {
@@ -462,6 +479,125 @@ export async function generateLeadPaymentLink(
   return {
     shortUrl,
     id: data?.id,
+  }
+}
+
+export interface SalesPackageOption {
+  key: string
+  label: string
+}
+
+export interface BuyLeadPlanPayload {
+  leadId: string
+  packageKey: string
+  ownerName: string
+  businessName?: string
+  customerEmail: string
+  customerPhone: string
+  funnelType?: string
+  leadType?: string
+  salesName: string
+  salesEmail?: string
+  salesPhone?: string
+  ccEmail?: string
+  ccType?: 'cc' | 'bcc'
+  designation?: string
+  /** Amount in INR rupees (backend converts rupees to paise for Razorpay & DB). */
+  amount: number
+  sendProposalEmail?: boolean
+}
+
+export interface BuyLeadPlanResult {
+  paymentLink: string
+  leadId: string
+  packageKey: string
+  packageLabel: string
+  amount: number
+  emailSent: boolean
+  emailMessage?: string
+}
+
+const FALLBACK_SALES_PACKAGES: SalesPackageOption[] = [
+  { key: 'FIFTEEN_MONTH54', label: 'Automation + 54000 — 15-Month (₹54,000)' },
+  { key: 'MONTHLY', label: 'Monthly Plan (₹6,900)' },
+  { key: 'GOOGLE', label: 'Google (₹17,700)' },
+  { key: 'AUTOMATION', label: 'Automation (₹46,000)' },
+  { key: 'THREE_MONTH', label: '3-Month Plan (₹25,000)' },
+  { key: 'WEBSITE_GOOGLE', label: 'Website + Google (₹29,500)' },
+  { key: 'FIFTEEN_MONTH', label: 'Automation + 36000 — 15-Month (₹36,000)' },
+  { key: 'AUTOMATION_WEBSITE', label: 'Automation + Website (₹25,000)' },
+  { key: 'GMB', label: 'GMB Optimisation Plans (from ₹5,000)' },
+  { key: 'FULL_MBG_COMBO', label: 'Full-GMB-Combo (₹11,800)' },
+  { key: 'GMB_AUTO_POSTING', label: 'GMB Auto Posting Plans (₹5,000)' },
+  { key: 'WEBSITE_LOCAL_SEO_LANDING_PAGES', label: 'Website + Local SEO Landing Pages Plans (₹10,000)' },
+  { key: 'PLATINUM_WEBSITE_FULL_GMB', label: 'Platinum Website + Full GMB Plans (₹21,000)' },
+  { key: 'REVIEW_MANAGEMENT', label: 'Review Management Plans (₹5,000)' },
+]
+
+interface SalesPackageApiEnvelope {
+  success?: boolean
+  data?: unknown
+}
+
+interface BuyLeadPlanApiResponse {
+  success?: boolean
+  message?: string
+  data?: {
+    paymentLink?: string
+    leadId?: string
+    packageKey?: string
+    packageLabel?: string
+    amount?: number
+    emailSent?: boolean
+    emailMessage?: string
+  }
+}
+
+/**
+ * Fetch the /sales package catalogue for the Buy Plan dropdown.
+ */
+export async function fetchSalesPackages(): Promise<SalesPackageOption[]> {
+  try {
+    const res = await apiRequest<SalesPackageApiEnvelope>('/api/sales/packages')
+    const data = unwrapPayload<unknown>(res)
+    if (Array.isArray(data) && data.length > 0) {
+      return data
+        .filter(
+          (item): item is { key: string; label: string } =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof (item as { key?: unknown }).key === 'string' &&
+            typeof (item as { label?: unknown }).label === 'string',
+        )
+        .map((item) => ({ key: item.key, label: item.label }))
+    }
+  } catch {
+    // fall back to static catalogue if offline/unreachable
+  }
+  return FALLBACK_SALES_PACKAGES
+}
+
+/**
+ * Generate a Buy Plan Razorpay payment link for a lead.
+ * Sends amount in INR rupees; SMSB converts to paise for Razorpay & DB storage.
+ */
+export async function buyLeadPlan(payload: BuyLeadPlanPayload): Promise<BuyLeadPlanResult> {
+  const res = await authedApiRequest<BuyLeadPlanApiResponse>('/api/leads/buy-plan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  const data = unwrapPayload<BuyLeadPlanApiResponse['data']>(res)
+  if (!res?.success || !data?.paymentLink) {
+    throw new Error(res?.message || 'Failed to generate Buy Plan payment link')
+  }
+  return {
+    paymentLink: String(data.paymentLink),
+    leadId: String(data.leadId || payload.leadId),
+    packageKey: String(data.packageKey || payload.packageKey),
+    packageLabel: String(data.packageLabel || ''),
+    amount: Number(data.amount ?? payload.amount),
+    emailSent: Boolean(data.emailSent),
+    emailMessage: typeof data.emailMessage === 'string' ? data.emailMessage : undefined,
   }
 }
 

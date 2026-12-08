@@ -23,6 +23,8 @@ export interface CustomersListFiltersProps {
   activeTab: CustomerTab
   onTabChange: (tab: CustomerTab) => void
   tabCounts: TabCounts
+  /** Show a loading label instead of temporary zeroes while counts are unavailable. */
+  countsLoading?: boolean
 
   /** Search input shown between the tabs and the Date filters button */
   searchSlot: ReactNode
@@ -55,6 +57,19 @@ const TABS: { key: CustomerTab; label: string }[] = [
   { key: 'pending', label: 'Pending' },
   { key: 'in-progress', label: 'In progress' },
   { key: 'completed', label: 'Completed' },
+]
+
+const KPI_TILES: {
+  key: CustomerTab
+  label: string
+  sub: string
+  icon: 'users' | 'hourglass' | 'clock' | 'done'
+  tone: 'sky' | 'yel' | 'ok'
+}[] = [
+  { key: 'all', label: 'All customers', sub: 'In your department', icon: 'users', tone: 'sky' },
+  { key: 'pending', label: 'Pending', sub: 'Not started yet', icon: 'hourglass', tone: 'yel' },
+  { key: 'in-progress', label: 'In progress', sub: 'Being worked on', icon: 'clock', tone: 'sky' },
+  { key: 'completed', label: 'Completed', sub: 'Done', icon: 'done', tone: 'ok' },
 ]
 
 const FUNNEL_ICON = 'M22 3H2l8 9.46V19l4 2v-8.54L22 3Z'
@@ -424,7 +439,7 @@ function AssigneeFilterDropdown({
           cursor: 'pointer',
           fontSize: '13px',
           padding: '0 14px',
-          ...(isFiltered ? { color: '#2459e0', borderColor: '#3b82f6', background: '#eff6ff' } : {}),
+          ...(isFiltered ? { color: '#2563eb', borderColor: '#3b82f6', background: '#eaf1fe' } : {}),
         }}
         title="Filter by assigned user"
       >
@@ -470,9 +485,9 @@ function AssigneeFilterDropdown({
             width: '100%',
             maxWidth: 260,
             background: '#ffffff',
-            border: '1px solid #cbd5e1',
+            border: '1px solid #cfd9e6',
             borderRadius: '10px',
-            boxShadow: '0 8px 20px -4px rgba(15, 23, 42, 0.12), 0 3px 6px -2px rgba(15, 23, 42, 0.05)',
+            boxShadow: '0 8px 20px -4px rgba(15, 27, 45, 0.12), 0 3px 6px -2px rgba(15, 27, 45, 0.05)',
             padding: '5px',
             zIndex: 1000,
           }}
@@ -492,8 +507,8 @@ function AssigneeFilterDropdown({
               padding: '6px 8px',
               border: 'none',
               borderRadius: '6px',
-              background: !isFiltered ? '#eff6ff' : 'transparent',
-              color: !isFiltered ? '#1d4ed8' : '#334155',
+              background: !isFiltered ? '#eaf1fe' : 'transparent',
+              color: !isFiltered ? '#1d4ed8' : '#3d4b5f',
               fontWeight: !isFiltered ? 600 : 500,
               fontSize: '12px',
               cursor: 'pointer',
@@ -506,13 +521,13 @@ function AssigneeFilterDropdown({
 
           {assignees.length > 0 && (
             <>
-              <div style={{ height: 1, background: '#f1f5f9', margin: '4px 0' }} />
+              <div style={{ height: 1, background: '#eff3f8', margin: '4px 0' }} />
 
               <div
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#94a3b8',
+                  color: '#8a99ae',
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
                   padding: '3px 6px',
@@ -533,7 +548,7 @@ function AssigneeFilterDropdown({
                       padding: '4px 7px',
                       fontSize: '11.5px',
                       borderRadius: '5px',
-                      border: '1px solid #e2e8f0',
+                      border: '1px solid #e3e9f2',
                       outline: 'none',
                     }}
                   />
@@ -542,7 +557,7 @@ function AssigneeFilterDropdown({
 
               <div style={{ maxHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {filteredAssignees.length === 0 ? (
-                  <div style={{ padding: '6px', fontSize: '11px', color: '#94a3b8', textAlign: 'center' }}>
+                  <div style={{ padding: '6px', fontSize: '11px', color: '#8a99ae', textAlign: 'center' }}>
                     No users match "{search}"
                   </div>
                 ) : (
@@ -564,8 +579,8 @@ function AssigneeFilterDropdown({
                           padding: '4px 6px',
                           border: 'none',
                           borderRadius: '6px',
-                          background: isSelected ? '#eff6ff' : 'transparent',
-                          color: isSelected ? '#1d4ed8' : '#1e293b',
+                          background: isSelected ? '#eaf1fe' : 'transparent',
+                          color: isSelected ? '#1d4ed8' : '#1b2738',
                           fontSize: '11.5px',
                           cursor: 'pointer',
                           textAlign: 'left',
@@ -578,8 +593,8 @@ function AssigneeFilterDropdown({
                             width: 20,
                             height: 20,
                             borderRadius: '50%',
-                            background: isSelected ? '#3b82f6' : '#e2e8f0',
-                            color: isSelected ? '#ffffff' : '#475569',
+                            background: isSelected ? '#3b82f6' : '#e3e9f2',
+                            color: isSelected ? '#ffffff' : '#4a5a6f',
                             fontSize: '11px',
                             fontWeight: 700,
                             flexShrink: 0,
@@ -592,7 +607,7 @@ function AssigneeFilterDropdown({
                             {user.name.split(' (')[0] || user.name}
                           </div>
                           {user.name.includes('(') && (
-                            <div style={{ fontSize: '11px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontSize: '11px', color: '#5f6f84', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {user.name.match(/\((.*?)\)/)?.[1] || user.id}
                             </div>
                           )}
@@ -615,6 +630,7 @@ export function CustomersListFilters({
   activeTab,
   onTabChange,
   tabCounts,
+  countsLoading = false,
   searchSlot,
   dateFrom,
   dateTo,
@@ -660,6 +676,38 @@ export function CustomersListFilters({
       initial="hidden"
       animate="visible"
     >
+      {/* ── KPI tiles (design): the same counts as the status tabs; a tile opens its tab ── */}
+      {showStatusTabs !== false && (countsLoading || typeof tabCounts.all === 'number') ? (
+        <div className="cl-kpis">
+          {KPI_TILES.map((tile) => {
+            const count = countFor(tile.key) ?? 0
+            const completion =
+              tile.key === 'completed' && tabCounts.all
+                ? `${Math.round(((tabCounts.completed ?? 0) / tabCounts.all) * 100)}% completion`
+                : tile.sub
+            return (
+              <button
+                key={tile.key}
+                type="button"
+                className={`cl-kpi cl-kpi--${tile.tone}${activeTab === tile.key ? ' is-active' : ''}`}
+                onClick={() => onTabChange(tile.key)}
+              >
+                <span className="cl-kpi__top">
+                  <span className="cl-kpi__label">{tile.label}</span>
+                  <span className="cl-kpi__icon">
+                    <Icon name={tile.icon} size={15} strokeWidth={2} />
+                  </span>
+                </span>
+                <span className="cl-kpi__value">
+                  {countsLoading ? 'Loading...' : count.toLocaleString('en-IN')}
+                </span>
+                <span className="cl-kpi__sub">{countsLoading ? 'Loading counts' : completion}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+
       {/* ── Header: tabs | search | Date filters ── */}
       <div className="cl-header-row">
         {showStatusTabs !== false && (
@@ -682,7 +730,9 @@ export function CustomersListFilters({
                   whileTap={{ scale: 0.95 }}
                 >
                   {tab.label}
-                  {typeof count === 'number' && Number.isFinite(count) && (
+                  {countsLoading ? (
+                    <span className="cl-tab__count" aria-label="Loading counts">...</span>
+                  ) : typeof count === 'number' && Number.isFinite(count) && (
                     <span className="cl-tab__count">{count}</span>
                   )}
                 </motion.button>
@@ -771,37 +821,40 @@ export function CustomersListFilters({
             />
           </div>
 
-          <div className="cl-range">
-            <div className="cl-range__head">
-              <span className="cl-range__title cl-range__title--green">
-                Completed between
-              </span>
-              <button
-                type="button"
-                className="cl-range__reset"
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  changeCompleted('', '')
-                }}
-              >
-                Reset
-              </button>
+          {/* Only where the list API can filter by completion date (the page passes onCompletedChange). */}
+          {onCompletedChange && (
+            <div className="cl-range">
+              <div className="cl-range__head">
+                <span className="cl-range__title cl-range__title--green">
+                  Completed between
+                </span>
+                <button
+                  type="button"
+                  className="cl-range__reset"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    changeCompleted('', '')
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+              <DateRangePicker
+                key={`completed-${doneFrom}-${doneTo}`}
+                label="Completed between"
+                from={doneFrom}
+                to={doneTo}
+                onChange={changeCompleted}
+                onReset={() => changeCompleted('', '')}
+              />
             </div>
-            <DateRangePicker
-              key={`completed-${doneFrom}-${doneTo}`}
-              label="Completed between"
-              from={doneFrom}
-              to={doneTo}
-              onChange={changeCompleted}
-              onReset={() => changeCompleted('', '')}
-            />
-          </div>
+          )}
           {activeFilterCount > 0 && (
-            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', paddingTop: 8, borderTop: '1px solid #eff3f8' }}>
               <button
                 type="button"
-                style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '13px', fontWeight: 600, cursor: 'pointer', padding: '4px 8px' }}
+                style={{ background: 'none', border: 'none', color: '#4338ca', fontSize: '13px', fontWeight: 600, cursor: 'pointer', padding: '4px 8px' }}
                 onClick={(e) => {
                   e.preventDefault()
                   onDateChange('', '')

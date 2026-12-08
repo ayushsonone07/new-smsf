@@ -33,32 +33,32 @@ import {
 // Helper styles per service type
 function getServiceIconStyle(serviceType: string) {
   const s = serviceType?.toLowerCase() || ''
-  if (s.includes('automation') || s.includes('autowebsion')) return { bg: '#fef3c7', text: '#d97706' }
-  if (s.includes('website') || s.includes('web')) return { bg: '#dbeafe', text: '#2563eb' }
-  if (s.includes('blog') || s.includes('seo')) return { bg: '#ede9fe', text: '#7c3aed' }
-  if (s.includes('google')) return { bg: '#fee2e2', text: '#dc2626' }
-  if (s.includes('smo') || s.includes('social')) return { bg: '#fce7f3', text: '#db2777' }
-  if (s.includes('onboarding')) return { bg: '#ccfbf1', text: '#0d9488' }
-  if (s.includes('billing')) return { bg: '#cffafe', text: '#0891b2' }
-  if (s.includes('support')) return { bg: '#ffedd5', text: '#ea580c' }
-  return { bg: '#f1f5f9', text: '#475569' }
+  if (s.includes('automation') || s.includes('autowebsion')) return { bg: '#dbe7fd', text: '#3b82f6' }
+  if (s.includes('website') || s.includes('web')) return { bg: '#d3e2fd', text: '#2563eb' }
+  if (s.includes('blog') || s.includes('seo')) return { bg: '#d3e2fd', text: '#2563eb' }
+  if (s.includes('google')) return { bg: '#e0e3fb', text: '#4338ca' }
+  if (s.includes('smo') || s.includes('social')) return { bg: '#d3e2fd', text: '#2563eb' }
+  if (s.includes('onboarding')) return { bg: '#cfe9ef', text: '#0e7490' }
+  if (s.includes('billing')) return { bg: '#cfe9ef', text: '#0891b2' }
+  if (s.includes('support')) return { bg: '#dbe7fd', text: '#3b82f6' }
+  return { bg: '#eff3f8', text: '#4a5a6f' }
 }
 
 function getStatusBadge(status?: string) {
   const s = (status || '').toUpperCase()
   if (s === 'COMPLETED' || s === 'ACTIVE') {
-    return { bg: '#ecfdf5', text: '#059669', border: '#a7f3d0', label: status || 'Completed' }
+    return { bg: '#e6f4f7', text: '#0e7490', border: '#a5d8e3', label: status || 'Completed' }
   }
   if (s.includes('PROGRESS')) {
-    return { bg: '#eff6ff', text: '#2563eb', border: '#bfdbfe', label: 'In Progress' }
+    return { bg: '#eaf1fe', text: '#2563eb', border: '#bcd2fb', label: 'In Progress' }
   }
   if (s.includes('PENDING')) {
-    return { bg: '#fffbeb', text: '#d97706', border: '#fde68a', label: status || 'Pending' }
+    return { bg: '#eef4ff', text: '#3b82f6', border: '#c7dbfd', label: status || 'Pending' }
   }
   if (s.includes('CANCEL')) {
-    return { bg: '#fef2f2', text: '#dc2626', border: '#fecaca', label: status || 'Cancelled' }
+    return { bg: '#eef0fd', text: '#4338ca', border: '#c7cbf6', label: status || 'Cancelled' }
   }
-  return { bg: '#f8fafc', text: '#64748b', border: '#e2e8f0', label: status || 'Active' }
+  return { bg: '#f5f8fc', text: '#5f6f84', border: '#e3e9f2', label: status || 'Active' }
 }
 
 function formatDate(dateStr?: string): string {
@@ -245,7 +245,7 @@ export function CustomerServicesView() {
     })
 
   return (
-    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f8fafc' }}>
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f5f8fc' }}>
       {/* Toast Feedback */}
       {toastMessage && (
         <div
@@ -256,7 +256,7 @@ export function CustomerServicesView() {
             zIndex: 9999,
             padding: '12px 20px',
             borderRadius: '8px',
-            background: toastMessage.type === 'success' ? '#10b981' : '#ef4444',
+            background: toastMessage.type === 'success' ? '#0e7490' : '#4338ca',
             color: '#ffffff',
             boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
             fontWeight: 500,
@@ -280,7 +280,7 @@ export function CustomerServicesView() {
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: '#eff6ff',
+                background: '#eaf1fe',
                 color: '#2563eb',
                 display: 'flex',
                 alignItems: 'center',
@@ -289,9 +289,9 @@ export function CustomerServicesView() {
             >
               <Briefcase size={18} />
             </div>
-            <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f172a', margin: 0 }}>My Services</h1>
+            <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f1b2d', margin: 0 }}>My Services</h1>
           </div>
-          <p style={{ margin: 0, fontSize: '13px', color: '#64748b' }}>
+          <p style={{ margin: 0, fontSize: '13px', color: '#5f6f84' }}>
             Manage, track and view data for all your active business services
           </p>
         </div>
@@ -305,11 +305,11 @@ export function CustomerServicesView() {
             gap: '6px',
             padding: '8px 14px',
             borderRadius: '8px',
-            border: '1px solid #cbd5e1',
+            border: '1px solid #cfd9e6',
             background: '#ffffff',
             fontSize: '13px',
             fontWeight: 600,
-            color: '#334155',
+            color: '#3d4b5f',
             cursor: 'pointer',
           }}
         >
@@ -319,7 +319,7 @@ export function CustomerServicesView() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px' }}>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', borderBottom: '1px solid #e3e9f2', paddingBottom: '12px' }}>
         {(['all', 'in_progress', 'completed', 'pending'] as const).map((tab) => {
           const isActive = activeTab === tab
           const label = tab === 'all' ? 'All Services' : tab === 'in_progress' ? 'In Progress' : tab === 'completed' ? 'Completed' : 'Pending'
@@ -331,8 +331,8 @@ export function CustomerServicesView() {
                 padding: '6px 14px',
                 borderRadius: '6px',
                 border: 'none',
-                background: isActive ? '#0f172a' : 'transparent',
-                color: isActive ? '#ffffff' : '#64748b',
+                background: isActive ? '#0f1b2d' : 'transparent',
+                color: isActive ? '#ffffff' : '#5f6f84',
                 fontWeight: 600,
                 fontSize: '13px',
                 cursor: 'pointer',
@@ -347,7 +347,7 @@ export function CustomerServicesView() {
 
       {/* Services Grid */}
       {loading ? (
-        <div style={{ padding: '60px 0', textAlign: 'center', color: '#64748b' }}>
+        <div style={{ padding: '60px 0', textAlign: 'center', color: '#5f6f84' }}>
           <Loader2 size={32} className="animate-spin" style={{ margin: '0 auto 12px', display: 'block', color: '#4f46e5' }} />
           <span>Loading your services...</span>
         </div>
@@ -358,12 +358,12 @@ export function CustomerServicesView() {
             borderRadius: '12px',
             padding: '48px',
             textAlign: 'center',
-            border: '1px solid #e2e8f0',
+            border: '1px solid #e3e9f2',
           }}
         >
-          <Briefcase size={36} style={{ color: '#94a3b8', margin: '0 auto 12px', display: 'block' }} />
-          <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#1e293b', marginBottom: '6px' }}>No services found</h3>
-          <p style={{ fontSize: '13px', color: '#64748b', maxWidth: '360px', margin: '0 auto' }}>
+          <Briefcase size={36} style={{ color: '#8a99ae', margin: '0 auto 12px', display: 'block' }} />
+          <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#1b2738', marginBottom: '6px' }}>No services found</h3>
+          <p style={{ fontSize: '13px', color: '#5f6f84', maxWidth: '360px', margin: '0 auto' }}>
             There are no services in this view. As new plans are activated, your services will appear here automatically.
           </p>
         </div>
@@ -386,7 +386,7 @@ export function CustomerServicesView() {
                 style={{
                   background: '#ffffff',
                   borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #e3e9f2',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                   padding: '20px',
                   display: 'flex',
@@ -416,7 +416,7 @@ export function CustomerServicesView() {
                         {service.serviceType ? service.serviceType.charAt(0).toUpperCase() : 'S'}
                       </div>
                       <div>
-                        <h4 style={{ margin: '0 0 2px 0', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
+                        <h4 style={{ margin: '0 0 2px 0', fontSize: '15px', fontWeight: 700, color: '#0f1b2d' }}>
                           {service.serviceType || service.department || 'Service Plan'}
                         </h4>
                         <span
@@ -425,8 +425,8 @@ export function CustomerServicesView() {
                             fontWeight: 600,
                             padding: '2px 6px',
                             borderRadius: '4px',
-                            background: '#f1f5f9',
-                            color: '#475569',
+                            background: '#eff3f8',
+                            color: '#4a5a6f',
                             textTransform: 'uppercase',
                           }}
                         >
@@ -453,7 +453,7 @@ export function CustomerServicesView() {
                   {/* Metadata Row */}
                   <div
                     style={{
-                      background: '#f8fafc',
+                      background: '#f5f8fc',
                       borderRadius: '8px',
                       padding: '10px 14px',
                       marginBottom: '16px',
@@ -462,14 +462,14 @@ export function CustomerServicesView() {
                       alignItems: 'center',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748b' }}>
-                      <Clock size={14} color="#94a3b8" />
-                      <span>Meetings: <strong style={{ color: '#0f172a' }}>{service.meetingCount ?? 0}</strong></span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#5f6f84' }}>
+                      <Clock size={14} color="#8a99ae" />
+                      <span>Meetings: <strong style={{ color: '#0f1b2d' }}>{service.meetingCount ?? 0}</strong></span>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748b' }}>
-                      <Calendar size={14} color="#94a3b8" />
-                      <span>Exp: <strong style={{ color: '#0f172a' }}>{formatDate(service.expirationDate)}</strong></span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#5f6f84' }}>
+                      <Calendar size={14} color="#8a99ae" />
+                      <span>Exp: <strong style={{ color: '#0f1b2d' }}>{formatDate(service.expirationDate)}</strong></span>
                     </div>
                   </div>
                 </div>
@@ -483,11 +483,11 @@ export function CustomerServicesView() {
                         flex: 1,
                         padding: '8px 12px',
                         borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #cfd9e6',
                         background: '#ffffff',
                         fontSize: '12px',
                         fontWeight: 600,
-                        color: '#334155',
+                        color: '#3d4b5f',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -505,11 +505,11 @@ export function CustomerServicesView() {
                         flex: 1,
                         padding: '8px 12px',
                         borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #cfd9e6',
                         background: '#ffffff',
                         fontSize: '12px',
                         fontWeight: 600,
-                        color: '#334155',
+                        color: '#3d4b5f',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -531,7 +531,7 @@ export function CustomerServicesView() {
                         padding: '7px 10px',
                         borderRadius: '6px',
                         border: 'none',
-                        background: '#eff6ff',
+                        background: '#eaf1fe',
                         color: '#2563eb',
                         fontSize: '11px',
                         fontWeight: 600,
@@ -565,7 +565,7 @@ export function CustomerServicesView() {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.5)',
+            background: 'rgba(15, 27, 45, 0.5)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
@@ -590,32 +590,32 @@ export function CustomerServicesView() {
             <div
               style={{
                 padding: '18px 24px',
-                borderBottom: '1px solid #e2e8f0',
+                borderBottom: '1px solid #e3e9f2',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f1b2d' }}>
                   Meeting Details
                 </h3>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                <span style={{ fontSize: '12px', color: '#5f6f84' }}>
                   {selectedMeetingService?.serviceType} · Total {meetingDetails?.totalMeetings ?? 0} Meetings
                 </span>
               </div>
               <button
                 onClick={() => setMeetingModalOpen(false)}
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8' }}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae' }}
               >
                 <X size={20} />
               </button>
             </div>
 
             {/* Modal Filter */}
-            <div style={{ padding: '12px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', gap: '8px' }}>
+            <div style={{ padding: '12px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', gap: '8px' }}>
               <div style={{ position: 'relative', flex: 1 }}>
-                <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: '#94a3b8' }} />
+                <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: '#8a99ae' }} />
                 <input
                   type="text"
                   placeholder="Search meeting date or link..."
@@ -625,7 +625,7 @@ export function CustomerServicesView() {
                     width: '100%',
                     padding: '8px 12px 8px 32px',
                     borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid #cfd9e6',
                     fontSize: '12px',
                     boxSizing: 'border-box',
                   }}
@@ -637,12 +637,12 @@ export function CustomerServicesView() {
                 style={{
                   padding: '8px 12px',
                   borderRadius: '6px',
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid #cfd9e6',
                   background: '#ffffff',
                   fontSize: '12px',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  color: '#475569',
+                  color: '#4a5a6f',
                 }}
               >
                 Sort: {meetingSort === 'newest' ? 'Newest' : 'Oldest'}
@@ -652,12 +652,12 @@ export function CustomerServicesView() {
             {/* Modal Body */}
             <div style={{ padding: '16px 24px', overflowY: 'auto', flex: 1 }}>
               {meetingLoading ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
+                <div style={{ padding: '40px 0', textAlign: 'center', color: '#5f6f84' }}>
                   <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
                   <span>Loading meetings...</span>
                 </div>
               ) : filteredMeetings.length === 0 ? (
-                <div style={{ padding: '36px 0', textAlign: 'center', color: '#94a3b8' }}>
+                <div style={{ padding: '36px 0', textAlign: 'center', color: '#8a99ae' }}>
                   <Calendar size={32} style={{ margin: '0 auto 8px', display: 'block' }} />
                   <p style={{ margin: 0, fontSize: '13px' }}>No meeting recordings or links found for this service.</p>
                 </div>
@@ -669,8 +669,8 @@ export function CustomerServicesView() {
                       style={{
                         padding: '12px 14px',
                         borderRadius: '8px',
-                        border: '1px solid #e2e8f0',
-                        background: '#f8fafc',
+                        border: '1px solid #e3e9f2',
+                        background: '#f5f8fc',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -682,7 +682,7 @@ export function CustomerServicesView() {
                             width: '32px',
                             height: '32px',
                             borderRadius: '6px',
-                            background: '#eff6ff',
+                            background: '#eaf1fe',
                             color: '#2563eb',
                             display: 'flex',
                             alignItems: 'center',
@@ -692,8 +692,8 @@ export function CustomerServicesView() {
                           <Calendar size={16} />
                         </div>
                         <div>
-                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{formatDate(date)}</div>
-                          <span style={{ fontSize: '11px', color: '#64748b', wordBreak: 'break-all' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f1b2d' }}>{formatDate(date)}</div>
+                          <span style={{ fontSize: '11px', color: '#5f6f84', wordBreak: 'break-all' }}>
                             {String(link).substring(0, 45)}...
                           </span>
                         </div>
@@ -710,7 +710,7 @@ export function CustomerServicesView() {
                             gap: '4px',
                             padding: '6px 12px',
                             borderRadius: '6px',
-                            background: '#0f172a',
+                            background: '#0f1b2d',
                             color: '#ffffff',
                             fontSize: '11px',
                             fontWeight: 600,
@@ -737,7 +737,7 @@ export function CustomerServicesView() {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 23, 42, 0.5)',
+            background: 'rgba(15, 27, 45, 0.5)',
             zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
@@ -762,17 +762,17 @@ export function CustomerServicesView() {
             <div
               style={{
                 padding: '18px 24px',
-                borderBottom: '1px solid #e2e8f0',
+                borderBottom: '1px solid #e3e9f2',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f172a' }}>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#0f1b2d' }}>
                   Service Data Information
                 </h3>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                <span style={{ fontSize: '12px', color: '#5f6f84' }}>
                   {selectedDataService?.serviceType} ({selectedDataService?.department})
                 </span>
               </div>
@@ -787,11 +787,11 @@ export function CustomerServicesView() {
                       gap: '4px',
                       padding: '6px 12px',
                       borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #cfd9e6',
                       background: '#ffffff',
                       fontSize: '12px',
                       fontWeight: 600,
-                      color: '#0f172a',
+                      color: '#0f1b2d',
                       cursor: 'pointer',
                     }}
                   >
@@ -809,7 +809,7 @@ export function CustomerServicesView() {
                         padding: '6px 14px',
                         borderRadius: '6px',
                         border: 'none',
-                        background: '#10b981',
+                        background: '#0e7490',
                         color: '#ffffff',
                         fontSize: '12px',
                         fontWeight: 600,
@@ -827,11 +827,11 @@ export function CustomerServicesView() {
                       style={{
                         padding: '6px 12px',
                         borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid #cfd9e6',
                         background: '#ffffff',
                         fontSize: '12px',
                         fontWeight: 600,
-                        color: '#64748b',
+                        color: '#5f6f84',
                         cursor: 'pointer',
                       }}
                     >
@@ -842,7 +842,7 @@ export function CustomerServicesView() {
 
                 <button
                   onClick={() => setDataModalOpen(false)}
-                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8' }}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae' }}
                 >
                   <X size={20} />
                 </button>
@@ -852,12 +852,12 @@ export function CustomerServicesView() {
             {/* Modal Body */}
             <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
               {dataLoading ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
+                <div style={{ padding: '40px 0', textAlign: 'center', color: '#5f6f84' }}>
                   <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
                   <span>Loading service data...</span>
                 </div>
               ) : !serviceData && !editedData ? (
-                <div style={{ padding: '36px 0', textAlign: 'center', color: '#94a3b8' }}>
+                <div style={{ padding: '36px 0', textAlign: 'center', color: '#8a99ae' }}>
                   <FileText size={32} style={{ margin: '0 auto 8px', display: 'block' }} />
                   <p style={{ margin: 0, fontSize: '13px' }}>No recorded service data for this account yet.</p>
                 </div>
@@ -865,7 +865,7 @@ export function CustomerServicesView() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   {/* Common Info Section */}
                   <div>
-                    <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', fontWeight: 700, color: '#4a5a6f', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                       Common Information
                     </h4>
 
@@ -878,19 +878,19 @@ export function CustomerServicesView() {
                             style={{
                               padding: '10px 12px',
                               borderRadius: '8px',
-                              border: '1px solid #e2e8f0',
-                              background: '#f8fafc',
+                              border: '1px solid #e3e9f2',
+                              background: '#f5f8fc',
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                              <label style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', textTransform: 'capitalize' }}>
+                              <label style={{ fontSize: '11px', fontWeight: 600, color: '#5f6f84', textTransform: 'capitalize' }}>
                                 {key.replace(/([A-Z])/g, ' $1')}
                               </label>
                               {!isEditing && val && (
                                 <button
                                   onClick={() => handleCopy(val, key)}
                                   title="Copy field value"
-                                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedKey === key ? '#10b981' : '#94a3b8' }}
+                                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedKey === key ? '#0e7490' : '#8a99ae' }}
                                 >
                                   {copiedKey === key ? <Check size={12} /> : <Copy size={12} />}
                                 </button>
@@ -914,13 +914,13 @@ export function CustomerServicesView() {
                                   width: '100%',
                                   padding: '6px 10px',
                                   borderRadius: '6px',
-                                  border: '1px solid #cbd5e1',
+                                  border: '1px solid #cfd9e6',
                                   fontSize: '12px',
                                   boxSizing: 'border-box',
                                 }}
                               />
                             ) : (
-                              <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', wordBreak: 'break-all' }}>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f1b2d', wordBreak: 'break-all' }}>
                                 {val || '—'}
                               </div>
                             )}
@@ -939,7 +939,7 @@ export function CustomerServicesView() {
                             margin: '0 0 10px 0',
                             fontSize: '13px',
                             fontWeight: 700,
-                            color: '#475569',
+                            color: '#4a5a6f',
                             textTransform: 'uppercase',
                             letterSpacing: '0.5px',
                           }}
@@ -956,12 +956,12 @@ export function CustomerServicesView() {
                                 style={{
                                   padding: '10px 12px',
                                   borderRadius: '8px',
-                                  border: '1px solid #e2e8f0',
-                                  background: '#f8fafc',
+                                  border: '1px solid #e3e9f2',
+                                  background: '#f5f8fc',
                                 }}
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                  <label style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', textTransform: 'capitalize' }}>
+                                  <label style={{ fontSize: '11px', fontWeight: 600, color: '#5f6f84', textTransform: 'capitalize' }}>
                                     {key.replace(/([A-Z])/g, ' $1')}
                                   </label>
                                   {!isEditing && val && (
@@ -972,7 +972,7 @@ export function CustomerServicesView() {
                                         border: 'none',
                                         background: 'transparent',
                                         cursor: 'pointer',
-                                        color: copiedKey === `${dept}-${key}` ? '#10b981' : '#94a3b8',
+                                        color: copiedKey === `${dept}-${key}` ? '#0e7490' : '#8a99ae',
                                       }}
                                     >
                                       {copiedKey === `${dept}-${key}` ? <Check size={12} /> : <Copy size={12} />}
@@ -1000,13 +1000,13 @@ export function CustomerServicesView() {
                                       width: '100%',
                                       padding: '6px 10px',
                                       borderRadius: '6px',
-                                      border: '1px solid #cbd5e1',
+                                      border: '1px solid #cfd9e6',
                                       fontSize: '12px',
                                       boxSizing: 'border-box',
                                     }}
                                   />
                                 ) : (
-                                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', wordBreak: 'break-all' }}>
+                                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f1b2d', wordBreak: 'break-all' }}>
                                     {val || '—'}
                                   </div>
                                 )}
@@ -1020,18 +1020,18 @@ export function CustomerServicesView() {
 
                   {/* File Upload Section when editing */}
                   {isEditing && (
-                    <div style={{ marginTop: '12px', padding: '14px', borderRadius: '8px', border: '1px dashed #cbd5e1', background: '#f8fafc' }}>
+                    <div style={{ marginTop: '12px', padding: '14px', borderRadius: '8px', border: '1px dashed #cfd9e6', background: '#f5f8fc' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div>
-                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>Upload Additional File</div>
-                          <div style={{ fontSize: '11px', color: '#64748b' }}>Attach any business asset or requirements doc</div>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f1b2d' }}>Upload Additional File</div>
+                          <div style={{ fontSize: '11px', color: '#5f6f84' }}>Attach any business asset or requirements doc</div>
                         </div>
 
                         <label
                           style={{
                             padding: '6px 12px',
                             borderRadius: '6px',
-                            background: '#0f172a',
+                            background: '#0f1b2d',
                             color: '#ffffff',
                             fontSize: '12px',
                             fontWeight: 600,

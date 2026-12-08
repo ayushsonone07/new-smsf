@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from 'react'
+import { formatIfDate } from '../../../utils/displayDate'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import { useIsFetching, useQuery, type Query } from '@tanstack/react-query'
 import './CustomersList.css'
@@ -33,6 +35,7 @@ import type {
 } from '../../../api/customer-drawer.api'
 import {
   addClientRemark,
+  addCustomerService,
   deleteCustomerService,
   downloadCustomerExport,
 } from '../../../api/customer-drawer.api'
@@ -44,6 +47,7 @@ import {
 import { getRecurringTimeline } from '../../../api/history.api'
 import { notifyBillGenerated } from '../../../api/notification-factory'
 import { getDepartmentServiceStatuses } from '../../../api/departments.api'
+import { getAdminServices } from '../../../api/admin-services.api'
 
 export interface CustomersListModalProps {
   customer: OnboardingCustomer | null
@@ -87,12 +91,12 @@ const STATUS_LABEL: Record<OnboardingStatus, string> = {
 }
 
 const SERVICE_DOT_COLORS = [
-  '#64748b',
-  '#2459e0',
-  '#16a34a',
-  '#e11d48',
-  '#f59e0b',
-  '#7c3aed',
+  '#5f6f84',
+  '#2563eb',
+  '#0e7490',
+  '#4338ca',
+  '#60a5fa',
+  '#2563eb',
   '#0891b2',
 ]
 
@@ -367,12 +371,23 @@ export function CustomersListModal({
   const [deleteServiceError, setDeleteServiceError] = useState('')
   const [isDeletingService, setIsDeletingService] = useState(false)
   const [deletedServiceKeys, setDeletedServiceKeys] = useState<string[]>([])
+  const [showAddService, setShowAddService] = useState(false)
+  const [serviceToAdd, setServiceToAdd] = useState('')
+  const [serviceDuration, setServiceDuration] = useState('12')
+  const [addServiceError, setAddServiceError] = useState('')
+  const [addServiceSuccess, setAddServiceSuccess] = useState('')
+  const [isAddingService, setIsAddingService] = useState(false)
   const [invoiceDraftId, setInvoiceDraftId] = useState<number | null>(null)
   const billInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const sessionUser = getSession()?.user as any
   const sessionUserRole = ((sessionUser?.role as string) || '').toUpperCase()
   const isSuperAdmin = sessionUserRole === 'ADMIN' || sessionUserRole === 'SUPERADMIN'
+  const adminServiceCatalog = useQuery({
+    queryKey: ['admin-services'],
+    queryFn: getAdminServices,
+    enabled: Boolean(customer && isSuperAdmin && showAddService),
+  })
   const departmentServiceStatusesQuery = useQuery({
     queryKey: ['department-service-statuses'],
     queryFn: getDepartmentServiceStatuses,
@@ -427,6 +442,11 @@ export function CustomersListModal({
     setDeleteServiceConfirmation('')
     setDeleteServiceError('')
     setDeletedServiceKeys([])
+    setShowAddService(false)
+    setServiceToAdd('')
+    setServiceDuration('12')
+    setAddServiceError('')
+    setAddServiceSuccess('')
   }, [current?.id])
 
   const isCreatedIn2025 = useMemo(() => {
@@ -1008,6 +1028,38 @@ export function CustomersListModal({
     })
   }, [unfilteredServices, departmentServiceStatusesQuery.data, deletedServiceKeys])
 
+  const availableServices = (adminServiceCatalog.data ?? []).filter((item) =>
+    item.isServiceActive &&
+    !services.some((service) => service.serviceType?.toUpperCase() === item.serviceType.toUpperCase()),
+  )
+
+  async function submitCustomerService() {
+    const months = Number(serviceDuration)
+    const selectedService = availableServices.find((service) => String(service.id) === serviceToAdd)
+    if (!isSuperAdmin || !current?.id || !selectedService || isAddingService ||
+      !Number.isInteger(months) || months < 1 || months > 2_147_483_647) return
+
+    setIsAddingService(true)
+    setAddServiceError('')
+    try {
+      await addCustomerService(current.id, selectedService.id, months)
+      setDeletedServiceKeys((keys) => keys.filter((key) =>
+        key.split('|', 1)[0].toUpperCase() !== selectedService.serviceType.toUpperCase(),
+      ))
+      setServiceToAdd('')
+      setShowAddService(false)
+      setAddServiceSuccess('Service added and assigned to the department head.')
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-customers'] }),
+        queryClient.invalidateQueries({ predicate: isDrawerDetailQuery }),
+      ])
+    } catch (error) {
+      setAddServiceError(error instanceof Error ? error.message : 'Could not add this service.')
+    } finally {
+      setIsAddingService(false)
+    }
+  }
+
   function openDeleteServiceDialog(service: DrawerDepartmentServiceItem) {
     setServicePendingDelete(service)
     setDeleteServiceConfirmation('')
@@ -1260,7 +1312,9 @@ export function CustomersListModal({
 
   if (!customer || !current) return null
 
-  return (
+  // Bug fix: rendered into <body> so the drawer is never trapped inside the page layout
+  // (it sat under the top bar and could not scroll on its own).
+  return createPortal(
     <>
       <motion.div
         className="cl-drawer-overlay"
@@ -1307,7 +1361,7 @@ export function CustomersListModal({
                 <h2>{contactName}</h2>
                 {current.contactDate && (
                   <span className="cl-drawer__date-time">
-                    {current.contactDate}
+                    {formatIfDate(String(current.contactDate))}
                   </span>
                 )}
                 {sourceLabel && (
@@ -1544,20 +1598,20 @@ export function CustomersListModal({
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           padding: '8px 12px',
-                          backgroundColor: '#f0fdf4',
-                          border: '1px solid #bbf7d0',
+                          backgroundColor: '#e6f4f7',
+                          border: '1px solid #a5d8e3',
                           borderRadius: '8px',
                           marginBottom: '10px',
                         }}
                       >
-                        <span style={{ fontSize: '12px', color: '#166534' }}>
+                        <span style={{ fontSize: '12px', color: '#134e5e' }}>
                           🏛️ <strong>Main View:</strong> <strong>{mainBiz.businessName}</strong>
                         </span>
                         <button
                           type="button"
                           onClick={() => setActiveCustomer(mainBiz as any)}
                           style={{
-                            backgroundColor: '#16a34a',
+                            backgroundColor: '#0e7490',
                             color: '#ffffff',
                             border: 'none',
                             borderRadius: '6px',
@@ -1583,10 +1637,10 @@ export function CustomersListModal({
                       const bizStatus = biz.status || 'pending'
                       const dotColor =
                         bizStatus === 'completed'
-                          ? '#16a34a'
+                          ? '#0e7490'
                           : bizStatus === 'in-progress'
-                            ? '#2459e0'
-                            : '#ffc629'
+                            ? '#2563eb'
+                            : '#60a5fa'
                       const statusText =
                         bizStatus === 'completed'
                           ? 'Completed'
@@ -1611,8 +1665,8 @@ export function CustomersListModal({
                               className="cl-drawer__dup-dot"
                               style={{
                                 background:
-                                  isSelected && dotColor === '#2459e0'
-                                    ? '#93c5fd'
+                                  isSelected && dotColor === '#2563eb'
+                                    ? '#9bbcf8'
                                     : dotColor,
                               }}
                             />
@@ -1647,13 +1701,17 @@ export function CustomersListModal({
               <div className="cl-drawer__stat-label">Services</div>
               <div className="cl-drawer__stat-value">
                 {apiDetails.serviceRowsLoading
-                  ? '—/—'
+                  ? '…'
                   : hasDepartmentServiceSummary
                     ? `${doneCount}/${services.length}`
-                    : '—/—'}
+                    : '0'}
               </div>
               <div className="cl-drawer__stat-sub">
-                {hasDepartmentServiceSummary ? 'completed' : 'summary unavailable'}
+                {apiDetails.serviceRowsLoading
+                  ? 'loading'
+                  : hasDepartmentServiceSummary
+                    ? 'completed'
+                    : 'no department services'}
               </div>
             </div>
             <div className="cl-drawer__stat">
@@ -1866,7 +1924,7 @@ export function CustomersListModal({
                   style={{
                     padding: '14px 16px',
                     borderRadius: '12px',
-                    border: '1.5px solid #bfdbfe',
+                    border: '1.5px solid #bcd2fb',
                     backgroundColor: '#f8faff',
                   }}
                 >
@@ -1884,7 +1942,7 @@ export function CustomersListModal({
                         Founder's Businesses ({allBusinesses.length})
                       </span>
                     </div>
-                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>
+                    <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 500 }}>
                       Same owner / phone
                     </span>
                   </div>
@@ -1901,8 +1959,8 @@ export function CustomersListModal({
                             justifyContent: 'space-between',
                             padding: '10px 12px',
                             borderRadius: '8px',
-                            backgroundColor: isCurrent ? '#eff6ff' : '#ffffff',
-                            border: isCurrent ? '1.5px solid #60a5fa' : '1px solid #e2e8f0',
+                            backgroundColor: isCurrent ? '#eaf1fe' : '#ffffff',
+                            border: isCurrent ? '1.5px solid #60a5fa' : '1px solid #e3e9f2',
                           }}
                         >
                           <div>
@@ -1910,7 +1968,7 @@ export function CustomersListModal({
                               style={{
                                 fontWeight: 600,
                                 fontSize: '13px',
-                                color: '#0f172a',
+                                color: '#0f1b2d',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
@@ -1923,7 +1981,7 @@ export function CustomersListModal({
                                     fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
-                                    backgroundColor: '#dbeafe',
+                                    backgroundColor: '#d3e2fd',
                                     color: '#1e40af',
                                     fontWeight: 700,
                                   }}
@@ -1937,8 +1995,8 @@ export function CustomersListModal({
                                     fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
-                                    backgroundColor: '#dcfce7',
-                                    color: '#166534',
+                                    backgroundColor: '#cfe9ef',
+                                    color: '#134e5e',
                                     fontWeight: 700,
                                   }}
                                 >
@@ -1949,7 +2007,7 @@ export function CustomersListModal({
                             <div
                               style={{
                                 fontSize: '11.5px',
-                                color: '#64748b',
+                                color: '#5f6f84',
                                 marginTop: '2px',
                               }}
                             >
@@ -1958,7 +2016,7 @@ export function CustomersListModal({
                                 style={{
                                   textTransform: 'capitalize',
                                   fontWeight: 600,
-                                  color: b.status === 'completed' ? '#16a34a' : '#d97706',
+                                  color: b.status === 'completed' ? '#0e7490' : '#3b82f6',
                                 }}
                               >
                                 {b.status || 'pending'}
@@ -2057,7 +2115,7 @@ export function CustomersListModal({
                           flex: 1,
                           padding: '8px 12px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
+                          border: '1px solid #cfd9e6',
                           fontSize: '13px',
                         }}
                         disabled={isAddingRemark}
@@ -2117,7 +2175,7 @@ export function CustomersListModal({
                           flex: 1,
                           padding: '8px 12px',
                           borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
+                          border: '1px solid #cfd9e6',
                           fontSize: '13px',
                         }}
                         disabled={isAddingClientRemark}
@@ -2619,6 +2677,96 @@ export function CustomersListModal({
               <p className="cl-drawer__deliverables-intro">
                 Everything we must deliver for this package, grouped by service.
               </p>
+              {isSuperAdmin && (
+                <div className="mb-4 space-y-2">
+                  {!showAddService && (
+                    <button
+                      type="button"
+                      className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                      onClick={() => {
+                        setAddServiceSuccess('')
+                        setShowAddService(true)
+                      }}
+                    >
+                      + Add Service
+                    </button>
+                  )}
+                  {showAddService && (
+                    <form
+                      className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        void submitCustomerService()
+                      }}
+                    >
+                      <p className="text-sm text-slate-600">The service will be assigned to its department head.</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="space-y-1 text-sm font-medium">
+                          <span>Service</span>
+                          <select
+                            className="block w-full rounded-lg border border-slate-300 p-2"
+                            value={serviceToAdd}
+                            onChange={(event) => setServiceToAdd(event.target.value)}
+                            disabled={isAddingService || adminServiceCatalog.isPending}
+                            required
+                          >
+                            <option value="">Select a service</option>
+                            {availableServices.map((service) => (
+                              <option key={service.id} value={service.id}>
+                                {formatServiceName(service.serviceType)} · {formatServiceName(service.departmentType)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="space-y-1 text-sm font-medium">
+                          <span>Duration (months)</span>
+                          <input
+                            className="block w-full rounded-lg border border-slate-300 p-2"
+                            type="number"
+                            min={1}
+                            max={2_147_483_647}
+                            step={1}
+                            value={serviceDuration}
+                            onChange={(event) => setServiceDuration(event.target.value)}
+                            disabled={isAddingService}
+                            required
+                          />
+                        </label>
+                      </div>
+                      {adminServiceCatalog.isPending && <p role="status" className="text-sm">Loading services…</p>}
+                      {adminServiceCatalog.isError && (
+                        <p role="alert" className="text-sm text-red-700">Could not load the service catalog.</p>
+                      )}
+                      {adminServiceCatalog.isSuccess && availableServices.length === 0 && (
+                        <p className="text-sm text-slate-600">There are no additional active services to assign.</p>
+                      )}
+                      {addServiceError && <p role="alert" className="text-sm text-red-700">{addServiceError}</p>}
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                          disabled={isAddingService}
+                          onClick={() => {
+                            setShowAddService(false)
+                            setServiceToAdd('')
+                            setAddServiceError('')
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                          disabled={isAddingService || !serviceToAdd || !serviceDuration}
+                        >
+                          {isAddingService ? 'Adding…' : 'Add Service'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                  {addServiceSuccess && <p role="status" className="text-sm text-emerald-700">{addServiceSuccess}</p>}
+                </div>
+              )}
               <div className="cl-drawer__progress-card">
                 <div className="cl-drawer__card-head">
                   <strong>
@@ -2626,7 +2774,7 @@ export function CustomersListModal({
                       ? 'Loading services...'
                       : hasDepartmentServiceSummary
                         ? `${doneCount} of ${services.length} services completed`
-                        : 'Service summary unavailable'}
+                        : 'No department services for this customer yet'}
                   </strong>
                   <strong>
                     {apiDetails.serviceRowsLoading
@@ -3015,8 +3163,8 @@ export function CustomersListModal({
                               className="cl-drawer__outline-btn"
                               style={{
                                 color: '#2563eb',
-                                borderColor: '#bfdbfe',
-                                backgroundColor: '#eff6ff',
+                                borderColor: '#bcd2fb',
+                                backgroundColor: '#eaf1fe',
                               }}
                               title="Open editable form for this business in new tab"
                               onClick={() => {
@@ -3217,7 +3365,7 @@ export function CustomersListModal({
         )}
       </AnimatePresence>
     </>
-  )
+  , document.body)
 }
 
 function serviceSelectionKey(service: DrawerDepartmentServiceItem) {
@@ -3424,7 +3572,8 @@ function formatTimestamp(value: string): string {
 }
 
 function formatValue(value: unknown): string {
-      if (typeof value === 'string') return value
+      // API dates arrive as "2026-11-12T11:46:28"; show them readable, never with the "T".
+      if (typeof value === 'string') return formatIfDate(value)
       if (Array.isArray(value)) {
         return value.map((item) => formatValue(item)).filter(Boolean).join(', ')
       }

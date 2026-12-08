@@ -3,9 +3,13 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  ErrorComponent,
+  type ErrorComponentProps,
   Outlet,
   redirect,
+  useLocation,
 } from '@tanstack/react-router'
+import { isStaleChunkError, reloadForStaleChunk } from './staleChunkReload'
 import { lazy, Suspense } from 'react'
 
 const HrmEmbed = lazy(() => import('../modules/hrm/HrmEmbed'))
@@ -54,6 +58,9 @@ const HelpSupportConfigPage = lazy(() =>
 )
 const AdminAirtelServicePage = lazy(() =>
   import('../features/departments/pages/AdminAirtelServicePage').then((module) => ({ default: module.AdminAirtelServicePage })),
+)
+const AdminDepartmentImportPage = lazy(() =>
+  import('../features/departments/pages/AdminDepartmentImportPage').then((module) => ({ default: module.AdminDepartmentImportPage })),
 )
 const AdminVoiceCampaignPage = lazy(() =>
   import('../features/departments/pages/AdminVoiceCampaignPage').then((module) => ({ default: module.AdminVoiceCampaignPage })),
@@ -227,7 +234,7 @@ const hrmRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/hrm/$',
   component: () => (
-    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>Loading HRM...</div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5f6f84' }}>Loading HRM...</div>}>
       <HrmEmbed />
     </Suspense>
   ),
@@ -296,15 +303,66 @@ const websiteConfirmationRoute = createRoute({
   component: OnboardingConfirmationPage,
 })
 
+/**
+ * Shared config pages a department head opens from the profile menu. For a head they render in
+ * the head's own layout (their department menu), not the admin portal; the page data is already
+ * limited to their department (app/auth/departmentScope.ts).
+ */
+const HEAD_SHARED_PAGES: Record<string, { title: string; description: string }> = {
+  '/admin/plans': {
+    title: 'Plan Management',
+    description: 'Plans and pricing that include your department',
+  },
+  '/admin/service-flows': {
+    title: 'Service Flows',
+    description: "Your department's workflows and step sequences",
+  },
+  '/admin/department-performance': {
+    title: 'Department Performance',
+    description: 'Service completion metrics for your department',
+  },
+}
+
+/** Short URLs of the shared pages; a head is sent to the /admin/... URL (head layout). */
+function headSharedPageAlias(adminPath: string) {
+  return () => {
+    requireRole('ADMIN', 'HEAD')()
+    if (getSession()?.user.role === 'HEAD') {
+      throw redirect({ to: adminPath as never, replace: true })
+    }
+  }
+}
+
+function AuthedShell() {
+  const { pathname } = useLocation()
+  const session = getSession()
+  const headPage =
+    session?.user.role === 'HEAD' ? HEAD_SHARED_PAGES[pathname.replace(/\/+$/, '')] : undefined
+
+  if (headPage) {
+    return (
+      <HeadConsoleLayout
+        portalRole="HEAD"
+        pageTitle={headPage.title}
+        pageDescription={headPage.description}
+      >
+        <Outlet />
+      </HeadConsoleLayout>
+    )
+  }
+
+  return (
+    <AdminLayout>
+      <Outlet />
+    </AdminLayout>
+  )
+}
+
 const authedLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: '_authed',
   beforeLoad: requireAuth,
-  component: () => (
-    <AdminLayout>
-      <Outlet />
-    </AdminLayout>
-  ),
+  component: AuthedShell,
 })
 
 const adminRoute = createRoute({
@@ -461,6 +519,13 @@ const adminCustomersRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminDepartmentImportRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/department-import',
+  component: AdminDepartmentImportPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 /** Field Sales: Lystloc field-tracking dashboard (admin view of all Field Sales employees). */
 const adminFieldSalesRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
@@ -522,7 +587,7 @@ const departmentPerformanceAliasRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/department-performance',
   component: DepartmentPerformancePage,
-  beforeLoad: requireRole('ADMIN', 'HEAD'),
+  beforeLoad: headSharedPageAlias('/admin/department-performance'),
 })
 
 const adminServiceFlowsRoute = createRoute({
@@ -536,7 +601,7 @@ const serviceFlowsAliasRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/service-flows',
   component: ServiceFlowsDirectoryPage,
-  beforeLoad: requireRole('ADMIN', 'HEAD'),
+  beforeLoad: headSharedPageAlias('/admin/service-flows'),
 })
 
 const adminPaymentsRoute = createRoute({
@@ -564,7 +629,7 @@ const plansAliasRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/plans',
   component: PlanManagementPage,
-  beforeLoad: requireRole('ADMIN', 'HEAD'),
+  beforeLoad: headSharedPageAlias('/admin/plans'),
 })
 
 const adminSalesSummaryRoute = createRoute({
@@ -666,18 +731,30 @@ const customerServicesRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/services',
   component: CustomerServicesPage,
+  // Bug list: hidden from customers for now.
+  beforeLoad: () => {
+    throw redirect({ to: '/customers', replace: true })
+  },
 })
 
 const customerBillingRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/billing',
   component: CustomerBillingPage,
+  // Bug list: hidden from customers for now.
+  beforeLoad: () => {
+    throw redirect({ to: '/customers', replace: true })
+  },
 })
 
 const customerAppsRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/apps',
   component: CustomerAppsPage,
+  // Bug list: hidden from customers for now.
+  beforeLoad: () => {
+    throw redirect({ to: '/customers', replace: true })
+  },
 })
 
 const customerAiServiceRoute = createRoute({
@@ -690,12 +767,20 @@ const customerGenerateOfferRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/ai-service/generate-offer',
   component: CustomerGenerateOfferPage,
+  // Bug list: hidden from customers for now.
+  beforeLoad: () => {
+    throw redirect({ to: '/customers/ai-service', replace: true })
+  },
 })
 
 const customerMetaAdsScriptRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/ai-service/meta-ads-script',
   component: CustomerMetaAdsScriptPage,
+  // Bug list: hidden from customers for now.
+  beforeLoad: () => {
+    throw redirect({ to: '/customers/ai-service', replace: true })
+  },
 })
 
 const customerHelpSupportRoute = createRoute({
@@ -961,6 +1046,7 @@ const routeTree = rootRoute.addChildren([
     adminCreateDepartmentRoute,
     adminCreateDepartmentNestedRoute,
     adminCustomersRoute,
+    adminDepartmentImportRoute,
     adminNotificationHistoryRoute,
     adminFieldSalesRoute,
     manageLeadsRoute,
@@ -1036,8 +1122,17 @@ const routeTree = rootRoute.addChildren([
   ]),
 ])
 
+/** Route errors: a page file from an older build reloads the app once; anything else shows the error. */
+function RouteErrorFallback({ error }: ErrorComponentProps) {
+  if (isStaleChunkError(error) && reloadForStaleChunk()) {
+    return <p style={{ padding: 24, color: '#5b6b82' }}>Loading the latest version…</p>
+  }
+  return <ErrorComponent error={error} />
+}
+
 export const router = createRouter({
   routeTree,
+  defaultErrorComponent: RouteErrorFallback,
 })
 
 declare module '@tanstack/react-router' {

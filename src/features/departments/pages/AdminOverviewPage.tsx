@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import { useDepartments } from '../hooks/useDepartments'
 import { uniqueDepartmentHeads } from '../utils/departmentHeads'
-import { AdminOverview } from '../../../components/departments/AdminOverview'
+import {
+  AdminOverview,
+  AdminOverviewSkeleton,
+} from '../../../components/departments/AdminOverview'
 import { PageLayout } from '../../../components/layout/PageLayout'
 import { ErrorState } from '../../../components/ui/ErrorState'
-import { LoadingState } from '../../../components/ui/LoadingState'
 
 /**
  * SuperAdmin Overview tab (/admin/overview):
@@ -35,7 +37,7 @@ export function AdminOverviewPage() {
   return (
     <PageLayout>
       {departmentsQuery.isPending ? (
-        <LoadingState message="Loading overview..." />
+        <AdminOverviewSkeleton />
       ) : departmentsQuery.isError ? (
         <ErrorState
           title="Unable to load departments"

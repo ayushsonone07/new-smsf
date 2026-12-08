@@ -25,9 +25,9 @@ interface HelpCenterStatsProps {
 export function HelpCenterStats({ stats }: HelpCenterStatsProps) {
   const statItems: Array<{ key: string; label: string; value: number; color: string; iconBg: string; icon: IconName }> = [
     { key: 'total', label: 'Total', value: stats.total, color: 'var(--head-blue)', iconBg: 'var(--head-blue-soft)', icon: 'help' },
-    { key: 'pending', label: 'Pending', value: stats.pending, color: '#f59e0b', iconBg: '#fffbeb', icon: 'clock' },
-    { key: 'in-progress', label: 'In Progress', value: stats['in-progress'], color: '#2563eb', iconBg: '#eff6ff', icon: 'hourglass' },
-    { key: 'completed', label: 'Completed', value: stats.completed, color: '#16a34a', iconBg: '#f0fdf4', icon: 'check' },
+    { key: 'pending', label: 'Pending', value: stats.pending, color: '#60a5fa', iconBg: '#eef4ff', icon: 'clock' },
+    { key: 'in-progress', label: 'In Progress', value: stats['in-progress'], color: '#2563eb', iconBg: '#eaf1fe', icon: 'hourglass' },
+    { key: 'completed', label: 'Completed', value: stats.completed, color: '#0e7490', iconBg: '#e6f4f7', icon: 'check' },
   ]
 
   return (

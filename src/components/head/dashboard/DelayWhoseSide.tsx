@@ -52,7 +52,7 @@ export function DelayWhoseSide({
                 cy="59"
                 r={r}
                 fill="none"
-                stroke="#f1f5f9"
+                stroke="#eff3f8"
                 strokeWidth="14"
               />
 
@@ -62,7 +62,7 @@ export function DelayWhoseSide({
                 cy="59"
                 r={r}
                 fill="none"
-                stroke={available ? '#f59e0b' : '#f1f5f9'}
+                stroke={available ? '#60a5fa' : '#eff3f8'}
                 strokeWidth="14"
                 strokeDasharray={`${clientDash} ${c}`}
                 strokeDashoffset={0}
@@ -74,7 +74,7 @@ export function DelayWhoseSide({
                 cy="59"
                 r={r}
                 fill="none"
-                stroke={available ? '#3b82f6' : '#f1f5f9'}
+                stroke={available ? '#3b82f6' : '#eff3f8'}
                 strokeWidth="14"
                 strokeDasharray={`${ourDash} ${c}`}
                 strokeDashoffset={ourOffset}
@@ -86,7 +86,7 @@ export function DelayWhoseSide({
                 cy="59"
                 r={r}
                 fill="none"
-                stroke={available ? '#ef4444' : '#f1f5f9'}
+                stroke={available ? '#4338ca' : '#eff3f8'}
                 strokeWidth="14"
                 strokeDasharray={`${techDash} ${c}`}
                 strokeDashoffset={techOffset}

@@ -22,6 +22,7 @@ import {
 import { PageLayout } from '../../../components/layout/PageLayout'
 import './PlanManagementPage.css'
 import { getSession } from '../../../app/auth/session'
+import { headDepartmentScope, isSameDepartment } from '../../../app/auth/departmentScope'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 import { TablePagination } from '../../../components/ui/TablePagination'
 import {
@@ -81,6 +82,8 @@ export function PlanManagementPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  // A department head sees only plans of their own department (bug list: configs came from admin).
+  const headDept = headDepartmentScope()
   const [departmentFilter, setDepartmentFilter] = useState<string>('all')
 
   // Pagination
@@ -161,6 +164,9 @@ export function PlanManagementPage() {
     return plans.filter((p) => {
       if (statusFilter === 'active' && p.enabled === false) return false
       if (statusFilter === 'inactive' && p.enabled !== false) return false
+      if (headDept && !(p.departmentTypes || []).some((d) => isSameDepartment(d, headDept))) {
+        return false
+      }
       if (departmentFilter !== 'all') {
         const matchesDept = (p.departmentTypes || []).some(
           (d) => d.toLowerCase() === departmentFilter.toLowerCase(),
@@ -169,7 +175,7 @@ export function PlanManagementPage() {
       }
       return true
     })
-  }, [plans, statusFilter, departmentFilter])
+  }, [plans, statusFilter, departmentFilter, headDept])
 
   // Stats calculation
   const totalPlansCount = plans.length
@@ -532,7 +538,7 @@ export function PlanManagementPage() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: '#94a3b8',
+                    color: '#8a99ae',
                   }}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -571,7 +577,8 @@ export function PlanManagementPage() {
               </button>
             </div>
 
-            {/* Department dropdown */}
+            {/* Department dropdown (admin only) */}
+            {headDept ? null : (
             <select
               value={departmentFilter}
               onChange={(e) => setDepartmentFilter(e.target.value)}
@@ -585,6 +592,7 @@ export function PlanManagementPage() {
                 </option>
               ))}
             </select>
+            )}
 
             {/* + Add New Plan Button */}
             <button
@@ -605,7 +613,7 @@ export function PlanManagementPage() {
               disabled={loading}
             >
               <RotateCw
-                style={{ width: '15px', height: '15px', color: '#475569' }}
+                style={{ width: '15px', height: '15px', color: '#4a5a6f' }}
                 className={loading ? 'animate-spin' : ''}
               />
             </button>
@@ -833,7 +841,7 @@ export function PlanManagementPage() {
         </div>
 
         {/* Pagination */}
-        <div style={{ paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9', flexShrink: 0 }}>
+        <div style={{ paddingTop: '0.5rem', borderTop: '1px solid #eff3f8', flexShrink: 0 }}>
           <TablePagination
             page={page}
             pageSize={pageSize}

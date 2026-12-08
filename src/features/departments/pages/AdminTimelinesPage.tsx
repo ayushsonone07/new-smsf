@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { PageTabs } from '../../../components/ui/PageTabs'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -148,22 +149,18 @@ export function AdminTimelinesPage() {
             <div className="sop-toolbar-left">
               <h1 className="sop-page-title">Services &amp; SOP</h1>
 
-              {/* Service List vs SOP & timeline tabs */}
-              <div className="sop-nav-tabs">
-                <button
-                  type="button"
-                  className="sop-nav-tab"
-                  onClick={() => navigate({ to: '/admin/services' as any })}
-                >
-                  Service List
-                </button>
-                <button
-                  type="button"
-                  className="sop-nav-tab is-active"
-                >
-                  SOP &amp; timeline
-                </button>
-              </div>
+              {/* Service List vs SOP & timeline tabs (shared design tab row) */}
+              <PageTabs
+                ariaLabel="Services sections"
+                value="sop"
+                onChange={(tab) => {
+                  if (tab === 'list') navigate({ to: '/admin/services' as any })
+                }}
+                tabs={[
+                  { value: 'list', label: 'Service List' },
+                  { value: 'sop', label: 'SOP & timeline' },
+                ]}
+              />
 
               {/* Search Input */}
               <div className="sop-search-wrap">
@@ -229,7 +226,7 @@ export function AdminTimelinesPage() {
                 disabled={isRefreshing}
               >
                 <RotateCw
-                  style={{ width: '15px', height: '15px', color: '#475569' }}
+                  style={{ width: '15px', height: '15px', color: '#4a5a6f' }}
                   className={isRefreshing ? 'animate-spin' : ''}
                 />
               </button>

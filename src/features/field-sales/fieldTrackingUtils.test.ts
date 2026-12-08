@@ -104,7 +104,7 @@ describe('statusLine', () => {
 
 describe('statusStyle', () => {
   it('colours statuses like Lystloc', () => {
-    expect(statusStyle('CHECKED_IN').color).toBe('#16a34a')
+    expect(statusStyle('CHECKED_IN').color).toBe('#0e7490')
     expect(statusStyle('logged_in').label).toBe('Logged In')
     expect(statusStyle('weird').label).toBe('Unknown')
   })

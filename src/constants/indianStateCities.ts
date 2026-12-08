@@ -1,3 +1,5 @@
+import { INDIA_DISTRICTS } from './indiaDistricts'
+
 export const INDIAN_STATE_CITIES: Record<string, string[]> = {
   'Andhra Pradesh': ['Visakhapatnam', 'Vijayawada', 'Guntur', 'Nellore', 'Tirupati', 'Kurnool', 'Rajahmundry', 'Kakinada'],
   'Arunachal Pradesh': ['Itanagar', 'Naharlagun', 'Pasighat', 'Tawang', 'Ziro', 'Bomdila'],
@@ -33,8 +35,22 @@ export const INDIAN_STATE_CITIES: Record<string, string[]> = {
   Puducherry: ['Puducherry', 'Karaikal', 'Mahe', 'Yanam'],
 }
 
+/**
+ * City dropdown options: the state's major cities first, then every district / town of the state
+ * (A-Z) from INDIA_DISTRICTS, without duplicates. A saved city that is not in the list stays on top.
+ */
 export function getCitiesForState(state: string, currentCity = ''): string[] {
-  const cities = INDIAN_STATE_CITIES[state] ?? []
-  if (currentCity && !cities.includes(currentCity)) return [currentCity, ...cities]
+  const major = INDIAN_STATE_CITIES[state] ?? []
+  const seen = new Set(major.map((c) => c.toLowerCase()))
+  const rest = (INDIA_DISTRICTS[state] ?? [])
+    .filter((c) => {
+      const key = c.toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .sort((a, b) => a.localeCompare(b))
+  const cities = [...major, ...rest]
+  if (currentCity && !seen.has(currentCity.toLowerCase())) return [currentCity, ...cities]
   return cities
 }

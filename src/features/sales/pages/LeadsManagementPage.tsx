@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { PageTabs } from '../../../components/ui/PageTabs'
 import { createPortal } from 'react-dom'
 import {
   Search,
@@ -20,9 +21,11 @@ import {
   UserPlus,
   ChevronDown,
   RotateCcw,
+  Clock,
 } from 'lucide-react'
 import {
   getLeads,
+  fetchPaidLeadPaymentLinks,
   deleteLeads,
   fetchFunnels,
   fetchAssignableUsers,
@@ -38,6 +41,11 @@ import { LeadDetailsModal } from '../components/LeadDetailsModal'
 import { TelecallerActionModal } from '../components/TelecallerActionModal'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
 import { GeneratePaymentModal } from '../components/GeneratePaymentModal'
+import { BuyPlanModal } from '../components/BuyPlanModal'
+import {
+  formatLinkRemainingTime,
+  resolveLeadPaymentLinkState,
+} from '../utils/paymentLinkCache'
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
 import { SalesSummaryView } from '../components/SalesSummaryView'
@@ -1076,6 +1084,76 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const [leadsToTransfer, setLeadsToTransfer] = useState<LeadInfo[]>([])
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [selectedLeadForPayment, setSelectedLeadForPayment] = useState<LeadInfo | null>(null)
+  const [buyPlanModalOpen, setBuyPlanModalOpen] = useState(false)
+  const [selectedLeadForBuyPlan, setSelectedLeadForBuyPlan] = useState<LeadInfo | null>(null)
+  const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
+  const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
+
+  const pendingPaymentLinks = useMemo(() => {
+    const links = new Map<string, number | null>()
+    for (const lead of leads) {
+      const { isPaid, paymentLink, isExpired, expiresAt } = resolveLeadPaymentLinkState(lead)
+      if (!isPaid && paymentLink && !isExpired && !paidPaymentLinks.has(paymentLink)) {
+        links.set(paymentLink, expiresAt)
+      }
+    }
+    return links
+  }, [leads, paidPaymentLinks])
+
+  useEffect(() => {
+    if (activeMainTab !== 'leads' || pendingPaymentLinks.size === 0) return
+
+    let cancelled = false
+    let checking = false
+    const refreshPaidLinks = async () => {
+      if (checking || document.hidden) return
+      const now = Date.now()
+      const activeLinks = [...pendingPaymentLinks].flatMap(([link, expiresAt]) =>
+        expiresAt === null || expiresAt > now ? [link] : [],
+      )
+      if (activeLinks.length === 0) return
+
+      checking = true
+      try {
+        const paidLinks = await fetchPaidLeadPaymentLinks(activeLinks)
+        if (!cancelled && paidLinks.length > 0) {
+          setPaidPaymentLinks((prev) => new Set([...prev, ...paidLinks]))
+        }
+      } catch {
+        // Keep the lead's current status until the next check succeeds.
+      } finally {
+        checking = false
+      }
+    }
+
+    void refreshPaidLinks()
+    const refreshTimer = window.setInterval(refreshPaidLinks, 30_000)
+    document.addEventListener('visibilitychange', refreshPaidLinks)
+    return () => {
+      cancelled = true
+      window.clearInterval(refreshTimer)
+      document.removeEventListener('visibilitychange', refreshPaidLinks)
+    }
+  }, [activeMainTab, pendingPaymentLinks])
+
+  const buyPlanLead = selectedLeadForBuyPlan
+    ? leads.find((lead) => lead.leadId === selectedLeadForBuyPlan.leadId) ?? selectedLeadForBuyPlan
+    : null
+  const buyPlanLink = buyPlanLead ? resolveLeadPaymentLinkState(buyPlanLead).paymentLink : null
+
+  useEffect(() => {
+    if (activeMainTab !== 'leads') return
+    const expiries = [...pendingPaymentLinks.values()].filter((expiry) => expiry !== null)
+    if (expiries.length === 0) return
+
+    const lastExpiry = Math.max(...expiries)
+    const timer = window.setInterval(() => {
+      const now = Date.now()
+      setPaymentNowMs(now)
+      if (now >= lastExpiry) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [activeMainTab, pendingPaymentLinks])
 
   const [telecallerModalOpen, setTelecallerModalOpen] = useState(false)
   const [telecallerMode, setTelecallerMode] = useState<'follow_up' | 'assign'>('follow_up')
@@ -1302,49 +1380,17 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         </div>
       )}
 
-      {/* Main Tabs Navigation (Leads, Summary, Payments).
-          UI fix: the row neither wrapped nor scrolled, so the 3 tabs overflowed at 320px.
-          `ui-scroll-x` makes it scroll sideways and stops the buttons from shrinking. */}
-      <div className="ui-scroll-x items-center gap-1.5 border-b border-slate-200 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveMainTab('leads')}
-          className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
-            activeMainTab === 'leads'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <LayoutGrid className="w-4 h-4" />
-          <span>Leads Management</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveMainTab('summary')}
-          className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
-            activeMainTab === 'summary'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Sales Summary</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveMainTab('payments')}
-          className={`px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-2 ${
-            activeMainTab === 'payments'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>Customer Payments</span>
-        </button>
-      </div>
+      {/* Main tabs (Leads, Summary, Payments): shared design tab row. */}
+      <PageTabs<typeof activeMainTab>
+        ariaLabel="Leads sections"
+        value={activeMainTab}
+        onChange={setActiveMainTab}
+        tabs={[
+          { value: 'leads', label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> },
+          { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
+          { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
+        ]}
+      />
 
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
@@ -1608,25 +1654,26 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                       className="rounded w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
                     />
                   </th>
-                  <th className="py-3 px-4 min-w-[340px]">CUSTOMER</th>
-                  <th className="py-3 px-4 min-w-[120px]">FUNNEL TYPE</th>
+                  <th className="py-3 px-4 min-w-[220px]">CUSTOMER</th>
+                  <th className="py-3 px-4 min-w-[110px]">FUNNEL TYPE</th>
                   <th className="py-3 px-4 min-w-[120px]">STATUS</th>
                   <th className="py-3 px-4 min-w-[140px]">ASSIGNED REP</th>
-                  <th className="py-3 px-4 min-w-[110px] text-center">PAYMENT</th>
+                  <th className="py-3 px-4 min-w-[120px] text-center">PAYMENT</th>
+                  <th className="py-3 px-4 min-w-[135px] text-center">PLAN</th>
                   <th className="py-3 px-4 w-14 text-center">ACTIONS</th>
                 </tr>
               </thead>
               <tbody>
                 {loading && !refreshing ? (
                   <tr>
-                    <td colSpan={7} className="py-16 text-center text-slate-400">
+                    <td colSpan={8} className="py-16 text-center text-slate-400">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
                       <span>Loading leads data...</span>
                     </td>
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center">
+                    <td colSpan={8} className="py-12 text-center">
                       <div className="max-w-md mx-auto p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl">
                         <p className="font-semibold text-xs mb-1">Failed to fetch leads</p>
                         <p className="text-xs text-rose-600 mb-2">{error}</p>
@@ -1642,7 +1689,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                   </tr>
                 ) : leads.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-16 text-center">
+                    <td colSpan={8} className="py-16 text-center">
                       <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
                         <FileSpreadsheet className="w-6 h-6" />
                       </div>
@@ -1711,7 +1758,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                               isDone
                                 ? ''
                                 : isPending
-                                ? 'bg-amber-100/80 text-amber-800'
+                                ? 'admin-customer-status--pending'
                                 : 'admin-customer-status--inactive'
                             }`}
                             title="Click to update status"
@@ -1730,30 +1777,102 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                           />
                         </td>
 
-                        {/* Payment */}
+                        {/* Payment (Generate Payment Link with Gold/Silver etc.) */}
                         <td className="py-3 px-4 text-center">
-                          {lead.paymentLink ? (
-                            <a
-                              href={lead.paymentLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="admin-customer-status inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <span>Active</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedLeadForPayment(lead)
-                                setPaymentModalOpen(true)
-                              }}
-                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
-                            >
-                              Generate Link
-                            </button>
-                          )}
+                          {(() => {
+                            const linkState = resolveLeadPaymentLinkState(lead)
+                            const isPaid =
+                              linkState.isPaid ||
+                              Boolean(
+                                linkState.paymentLink &&
+                                  paidPaymentLinks.has(linkState.paymentLink),
+                              )
+                            if (isPaid) {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Paid</span>
+                                </span>
+                              )
+                            }
+                            if (lead.paymentLink) {
+                              return (
+                                <a
+                                  href={lead.paymentLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="admin-customer-status inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <span>Active</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLeadForPayment(lead)
+                                  setPaymentModalOpen(true)
+                                }}
+                                className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                              >
+                                Generate Link
+                              </button>
+                            )
+                          })()}
+                        </td>
+
+                        {/* Plan (Buy Plan, Timer, Plan Active) */}
+                        <td className="py-3 px-4 text-center">
+                          {(() => {
+                            const linkState = resolveLeadPaymentLinkState(lead)
+                            const isPaid =
+                              linkState.isPaid ||
+                              Boolean(
+                                linkState.paymentLink &&
+                                  paidPaymentLinks.has(linkState.paymentLink),
+                              )
+                            if (isPaid) {
+                              return (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span>Plan Active</span>
+                                </span>
+                              )
+                            }
+                            const isStillActive =
+                              Boolean(linkState.paymentLink) &&
+                              !linkState.isExpired &&
+                              (linkState.expiresAt === null || linkState.expiresAt > paymentNowMs)
+
+                            return (
+                              <div className="inline-flex flex-col items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedLeadForBuyPlan(lead)
+                                    setBuyPlanModalOpen(true)
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-600 transition-colors cursor-pointer"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  <span>Buy Plan</span>
+                                </button>
+                                {isStillActive && linkState.expiresAt !== null && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-full px-2.5 py-0.5">
+                                    <Clock className="w-3 h-3 text-amber-700 shrink-0" />
+                                    <span>{formatLinkRemainingTime(linkState.expiresAt - paymentNowMs)}</span>
+                                  </span>
+                                )}
+                                {linkState.isExpired && (
+                                  <span className="text-[10px] font-semibold text-rose-600">
+                                    Link Expired
+                                  </span>
+                                )}
+                              </div>
+                            )
+                          })()}
                         </td>
 
                         {/* Actions matching admin-customer-view-button */}
@@ -1887,6 +2006,40 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
               )
             )
           }
+          void fetchLeadsData()
+        }}
+      />
+
+      <BuyPlanModal
+        isOpen={buyPlanModalOpen}
+        onClose={() => {
+          setBuyPlanModalOpen(false)
+          setSelectedLeadForBuyPlan(null)
+        }}
+        lead={buyPlanLead && buyPlanLink && paidPaymentLinks.has(buyPlanLink)
+          ? { ...buyPlanLead, paymentStatus: 'PAID' }
+          : buyPlanLead}
+        funnels={funnels}
+        leadTypeOptions={LEAD_TYPE_OPTIONS}
+        onSuccess={(res, updatedLead) => {
+          showToast(
+            res.emailSent
+              ? 'Buy Plan link generated, copied, and proposal emailed!'
+              : 'Buy Plan payment link generated and copied!',
+            'success',
+          )
+          setLeads((prev) =>
+            prev.map((l) =>
+              l.leadId === res.leadId
+                ? {
+                    ...l,
+                    ...updatedLead,
+                    paymentLink: res.paymentLink,
+                    paymentLinkExpire: updatedLead.paymentLinkExpire ?? l.paymentLinkExpire,
+                  }
+                : l
+            )
+          )
           void fetchLeadsData()
         }}
       />

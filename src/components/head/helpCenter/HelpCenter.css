@@ -44,7 +44,7 @@
 }
 
 .hc-stat-card:hover {
-  box-shadow: 0 4px 12px rgb(15 23 42 / 6%);
+  box-shadow: 0 4px 12px rgb(15 27 45 / 6%);
   border-color: #c7d2fe;
 }
 
@@ -128,7 +128,7 @@
 }
 
 .hc-search.head-search:focus-within {
-  border-color: #93c5fd;
+  border-color: #9bbcf8;
   box-shadow: 0 0 0 3px rgb(29 78 216 / 10%);
 }
 
@@ -137,7 +137,7 @@
   gap: 3px;
   padding: 3px;
   border-radius: 9px;
-  background: #f1f5f9;
+  background: #eff3f8;
 }
 
 .hc-status-tab {
@@ -148,7 +148,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #334155;
+  color: #3d4b5f;
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -159,7 +159,7 @@
 }
 
 .hc-status-tab:hover {
-  background: #e2e8f0;
+  background: #e3e9f2;
 }
 
 .hc-status-tab.is-active {
@@ -174,8 +174,8 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #475569;
+  background: #e3e9f2;
+  color: #4a5a6f;
   font-size: 11px;
   font-weight: 600;
 }
@@ -195,14 +195,14 @@
   font-size: 12px;
   font-weight: 600;
   height: 36px;
-  background: #16a34a;
-  border-color: #16a34a;
+  background: #0e7490;
+  border-color: #0e7490;
   color: #fff;
 }
 
 .hc-round-robin-btn:hover:not(:disabled) {
-  background: #15803d;
-  border-color: #15803d;
+  background: #155e75;
+  border-color: #155e75;
 }
 
 .hc-round-robin-btn:disabled {
@@ -309,7 +309,7 @@
   gap: 4px;
   padding: 3px;
   border-radius: 10px;
-  background: #f1f5f9;
+  background: #eff3f8;
 }
 
 .hc-status-tab {
@@ -320,7 +320,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #334155;
+  color: #3d4b5f;
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
@@ -331,7 +331,7 @@
 }
 
 .hc-status-tab:hover {
-  background: #e2e8f0;
+  background: #e3e9f2;
 }
 
 .hc-status-tab.is-active {
@@ -346,8 +346,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #475569;
+  background: #e3e9f2;
+  color: #4a5a6f;
   font-size: 11px;
   font-weight: 600.
 }
@@ -426,7 +426,7 @@
 .hc-details__ticket-id {
   font-size: 11px;
   font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   color: var(--head-blue);
 }
 
@@ -457,7 +457,7 @@
 }
 
 .hc-details__status-select:focus {
-  border-color: #93c5fd;
+  border-color: #9bbcf8;
   box-shadow: 0 0 0 3px rgb(29 78 216 / 10%);
 }
 
@@ -590,12 +590,12 @@
 }
 
 .hc-details__reply-input:focus {
-  border-color: #93c5fd;
+  border-color: #9bbcf8;
   box-shadow: 0 0 0 3px rgb(29 78 216 / 10%);
 }
 
 .hc-details__reply-input:disabled {
-  background: #f8fafc;
+  background: #f5f8fc;
   color: var(--head-muted);
 }
 
@@ -660,11 +660,11 @@
 
 .hc-details__messages::-webkit-scrollbar-thumb,
 .hc-sidebar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cfd9e6;
   border-radius: 3px;
 }
 
 .hc-details__messages::-webkit-scrollbar-thumb:hover,
 .hc-sidebar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8a99ae;
 }

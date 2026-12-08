@@ -46,6 +46,13 @@ export interface AutowebsionPageResponse {
   totalPage: number
   first: boolean
   last: boolean
+  summary?: {
+    total: number
+    pending: number
+    inProgress: number
+    completed: number
+    cancelled?: number
+  }
 }
 
 export interface FetchAutowebsionParams {

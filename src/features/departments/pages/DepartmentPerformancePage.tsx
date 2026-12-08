@@ -20,6 +20,7 @@ import {
   type ServiceTypePerformanceItem,
   type DepartmentPerformancePageResponse,
 } from '../../../api/department-performance.api'
+import { headDepartmentScope, isSameDepartment } from '../../../app/auth/departmentScope'
 
 function formatDepartmentName(dept?: string): string {
   if (!dept) return 'General'
@@ -76,7 +77,12 @@ export function DepartmentPerformancePage() {
     loadData()
   }, [loadData])
 
-  const rawRows: ServiceTypePerformanceItem[] = data?.data ?? []
+  // A department head sees only their own department's rows (bug list: configs came from admin).
+  const headDept = headDepartmentScope()
+  const rawRows: ServiceTypePerformanceItem[] = useMemo(() => {
+    const rows = data?.data ?? []
+    return headDept ? rows.filter((r) => isSameDepartment(r.departmentType, headDept)) : rows
+  }, [data, headDept])
 
   // Client-side quick search by service or department
   const filteredRows = useMemo(() => {

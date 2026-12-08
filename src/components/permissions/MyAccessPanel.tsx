@@ -106,7 +106,7 @@ export function MyAccessPanel() {
                 render: (row) => (
                   <span
                     style={{
-                      fontFamily: 'monospace',
+                      fontFamily: 'var(--font-mono)',
                       fontSize: 'max(0.8rem, 11px)',
                     }}
                   >
@@ -153,7 +153,7 @@ export function MyAccessPanel() {
               render: (row) => (
                 <span
                   style={{
-                    fontFamily: 'monospace',
+                    fontFamily: 'var(--font-mono)',
                     fontSize: 'max(0.8rem, 11px)',
                   }}
                 >

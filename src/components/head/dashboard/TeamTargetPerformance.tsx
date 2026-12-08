@@ -191,7 +191,7 @@ export function TeamTargetPerformance({
                   style={{
                     textAlign: 'center',
                     padding: '36px 16px',
-                    color: '#64748b',
+                    color: '#5f6f84',
                     fontSize: 14,
                   }}
                 >
@@ -263,7 +263,7 @@ export function TeamTargetPerformance({
 
                   {/* Delayed */}
                   <td>
-                    <strong style={{ color: member.delayed > 0 ? '#dc2626' : '#64748b' }}>
+                    <strong style={{ color: member.delayed > 0 ? '#4338ca' : '#5f6f84' }}>
                       {member.delayed}
                     </strong>
                   </td>
@@ -320,7 +320,7 @@ export function TeamTargetPerformance({
                     color: '#2563eb',
                     fontSize: 13,
                     fontWeight: 500,
-                    background: '#f8fafc',
+                    background: '#f5f8fc',
                   }}
                 >
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -346,7 +346,7 @@ export function TeamTargetPerformance({
 
         {hasNextPage ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ color: '#94a3b8', fontSize: 12 }}>
+            <span style={{ color: '#8a99ae', fontSize: 12 }}>
               Scroll down to load more
             </span>
             <button
@@ -359,7 +359,7 @@ export function TeamTargetPerformance({
             </button>
           </div>
         ) : members.length > 0 ? (
-          <span style={{ color: '#16a34a', fontSize: 12, fontWeight: 500 }}>
+          <span style={{ color: '#0e7490', fontSize: 12, fontWeight: 500 }}>
             ✓ All {members.length} members loaded
           </span>
         ) : null}

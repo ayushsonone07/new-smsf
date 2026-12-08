@@ -11,6 +11,8 @@ import { ImpersonationBanner } from '../../../../components/head/layout/Imperson
 import { DepartmentUsersTable } from '../../../../components/head/users/DepartmentUsersTable'
 import { UserDetails } from '../../../../components/head/users/UserDetails'
 import { UserFormModal } from '../../../../components/head/users/UserFormModal'
+import { notify } from '../../../../components/ui/Toaster'
+import { showToast } from '../../../../components/ui/showToast'
 import { BulkAssignModal } from '../../../../components/head/users/BulkAssignModal'
 import { StaffReportModal } from '../../../../components/reports/StaffReportModal'
 import { Icon } from '../../../../components/head/shared/Icon'
@@ -119,27 +121,19 @@ export function DepartmentUsersPage() {
   const [viewingAs, setViewingAs] =
     useState<DepartmentUser | null>(null)
   const [loggingInUserId, setLoggingInUserId] = useState<string | null>(null)
-  const [toast, setToast] = useState<{
-    type: 'success' | 'error'
-    title?: string
-    message: string
-  } | null>(null)
+  // Messages go to the app-wide toaster (components/ui/Toaster).
+  const setToast = showToast
   const [updatingAttendanceFor, setUpdatingAttendanceFor] = useState<string | null>(null)
   const [updatingSeniorFor, setUpdatingSeniorFor] = useState<string | null>(null)
   const [updatingHelpTicketsFor, setUpdatingHelpTicketsFor] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!toast) return
-    const timeout = window.setTimeout(() => setToast(null), 4500)
-    return () => window.clearTimeout(timeout)
-  }, [toast])
 
   async function handleLoginAs(targetUser: DepartmentUser) {
     if (loggingInUserId !== null) return
 
     const email = targetUser.email?.trim()
     if (!email) {
-      alert('This user does not have a valid email.')
+      notify.error('This user does not have a valid email.')
       return
     }
 
@@ -167,7 +161,7 @@ export function DepartmentUsersPage() {
       }
       console.error('Failed to log in as department user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to log in as user'
-      alert(`Login failed: ${msg}`)
+      notify.error('Login failed', { description: msg })
     } finally {
       setLoggingInUserId(null)
     }
@@ -502,7 +496,7 @@ export function DepartmentUsersPage() {
 
   function handleExportCSV() {
     if (filteredUsers.length === 0) {
-      alert('No users found to export.')
+      notify.error('No users found to export.')
       return
     }
     const headers = ['Name', 'Phone', 'Email', 'Role', 'Target', 'Achieved %', 'Present Days', 'Absent Days']
@@ -542,6 +536,7 @@ export function DepartmentUsersPage() {
         email: (values.email || '').trim(),
         password: values.password || '',
         phoneNumber: values.phoneNumber || values.phone || '',
+        calendlyLink: values.calendlyLink?.trim() || null,
         departmentType: deptType,
         role: 'DEPARTMENT_USER',
         isHead: false,
@@ -556,10 +551,11 @@ export function DepartmentUsersPage() {
         await departmentUsersQuery.refetch()
       }
       closeModal()
+      notify.success('User created successfully')
     } catch (err: unknown) {
       console.error('Failed to create department user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to create user'
-      alert(`Failed to add user: ${msg}`)
+      notify.error('Failed to add user', { description: msg })
     }
   }
 
@@ -596,7 +592,7 @@ export function DepartmentUsersPage() {
     } catch (err: unknown) {
       console.error('Failed to update department user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to update user'
-      alert(`Failed to update user: ${msg}`)
+      notify.error('Failed to update user', { description: msg })
     }
   }
 
@@ -819,23 +815,25 @@ export function DepartmentUsersPage() {
       {isAutowebsionDept ? (
         <div className="space-y-4 mb-4">
           {/* Top Toolbar: Tabs on left, Actions on right */}
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
             {/* Tabs: Department 1, Department 2, AUTOWEBSION */}
-            <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100/90 p-1.5 border border-slate-200/80">
+            {/* Phones: icon + count only (full name in the tooltip / screen-reader label). */}
+            <div className="flex w-full items-center gap-1 rounded-xl bg-slate-100/90 p-1.5 border border-slate-200/80 sm:inline-flex sm:w-auto">
               <button
                 type="button"
+                title="Department 1"
                 onClick={() => {
                   setAutowebUserTab('users')
                   setSearch('')
                 }}
-                className={`h-9 inline-flex items-center rounded-lg px-3.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
                   autowebUserTab === 'users'
                     ? 'bg-white text-blue-600 shadow-sm'
                     : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
                 }`}
               >
-                <UserCog className="mr-1.5 h-4 w-4" />
-                <span>Department 1</span>
+                <UserCog className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Department 1</span>
                 <span
                   className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     autowebUserTab === 'users'
@@ -849,18 +847,19 @@ export function DepartmentUsersPage() {
 
               <button
                 type="button"
+                title="Department 2"
                 onClick={() => {
                   setAutowebUserTab('subUsers')
                   setSearch('')
                 }}
-                className={`h-9 inline-flex items-center rounded-lg px-3.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
                   autowebUserTab === 'subUsers'
                     ? 'bg-white text-blue-600 shadow-sm'
                     : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
                 }`}
               >
-                <UserPlus className="mr-1.5 h-4 w-4" />
-                <span>Department 2</span>
+                <UserPlus className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Department 2</span>
                 <span
                   className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     autowebUserTab === 'subUsers'
@@ -874,18 +873,19 @@ export function DepartmentUsersPage() {
 
               <button
                 type="button"
+                title="AUTOWEBSION"
                 onClick={() => {
                   setAutowebUserTab('autowebisionUsers')
                   setSearch('')
                 }}
-                className={`h-9 inline-flex items-center rounded-lg px-3.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
                   autowebUserTab === 'autowebisionUsers'
                     ? 'bg-white text-purple-600 shadow-sm'
                     : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
                 }`}
               >
-                <Building className="mr-1.5 h-4 w-4" />
-                <span>AUTOWEBSION</span>
+                <Building className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">AUTOWEBSION</span>
                 <span
                   className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     autowebUserTab === 'autowebisionUsers'
@@ -898,8 +898,9 @@ export function DepartmentUsersPage() {
               </button>
             </div>
 
-            {/* Action Buttons: Export, Department Learning, Add User */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            {/* Action Buttons: Export, Department Learning, Bulk Assign, Add User — always one row
+                (bug list); the row scrolls sideways on a narrow phone instead of wrapping. */}
+            <div className="flex flex-nowrap items-center gap-2.5 max-w-full overflow-x-auto whitespace-nowrap [&>*]:shrink-0">
               <Button
                 type="button"
                 variant="secondary"
@@ -1060,7 +1061,7 @@ export function DepartmentUsersPage() {
               />
             )}
           />
-          <div className="p-4 border-t border-[#e7ebf3] bg-[#fafcff]/60">
+          <div className="p-4 border-t border-[#e3e9f2] bg-[#fafcff]/60">
             <TablePagination
               page={page}
               pageSize={pageSize}
@@ -1083,6 +1084,7 @@ export function DepartmentUsersPage() {
           mode="create"
           onClose={closeModal}
           onSubmit={handleCreate}
+          departmentType={session?.user?.departmentType || ''}
         />
       ) : null}
 
@@ -1167,21 +1169,6 @@ export function DepartmentUsersPage() {
         />
       ) : null}
 
-      {toast ? (
-        <div
-          className={`cl-toast cl-toast--${toast.type}`}
-          role={toast.type === 'error' ? 'alert' : 'status'}
-          aria-live="polite"
-        >
-          <span>
-            <strong className="cl-toast-title">{toast.title || (toast.type === 'success' ? 'Success' : 'Error')}</strong>
-            <small className="cl-toast-message">{toast.message}</small>
-          </span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}>
-            ×
-          </button>
-        </div>
-      ) : null}
     </>
   )
 }

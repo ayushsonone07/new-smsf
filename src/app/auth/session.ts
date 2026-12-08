@@ -119,6 +119,9 @@ export function setSession(
   if (resolvedPhone && resolvedPhone !== 'XXXXXXXXXX') {
     session.user.phoneNumber = resolvedPhone
     sessionStorage.setItem('phoneNumber', resolvedPhone)
+  } else {
+    // Do not show the previous account's phone (e.g. the admin's) for this one.
+    sessionStorage.removeItem('phoneNumber')
   }
 
   sessionStorage.setItem(
@@ -129,6 +132,8 @@ export function setSession(
   sessionStorage.setItem('role', session.user.role)
   if (session.user.departmentType) {
     sessionStorage.setItem('departmentType', session.user.departmentType)
+  } else {
+    sessionStorage.removeItem('departmentType')
   }
 
   // Clear any legacy localStorage session to avoid cross-tab bleeding
@@ -204,11 +209,11 @@ export function prepareLoginWindow(targetWin: Window | null): void {
     <title>Logging in...</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      body { font-family: Arial, sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; background:#f4f6fb; color:#0f172a; }
-      .container { text-align:center; padding:40px; background:#fff; border:1px solid #e6e9f0; border-radius:12px; box-shadow:0 8px 24px rgba(15,23,42,.08); width:min(360px,80vw); }
-      .spinner { width:40px; height:40px; margin:20px auto; border:4px solid #dbe4ff; border-top-color:#2459e0; border-radius:50%; animation:spin .8s linear infinite; }
+      body { font-family: Arial, sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; background:#f5f8fc; color:#0f1b2d; }
+      .container { text-align:center; padding:40px; background:#fff; border:1px solid #e3e9f2; border-radius:12px; box-shadow:0 8px 24px rgba(15,27,45,.08); width:min(360px,80vw); }
+      .spinner { width:40px; height:40px; margin:20px auto; border:4px solid #dbe4ff; border-top-color:#2563eb; border-radius:50%; animation:spin .8s linear infinite; }
       h2 { margin:0; font-size:20px; }
-      p { margin:0; color:#64748b; font-size:14px; }
+      p { margin:0; color:#5f6f84; font-size:14px; }
       @keyframes spin { to { transform:rotate(360deg); } }
     </style>
   </head>
@@ -227,6 +232,23 @@ export function prepareLoginWindow(targetWin: Window | null): void {
     targetWin.document.close()
   } catch {
     // The final session hand-off will still navigate this window.
+  }
+}
+
+/** Phone number claim of a JWT, or '' when there is none. */
+function phoneFromToken(token: string | undefined): string {
+  try {
+    const payload = token?.split('.')[1]
+    if (!payload) return ''
+    const base64 = payload
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+      .padEnd(Math.ceil(payload.length / 4) * 4, '=')
+    const claims = JSON.parse(atob(base64)) as Record<string, unknown>
+    const phone = typeof claims.phoneNumber === 'string' ? claims.phoneNumber.trim() : ''
+    return phone && phone !== 'XXXXXXXXXX' ? phone : ''
+  } catch {
+    return ''
   }
 }
 
@@ -261,7 +283,7 @@ export function openSessionInNewTab(
   const tokenVal = session.token || ''
   const roleVal = session.user.role || 'USER'
   const deptVal = session.user.departmentType || ''
-  const phoneVal = session.user.phoneNumber || ''
+  const phoneVal = session.user.phoneNumber || phoneFromToken(session.token)
   const backupJson = backupSession ? JSON.stringify(backupSession) : ''
 
   const htmlContent = `<!DOCTYPE html>
@@ -276,8 +298,8 @@ export function openSessionInNewTab(
         align-items: center;
         height: 100vh;
         margin: 0;
-        background-color: #f8fafc;
-        color: #1e293b;
+        background-color: #f5f8fc;
+        color: #1b2738;
       }
       .container {
         text-align: center;
@@ -289,7 +311,7 @@ export function openSessionInNewTab(
         width: 90%;
       }
       .spinner {
-        border: 3.5px solid #e2e8f0;
+        border: 3.5px solid #e3e9f2;
         width: 40px;
         height: 40px;
         border-radius: 50%;
@@ -304,10 +326,13 @@ export function openSessionInNewTab(
     <div class="container">
       <h2 style="font-size: 1.2rem; margin: 0 0 0.5rem 0; font-weight: 600;">Logging in as ${session.user.name || session.user.email}</h2>
       <div class="spinner"></div>
-      <p style="color: #64748b; font-size: 0.875rem; margin: 0;">Setting up your session in a new tab...</p>
+      <p style="color: #5f6f84; font-size: 0.875rem; margin: 0;">Setting up your session in a new tab...</p>
     </div>
     <script>
       try {
+        // A tab opened from the admin tab starts with a copy of the admin's storage
+        // (phone number, department, parked session); start clean so nothing leaks over.
+        sessionStorage.clear();
         sessionStorage.setItem('smsf.auth.session', ${JSON.stringify(sessionJson)});
         sessionStorage.setItem('token', ${JSON.stringify(tokenVal)});
         sessionStorage.setItem('role', ${JSON.stringify(roleVal)});

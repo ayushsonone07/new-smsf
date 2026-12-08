@@ -887,16 +887,16 @@ export function ServiceFlowModal({
             )}
 
             {isLoading ? (
-              <div style={{ textAlign: 'center', padding: '36px 16px', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '36px 16px', color: '#5f6f84' }}>
                 <Icon name="refresh" size={24} strokeWidth={2} className="animate-spin inline-block mb-2" />
                 <p style={{ fontSize: '13px' }}>Loading service flow...</p>
               </div>
             ) : error ? (
-              <div style={{ textAlign: 'center', padding: '24px 16px', color: '#ef4444' }}>
+              <div style={{ textAlign: 'center', padding: '24px 16px', color: '#4338ca' }}>
                 <p style={{ fontSize: '13px' }}>{error}</p>
               </div>
             ) : subServices.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '36px 16px', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '36px 16px', color: '#5f6f84' }}>
                 <p style={{ fontSize: '13px' }}>No service flow data available.</p>
               </div>
             ) : (
@@ -959,7 +959,7 @@ export function ServiceFlowModal({
                               ? 'bg-blue-50 text-blue-700 border-blue-200'
                               : isAwaitingAck
                                 ? 'bg-violet-50 text-violet-700 border-violet-200'
-                                : 'bg-[#fff8eb] text-[#b45309] border-amber-200/80'
+                                : 'bg-[#eef4ff] text-[#1e4fa8] border-amber-200/80'
 
                           const label = isCompleted
                             ? 'Completed'

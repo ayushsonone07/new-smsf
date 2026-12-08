@@ -46,7 +46,6 @@ import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.
 import { useAssigningUsers } from '../../hooks/useAssigningUsers'
 import {
   useOnboardingCustomersList,
-  useAuthOnboardingSummary,
   useCustomerList,
   useDepartmentCustomerRows,
 } from '../../hooks/useDepartmentUsersList'
@@ -54,12 +53,17 @@ import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDe
 import { getSession } from '../../../../app/auth/session'
 import {
   assignCustomerUser,
+  getCustomerList,
+  getDepartmentCustomerRows,
+  getOnboardingCustomers,
   LEGACY_CUSTOMER_ROWS_DEPARTMENTS,
   updateOnboardingStatus,
 } from '../../../../api/department-users.api'
 import { useRoundRobinStatus, useUpdateRoundRobinStatus } from '../../hooks/useRoundRobin'
 import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog'
 import { notifyCustomerAssigned, notifyServiceCompleted } from '../../../../api/notification-factory'
+import { notify } from '../../../../components/ui/Toaster'
+import { showToast } from '../../../../components/ui/showToast'
 import { TablePagination } from '../../../../components/ui/TablePagination'
 import { getLatestInternalRemark } from '../../../../utils/internalRemarkUtils'
 import { getCustomerFormUrl } from '../../../../utils/urlEncryption'
@@ -121,6 +125,9 @@ export function CustomerListPage() {
     useState<string | null | 'all'>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  // "Completed between" — only the onboarding list API (/api/auth/onboarding/customers) accepts it.
+  const [completedFrom, setCompletedFrom] = useState('')
+  const [completedTo, setCompletedTo] = useState('')
   const [selectedCustomer, setSelectedCustomer] =
     useState<OnboardingCustomer | null>(null)
   const [modalTab, setModalTab] = useState<any>(undefined)
@@ -142,11 +149,8 @@ export function CustomerListPage() {
   const [selectedSubServiceName, setSelectedSubServiceName] = useState<string | undefined>(undefined)
   const [serviceTagsCustomer, setServiceTagsCustomer] = useState<OnboardingCustomer | null>(null)
   const [googleInfoCustomer, setGoogleInfoCustomer] = useState<OnboardingCustomer | null>(null)
-  const [toast, setToast] = useState<{
-    type: 'success' | 'error'
-    title?: string
-    message: string
-  } | null>(null)
+  // Messages go to the app-wide toaster (components/ui/Toaster).
+  const setToast = showToast
   const [callingCustomerId, setCallingCustomerId] = useState<string | null>(null)
   const [deliveryModalCustomer, setDeliveryModalCustomer] = useState<{
     customer: OnboardingCustomer
@@ -241,11 +245,6 @@ export function CustomerListPage() {
     }
   }
 
-  useEffect(() => {
-    if (!toast) return
-    const timeout = window.setTimeout(() => setToast(null), 4500)
-    return () => window.clearTimeout(timeout)
-  }, [toast])
 
   const role = (session?.user?.role || '').toUpperCase()
 
@@ -382,25 +381,21 @@ export function CustomerListPage() {
     setDateTo(to)
     setPage(0)
   }
+  const handleCompletedChange = (from: string, to: string) => {
+    setCompletedFrom(from)
+    setCompletedTo(to)
+    setPage(0)
+  }
   const handleResetFilters = () => {
     setSearch('')
     setActiveTab('all')
     setSelectedAssigneeId('all')
     setDateFrom('')
     setDateTo('')
+    setCompletedFrom('')
+    setCompletedTo('')
     setPage(0)
   }
-
-  // 2. Summary counts: /api/auth/onboarding/summary (for onboarding)
-  const authSummaryQuery = useAuthOnboardingSummary(
-    {
-      department: currentDepartment,
-      startDate: dateFrom || undefined,
-      endDate: dateTo || undefined,
-      allTime: !dateFrom && !dateTo,
-    },
-    { enabled: false }, // Disabled per user request: no /onboarding/summary call on tab click or refresh
-  )
 
   // 3a. Onboarding customers live API: /api/auth/onboarding/customers?page=0&size=10
   const onboardingApiQuery = useOnboardingCustomersList({
@@ -409,6 +404,8 @@ export function CustomerListPage() {
     searchParam: debouncedSearch.trim() || undefined,
     startDate: dateFrom || undefined,
     endDate: dateTo || undefined,
+    completionStartDate: completedFrom || undefined,
+    completionEndDate: completedTo || undefined,
     status:
       activeTab === 'all'
         ? undefined
@@ -450,6 +447,75 @@ export function CustomerListPage() {
   const departmentRowsQuery = useSlimList ? slimListQuery : legacyRowsQuery
 
   const activeCustomerQuery = useRowsEndpoint ? departmentRowsQuery : onboardingApiQuery
+
+  const hasInlineSummary = isOnboardingDept || useRowsEndpoint
+
+  // All status totals come from the same list endpoint and filters as the table.
+  // Autowebsion has its own page/API and does not use this query.
+  const customerCountsQuery = useQuery({
+    queryKey: [
+      'department-customer-list-counts',
+      currentDepartment,
+      debouncedSearch,
+      selectedAssigneeId,
+      dateFrom,
+      dateTo,
+      completedFrom,
+      completedTo,
+      isOnboardingDept,
+      useSlimList,
+    ],
+    queryFn: async () => {
+      const filteredUser =
+        selectedAssigneeId &&
+        selectedAssigneeId !== 'all' &&
+        selectedAssigneeId !== 'assigned' &&
+        selectedAssigneeId !== 'unassigned'
+          ? selectedAssigneeId
+          : undefined
+
+      const fetchCount = async (status?: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED') => {
+        if (isOnboardingDept) {
+          const response = await getOnboardingCustomers({
+            page: 0,
+            size: 1,
+            searchParam: debouncedSearch.trim() || undefined,
+            startDate: dateFrom || undefined,
+            endDate: dateTo || undefined,
+            completionStartDate: completedFrom || undefined,
+            completionEndDate: completedTo || undefined,
+            status,
+            filteredUser,
+          })
+          return response.totalElements ?? 0
+        }
+
+        const params = {
+          page: 0,
+          size: 1,
+          searchParam: debouncedSearch.trim() || undefined,
+          statusFilter: status,
+          userFilter: filteredUser,
+          startDate: dateFrom || undefined,
+          endDate: dateTo || undefined,
+        }
+        const response = useSlimList
+          ? await getCustomerList(params)
+          : await getDepartmentCustomerRows({ ...params, compatible: true })
+        return response.totalElements ?? 0
+      }
+
+      const [all, pending, inProgress, completed] = await Promise.all([
+        fetchCount(),
+        fetchCount('PENDING'),
+        fetchCount('IN_PROGRESS'),
+        fetchCount('COMPLETED'),
+      ])
+      return { all, pending, inProgress, completed }
+    },
+    staleTime: 20_000,
+    enabled: !hasInlineSummary,
+  })
 
   const onboardingCustomers = useMemo<OnboardingCustomer[]>(() => {
     if (useRowsEndpoint) {
@@ -711,67 +777,45 @@ export function CustomerListPage() {
     size,
   ])
 
-  const tabCounts = useMemo(() => {
-    if (useRowsEndpoint) {
-      const rows = departmentRowsQuery.data?.customers ?? []
-      const total = departmentRowsQuery.data?.totalElements ?? rows.length
-      return {
-        all: activeTab === 'all' ? total : undefined,
-        pending: activeTab === 'pending' ? total : undefined,
-        inProgress: activeTab === 'in-progress' ? total : undefined,
-        completed: activeTab === 'completed' ? total : undefined,
+  const [lastInlineSummary, setLastInlineSummary] = useState<{
+    total: number
+    pending: number
+    inProgress: number
+    completed: number
+  } | null>(null)
+
+  const currentInlineSummary = isOnboardingDept
+    ? onboardingApiQuery.data?.summary
+    : useRowsEndpoint
+      ? departmentRowsQuery.data?.summary
+      : undefined
+
+  useEffect(() => {
+    if (hasInlineSummary && currentInlineSummary) {
+      setLastInlineSummary(currentInlineSummary)
+    }
+  }, [hasInlineSummary, currentInlineSummary])
+
+  const inlineSummary = currentInlineSummary ?? lastInlineSummary
+
+  const tabCounts: {
+    all?: number
+    pending?: number
+    inProgress?: number
+    completed?: number
+  } = hasInlineSummary
+    ? {
+        all: inlineSummary?.total,
+        pending: inlineSummary?.pending,
+        inProgress: inlineSummary?.inProgress,
+        completed: inlineSummary?.completed,
       }
-    }
+    : (customerCountsQuery.data ?? {})
 
-    const apiSummary = onboardingApiQuery.data?.summary
-    const authData = authSummaryQuery.data
-
-    const all =
-      apiSummary?.total ??
-      authData?.totalCustomers ??
-      authData?.total ??
-      authData?.summary?.total ??
-      onboardingApiQuery.data?.totalElements ??
-      onboardingCustomers.length
-
-    const pending =
-      apiSummary?.pending ??
-      authData?.totalPendingOnboarding ??
-      authData?.pendingCustomers ??
-      authData?.pending ??
-      authData?.summary?.pending
-
-    const inProgress =
-      apiSummary?.inProgress ??
-      authData?.totalInProgressOnboarding ??
-      authData?.inProgressCustomers ??
-      authData?.inProgress ??
-      authData?.summary?.inProgress
-
-    const completed =
-      apiSummary?.completed ??
-      authData?.totalCompletedOnboarding ??
-      authData?.totalOnboardedCustomers ??
-      authData?.onboardedCustomers ??
-      authData?.completed ??
-      authData?.summary?.completed
-
-    // The customer-list endpoint is already filtered by the selected status.
-    // Its total is authoritative for the active tab; the summary endpoint can
-    // lag behind and has been observed returning 0 while matching rows exist.
-    const filteredApiTotal = onboardingApiQuery.data?.totalElements
-    const activeApiCount =
-      typeof filteredApiTotal === 'number' && filteredApiTotal > 0
-        ? filteredApiTotal
-        : onboardingCustomers.length
-
-    return {
-      all,
-      pending: activeTab === 'pending' ? activeApiCount : pending,
-      inProgress: activeTab === 'in-progress' ? activeApiCount : inProgress,
-      completed: activeTab === 'completed' ? activeApiCount : completed,
-    }
-  }, [useRowsEndpoint, departmentRowsQuery.data, authSummaryQuery.data, onboardingApiQuery.data?.summary])
+  const countsLoading = hasInlineSummary
+    ? activeCustomerQuery.isPending && !inlineSummary
+    : customerCountsQuery.isPending ||
+      (customerCountsQuery.isFetching && !customerCountsQuery.data)
 
   const filteredCustomers = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase()
@@ -829,11 +873,12 @@ export function CustomerListPage() {
 
   async function handleAssignUser(customerId: string, assigneeId: string | null) {
     if (!canEditAssignTo) {
-      alert("You don't have permission to update the assignee.")
+      notify.error("You don't have permission to update the assignee.")
       return
     }
     if (!assigneeId) return
     setLocalAssigneeMap((prev) => ({ ...prev, [customerId]: assigneeId }))
+    const toastId = notify.loading('Assigning customer…')
     try {
       await assignCustomerUser({
         customerId,
@@ -842,11 +887,15 @@ export function CustomerListPage() {
       })
       const customer = onboardingCustomers.find((item) => item.id === customerId)
       notifyCustomerAssigned(customer ?? { id: customerId }, assigneeId)
-      await activeCustomerQuery.refetch()
+      notify.success('Customer assigned', { id: toastId })
+      await Promise.all([
+        activeCustomerQuery.refetch(),
+        ...(!hasInlineSummary ? [customerCountsQuery.refetch()] : []),
+      ])
     } catch (err: unknown) {
       console.error('Failed to assign user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to assign customer'
-      alert(`Assignment failed: ${msg}`)
+      notify.error('Assignment failed', { id: toastId, description: msg })
       setLocalAssigneeMap((prev) => {
         const next = { ...prev }
         delete next[customerId]
@@ -859,6 +908,7 @@ export function CustomerListPage() {
   async function handleRefreshList() {
     const [listResult] = await Promise.all([
       activeCustomerQuery.refetch(),
+      ...(!hasInlineSummary ? [customerCountsQuery.refetch()] : []),
       ...(isOnboardingDept ? [customersQuery.refetch()] : []),
     ])
     // Drop optimistic overrides so the freshly fetched status / assignee values are shown.
@@ -906,7 +956,7 @@ export function CustomerListPage() {
 
   async function handleStatusChange(customerId: string, status: OnboardingStatus) {
     if (!canEditStatus) {
-      alert("You don't have permission to update status.")
+      notify.error("You don't have permission to update status.")
       return
     }
 
@@ -918,7 +968,7 @@ export function CustomerListPage() {
       currentCustomer?.status === 'completed' ||
       (currentCustomer as any)?.onboardingStatus?.toLowerCase() === 'completed'
     ) {
-      alert('Completed status cannot be changed.')
+      notify.error('Completed status cannot be changed.')
       return
     }
 
@@ -1040,6 +1090,7 @@ export function CustomerListPage() {
 
     const prevStatus = localStatusMap[customerId]
     setLocalStatusMap((prev) => ({ ...prev, [customerId]: status }))
+    const statusToastId = notify.loading('Updating status…')
 
     const targetCustomer =
       filteredCustomers.find((c) => c.id === customerId) ||
@@ -1109,6 +1160,11 @@ export function CustomerListPage() {
           : prev
       )
 
+      notify.success('Status updated', { id: statusToastId })
+      if (!hasInlineSummary) {
+        await customerCountsQuery.refetch()
+      }
+
       if (status === 'completed') {
         const customer = onboardingCustomers.find((item) => item.id === customerId)
         notifyServiceCompleted(customer ?? { id: customerId }, sType, currentDepartment)
@@ -1116,7 +1172,7 @@ export function CustomerListPage() {
     } catch (err: unknown) {
       console.error('Failed to update status:', err)
       const msg = err instanceof Error ? err.message : 'Unable to update status'
-      alert(`Status update failed: ${msg}`)
+      notify.error('Status update failed', { id: statusToastId, description: msg })
       setLocalStatusMap((prev) => {
         const next = { ...prev }
         if (prevStatus !== undefined) {
@@ -1130,7 +1186,18 @@ export function CustomerListPage() {
   }
 
   function patchCustomer(id: string, patch: UpdateCustomerRequest) {
-    updateMutation.mutate({ id, data: patch })
+    const toastId = notify.loading('Saving…')
+    updateMutation.mutate(
+      { id, data: patch },
+      {
+        onSuccess: () => notify.success('Saved', { id: toastId }),
+        onError: (err) =>
+          notify.error('Could not save', {
+            id: toastId,
+            description: err instanceof Error ? err.message : undefined,
+          }),
+      },
+    )
   }
 
   // Update one sub-service status optimistically in UI & cache (0ms instant update, no full list refetch).
@@ -1242,6 +1309,7 @@ export function CustomerListPage() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         tabCounts={tabCounts}
+        countsLoading={countsLoading}
         searchSlot={
           <CustomersListSearchBar
             value={search}
@@ -1277,6 +1345,9 @@ export function CustomerListPage() {
         dateFrom={dateFrom}
         dateTo={dateTo}
         onDateChange={handleDateChange}
+        {...(isOnboardingDept
+          ? { completedFrom, completedTo, onCompletedChange: handleCompletedChange }
+          : {})}
         onReset={handleResetFilters}
       />
 
@@ -1336,11 +1407,11 @@ export function CustomerListPage() {
           onAssigneeChange={handleAssignUser}
           onRemarkChange={(id, remark) => {
             if (isHead) {
-              alert("Department Head cannot add or update internal remarks.")
+              notify.error('Department Head cannot add or update internal remarks.')
               return
             }
             if (!canEditRemark) {
-              alert("You don't have permission to update internal remarks.")
+              notify.error("You don't have permission to update internal remarks.")
               return
             }
             patchCustomer(id, { remark })
@@ -1354,14 +1425,14 @@ export function CustomerListPage() {
         pageSize={size}
         totalResults={(() => {
           const apiTotal = activeCustomerQuery.data?.totalElements
-          if (typeof apiTotal === 'number' && apiTotal > 0) return apiTotal
+          if (typeof apiTotal === 'number') return apiTotal
           const activeCount =
             activeTab === 'all'
               ? tabCounts.all
               : activeTab === 'in-progress'
                 ? tabCounts.inProgress
                 : tabCounts[activeTab]
-          return typeof activeCount === 'number' && activeCount > 0
+          return typeof activeCount === 'number'
             ? activeCount
             : filteredCustomers.length
         })()}
@@ -1578,21 +1649,6 @@ export function CustomerListPage() {
         onConfirm={handleConfirmRoundRobin}
       />
 
-      {toast ? (
-        <div
-          className={`cl-toast cl-toast--${toast.type}`}
-          role={toast.type === 'error' ? 'alert' : 'status'}
-          aria-live="polite"
-        >
-          <span>
-            <strong className="cl-toast-title">{toast.title || (toast.type === 'success' ? 'Success' : 'Error')}</strong>
-            <small className="cl-toast-message">{toast.message}</small>
-          </span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}>
-            ×
-          </button>
-        </div>
-      ) : null}
     </>
   )
 }

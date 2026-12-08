@@ -15,7 +15,22 @@ export interface CustomerSession {
   username?: string
 }
 
+export function selectCustomerBusiness(accountId: string, customerId: string): void {
+  sessionStorage.setItem(`smsf.customer.business.${accountId}`, customerId)
+}
+
 export function getCustomerSession(): CustomerSession | null {
+  const account = getCustomerAccountSession()
+  if (!account) return null
+  try {
+    const customerId = sessionStorage.getItem(`smsf.customer.business.${account.customerId}`)
+    return customerId ? { ...account, customerId } : account
+  } catch {
+    return account
+  }
+}
+
+export function getCustomerAccountSession(): CustomerSession | null {
   try {
     const raw = sessionStorage.getItem('smsf.customer.session')
     const authSession = getSession()
@@ -60,6 +75,7 @@ export function setCustomerSessionFromAuth(authSession: AuthSession): CustomerSe
     throw new Error('Only customer accounts can open the customer portal.')
   }
   const customerSession = createCustomerSession(authSession)
+  sessionStorage.removeItem(`smsf.customer.business.${customerSession.customerId}`)
   setCustomerSession(customerSession)
   return customerSession
 }

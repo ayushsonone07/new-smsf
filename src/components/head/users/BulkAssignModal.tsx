@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Info,
   LoaderCircle,
+  Search,
   Tag,
   UsersRound,
 } from 'lucide-react'
@@ -22,6 +23,7 @@ import {
   getDepartmentUsers,
   type DepartmentCustomerRowItem,
 } from '../../../api/department-users.api'
+import { fetchUsersByDepartmentType } from '../../../api/autowebsion.api'
 import { getSession } from '../../../app/auth/session'
 import { notifyCustomerTransferred } from '../../../api/notification-factory'
 
@@ -59,6 +61,176 @@ function customerMeta(customer: DepartmentCustomerRowItem): string {
   )
 }
 
+function UserPicker({
+  users,
+  value,
+  onChange,
+  placeholder,
+  disabled = false,
+}: {
+  users: Array<{ id?: number | string; username: string; email: string; role?: string }>
+  value: string
+  onChange: (email: string) => void
+  placeholder: string
+  disabled?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [visibleCount, setVisibleCount] = useState(10)
+  const listRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [menuPosition, setMenuPosition] = useState<{
+    left: number
+    top: number
+    width: number
+    maxHeight: number
+  } | null>(null)
+
+  const filteredUsers = useMemo(() => {
+    const term = search.trim().toLowerCase()
+    if (!term) return users
+    return users.filter((user) =>
+      `${user.username} ${user.email} ${user.role || ''}`.toLowerCase().includes(term),
+    )
+  }, [users, search])
+  const visibleUsers = filteredUsers.slice(0, visibleCount)
+  const selectedUser = users.find((user) => user.email.toLowerCase() === value.toLowerCase())
+
+  useEffect(() => {
+    setVisibleCount(10)
+    if (listRef.current) listRef.current.scrollTop = 0
+  }, [search, open])
+
+  useEffect(() => {
+    if (!open) {
+      setMenuPosition(null)
+      return
+    }
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const spaceBelow = window.innerHeight - rect.bottom - 12
+      const spaceAbove = rect.top - 12
+      const placeBelow = spaceBelow >= Math.min(300, spaceAbove) || spaceBelow >= 180
+      const maxHeight = Math.max(150, Math.min(360, placeBelow ? spaceBelow : spaceAbove))
+      setMenuPosition({
+        left: rect.left,
+        top: placeBelow ? rect.bottom + 6 : Math.max(8, rect.top - maxHeight - 6),
+        width: rect.width,
+        maxHeight,
+      })
+    }
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+    }
+  }, [open])
+
+  return (
+    <div className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border bg-white px-3.5 py-2.5 text-left text-[13px] font-medium shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${
+          open ? 'border-blue-400' : 'border-slate-300 hover:border-slate-400'
+        } ${disabled ? 'cursor-not-allowed bg-slate-100 text-slate-400' : 'text-slate-800'}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span className={selectedUser ? 'truncate' : 'truncate text-slate-500'}>
+          {selectedUser
+            ? `${selectedUser.username || selectedUser.email}${selectedUser.role ? ` (${selectedUser.role})` : ''}`
+            : placeholder}
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && !disabled && menuPosition && createPortal(
+        <div
+          className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+          style={{
+            position: 'fixed',
+            left: menuPosition.left,
+            top: menuPosition.top,
+            width: menuPosition.width,
+            maxHeight: menuPosition.maxHeight,
+            zIndex: 2000,
+          }}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <label className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-slate-400 focus-within:border-blue-400 focus-within:bg-white">
+            <Search className="h-4 w-4 shrink-0" />
+            <input
+              autoFocus
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search users..."
+              className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
+            />
+          </label>
+          <div
+            ref={listRef}
+            role="listbox"
+            className="mt-2 overflow-y-auto overscroll-contain"
+            style={{ maxHeight: Math.max(100, menuPosition.maxHeight - 58) }}
+            onScroll={(event) => {
+              const element = event.currentTarget
+              if (element.scrollTop + element.clientHeight >= element.scrollHeight - 24) {
+                setVisibleCount((count) => Math.min(count + 10, filteredUsers.length))
+              }
+            }}
+          >
+            {filteredUsers.length === 0 ? (
+              <div className="rounded-xl px-3 py-5 text-center text-xs text-slate-500">No users found</div>
+            ) : (
+              <>
+                {visibleUsers.map((user) => {
+                  const selected = user.email.toLowerCase() === value.toLowerCase()
+                  return (
+                    <button
+                      key={String(user.id ?? user.email)}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={`mb-1 flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition last:mb-0 ${
+                        selected ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-blue-50 hover:text-blue-800'
+                      }`}
+                      onClick={() => {
+                        onChange(user.email)
+                        setOpen(false)
+                        setSearch('')
+                      }}
+                    >
+                      <span className="min-w-0 truncate font-medium">
+                        {user.username || user.email}{user.role ? ` (${user.role})` : ''}
+                      </span>
+                      <span className={`shrink-0 text-[10px] ${selected ? 'text-blue-100' : 'text-slate-400'}`}>
+                        {user.email}
+                      </span>
+                    </button>
+                  )
+                })}
+                {visibleCount < filteredUsers.length && (
+                  <div className="py-2 text-center text-[10px] text-slate-400">
+                    Scroll for more · {visibleUsers.length} of {filteredUsers.length}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
+  )
+}
+
 export function BulkAssignModal({
   open,
   onClose,
@@ -77,7 +249,28 @@ export function BulkAssignModal({
 
   const usersQuery = useQuery({
     queryKey: ['bulk-assign-department-users', rawDepartmentType],
-    queryFn: () => getDepartmentUsers({ page: 0, size: 500 }),
+    queryFn: async () => {
+      const normalizedDepartment = rawDepartmentType.toUpperCase()
+      if (
+        normalizedDepartment.includes('AUTOMATION') ||
+        normalizedDepartment.includes('WEBSITE') ||
+        normalizedDepartment.includes('AUTOWEB')
+      ) {
+        const response = await fetchUsersByDepartmentType(rawDepartmentType, 0, 500)
+        const data = Array.isArray(response?.data)
+          ? response.data
+          : Array.isArray(response?.content)
+            ? response.content
+            : []
+        return {
+          data: data.map((user: any) => ({
+            ...user,
+            departmentType: user.departmentType || rawDepartmentType,
+          })),
+        }
+      }
+      return getDepartmentUsers({ page: 0, size: 500 })
+    },
     enabled: open,
     staleTime: 30_000,
   })
@@ -95,13 +288,17 @@ export function BulkAssignModal({
 
   const users = useMemo(() => {
     const seen = new Set<string>()
+    const isAutowebsionDepartment = /^(AUTOMATION|WEBSITE|AUTOWEBSION)_DEPARTMENT$/i.test(
+      session?.user.departmentType || '',
+    )
     return (usersQuery.data?.data ?? []).filter((user) => {
       const email = user.email?.trim().toLowerCase()
       if (!email || seen.has(email)) return false
       if (
         user.departmentType &&
         session?.user.departmentType &&
-        user.departmentType !== session.user.departmentType
+        user.departmentType !== session.user.departmentType &&
+        !(isAutowebsionDepartment && user.departmentType === 'AUTOWEBSION_DEPARTMENT')
       ) {
         return false
       }
@@ -323,22 +520,12 @@ export function BulkAssignModal({
                       </span>
                     </div>
 
-                    <div className="relative">
-                      <select
-                        className="w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-9 text-[13px] font-medium text-slate-800 shadow-xs transition hover:border-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                        style={{ minHeight: '44px', lineHeight: 'normal' }}
-                        value={fromEmail}
-                        onChange={(e) => handleFromChange(e.target.value)}
-                      >
-                        <option value="">Select source user</option>
-                        {users.map((user) => (
-                          <option key={String(user.id ?? user.email)} value={user.email}>
-                            {user.username || user.email} {user.role ? `(${user.role})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    </div>
+                    <UserPicker
+                      users={users}
+                      value={fromEmail}
+                      placeholder="Select source user"
+                      onChange={handleFromChange}
+                    />
 
                     {sourceUser && (
                       <div className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/60 p-2 text-xs">
@@ -373,28 +560,16 @@ export function BulkAssignModal({
                       </span>
                     </div>
 
-                    <div className="relative">
-                      <select
-                        className="w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-9 text-[13px] font-medium text-slate-800 shadow-xs transition hover:border-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
-                        style={{ minHeight: '44px', lineHeight: 'normal' }}
-                        value={toEmail}
-                        disabled={!fromEmail}
-                        onChange={(e) => {
-                          setToEmail(e.target.value)
-                          setShowConfirm(false)
-                        }}
-                      >
-                        <option value="">
-                          {fromEmail ? 'Select destination user' : 'Select source user first'}
-                        </option>
-                        {destinationUsers.map((user) => (
-                          <option key={String(user.id ?? user.email)} value={user.email}>
-                            {user.username || user.email} {user.role ? `(${user.role})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    </div>
+                    <UserPicker
+                      users={destinationUsers}
+                      value={toEmail}
+                      placeholder={fromEmail ? 'Select destination user' : 'Select source user first'}
+                      disabled={!fromEmail}
+                      onChange={(email) => {
+                        setToEmail(email)
+                        setShowConfirm(false)
+                      }}
+                    />
 
                     {destUser && (
                       <div className="flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/60 p-2 text-xs">

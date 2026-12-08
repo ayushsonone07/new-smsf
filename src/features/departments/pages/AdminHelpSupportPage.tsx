@@ -75,19 +75,19 @@ const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'WAITING_ON_CUSTOMER', 'ESCALATED
 const PRIORITY_OPTIONS = ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
 
 const STATUS_COLORS: Record<string, { bg: string; fg: string; dot: string; border: string }> = {
-  OPEN: { bg: '#eff6ff', fg: '#1d4ed8', dot: '#3b82f6', border: '#bfdbfe' },
-  IN_PROGRESS: { bg: '#fff7ed', fg: '#c2410c', dot: '#ea580c', border: '#fed7aa' },
-  WAITING_ON_CUSTOMER: { bg: '#faf5ff', fg: '#7e22ce', dot: '#a855f7', border: '#e9d5ff' },
-  ESCALATED: { bg: '#fef2f2', fg: '#b91c1c', dot: '#ef4444', border: '#fecaca' },
-  RESOLVED: { bg: '#ecfdf5', fg: '#047857', dot: '#10b981', border: '#a7f3d0' },
-  CLOSED: { bg: '#f8fafc', fg: '#475569', dot: '#94a3b8', border: '#e2e8f0' },
+  OPEN: { bg: '#eaf1fe', fg: '#1d4ed8', dot: '#3b82f6', border: '#bcd2fb' },
+  IN_PROGRESS: { bg: '#eef4ff', fg: '#1e4fa8', dot: '#3b82f6', border: '#c7dbfd' },
+  WAITING_ON_CUSTOMER: { bg: '#eaf1fe', fg: '#1d4ed8', dot: '#3b82f6', border: '#bcd2fb' },
+  ESCALATED: { bg: '#eef0fd', fg: '#3730a3', dot: '#4338ca', border: '#c7cbf6' },
+  RESOLVED: { bg: '#e6f4f7', fg: '#155e75', dot: '#0e7490', border: '#a5d8e3' },
+  CLOSED: { bg: '#f5f8fc', fg: '#4a5a6f', dot: '#8a99ae', border: '#e3e9f2' },
 }
 
 const PRIORITY_COLORS: Record<string, { bg: string; fg: string; dot: string; border: string }> = {
-  LOW: { bg: '#f8fafc', fg: '#475569', dot: '#94a3b8', border: '#e2e8f0' },
-  MEDIUM: { bg: '#eff6ff', fg: '#1d4ed8', dot: '#3b82f6', border: '#bfdbfe' },
-  HIGH: { bg: '#fff7ed', fg: '#c2410c', dot: '#ea580c', border: '#fed7aa' },
-  URGENT: { bg: '#fef2f2', fg: '#b91c1c', dot: '#ef4444', border: '#fecaca' },
+  LOW: { bg: '#f5f8fc', fg: '#4a5a6f', dot: '#8a99ae', border: '#e3e9f2' },
+  MEDIUM: { bg: '#eaf1fe', fg: '#1d4ed8', dot: '#3b82f6', border: '#bcd2fb' },
+  HIGH: { bg: '#eef4ff', fg: '#1e4fa8', dot: '#3b82f6', border: '#c7dbfd' },
+  URGENT: { bg: '#eef0fd', fg: '#3730a3', dot: '#4338ca', border: '#c7cbf6' },
 }
 
 const EMPTY_COUNTS: Counts = { total: 0, open: 0, inProgress: 0, waiting: 0, escalated: 0, resolved: 0, closed: 0 }
@@ -203,57 +203,57 @@ function StatKPISection({ counts }: { counts: Counts }) {
       label: 'TOTAL TICKETS',
       value: counts.total,
       note: 'All departments',
-      icon: <FileText className="w-4 h-4 text-[#315fe8]" />,
-      colorClass: 'text-[#315fe8]',
+      icon: <FileText className="w-4 h-4 text-[#2563eb]" />,
+      colorClass: 'text-[#2563eb]',
       iconBg: 'bg-[#f1f4ff]',
     },
     {
       label: 'OPEN',
       value: counts.open,
       note: 'Awaiting action',
-      icon: <Clock className="w-4 h-4 text-[#315fe8]" />,
-      colorClass: 'text-[#315fe8]',
+      icon: <Clock className="w-4 h-4 text-[#2563eb]" />,
+      colorClass: 'text-[#2563eb]',
       iconBg: 'bg-[#f1f4ff]',
     },
     {
       label: 'IN PROGRESS',
       value: counts.inProgress,
       note: 'Currently processing',
-      icon: <ArrowUpRight className="w-4 h-4 text-[#c7771f]" />,
-      colorClass: 'text-[#c7771f]',
-      iconBg: 'bg-[#fff7ed]',
+      icon: <ArrowUpRight className="w-4 h-4 text-[#1e4fa8]" />,
+      colorClass: 'text-[#1e4fa8]',
+      iconBg: 'bg-[#eef4ff]',
     },
     {
       label: 'WAITING ON CUSTOMER',
       value: counts.waiting,
       note: 'Pending customer reply',
       icon: <Clock className="w-4 h-4 text-[#71809a]" />,
-      colorClass: 'text-[#17243c]',
+      colorClass: 'text-[#0f1b2d]',
       iconBg: 'bg-[#f1f4f9]',
     },
     {
       label: 'ESCALATED',
       value: counts.escalated,
       note: 'Requires attention',
-      icon: <AlertCircle className="w-4 h-4 text-[#df4756]" />,
-      colorClass: 'text-[#df4756]',
-      iconBg: 'bg-[#fef2f2]',
+      icon: <AlertCircle className="w-4 h-4 text-[#4338ca]" />,
+      colorClass: 'text-[#4338ca]',
+      iconBg: 'bg-[#eef0fd]',
     },
     {
       label: 'RESOLVED / CLOSED',
       value: resolvedOf(counts),
       note: 'Completed tickets',
-      icon: <CheckCircle2 className="w-4 h-4 text-[#079768]" />,
-      colorClass: 'text-[#079768]',
-      iconBg: 'bg-[#ecfdf5]',
+      icon: <CheckCircle2 className="w-4 h-4 text-[#0e7490]" />,
+      colorClass: 'text-[#0e7490]',
+      iconBg: 'bg-[#e6f4f7]',
     },
     {
       label: 'RESOLUTION RATE',
       value: `${resolutionRate(counts)}%`,
       note: 'Overall completion',
-      icon: <Target className="w-4 h-4 text-[#079768]" />,
-      colorClass: 'text-[#079768]',
-      iconBg: 'bg-[#ecfdf5]',
+      icon: <Target className="w-4 h-4 text-[#0e7490]" />,
+      colorClass: 'text-[#0e7490]',
+      iconBg: 'bg-[#e6f4f7]',
     },
   ]
 
@@ -262,7 +262,7 @@ function StatKPISection({ counts }: { counts: Counts }) {
       {stats.map((s) => (
         <div
           key={s.label}
-          className="bg-white border border-[#e7ebf3] rounded-xl p-4 shadow-sm flex flex-col justify-between"
+          className="bg-white border border-[#e3e9f2] rounded-xl p-4 shadow-sm flex flex-col justify-between"
         >
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="text-[11px] font-bold tracking-wider text-[#71809a] uppercase">
@@ -309,18 +309,18 @@ function PerformanceAndOverview({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
       {/* Department Ticket Performance Horizontal Stacked Bar Chart */}
-      <div className="lg:col-span-8 bg-white border border-[#e7ebf3] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
+      <div className="lg:col-span-8 bg-white border border-[#e3e9f2] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
-            <h2 className="text-sm font-bold text-[#17243c] tracking-tight">Department Ticket Performance</h2>
-            <p className="text-xs text-[#77869e] mt-1">Unresolved and resolved tickets by department</p>
+            <h2 className="text-sm font-bold text-[#0f1b2d] tracking-tight">Department Ticket Performance</h2>
+            <p className="text-xs text-[#5f6f84] mt-1">Unresolved and resolved tickets by department</p>
           </div>
           <div className="flex items-center gap-4 text-xs font-medium text-[#70809a]">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-[#3978e9]" /> Unresolved
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#29b28b]" /> Resolved
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#3aa5bd]" /> Resolved
             </span>
           </div>
         </div>
@@ -348,12 +348,12 @@ function PerformanceAndOverview({
                     title={`${unres} Unresolved`}
                   />
                   <div
-                    className="h-full bg-[#29b28b] transition-all duration-300 hover:brightness-110"
+                    className="h-full bg-[#3aa5bd] transition-all duration-300 hover:brightness-110"
                     style={{ width: `${resPct}%` }}
                     title={`${res} Resolved`}
                   />
                 </div>
-                <span className="text-xs font-bold text-[#17243c] text-right">{d.total}</span>
+                <span className="text-xs font-bold text-[#0f1b2d] text-right">{d.total}</span>
               </div>
             )
           })}
@@ -367,42 +367,42 @@ function PerformanceAndOverview({
       </div>
 
       {/* Resolution Overview Donut Card */}
-      <div className="lg:col-span-4 bg-white border border-[#e7ebf3] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
+      <div className="lg:col-span-4 bg-white border border-[#e3e9f2] rounded-2xl shadow-sm p-5 flex flex-col justify-between">
         <div>
-          <h2 className="text-sm font-bold text-[#17243c] tracking-tight">Resolution Overview</h2>
-          <p className="text-xs text-[#77869e] mt-1">Overall ticket completion rate</p>
+          <h2 className="text-sm font-bold text-[#0f1b2d] tracking-tight">Resolution Overview</h2>
+          <p className="text-xs text-[#5f6f84] mt-1">Overall ticket completion rate</p>
         </div>
 
         <div className="my-5 flex flex-col items-center">
           <div
             className="w-36 h-36 rounded-full flex items-center justify-center shadow-inner"
             style={{
-              background: `conic-gradient(#22ae87 0 ${rate}%, #eaf0f9 ${rate}% 100%)`,
+              background: `conic-gradient(#3aa5bd 0 ${rate}%, #eaf0f9 ${rate}% 100%)`,
             }}
           >
             <div className="w-28 h-28 bg-white rounded-full flex flex-col items-center justify-center shadow-sm">
-              <span className="text-3xl font-extrabold text-[#17243c] tracking-tight">{rate}%</span>
-              <span className="text-[11px] font-medium text-[#77869e] mt-0.5">Resolution rate</span>
+              <span className="text-3xl font-extrabold text-[#0f1b2d] tracking-tight">{rate}%</span>
+              <span className="text-[11px] font-medium text-[#5f6f84] mt-0.5">Resolution rate</span>
             </div>
           </div>
         </div>
 
-        <div className="divide-y divide-[#e7ebf3] text-xs font-medium">
+        <div className="divide-y divide-[#e3e9f2] text-xs font-medium">
           <div className="flex items-center justify-between py-2.5">
             <span className="text-[#71819a]">Total Tickets</span>
-            <strong className="text-[#17243c] font-bold">{overall.total}</strong>
+            <strong className="text-[#0f1b2d] font-bold">{overall.total}</strong>
           </div>
           <div className="flex items-center justify-between py-2.5">
             <span className="text-[#71819a]">Unresolved</span>
-            <strong className="text-[#17243c] font-bold">{totalUnresolved}</strong>
+            <strong className="text-[#0f1b2d] font-bold">{totalUnresolved}</strong>
           </div>
           <div className="flex items-center justify-between py-2.5">
             <span className="text-[#71819a]">Resolved / Closed</span>
-            <strong className="text-[#079768] font-bold">{totalResolved}</strong>
+            <strong className="text-[#0e7490] font-bold">{totalResolved}</strong>
           </div>
           <div className="flex items-center justify-between py-2.5">
             <span className="text-[#71819a]">Escalated</span>
-            <strong className={overall.escalated > 0 ? 'text-[#df4756] font-bold' : 'text-[#17243c] font-bold'}>
+            <strong className={overall.escalated > 0 ? 'text-[#4338ca] font-bold' : 'text-[#0f1b2d] font-bold'}>
               {overall.escalated}
             </strong>
           </div>
@@ -435,11 +435,11 @@ function DepartmentComparisonTable({
   }, [departments, searchTerm])
 
   return (
-    <div className="bg-white border border-[#e7ebf3] rounded-2xl shadow-sm overflow-hidden mb-6">
-      <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e7ebf3]">
+    <div className="bg-white border border-[#e3e9f2] rounded-2xl shadow-sm overflow-hidden mb-6">
+      <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e3e9f2]">
         <div>
-          <h2 className="text-sm font-bold text-[#17243c] tracking-tight">Department Comparison</h2>
-          <p className="text-xs text-[#77869e] mt-1">
+          <h2 className="text-sm font-bold text-[#0f1b2d] tracking-tight">Department Comparison</h2>
+          <p className="text-xs text-[#5f6f84] mt-1">
             Ticket distribution, resolution rates, and department performance
           </p>
         </div>
@@ -447,7 +447,7 @@ function DepartmentComparisonTable({
           <Search className="w-4 h-4 text-[#9aa6b9] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            className="w-full h-9 pl-9 pr-3 bg-white border border-[#e7ebf3] rounded-lg text-xs text-[#17243c] placeholder-[#9aa6b9] focus:outline-none focus:border-[#315fe8]"
+            className="w-full h-9 pl-9 pr-3 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] placeholder-[#9aa6b9] focus:outline-none focus:border-[#2563eb]"
             placeholder="Search departments..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -458,7 +458,7 @@ function DepartmentComparisonTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
           <thead>
-            <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
+            <tr className="bg-[#f8fafe] border-b border-[#e3e9f2] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
               <th className="py-3 px-4">DEPARTMENT</th>
               <th className="py-3 px-4">TOTAL</th>
               <th className="py-3 px-4">OPEN</th>
@@ -473,7 +473,7 @@ function DepartmentComparisonTable({
           <tbody className="divide-y divide-[#eff2f7]">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-8 text-center text-xs text-[#77869e]">
+                <td colSpan={9} className="py-8 text-center text-xs text-[#5f6f84]">
                   No departments found matching &ldquo;{searchTerm}&rdquo;
                 </td>
               </tr>
@@ -490,9 +490,9 @@ function DepartmentComparisonTable({
                   >
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
-                        <strong className="text-xs font-bold text-[#17243c]">{d.name}</strong>
+                        <strong className="text-xs font-bold text-[#0f1b2d]">{d.name}</strong>
                         {isWorst && (
-                          <span className="inline-flex items-center gap-1 bg-[#fff1e8] text-[#d77933] border border-[#fed7aa] text-[11px] font-bold px-2 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 bg-[#eef4ff] text-[#3b82f6] border border-[#c7dbfd] text-[11px] font-bold px-2 py-0.5 rounded">
                             ⚠ Most unresolved
                           </span>
                         )}
@@ -501,24 +501,24 @@ function DepartmentComparisonTable({
                         {d.members.length} {d.members.length === 1 ? 'member' : 'members'}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-[#17243c]">{d.total}</td>
-                    <td className="py-3.5 px-4 font-medium text-[#475569]">{d.open}</td>
-                    <td className="py-3.5 px-4 font-medium text-[#c2410c]">{d.inProgress}</td>
-                    <td className="py-3.5 px-4 font-medium text-[#475569]">{d.waiting}</td>
+                    <td className="py-3.5 px-4 font-bold text-[#0f1b2d]">{d.total}</td>
+                    <td className="py-3.5 px-4 font-medium text-[#4a5a6f]">{d.open}</td>
+                    <td className="py-3.5 px-4 font-medium text-[#1e4fa8]">{d.inProgress}</td>
+                    <td className="py-3.5 px-4 font-medium text-[#4a5a6f]">{d.waiting}</td>
                     <td
                       className={`py-3.5 px-4 font-semibold ${
-                        d.escalated > 0 ? 'text-[#b91c1c]' : 'text-[#475569]'
+                        d.escalated > 0 ? 'text-[#3730a3]' : 'text-[#4a5a6f]'
                       }`}
                     >
                       {d.escalated}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-[#047857]">{resolvedOf(d)}</td>
+                    <td className="py-3.5 px-4 font-bold text-[#155e75]">{resolvedOf(d)}</td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-bold text-[#17243c] min-w-[32px]">{rate}%</span>
+                        <span className="font-bold text-[#0f1b2d] min-w-[32px]">{rate}%</span>
                         <div className="w-16 h-1.5 bg-[#e9edf5] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#22ae87] rounded-full transition-all duration-300"
+                            className="h-full bg-[#3aa5bd] rounded-full transition-all duration-300"
                             style={{ width: `${rate}%` }}
                           />
                         </div>
@@ -527,7 +527,7 @@ function DepartmentComparisonTable({
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => onViewDepartment(d.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#dbe4f3] bg-white text-[#315fe8] font-bold text-xs hover:bg-[#315fe8] hover:text-white hover:border-[#315fe8] transition-all shadow-sm"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#dbe4f3] bg-white text-[#2563eb] font-bold text-xs hover:bg-[#2563eb] hover:text-white hover:border-[#2563eb] transition-all shadow-sm"
                       >
                         View <ArrowRight className="w-3.5 h-3.5" />
                       </button>
@@ -615,16 +615,16 @@ function TicketsListSection({
   }
 
   return (
-    <div className="bg-white border border-[#e7ebf3] rounded-2xl shadow-sm overflow-hidden mb-6">
-      <div className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e7ebf3] bg-gradient-to-r from-white via-white to-slate-50/50">
+    <div className="bg-white border border-[#e3e9f2] rounded-2xl shadow-sm overflow-hidden mb-6">
+      <div className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#e3e9f2] bg-gradient-to-r from-white via-white to-slate-50/50">
         <div className="flex items-center gap-3">
-          <h2 className="text-sm font-bold text-[#17243c] tracking-tight">Tickets</h2>
-          <span className="text-xs font-semibold text-[#5c6d88] bg-[#f5f7fb] px-2.5 py-1 rounded-full border border-[#e2e8f0]">
+          <h2 className="text-sm font-bold text-[#0f1b2d] tracking-tight">Tickets</h2>
+          <span className="text-xs font-semibold text-[#5c6d88] bg-[#f5f7fb] px-2.5 py-1 rounded-full border border-[#e3e9f2]">
             {totalRecords.toLocaleString()} total
           </span>
           <button
             onClick={() => ticketsQuery.refetch()}
-            className="w-8 h-8 rounded-lg border border-[#e2e8f0] bg-white flex items-center justify-center text-[#5c6d88] hover:text-[#315fe8] hover:bg-[#f8fafe] transition-colors shadow-2xs"
+            className="w-8 h-8 rounded-lg border border-[#e3e9f2] bg-white flex items-center justify-center text-[#5c6d88] hover:text-[#2563eb] hover:bg-[#f8fafe] transition-colors shadow-2xs"
             title="Refresh tickets"
           >
             <RotateCw className={`w-3.5 h-3.5 ${ticketsQuery.isFetching ? 'animate-spin' : ''}`} />
@@ -634,10 +634,10 @@ function TicketsListSection({
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Search Box */}
           <div className="relative min-w-[240px] flex-1 sm:flex-initial">
-            <Search className="w-4 h-4 text-[#94a3b8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#8a99ae] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              className="w-full h-9 pl-9 pr-8 bg-white border border-[#e2e8f0] rounded-lg text-xs text-[#17243c] placeholder-[#94a3b8] focus:outline-none focus:border-[#315fe8] focus:ring-2 focus:ring-[#315fe8]/15 transition-all shadow-2xs"
+              className="w-full h-9 pl-9 pr-8 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] placeholder-[#8a99ae] focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all shadow-2xs"
               placeholder="Search ticket # or subject"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -649,7 +649,7 @@ function TicketsListSection({
                   setSearchInput('')
                   setSearch('')
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[#94a3b8] hover:text-[#475569] rounded-full hover:bg-[#f1f5f9] transition-colors"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-[#8a99ae] hover:text-[#4a5a6f] rounded-full hover:bg-[#eff3f8] transition-colors"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -661,7 +661,7 @@ function TicketsListSection({
           {departmentId === undefined && (
             <div className="relative">
               <select
-                className="h-9 appearance-none pl-3 pr-8 bg-white border border-[#e2e8f0] rounded-lg text-xs text-[#17243c] font-medium focus:outline-none focus:border-[#315fe8] focus:ring-2 focus:ring-[#315fe8]/15 transition-all cursor-pointer shadow-2xs hover:bg-[#f8fafc]"
+                className="h-9 appearance-none pl-3 pr-8 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all cursor-pointer shadow-2xs hover:bg-[#f5f8fc]"
                 value={deptFilter}
                 onChange={(e) => {
                   setDeptFilter(e.target.value)
@@ -675,14 +675,14 @@ function TicketsListSection({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#94a3b8] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#8a99ae] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
             </div>
           )}
 
           {/* Status Filter */}
           <div className="relative">
             <select
-              className="h-9 appearance-none pl-3 pr-8 bg-white border border-[#e2e8f0] rounded-lg text-xs text-[#17243c] font-medium focus:outline-none focus:border-[#315fe8] focus:ring-2 focus:ring-[#315fe8]/15 transition-all cursor-pointer shadow-2xs hover:bg-[#f8fafc]"
+              className="h-9 appearance-none pl-3 pr-8 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all cursor-pointer shadow-2xs hover:bg-[#f5f8fc]"
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value)
@@ -696,13 +696,13 @@ function TicketsListSection({
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 text-[#94a3b8] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#8a99ae] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
           </div>
 
           {/* Priority Filter */}
           <div className="relative">
             <select
-              className="h-9 appearance-none pl-3 pr-8 bg-white border border-[#e2e8f0] rounded-lg text-xs text-[#17243c] font-medium focus:outline-none focus:border-[#315fe8] focus:ring-2 focus:ring-[#315fe8]/15 transition-all cursor-pointer shadow-2xs hover:bg-[#f8fafc]"
+              className="h-9 appearance-none pl-3 pr-8 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all cursor-pointer shadow-2xs hover:bg-[#f5f8fc]"
               value={priority}
               onChange={(e) => {
                 setPriority(e.target.value)
@@ -716,7 +716,7 @@ function TicketsListSection({
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 text-[#94a3b8] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#8a99ae] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
           </div>
 
           {/* Reset Filters Button */}
@@ -724,10 +724,10 @@ function TicketsListSection({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-dashed border-[#cbd5e1] text-xs font-semibold text-[#475569] hover:text-[#0f172a] hover:border-[#94a3b8] hover:bg-[#f8fafc] transition-colors"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-dashed border-[#cfd9e6] text-xs font-semibold text-[#4a5a6f] hover:text-[#0f1b2d] hover:border-[#8a99ae] hover:bg-[#f5f8fc] transition-colors"
               title="Reset all filters"
             >
-              <X className="w-3.5 h-3.5 text-[#94a3b8]" />
+              <X className="w-3.5 h-3.5 text-[#8a99ae]" />
               <span>Reset</span>
             </button>
           )}
@@ -735,7 +735,7 @@ function TicketsListSection({
       </div>
 
       {filterIgnored && (
-        <div className="mx-5 my-3 p-3 rounded-xl bg-[#fffbeb] text-[#92400e] border border-[#fde68a] text-xs leading-relaxed">
+        <div className="mx-5 my-3 p-3 rounded-xl bg-[#eef4ff] text-[#1e3a8a] border border-[#c7dbfd] text-xs leading-relaxed">
           The Help Center server does not support the department filter yet, so only this page&apos;s{' '}
           <strong>{scopedName}</strong> tickets are shown and the totals cover all departments. Deploy the
           updated Help Center to fix this.
@@ -748,18 +748,18 @@ function TicketsListSection({
         </div>
       ) : ticketsQuery.isError ? (
         <div className="py-12 text-center">
-          <p className="text-sm font-semibold text-[#b91c1c] mb-3">Could not load tickets.</p>
+          <p className="text-sm font-semibold text-[#3730a3] mb-3">Could not load tickets.</p>
           <Button variant="secondary" onClick={() => ticketsQuery.refetch()}>
             Try again
           </Button>
         </div>
       ) : rows.length === 0 ? (
         <div className="py-14 text-center">
-          <div className="w-12 h-12 rounded-full bg-[#f8fafc] border border-[#e2e8f0] flex items-center justify-center mx-auto mb-3 text-[#94a3b8]">
+          <div className="w-12 h-12 rounded-full bg-[#f5f8fc] border border-[#e3e9f2] flex items-center justify-center mx-auto mb-3 text-[#8a99ae]">
             <FileText className="w-5 h-5" />
           </div>
-          <strong className="block text-sm font-bold text-[#1e293b]">No tickets found</strong>
-          <span className="text-xs text-[#64748b] mt-1 block">
+          <strong className="block text-sm font-bold text-[#1b2738]">No tickets found</strong>
+          <span className="text-xs text-[#5f6f84] mt-1 block">
             {hasActiveFilters
               ? 'No tickets match your search or filter criteria.'
               : 'No tickets are currently available.'}
@@ -768,7 +768,7 @@ function TicketsListSection({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="mt-4 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#cbd5e1] bg-white text-xs font-semibold text-[#334155] hover:bg-[#f8fafc] shadow-2xs transition-colors"
+              className="mt-4 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#cfd9e6] bg-white text-xs font-semibold text-[#3d4b5f] hover:bg-[#f5f8fc] shadow-2xs transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               <span>Clear filters</span>
@@ -780,7 +780,7 @@ function TicketsListSection({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
               <thead>
-                <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#64748b] tracking-wider uppercase">
+                <tr className="bg-[#f8fafe] border-b border-[#e3e9f2] text-[11px] font-bold text-[#5f6f84] tracking-wider uppercase">
                   <th className="py-2.5 px-3 w-[155px]">TICKET #</th>
                   <th className="py-2.5 px-3 min-w-[180px] max-w-[260px]">SUBJECT</th>
                   <th className="py-2.5 px-3 min-w-[140px]">BUSINESS NAME</th>
@@ -802,13 +802,13 @@ function TicketsListSection({
                     >
                       <td className="py-2.5 px-3 w-[155px]">
                         <div className="inline-flex items-center gap-1.5">
-                          <span className="font-mono text-xs font-semibold text-[#1e293b] bg-[#f1f5f9] border border-[#e2e8f0] px-2 py-0.5 rounded-md">
+                          <span className="font-mono text-xs font-semibold text-[#1b2738] bg-[#eff3f8] border border-[#e3e9f2] px-2 py-0.5 rounded-md">
                             {row.ticketNumber}
                           </span>
                           <button
                             type="button"
                             onClick={(e) => handleCopyTicket(e, row.ticketNumber)}
-                            className="p-1 rounded-md text-[#94a3b8] hover:text-[#334155] hover:bg-[#e2e8f0] transition-colors opacity-60 group-hover:opacity-100"
+                            className="p-1 rounded-md text-[#8a99ae] hover:text-[#3d4b5f] hover:bg-[#e3e9f2] transition-colors opacity-60 group-hover:opacity-100"
                             title="Copy ticket number"
                           >
                             {copiedTicket === row.ticketNumber ? (
@@ -821,14 +821,14 @@ function TicketsListSection({
                       </td>
                       <td className="py-2.5 px-3 min-w-[180px] max-w-[260px]">
                         <div className="relative group/subject inline-block max-w-full align-middle">
-                          <span className="block truncate text-xs font-medium text-[#1e293b] group-hover:text-[#315fe8] transition-colors">
+                          <span className="block truncate text-xs font-medium text-[#1b2738] group-hover:text-[#2563eb] transition-colors">
                             {row.subject || '—'}
                           </span>
                           {row.subject && row.subject.length > 24 && (
                             <div
                               className={`pointer-events-none absolute left-0 ${
                                 isNearBottom ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-                              } hidden group-hover/subject:block z-50 w-max max-w-[340px] rounded-lg bg-white px-3 py-2 text-xs font-normal text-[#17243c] shadow-lg border border-[#e2e8f0] whitespace-normal break-words leading-relaxed animate-in fade-in duration-150 ring-1 ring-black/5`}
+                              } hidden group-hover/subject:block z-50 w-max max-w-[340px] rounded-lg bg-white px-3 py-2 text-xs font-normal text-[#0f1b2d] shadow-lg border border-[#e3e9f2] whitespace-normal break-words leading-relaxed animate-in fade-in duration-150 ring-1 ring-black/5`}
                             >
                               {row.subject}
                             </div>
@@ -836,11 +836,11 @@ function TicketsListSection({
                         </div>
                       </td>
                       <td className="py-2.5 px-3 min-w-[140px]">
-                        <strong className="block text-xs font-bold text-[#1e293b]">
+                        <strong className="block text-xs font-bold text-[#1b2738]">
                           {row.businessName || row.customerName || '—'}
                         </strong>
                         {row.businessName && row.customerName && row.businessName !== row.customerName && (
-                          <span className="block text-[11px] text-[#64748b] mt-0.5">
+                          <span className="block text-[11px] text-[#5f6f84] mt-0.5">
                             {row.customerName}
                           </span>
                         )}
@@ -865,9 +865,9 @@ function TicketsListSection({
                             e.stopPropagation()
                             onViewTicket(row.ticketNumber)
                           }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#dbe4f3] bg-white text-[#315fe8] font-semibold text-xs hover:bg-[#315fe8] hover:text-white transition-all shadow-2xs group/btn active:scale-[0.98]"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#dbe4f3] bg-white text-[#2563eb] font-semibold text-xs hover:bg-[#2563eb] hover:text-white transition-all shadow-2xs group/btn active:scale-[0.98]"
                         >
-                          <Eye className="w-3.5 h-3.5 text-[#315fe8] group-hover/btn:text-white transition-colors" />
+                          <Eye className="w-3.5 h-3.5 text-[#2563eb] group-hover/btn:text-white transition-colors" />
                           <span>View</span>
                         </button>
                       </td>
@@ -878,7 +878,7 @@ function TicketsListSection({
             </table>
           </div>
 
-          <div className="p-4 border-t border-[#e7ebf3] bg-[#fafcff]/60">
+          <div className="p-4 border-t border-[#e3e9f2] bg-[#fafcff]/60">
             <TablePagination
               page={page}
               pageSize={pageSize}
@@ -920,11 +920,11 @@ function TeamWorkloadSection({
   }, [dept.members, searchTerm])
 
   return (
-    <div className="bg-white border border-[#e7ebf3] rounded-2xl shadow-sm overflow-hidden mb-6">
-      <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e7ebf3]">
+    <div className="bg-white border border-[#e3e9f2] rounded-2xl shadow-sm overflow-hidden mb-6">
+      <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e3e9f2]">
         <div>
-          <h2 className="text-sm font-bold text-[#17243c] tracking-tight">Department Users</h2>
-          <p className="text-xs text-[#77869e] mt-1">
+          <h2 className="text-sm font-bold text-[#0f1b2d] tracking-tight">Department Users</h2>
+          <p className="text-xs text-[#5f6f84] mt-1">
             Department users with assigned ticket metrics
           </p>
         </div>
@@ -933,7 +933,7 @@ function TeamWorkloadSection({
             <Search className="w-4 h-4 text-[#9aa6b9] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              className="w-full h-9 pl-9 pr-3 bg-white border border-[#e7ebf3] rounded-lg text-xs text-[#17243c] placeholder-[#9aa6b9] focus:outline-none focus:border-[#315fe8]"
+              className="w-full h-9 pl-9 pr-3 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] placeholder-[#9aa6b9] focus:outline-none focus:border-[#2563eb]"
               placeholder="Search user by name or email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -948,7 +948,7 @@ function TeamWorkloadSection({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
           <thead>
-            <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
+            <tr className="bg-[#f8fafe] border-b border-[#e3e9f2] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
               <th className="py-3 px-4">MEMBER</th>
               <th className="py-3 px-4">TOTAL</th>
               <th className="py-3 px-4">OPEN</th>
@@ -963,7 +963,7 @@ function TeamWorkloadSection({
           <tbody className="divide-y divide-[#eff2f7]">
             {membersFiltered.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-8 text-center text-xs text-[#77869e]">
+                <td colSpan={9} className="py-8 text-center text-xs text-[#5f6f84]">
                   No members with assigned tickets found for this department.
                 </td>
               </tr>
@@ -977,7 +977,7 @@ function TeamWorkloadSection({
                     className="hover:bg-[#f9fbff] transition-colors cursor-pointer"
                   >
                     <td className="py-3.5 px-4">
-                      <strong className="block text-xs font-bold text-[#17243c]">
+                      <strong className="block text-xs font-bold text-[#0f1b2d]">
                         {m.name || m.email}
                       </strong>
                       {m.name !== m.email && (
@@ -986,24 +986,24 @@ function TeamWorkloadSection({
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-[#17243c]">{m.total}</td>
-                    <td className="py-3.5 px-4 font-medium text-[#475569]">{m.open}</td>
-                    <td className="py-3.5 px-4 font-medium text-[#c2410c]">{m.inProgress}</td>
-                    <td className="py-3.5 px-4 font-medium text-[#475569]">{m.waiting}</td>
+                    <td className="py-3.5 px-4 font-bold text-[#0f1b2d]">{m.total}</td>
+                    <td className="py-3.5 px-4 font-medium text-[#4a5a6f]">{m.open}</td>
+                    <td className="py-3.5 px-4 font-medium text-[#1e4fa8]">{m.inProgress}</td>
+                    <td className="py-3.5 px-4 font-medium text-[#4a5a6f]">{m.waiting}</td>
                     <td
                       className={`py-3.5 px-4 font-semibold ${
-                        m.escalated > 0 ? 'text-[#b91c1c]' : 'text-[#475569]'
+                        m.escalated > 0 ? 'text-[#3730a3]' : 'text-[#4a5a6f]'
                       }`}
                     >
                       {m.escalated}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-[#047857]">{resolvedOf(m)}</td>
+                    <td className="py-3.5 px-4 font-bold text-[#155e75]">{resolvedOf(m)}</td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-bold text-[#17243c] min-w-[32px]">{rate}%</span>
+                        <span className="font-bold text-[#0f1b2d] min-w-[32px]">{rate}%</span>
                         <div className="w-16 h-1.5 bg-[#e9edf5] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#22ae87] rounded-full transition-all duration-300"
+                            className="h-full bg-[#3aa5bd] rounded-full transition-all duration-300"
                             style={{ width: `${rate}%` }}
                           />
                         </div>
@@ -1016,7 +1016,7 @@ function TeamWorkloadSection({
                           e.stopPropagation()
                           onViewMember?.(m)
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#dbe4f3] bg-white text-[#315fe8] font-bold text-xs hover:bg-[#315fe8] hover:text-white hover:border-[#315fe8] transition-all shadow-sm"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#dbe4f3] bg-white text-[#2563eb] font-bold text-xs hover:bg-[#2563eb] hover:text-white hover:border-[#2563eb] transition-all shadow-sm"
                       >
                         View User <ArrowRight className="w-3.5 h-3.5" />
                       </button>
@@ -1103,24 +1103,24 @@ function UserDetailsSection({
   return (
     <div className="space-y-6">
       {/* Breadcrumb & User Profile Card */}
-      <div className="bg-white border border-[#e7ebf3] rounded-2xl p-5 shadow-sm">
+      <div className="bg-white border border-[#e3e9f2] rounded-2xl p-5 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e7ebf3] bg-white text-xs font-bold text-[#3f4f6d] hover:bg-[#f8fafe] transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e3e9f2] bg-white text-xs font-bold text-[#3f4f6d] hover:bg-[#f8fafe] transition-colors shadow-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Users
             </button>
-            <div className="h-6 w-[1px] bg-[#e7ebf3]" />
+            <div className="h-6 w-[1px] bg-[#e3e9f2]" />
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 font-extrabold text-sm border border-blue-100">
                 {(member.name || member.email).charAt(0).toUpperCase()}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-[#17243c]">
+                  <h2 className="text-base font-extrabold text-[#0f1b2d]">
                     {member.name || member.email}
                   </h2>
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 border border-slate-200">
@@ -1132,13 +1132,13 @@ function UserDetailsSection({
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="rounded-xl border border-[#e7ebf3] bg-[#f8fafe] px-3.5 py-2 text-right">
-              <span className="block text-[11px] font-bold uppercase text-[#77869e]">Resolution Rate</span>
-              <span className="text-sm font-extrabold text-[#047857]">{rate}%</span>
+            <div className="rounded-xl border border-[#e3e9f2] bg-[#f8fafe] px-3.5 py-2 text-right">
+              <span className="block text-[11px] font-bold uppercase text-[#5f6f84]">Resolution Rate</span>
+              <span className="text-sm font-extrabold text-[#155e75]">{rate}%</span>
             </div>
-            <div className="rounded-xl border border-[#e7ebf3] bg-[#f8fafe] px-3.5 py-2 text-right">
-              <span className="block text-[11px] font-bold uppercase text-[#77869e]">Total Assigned</span>
-              <span className="text-sm font-extrabold text-[#17243c]">{member.total}</span>
+            <div className="rounded-xl border border-[#e3e9f2] bg-[#f8fafe] px-3.5 py-2 text-right">
+              <span className="block text-[11px] font-bold uppercase text-[#5f6f84]">Total Assigned</span>
+              <span className="text-sm font-extrabold text-[#0f1b2d]">{member.total}</span>
             </div>
           </div>
         </div>
@@ -1148,12 +1148,12 @@ function UserDetailsSection({
       <StatKPISection counts={member} />
 
       {/* Member Assigned Tickets Card */}
-      <div className="bg-white border border-[#e7ebf3] rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-[#e7ebf3] space-y-4">
+      <div className="bg-white border border-[#e3e9f2] rounded-2xl shadow-sm overflow-hidden">
+        <div className="p-5 border-b border-[#e3e9f2] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-[#17243c] tracking-tight">Assigned Tickets</h3>
-              <p className="text-xs text-[#77869e] mt-0.5">
+              <h3 className="text-sm font-bold text-[#0f1b2d] tracking-tight">Assigned Tickets</h3>
+              <p className="text-xs text-[#5f6f84] mt-0.5">
                 Tickets assigned to {member.name || member.email}
               </p>
             </div>
@@ -1161,7 +1161,7 @@ function UserDetailsSection({
               <Search className="w-4 h-4 text-[#9aa6b9] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                className="w-full h-9 pl-9 pr-3 bg-white border border-[#e7ebf3] rounded-lg text-xs text-[#17243c] placeholder-[#9aa6b9] focus:outline-none focus:border-[#315fe8]"
+                className="w-full h-9 pl-9 pr-3 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] placeholder-[#9aa6b9] focus:outline-none focus:border-[#2563eb]"
                 placeholder="Search ticket #, subject or customer..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -1213,7 +1213,7 @@ function UserDetailsSection({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs whitespace-nowrap">
             <thead>
-              <tr className="bg-[#f8fafe] border-b border-[#e7ebf3] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
+              <tr className="bg-[#f8fafe] border-b border-[#e3e9f2] text-[11px] font-bold text-[#7b89a1] tracking-wider uppercase">
                 <th className="py-3 px-4">TICKET</th>
                 <th className="py-3 px-4">CUSTOMER</th>
                 <th className="py-3 px-4">BUSINESS NAME</th>
@@ -1226,13 +1226,13 @@ function UserDetailsSection({
             <tbody className="divide-y divide-[#eff2f7]">
               {userTicketsQuery.isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-[#77869e]">
+                  <td colSpan={7} className="py-12 text-center text-xs text-[#5f6f84]">
                     <LoadingState message="Loading user assigned tickets..." />
                   </td>
                 </tr>
               ) : filteredTickets.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-[#77869e]">
+                  <td colSpan={7} className="py-12 text-center text-xs text-[#5f6f84]">
                     No tickets found for this filter.
                   </td>
                 </tr>
@@ -1248,7 +1248,7 @@ function UserDetailsSection({
                     >
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
-                          <strong className="block text-xs font-bold text-[#315fe8] hover:underline">
+                          <strong className="block text-xs font-bold text-[#2563eb] hover:underline">
                             {t.ticketNumber}
                           </strong>
                           {((t.attachments && t.attachments.length > 0) || (t.attachmentCount ?? 0) > 0) && (
@@ -1261,20 +1261,20 @@ function UserDetailsSection({
                             </span>
                           )}
                         </div>
-                        <span className="block text-xs text-[#17243c] font-medium max-w-[320px] truncate mt-0.5">
+                        <span className="block text-xs text-[#0f1b2d] font-medium max-w-[320px] truncate mt-0.5">
                           {t.subject}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
-                        <strong className="block text-xs font-bold text-[#17243c]">
+                        <strong className="block text-xs font-bold text-[#0f1b2d]">
                           {t.creatorName || '—'}
                         </strong>
-                        <span className="block text-[11px] text-[#77869e] mt-0.5">
+                        <span className="block text-[11px] text-[#5f6f84] mt-0.5">
                           {t.creatorPhone || t.creatorEmail || '—'}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
-                        <strong className="block text-xs font-bold text-[#17243c]">
+                        <strong className="block text-xs font-bold text-[#0f1b2d]">
                           {t.businessName || '—'}
                         </strong>
                       </td>
@@ -1310,7 +1310,7 @@ function UserDetailsSection({
                           {humanize(t.ticketStatus)}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-[#77869e] font-medium">
+                      <td className="py-3.5 px-4 text-[#5f6f84] font-medium">
                         {formatDate(t.ticketCreatedAt)}
                       </td>
                       <td className="py-3.5 px-4 text-right">
@@ -1320,7 +1320,7 @@ function UserDetailsSection({
                             e.stopPropagation()
                             onViewTicket(t.ticketNumber)
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#dbe4f3] bg-white text-[#315fe8] font-bold text-xs hover:bg-[#315fe8] hover:text-white transition shadow-sm"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#dbe4f3] bg-white text-[#2563eb] font-bold text-xs hover:bg-[#2563eb] hover:text-white transition shadow-sm"
                         >
                           <Eye className="w-3.5 h-3.5" /> Details
                         </button>
@@ -1334,7 +1334,7 @@ function UserDetailsSection({
         </div>
 
         {totalResults > 0 && (
-          <div className="p-4 border-t border-[#e7ebf3] bg-[#fafcff]/60">
+          <div className="p-4 border-t border-[#e3e9f2] bg-[#fafcff]/60">
             <TablePagination
               page={page}
               pageSize={pageSize}
@@ -1392,18 +1392,18 @@ function TicketDetailsModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white w-full max-w-3xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[#e8edf5] animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white w-full max-w-3xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[#e3e9f2] animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="p-6 border-b border-[#e8edf5] flex items-start justify-between gap-4 bg-white">
+        <div className="p-6 border-b border-[#e3e9f2] flex items-start justify-between gap-4 bg-white">
           <div className="flex-1 min-w-0">
             <div className="text-[11px] font-extrabold uppercase tracking-widest text-[#7c8ba4] mb-1.5">
               HELP CENTER / TICKET DETAILS
             </div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-extrabold text-[#17233c] tracking-tight">{ticketNumber}</h2>
+              <h2 className="text-xl font-extrabold text-[#0f1b2d] tracking-tight">{ticketNumber}</h2>
               <button
                 onClick={handleCopy}
-                className="w-7 h-7 rounded-lg border border-[#e8edf5] bg-white flex items-center justify-center text-[#5c6b85] hover:text-[#315ff4] hover:bg-[#f2f5fb] transition-colors"
+                className="w-7 h-7 rounded-lg border border-[#e3e9f2] bg-white flex items-center justify-center text-[#5c6b85] hover:text-[#315ff4] hover:bg-[#f2f5fb] transition-colors"
                 title="Copy Ticket ID"
                 aria-label="Copy Ticket ID"
               >
@@ -1437,14 +1437,14 @@ function TicketDetailsModal({
                 detailsQuery.refetch()
                 if (modalTab === 'history') historyQuery.refetch()
               }}
-              className="w-8 h-8 rounded-lg border border-[#e8edf5] bg-white flex items-center justify-center text-[#5c6b85] hover:text-[#315ff4] hover:bg-[#f2f5fb] transition-colors"
+              className="w-8 h-8 rounded-lg border border-[#e3e9f2] bg-white flex items-center justify-center text-[#5c6b85] hover:text-[#315ff4] hover:bg-[#f2f5fb] transition-colors"
               title="Refresh"
             >
               <RotateCw className={`w-3.5 h-3.5 ${detailsQuery.isFetching ? 'animate-spin' : ''}`} />
             </button>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg border border-[#e8edf5] bg-white flex items-center justify-center text-[#5c6b85] hover:text-red-600 hover:bg-red-50 transition-colors"
+              className="w-8 h-8 rounded-lg border border-[#e3e9f2] bg-white flex items-center justify-center text-[#5c6b85] hover:text-red-600 hover:bg-red-50 transition-colors"
               title="Close"
             >
               <X className="w-4 h-4" />
@@ -1453,13 +1453,13 @@ function TicketDetailsModal({
         </div>
 
         {/* Modal Navigation Tabs */}
-        <div className="flex items-center px-6 border-b border-[#e8edf5] bg-white">
+        <div className="flex items-center px-6 border-b border-[#e3e9f2] bg-white">
           <button
             onClick={() => setModalTab('details')}
             className={`py-3.5 px-4 text-xs font-bold relative transition-colors ${
               modalTab === 'details'
                 ? 'text-[#315ff4]'
-                : 'text-[#8290a5] hover:text-[#17233c]'
+                : 'text-[#8290a5] hover:text-[#0f1b2d]'
             }`}
           >
             Ticket Details
@@ -1472,7 +1472,7 @@ function TicketDetailsModal({
             className={`py-3.5 px-4 text-xs font-bold relative transition-colors ${
               modalTab === 'history'
                 ? 'text-[#315ff4]'
-                : 'text-[#8290a5] hover:text-[#17233c]'
+                : 'text-[#8290a5] hover:text-[#0f1b2d]'
             }`}
           >
             Status History
@@ -1495,72 +1495,72 @@ function TicketDetailsModal({
           ) : modalTab === 'details' ? (
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xs font-extrabold text-[#17233c]">Ticket Information</h3>
+                <h3 className="text-xs font-extrabold text-[#0f1b2d]">Ticket Information</h3>
                 <span className="text-[11px] font-medium text-[#7c8ba4]">General details</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
-                <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
+                <div className="border border-[#e3e9f2] rounded-xl p-3.5 bg-white">
                   <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Department
                   </div>
-                  <div className="text-xs font-bold text-[#17233c]">
+                  <div className="text-xs font-bold text-[#0f1b2d]">
                     {details.departmentName || details.department?.name || '—'}
                   </div>
                 </div>
 
-                <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
+                <div className="border border-[#e3e9f2] rounded-xl p-3.5 bg-white">
                   <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Raised By
                   </div>
-                  <div className="text-xs font-bold text-[#17233c]">
+                  <div className="text-xs font-bold text-[#0f1b2d]">
                     {details.userDto?.name || details.userDto?.email || '—'}
                   </div>
                 </div>
 
-                <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
+                <div className="border border-[#e3e9f2] rounded-xl p-3.5 bg-white">
                   <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Business Name
                   </div>
-                  <div className="text-xs font-bold text-[#17233c]">
+                  <div className="text-xs font-bold text-[#0f1b2d]">
                     {details.businessName || '—'}
                   </div>
                 </div>
 
-                <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
+                <div className="border border-[#e3e9f2] rounded-xl p-3.5 bg-white">
                   <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Assigned To
                   </div>
-                  <div className="text-xs font-bold text-[#17233c]">
+                  <div className="text-xs font-bold text-[#0f1b2d]">
                     {details.assignedToName || details.assignedTo || 'Unassigned'}
                   </div>
                 </div>
 
-                <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
+                <div className="border border-[#e3e9f2] rounded-xl p-3.5 bg-white">
                   <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Created At
                   </div>
-                  <div className="text-xs font-bold text-[#17233c]">
+                  <div className="text-xs font-bold text-[#0f1b2d]">
                     {formatDate(details.createdAt)}
                   </div>
                 </div>
 
-                <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
+                <div className="border border-[#e3e9f2] rounded-xl p-3.5 bg-white">
                   <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Last Updated
                   </div>
-                  <div className="text-xs font-bold text-[#17233c]">
+                  <div className="text-xs font-bold text-[#0f1b2d]">
                     {formatDate(details.updatedAt)}
                   </div>
                 </div>
 
-                <div className="border border-[#e8edf5] rounded-xl p-3.5 bg-white">
+                <div className="border border-[#e3e9f2] rounded-xl p-3.5 bg-white">
                   <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
                     Resolved At
                   </div>
                   <div
                     className={`text-xs font-bold ${
-                      details.resolvedAt ? 'text-[#079768]' : 'text-[#a3aebe]'
+                      details.resolvedAt ? 'text-[#0e7490]' : 'text-[#a3aebe]'
                     }`}
                   >
                     {details.resolvedAt ? formatDate(details.resolvedAt) : 'Not resolved'}
@@ -1570,7 +1570,7 @@ function TicketDetailsModal({
 
               {details.description && (
                 <div className="mb-5">
-                  <div className="text-xs font-extrabold text-[#17233c] mb-2">Description</div>
+                  <div className="text-xs font-extrabold text-[#0f1b2d] mb-2">Description</div>
                   <div className="p-4 border border-[#e9edf5] rounded-xl bg-[#f8faff] text-xs text-[#475873] leading-relaxed whitespace-pre-wrap">
                     {details.description}
                   </div>
@@ -1580,8 +1580,8 @@ function TicketDetailsModal({
               {/* Attachments Section */}
               {details.attachments && details.attachments.length > 0 && (
                 <div className="mb-5">
-                  <div className="text-xs font-extrabold text-[#17233c] mb-2 flex items-center gap-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-[#315fe8]" />
+                  <div className="text-xs font-extrabold text-[#0f1b2d] mb-2 flex items-center gap-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-[#2563eb]" />
                     <span>Attachments ({details.attachments.length})</span>
                   </div>
                   <div className="p-4 border border-[#e9edf5] rounded-xl bg-[#f8faff]">
@@ -1592,8 +1592,8 @@ function TicketDetailsModal({
 
               {details.latestRemark && (
                 <div>
-                  <div className="text-xs font-extrabold text-[#17233c] mb-2">Latest Remark</div>
-                  <div className="p-4 border border-[#fed7aa] rounded-xl bg-[#fffbeb] text-xs text-[#92400e] leading-relaxed whitespace-pre-wrap">
+                  <div className="text-xs font-extrabold text-[#0f1b2d] mb-2">Latest Remark</div>
+                  <div className="p-4 border border-[#c7dbfd] rounded-xl bg-[#eef4ff] text-xs text-[#1e3a8a] leading-relaxed whitespace-pre-wrap">
                     {details.latestRemark}
                   </div>
                 </div>
@@ -1602,7 +1602,7 @@ function TicketDetailsModal({
             <div>
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-xs font-extrabold text-[#17233c]">Status History</h3>
+                  <h3 className="text-xs font-extrabold text-[#0f1b2d]">Status History</h3>
                   <p className="text-[11px] font-medium text-[#7c8ba4] mt-0.5">
                     Timeline of changes for this ticket
                   </p>
@@ -1635,10 +1635,10 @@ function TicketDetailsModal({
                           className={`absolute -left-[27px] top-1.5 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center ${
                             isLatest
                               ? 'bg-[#315ff4] ring-2 ring-[#d5e1ff]'
-                              : 'bg-[#94a3b8] ring-2 ring-slate-100'
+                              : 'bg-[#8a99ae] ring-2 ring-slate-100'
                           }`}
                         />
-                        <div className="border border-[#e8edf5] rounded-xl p-4 bg-white shadow-sm">
+                        <div className="border border-[#e3e9f2] rounded-xl p-4 bg-white shadow-sm">
                           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                             <div className="flex items-center gap-2">
                               <StatusBadge status={entry.status} />
@@ -1655,7 +1655,7 @@ function TicketDetailsModal({
 
                           <div className="text-xs text-[#5c6b85] leading-relaxed">
                             {entry.updatedBy && (
-                              <span className="font-semibold text-[#17233c] mr-2">
+                              <span className="font-semibold text-[#0f1b2d] mr-2">
                                 Updated by {entry.updatedBy}
                               </span>
                             )}
@@ -1676,7 +1676,7 @@ function TicketDetailsModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 px-6 border-t border-[#e8edf5] bg-white flex items-center justify-between gap-3">
+        <div className="p-4 px-6 border-t border-[#e3e9f2] bg-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-[11px] text-[#8996a9] font-medium">
             <Shield className="w-3.5 h-3.5 text-[#8996a9]" />
             <span>View-only administrative access. Ticket operations are handled by the assigned department.</span>
@@ -1820,20 +1820,20 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
       />
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#e7ebf3] mb-6">
+      <div className="flex items-center gap-2 border-b border-[#e3e9f2] mb-6">
         <button
           onClick={() => {
             setTab('departments')
           }}
           className={`py-3 px-4 text-xs font-bold relative transition-colors ${
             tab === 'departments'
-              ? 'text-[#315fe8]'
-              : 'text-[#687a96] hover:text-[#17243c]'
+              ? 'text-[#2563eb]'
+              : 'text-[#687a96] hover:text-[#0f1b2d]'
           }`}
         >
           All Departments
           {tab === 'departments' && (
-            <span className="absolute bottom-[-1px] left-3 right-3 h-[3px] bg-[#315fe8] rounded-t-full" />
+            <span className="absolute bottom-[-1px] left-3 right-3 h-[3px] bg-[#2563eb] rounded-t-full" />
           )}
         </button>
         <button
@@ -1844,13 +1844,13 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
           }}
           className={`py-3 px-4 text-xs font-bold relative transition-colors ${
             tab === 'tickets'
-              ? 'text-[#315fe8]'
-              : 'text-[#687a96] hover:text-[#17243c]'
+              ? 'text-[#2563eb]'
+              : 'text-[#687a96] hover:text-[#0f1b2d]'
           }`}
         >
           All Tickets
           {tab === 'tickets' && (
-            <span className="absolute bottom-[-1px] left-3 right-3 h-[3px] bg-[#315fe8] rounded-t-full" />
+            <span className="absolute bottom-[-1px] left-3 right-3 h-[3px] bg-[#2563eb] rounded-t-full" />
           )}
         </button>
       </div>
@@ -1861,7 +1861,7 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
         </div>
       ) : analyticsQuery.isError || !analyticsQuery.data ? (
         <Card>
-          <div className="py-10 text-center text-[#b91c1c]">
+          <div className="py-10 text-center text-[#3730a3]">
             <p className="text-sm font-semibold mb-3">Could not load the Help Center data.</p>
             <Button variant="secondary" onClick={() => analyticsQuery.refetch()}>
               Try again
@@ -1894,12 +1894,12 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
                         setSelectedDeptId(null)
                         setSelectedMember(null)
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#e7ebf3] bg-white text-xs font-bold text-[#3f4f6d] hover:bg-[#f8fafe] transition-colors shadow-sm"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#e3e9f2] bg-white text-xs font-bold text-[#3f4f6d] hover:bg-[#f8fafe] transition-colors shadow-sm"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" /> All Departments
                     </button>
                     <span className="text-[#9aa6b9] text-xs">/</span>
-                    <span className="text-xs font-bold text-[#17243c]">{selectedDept.name}</span>
+                    <span className="text-xs font-bold text-[#0f1b2d]">{selectedDept.name}</span>
                   </div>
 
                   <StatKPISection counts={selectedDept} />
@@ -1923,11 +1923,11 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
                   </div>
 
                   {departments.length === 0 ? (
-                    <div className="bg-white border border-[#e7ebf3] rounded-2xl p-12 text-center shadow-sm">
-                      <strong className="block text-base font-bold text-[#1e293b]">
+                    <div className="bg-white border border-[#e3e9f2] rounded-2xl p-12 text-center shadow-sm">
+                      <strong className="block text-base font-bold text-[#1b2738]">
                         No assigned tickets yet
                       </strong>
-                      <span className="text-xs text-[#64748b] mt-1 block">
+                      <span className="text-xs text-[#5f6f84] mt-1 block">
                         Department figures appear once tickets are assigned.
                       </span>
                     </div>

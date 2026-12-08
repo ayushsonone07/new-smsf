@@ -23,3 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Scratch files kept locally, untracked by the security audit (lock 14)
+/src.zip
+/test.js
+/test2.js
+/test-history-api.ts
+/test-internal-remarks.js
