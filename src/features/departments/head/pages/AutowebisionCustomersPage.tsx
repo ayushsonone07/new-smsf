@@ -486,8 +486,7 @@ export function AutowebisionCustomersPage({
       }),
   })
 
-  // 2. Fetch counts from the same customer-list API used by the table. This keeps
-  // unique-customer totals and all active filters identical to pagination.
+  // 2. Fetch only the other sub-tab totals (active sub-tab counts come from customersQuery.data.summary).
   const countsQuery = useQuery({
     queryKey: [
       'autowebisionCustomerListCounts',
@@ -500,61 +499,28 @@ export function AutowebisionCustomersPage({
       activeSubTab,
     ],
     queryFn: async () => {
-      const fetchCount = async (
-        departmentType?: string,
-        status?: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED',
-      ) => {
+      const fetchTotal = async (departmentType?: string) => {
         const response = await fetchLightAutowebisionCustomers({
           page: 0,
           size: 1,
           search: debouncedSearch || undefined,
-          status,
           departmentType,
           assignedUserEmail: effectiveAssignee,
           startDate: dateFrom || undefined,
           endDate: dateTo || undefined,
           completedStartDate: completedFrom || undefined,
-          completedEndDate: completedTo || undefined,
+          completedEndDate: completedEndDateParam(completedFrom, completedTo),
         })
         return response.totalElements ?? 0
       }
 
-      const [allTotal, websiteTotal, automationTotal, pending, inProgress, completed] =
-        await Promise.all([
-          fetchCount(),
-          fetchCount('WEBSITE_DEPARTMENT'),
-          fetchCount('AUTOMATION_DEPARTMENT'),
-          fetchCount(departmentTypeParam, 'PENDING'),
-          fetchCount(departmentTypeParam, 'IN_PROGRESS'),
-          fetchCount(departmentTypeParam, 'COMPLETED'),
-        ])
+      const [allTotal, websiteTotal, automationTotal] = await Promise.all([
+        activeSubTab === 'ALL' ? Promise.resolve(undefined) : fetchTotal(),
+        activeSubTab === 'WEBSITE' ? Promise.resolve(undefined) : fetchTotal('WEBSITE_DEPARTMENT'),
+        activeSubTab === 'AUTOMATION' ? Promise.resolve(undefined) : fetchTotal('AUTOMATION_DEPARTMENT'),
+      ])
 
-      const emptyCategory = (total: number) => ({
-        total,
-        pending: 0,
-        inProgress: 0,
-        completed: 0,
-      })
-      const result = {
-        all: emptyCategory(allTotal),
-        website: emptyCategory(websiteTotal),
-        automation: emptyCategory(automationTotal),
-      }
-      const activeCounts = {
-        total:
-          activeSubTab === 'WEBSITE'
-            ? websiteTotal
-            : activeSubTab === 'AUTOMATION'
-              ? automationTotal
-              : allTotal,
-        pending,
-        inProgress,
-        completed,
-      }
-      if (activeSubTab === 'WEBSITE') result.website = activeCounts
-      else if (activeSubTab === 'AUTOMATION') result.automation = activeCounts
-      else result.all = activeCounts
-      return result
+      return { allTotal, websiteTotal, automationTotal }
     },
     staleTime: 20_000,
   })
@@ -614,26 +580,38 @@ export function AutowebisionCustomersPage({
     )
   }, [assignees, assignSearchQuery])
 
+  const [lastInlineSummary, setLastInlineSummary] = useState<{
+    total: number
+    pending: number
+    inProgress: number
+    completed: number
+  } | null>(null)
+
+  useEffect(() => {
+    if (customersQuery.data?.summary) {
+      setLastInlineSummary(customersQuery.data.summary)
+    }
+  }, [customersQuery.data?.summary])
+
+  const inlineSummary = customersQuery.data?.summary ?? lastInlineSummary
+
   // Compute status counts for active sub tab
   const statusCounts = useMemo(() => {
-    const counts = countsQuery.data
-    if (!counts) {
+    if (inlineSummary) {
       return {
-        total: customersQuery.data?.totalElements ?? 0,
-        pending: 0,
-        inProgress: 0,
-        completed: 0,
+        total: inlineSummary.total ?? 0,
+        pending: inlineSummary.pending ?? 0,
+        inProgress: inlineSummary.inProgress ?? 0,
+        completed: inlineSummary.completed ?? 0,
       }
     }
-
-    if (activeSubTab === 'WEBSITE') {
-      return counts.website
+    return {
+      total: customersQuery.data?.totalElements ?? 0,
+      pending: 0,
+      inProgress: 0,
+      completed: 0,
     }
-    if (activeSubTab === 'AUTOMATION') {
-      return counts.automation
-    }
-    return counts.all
-  }, [countsQuery.data, activeSubTab, customersQuery.data?.totalElements])
+  }, [inlineSummary, customersQuery.data?.totalElements])
 
   // Update one sub-service status in the cached customer list (no refetch).
   function updateCachedSubServiceStatus(newStatus: string, subServiceName?: string) {
@@ -1246,7 +1224,7 @@ export function AutowebisionCustomersPage({
       ? { ...serviceTagsTarget.customer, serviceTags: liveServiceTags }
       : null
   const totalElements = customersQuery.data?.totalElements ?? 0
-  const countsLoading = countsQuery.isPending || (countsQuery.isFetching && !countsQuery.data)
+  const countsLoading = customersQuery.isPending && !inlineSummary
 
   const activeTab: CustomerTab =
     activeStatus === 'PENDING'
@@ -1305,8 +1283,8 @@ export function AutowebisionCustomersPage({
               <span className="inline-flex items-center gap-1 text-xs" aria-label="Loading counts">
                 <Loader2 size={12} className="animate-spin" /> Loading counts
               </span>
-            ) : countsQuery.data?.all?.total !== undefined ? (
-              <span className="cl-tab__count">{countsQuery.data.all.total}</span>
+            ) : (activeSubTab === 'ALL' ? statusCounts.total : countsQuery.data?.allTotal) !== undefined ? (
+              <span className="cl-tab__count">{activeSubTab === 'ALL' ? statusCounts.total : countsQuery.data?.allTotal}</span>
             ) : (
               <span className="cl-tab__count">{totalElements}</span>
             )}
@@ -1326,8 +1304,8 @@ export function AutowebisionCustomersPage({
               <span className="inline-flex items-center gap-1 text-xs" aria-label="Loading counts">
                 <Loader2 size={12} className="animate-spin" /> Loading counts
               </span>
-            ) : countsQuery.data?.website?.total !== undefined && (
-              <span className="cl-tab__count">{countsQuery.data.website.total}</span>
+            ) : (activeSubTab === 'WEBSITE' ? statusCounts.total : countsQuery.data?.websiteTotal) !== undefined && (
+              <span className="cl-tab__count">{activeSubTab === 'WEBSITE' ? statusCounts.total : countsQuery.data?.websiteTotal}</span>
             )}
           </button>
 
@@ -1345,8 +1323,8 @@ export function AutowebisionCustomersPage({
               <span className="inline-flex items-center gap-1 text-xs" aria-label="Loading counts">
                 <Loader2 size={12} className="animate-spin" /> Loading counts
               </span>
-            ) : countsQuery.data?.automation?.total !== undefined && (
-              <span className="cl-tab__count">{countsQuery.data.automation.total}</span>
+            ) : (activeSubTab === 'AUTOMATION' ? statusCounts.total : countsQuery.data?.automationTotal) !== undefined && (
+              <span className="cl-tab__count">{activeSubTab === 'AUTOMATION' ? statusCounts.total : countsQuery.data?.automationTotal}</span>
             )}
           </button>
         </div>
