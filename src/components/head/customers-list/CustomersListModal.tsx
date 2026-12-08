@@ -35,6 +35,7 @@ import type {
 } from '../../../api/customer-drawer.api'
 import {
   addClientRemark,
+  addCustomerService,
   deleteCustomerService,
   downloadCustomerExport,
 } from '../../../api/customer-drawer.api'
@@ -46,6 +47,7 @@ import {
 import { getRecurringTimeline } from '../../../api/history.api'
 import { notifyBillGenerated } from '../../../api/notification-factory'
 import { getDepartmentServiceStatuses } from '../../../api/departments.api'
+import { getAdminServices } from '../../../api/admin-services.api'
 
 export interface CustomersListModalProps {
   customer: OnboardingCustomer | null
@@ -369,12 +371,23 @@ export function CustomersListModal({
   const [deleteServiceError, setDeleteServiceError] = useState('')
   const [isDeletingService, setIsDeletingService] = useState(false)
   const [deletedServiceKeys, setDeletedServiceKeys] = useState<string[]>([])
+  const [showAddService, setShowAddService] = useState(false)
+  const [serviceToAdd, setServiceToAdd] = useState('')
+  const [serviceDuration, setServiceDuration] = useState('12')
+  const [addServiceError, setAddServiceError] = useState('')
+  const [addServiceSuccess, setAddServiceSuccess] = useState('')
+  const [isAddingService, setIsAddingService] = useState(false)
   const [invoiceDraftId, setInvoiceDraftId] = useState<number | null>(null)
   const billInputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const sessionUser = getSession()?.user as any
   const sessionUserRole = ((sessionUser?.role as string) || '').toUpperCase()
   const isSuperAdmin = sessionUserRole === 'ADMIN' || sessionUserRole === 'SUPERADMIN'
+  const adminServiceCatalog = useQuery({
+    queryKey: ['admin-services'],
+    queryFn: getAdminServices,
+    enabled: Boolean(customer && isSuperAdmin && showAddService),
+  })
   const departmentServiceStatusesQuery = useQuery({
     queryKey: ['department-service-statuses'],
     queryFn: getDepartmentServiceStatuses,
@@ -429,6 +442,11 @@ export function CustomersListModal({
     setDeleteServiceConfirmation('')
     setDeleteServiceError('')
     setDeletedServiceKeys([])
+    setShowAddService(false)
+    setServiceToAdd('')
+    setServiceDuration('12')
+    setAddServiceError('')
+    setAddServiceSuccess('')
   }, [current?.id])
 
   const isCreatedIn2025 = useMemo(() => {
@@ -1009,6 +1027,38 @@ export function CustomersListModal({
       return activeByKey.get(normalizeServiceStatusKey(service.name)) !== false
     })
   }, [unfilteredServices, departmentServiceStatusesQuery.data, deletedServiceKeys])
+
+  const availableServices = (adminServiceCatalog.data ?? []).filter((item) =>
+    item.isServiceActive &&
+    !services.some((service) => service.serviceType?.toUpperCase() === item.serviceType.toUpperCase()),
+  )
+
+  async function submitCustomerService() {
+    const months = Number(serviceDuration)
+    const selectedService = availableServices.find((service) => String(service.id) === serviceToAdd)
+    if (!isSuperAdmin || !current?.id || !selectedService || isAddingService ||
+      !Number.isInteger(months) || months < 1 || months > 2_147_483_647) return
+
+    setIsAddingService(true)
+    setAddServiceError('')
+    try {
+      await addCustomerService(current.id, selectedService.id, months)
+      setDeletedServiceKeys((keys) => keys.filter((key) =>
+        key.split('|', 1)[0].toUpperCase() !== selectedService.serviceType.toUpperCase(),
+      ))
+      setServiceToAdd('')
+      setShowAddService(false)
+      setAddServiceSuccess('Service added and assigned to the department head.')
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-customers'] }),
+        queryClient.invalidateQueries({ predicate: isDrawerDetailQuery }),
+      ])
+    } catch (error) {
+      setAddServiceError(error instanceof Error ? error.message : 'Could not add this service.')
+    } finally {
+      setIsAddingService(false)
+    }
+  }
 
   function openDeleteServiceDialog(service: DrawerDepartmentServiceItem) {
     setServicePendingDelete(service)
@@ -2627,6 +2677,96 @@ export function CustomersListModal({
               <p className="cl-drawer__deliverables-intro">
                 Everything we must deliver for this package, grouped by service.
               </p>
+              {isSuperAdmin && (
+                <div className="mb-4 space-y-2">
+                  {!showAddService && (
+                    <button
+                      type="button"
+                      className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+                      onClick={() => {
+                        setAddServiceSuccess('')
+                        setShowAddService(true)
+                      }}
+                    >
+                      + Add Service
+                    </button>
+                  )}
+                  {showAddService && (
+                    <form
+                      className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        void submitCustomerService()
+                      }}
+                    >
+                      <p className="text-sm text-slate-600">The service will be assigned to its department head.</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="space-y-1 text-sm font-medium">
+                          <span>Service</span>
+                          <select
+                            className="block w-full rounded-lg border border-slate-300 p-2"
+                            value={serviceToAdd}
+                            onChange={(event) => setServiceToAdd(event.target.value)}
+                            disabled={isAddingService || adminServiceCatalog.isPending}
+                            required
+                          >
+                            <option value="">Select a service</option>
+                            {availableServices.map((service) => (
+                              <option key={service.id} value={service.id}>
+                                {formatServiceName(service.serviceType)} · {formatServiceName(service.departmentType)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="space-y-1 text-sm font-medium">
+                          <span>Duration (months)</span>
+                          <input
+                            className="block w-full rounded-lg border border-slate-300 p-2"
+                            type="number"
+                            min={1}
+                            max={2_147_483_647}
+                            step={1}
+                            value={serviceDuration}
+                            onChange={(event) => setServiceDuration(event.target.value)}
+                            disabled={isAddingService}
+                            required
+                          />
+                        </label>
+                      </div>
+                      {adminServiceCatalog.isPending && <p role="status" className="text-sm">Loading services…</p>}
+                      {adminServiceCatalog.isError && (
+                        <p role="alert" className="text-sm text-red-700">Could not load the service catalog.</p>
+                      )}
+                      {adminServiceCatalog.isSuccess && availableServices.length === 0 && (
+                        <p className="text-sm text-slate-600">There are no additional active services to assign.</p>
+                      )}
+                      {addServiceError && <p role="alert" className="text-sm text-red-700">{addServiceError}</p>}
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                          disabled={isAddingService}
+                          onClick={() => {
+                            setShowAddService(false)
+                            setServiceToAdd('')
+                            setAddServiceError('')
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                          disabled={isAddingService || !serviceToAdd || !serviceDuration}
+                        >
+                          {isAddingService ? 'Adding…' : 'Add Service'}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                  {addServiceSuccess && <p role="status" className="text-sm text-emerald-700">{addServiceSuccess}</p>}
+                </div>
+              )}
               <div className="cl-drawer__progress-card">
                 <div className="cl-drawer__card-head">
                   <strong>
