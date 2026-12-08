@@ -792,7 +792,12 @@ export function CustomerListPage() {
 
   useEffect(() => {
     if (hasInlineSummary && currentInlineSummary) {
-      setLastInlineSummary(currentInlineSummary)
+      setLastInlineSummary({
+        total: currentInlineSummary.total ?? 0,
+        pending: currentInlineSummary.pending ?? 0,
+        inProgress: currentInlineSummary.inProgress ?? 0,
+        completed: currentInlineSummary.completed ?? 0,
+      })
     }
   }, [hasInlineSummary, currentInlineSummary])
 

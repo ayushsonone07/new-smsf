@@ -436,6 +436,13 @@ nahi karta — vo sirf admin/legacy `CustomerTable` par lagta hai.
 
 ### Latest completed (23 Oct 2026)
 
+- [x] **Customer list TypeScript build fixes (08 Dec 2026)** — removed an undefined
+      Autowebision completion-date helper reference and normalized optional inline summary counts
+      before storing them in required-number state.
+- [x] **Completed-between customer filter fix (08 Dec 2026)** — onboarding customer list backend
+      now applies the supplied completion range to `onBoardedCompletionTime`, so selecting a date
+      range returns customers completed within that inclusive range instead of ignoring the filter.
+
 - [x] **Automation Working Hours field removed (26 Nov 2026)** — `/customer-details?contact=...`
       aur `/customers/details` dono me same `CustomerDetailsPage` ka Automation Details section se
       Working Hours (From ~ To) editor hata diya. Website step ka editor aur saved `workingHours`

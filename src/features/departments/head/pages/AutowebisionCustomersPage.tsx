@@ -509,7 +509,7 @@ export function AutowebisionCustomersPage({
           startDate: dateFrom || undefined,
           endDate: dateTo || undefined,
           completedStartDate: completedFrom || undefined,
-          completedEndDate: completedEndDateParam(completedFrom, completedTo),
+          completedEndDate: completedTo || undefined,
         })
         return response.totalElements ?? 0
       }
