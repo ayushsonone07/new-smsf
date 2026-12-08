@@ -463,6 +463,17 @@ export async function getCustomerServiceRowById(
   }
 }
 
+export async function addCustomerService(
+  customerId: number | string,
+  serviceId: number,
+  expirationInMonth: number,
+): Promise<void> {
+  await authedApiRequest(
+    `/api/auth/admin/customers/${encodeURIComponent(String(customerId))}/services`,
+    { method: 'POST', body: JSON.stringify({ serviceId, expirationInMonth }) },
+  )
+}
+
 export async function deleteCustomerService(
   customerId: number | string,
   selector: { serviceType?: string; departmentType?: string },

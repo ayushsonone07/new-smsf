@@ -448,6 +448,8 @@ export function CustomerListPage() {
 
   const activeCustomerQuery = useRowsEndpoint ? departmentRowsQuery : onboardingApiQuery
 
+  const hasInlineSummary = isOnboardingDept || useRowsEndpoint
+
   // All status totals come from the same list endpoint and filters as the table.
   // Autowebsion has its own page/API and does not use this query.
   const customerCountsQuery = useQuery({
@@ -512,6 +514,7 @@ export function CustomerListPage() {
       return { all, pending, inProgress, completed }
     },
     staleTime: 20_000,
+    enabled: !hasInlineSummary,
   })
 
   const onboardingCustomers = useMemo<OnboardingCustomer[]>(() => {
@@ -774,12 +777,45 @@ export function CustomerListPage() {
     size,
   ])
 
+  const [lastInlineSummary, setLastInlineSummary] = useState<{
+    total: number
+    pending: number
+    inProgress: number
+    completed: number
+  } | null>(null)
+
+  const currentInlineSummary = isOnboardingDept
+    ? onboardingApiQuery.data?.summary
+    : useRowsEndpoint
+      ? departmentRowsQuery.data?.summary
+      : undefined
+
+  useEffect(() => {
+    if (hasInlineSummary && currentInlineSummary) {
+      setLastInlineSummary(currentInlineSummary)
+    }
+  }, [hasInlineSummary, currentInlineSummary])
+
+  const inlineSummary = currentInlineSummary ?? lastInlineSummary
+
   const tabCounts: {
     all?: number
     pending?: number
     inProgress?: number
     completed?: number
-  } = customerCountsQuery.data ?? {}
+  } = hasInlineSummary
+    ? {
+        all: inlineSummary?.total,
+        pending: inlineSummary?.pending,
+        inProgress: inlineSummary?.inProgress,
+        completed: inlineSummary?.completed,
+      }
+    : (customerCountsQuery.data ?? {})
+
+  const countsLoading = hasInlineSummary
+    ? activeCustomerQuery.isPending && !inlineSummary
+    : customerCountsQuery.isPending ||
+      (customerCountsQuery.isFetching && !customerCountsQuery.data)
 
   const filteredCustomers = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase()
@@ -852,7 +888,10 @@ export function CustomerListPage() {
       const customer = onboardingCustomers.find((item) => item.id === customerId)
       notifyCustomerAssigned(customer ?? { id: customerId }, assigneeId)
       notify.success('Customer assigned', { id: toastId })
-      await Promise.all([activeCustomerQuery.refetch(), customerCountsQuery.refetch()])
+      await Promise.all([
+        activeCustomerQuery.refetch(),
+        ...(!hasInlineSummary ? [customerCountsQuery.refetch()] : []),
+      ])
     } catch (err: unknown) {
       console.error('Failed to assign user:', err)
       const msg = err instanceof Error ? err.message : 'Unable to assign customer'
@@ -869,7 +908,7 @@ export function CustomerListPage() {
   async function handleRefreshList() {
     const [listResult] = await Promise.all([
       activeCustomerQuery.refetch(),
-      customerCountsQuery.refetch(),
+      ...(!hasInlineSummary ? [customerCountsQuery.refetch()] : []),
       ...(isOnboardingDept ? [customersQuery.refetch()] : []),
     ])
     // Drop optimistic overrides so the freshly fetched status / assignee values are shown.
@@ -1122,7 +1161,9 @@ export function CustomerListPage() {
       )
 
       notify.success('Status updated', { id: statusToastId })
-      await customerCountsQuery.refetch()
+      if (!hasInlineSummary) {
+        await customerCountsQuery.refetch()
+      }
 
       if (status === 'completed') {
         const customer = onboardingCustomers.find((item) => item.id === customerId)
@@ -1268,7 +1309,7 @@ export function CustomerListPage() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         tabCounts={tabCounts}
-        countsLoading={customerCountsQuery.isPending || (customerCountsQuery.isFetching && !customerCountsQuery.data)}
+        countsLoading={countsLoading}
         searchSlot={
           <CustomersListSearchBar
             value={search}

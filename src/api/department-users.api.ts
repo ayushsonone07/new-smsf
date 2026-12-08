@@ -352,6 +352,7 @@ export interface DepartmentCustomerRowsPageResponse {
   totalElements: number
   totalPage: number
   pageNumber: number
+  summary?: OnboardedCustomersPageResponse['summary']
 }
 
 export interface DeliveryConfirmationData {
@@ -529,6 +530,7 @@ export async function getDepartmentCustomerRows(params: {
     totalElements: total,
     totalPage,
     pageNumber: res?.pageNumber ?? res?.data?.pageNumber ?? (params.page ?? 0),
+    summary: res?.summary ?? res?.data?.summary,
   }
 }
 
@@ -562,6 +564,7 @@ export async function getCustomerList(params: {
     totalElements?: number
     totalPage?: number
     pageNumber?: number
+    summary?: OnboardedCustomersPageResponse['summary']
     message?: string
   }>(`/api/auth/department/customers/list?${search.toString()}`)
 
@@ -574,6 +577,7 @@ export async function getCustomerList(params: {
     totalElements: res.totalElements ?? res.data.length,
     totalPage: res.totalPage ?? 1,
     pageNumber: res.pageNumber ?? (params.page ?? 0),
+    summary: res.summary,
   }
 }
 
