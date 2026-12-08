@@ -171,7 +171,7 @@ export function Sidebar({
           <div className={cnBrand(collapsed)}>
             <span
               aria-hidden="true"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-xs font-extrabold text-primary-foreground"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-base font-black leading-none text-primary-foreground"
             >
               M
             </span>
@@ -181,7 +181,7 @@ export function Sidebar({
               <h1 className="text-[13px] font-extrabold leading-none tracking-tight text-sidebar-foreground">
                 MBG HRM
               </h1>
-              <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-sidebar-muted">
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-sidebar-muted">
                 People platform
               </p>
             </div>
