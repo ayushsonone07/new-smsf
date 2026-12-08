@@ -21,9 +21,11 @@ import {
   UserPlus,
   ChevronDown,
   RotateCcw,
+  Clock,
 } from 'lucide-react'
 import {
   getLeads,
+  fetchPaidLeadPaymentLinks,
   deleteLeads,
   fetchFunnels,
   fetchAssignableUsers,
@@ -40,6 +42,10 @@ import { TelecallerActionModal } from '../components/TelecallerActionModal'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
 import { GeneratePaymentModal } from '../components/GeneratePaymentModal'
 import { BuyPlanModal } from '../components/BuyPlanModal'
+import {
+  formatLinkRemainingTime,
+  resolveLeadPaymentLinkState,
+} from '../utils/paymentLinkCache'
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
 import { SalesSummaryView } from '../components/SalesSummaryView'
@@ -1080,6 +1086,74 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const [selectedLeadForPayment, setSelectedLeadForPayment] = useState<LeadInfo | null>(null)
   const [buyPlanModalOpen, setBuyPlanModalOpen] = useState(false)
   const [selectedLeadForBuyPlan, setSelectedLeadForBuyPlan] = useState<LeadInfo | null>(null)
+  const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
+  const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
+
+  const pendingPaymentLinks = useMemo(() => {
+    const links = new Map<string, number | null>()
+    for (const lead of leads) {
+      const { isPaid, paymentLink, isExpired, expiresAt } = resolveLeadPaymentLinkState(lead)
+      if (!isPaid && paymentLink && !isExpired && !paidPaymentLinks.has(paymentLink)) {
+        links.set(paymentLink, expiresAt)
+      }
+    }
+    return links
+  }, [leads, paidPaymentLinks])
+
+  useEffect(() => {
+    if (activeMainTab !== 'leads' || pendingPaymentLinks.size === 0) return
+
+    let cancelled = false
+    let checking = false
+    const refreshPaidLinks = async () => {
+      if (checking || document.hidden) return
+      const now = Date.now()
+      const activeLinks = [...pendingPaymentLinks].flatMap(([link, expiresAt]) =>
+        expiresAt === null || expiresAt > now ? [link] : [],
+      )
+      if (activeLinks.length === 0) return
+
+      checking = true
+      try {
+        const paidLinks = await fetchPaidLeadPaymentLinks(activeLinks)
+        if (!cancelled && paidLinks.length > 0) {
+          setPaidPaymentLinks((prev) => new Set([...prev, ...paidLinks]))
+        }
+      } catch {
+        // Keep the lead's current status until the next check succeeds.
+      } finally {
+        checking = false
+      }
+    }
+
+    void refreshPaidLinks()
+    const refreshTimer = window.setInterval(refreshPaidLinks, 30_000)
+    document.addEventListener('visibilitychange', refreshPaidLinks)
+    return () => {
+      cancelled = true
+      window.clearInterval(refreshTimer)
+      document.removeEventListener('visibilitychange', refreshPaidLinks)
+    }
+  }, [activeMainTab, pendingPaymentLinks])
+
+  const buyPlanLead = selectedLeadForBuyPlan
+    ? leads.find((lead) => lead.leadId === selectedLeadForBuyPlan.leadId) ?? selectedLeadForBuyPlan
+    : null
+  const buyPlanLink = buyPlanLead ? resolveLeadPaymentLinkState(buyPlanLead).paymentLink : null
+
+  useEffect(() => {
+    if (activeMainTab !== 'leads') return
+    const expiries = [...pendingPaymentLinks.values()].filter((expiry) => expiry !== null)
+    if (expiries.length === 0) return
+
+    const lastExpiry = Math.max(...expiries)
+    const timer = window.setInterval(() => {
+      const now = Date.now()
+      setPaymentNowMs(now)
+      if (now >= lastExpiry) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [activeMainTab, pendingPaymentLinks])
 
   const [telecallerModalOpen, setTelecallerModalOpen] = useState(false)
   const [telecallerMode, setTelecallerMode] = useState<'follow_up' | 'assign'>('follow_up')
@@ -1580,12 +1654,12 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                       className="rounded w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
                     />
                   </th>
-                  <th className="py-3 px-4 min-w-[340px]">CUSTOMER</th>
-                  <th className="py-3 px-4 min-w-[120px]">FUNNEL TYPE</th>
+                  <th className="py-3 px-4 min-w-[220px]">CUSTOMER</th>
+                  <th className="py-3 px-4 min-w-[110px]">FUNNEL TYPE</th>
                   <th className="py-3 px-4 min-w-[120px]">STATUS</th>
                   <th className="py-3 px-4 min-w-[140px]">ASSIGNED REP</th>
-                  <th className="py-3 px-4 min-w-[110px] text-center">PAYMENT</th>
-                  <th className="py-3 px-4 min-w-[115px] text-center">BUY</th>
+                  <th className="py-3 px-4 min-w-[120px] text-center">PAYMENT</th>
+                  <th className="py-3 px-4 min-w-[135px] text-center">PLAN</th>
                   <th className="py-3 px-4 w-14 text-center">ACTIONS</th>
                 </tr>
               </thead>
@@ -1703,44 +1777,102 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                           />
                         </td>
 
-                        {/* Payment */}
+                        {/* Payment (Generate Payment Link with Gold/Silver etc.) */}
                         <td className="py-3 px-4 text-center">
-                          {lead.paymentLink ? (
-                            <a
-                              href={lead.paymentLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="admin-customer-status inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <span>Active</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedLeadForPayment(lead)
-                                setPaymentModalOpen(true)
-                              }}
-                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
-                            >
-                              Generate Link
-                            </button>
-                          )}
+                          {(() => {
+                            const linkState = resolveLeadPaymentLinkState(lead)
+                            const isPaid =
+                              linkState.isPaid ||
+                              Boolean(
+                                linkState.paymentLink &&
+                                  paidPaymentLinks.has(linkState.paymentLink),
+                              )
+                            if (isPaid) {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Paid</span>
+                                </span>
+                              )
+                            }
+                            if (lead.paymentLink) {
+                              return (
+                                <a
+                                  href={lead.paymentLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="admin-customer-status inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <span>Active</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLeadForPayment(lead)
+                                  setPaymentModalOpen(true)
+                                }}
+                                className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                              >
+                                Generate Link
+                              </button>
+                            )
+                          })()}
                         </td>
 
-                        {/* Buy */}
+                        {/* Plan (Buy Plan, Timer, Plan Active) */}
                         <td className="py-3 px-4 text-center">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedLeadForBuyPlan(lead)
-                              setBuyPlanModalOpen(true)
-                            }}
-                            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
-                          >
-                            Buy Plan
-                          </button>
+                          {(() => {
+                            const linkState = resolveLeadPaymentLinkState(lead)
+                            const isPaid =
+                              linkState.isPaid ||
+                              Boolean(
+                                linkState.paymentLink &&
+                                  paidPaymentLinks.has(linkState.paymentLink),
+                              )
+                            if (isPaid) {
+                              return (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                  <span>Plan Active</span>
+                                </span>
+                              )
+                            }
+                            const isStillActive =
+                              Boolean(linkState.paymentLink) &&
+                              !linkState.isExpired &&
+                              (linkState.expiresAt === null || linkState.expiresAt > paymentNowMs)
+
+                            return (
+                              <div className="inline-flex flex-col items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedLeadForBuyPlan(lead)
+                                    setBuyPlanModalOpen(true)
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-600 transition-colors cursor-pointer"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                  <span>Buy Plan</span>
+                                </button>
+                                {isStillActive && linkState.expiresAt !== null && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-full px-2.5 py-0.5">
+                                    <Clock className="w-3 h-3 text-amber-700 shrink-0" />
+                                    <span>{formatLinkRemainingTime(linkState.expiresAt - paymentNowMs)}</span>
+                                  </span>
+                                )}
+                                {linkState.isExpired && (
+                                  <span className="text-[10px] font-semibold text-rose-600">
+                                    Link Expired
+                                  </span>
+                                )}
+                              </div>
+                            )
+                          })()}
                         </td>
 
                         {/* Actions matching admin-customer-view-button */}
@@ -1884,7 +2016,9 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           setBuyPlanModalOpen(false)
           setSelectedLeadForBuyPlan(null)
         }}
-        lead={selectedLeadForBuyPlan}
+        lead={buyPlanLead && buyPlanLink && paidPaymentLinks.has(buyPlanLink)
+          ? { ...buyPlanLead, paymentStatus: 'PAID' }
+          : buyPlanLead}
         funnels={funnels}
         leadTypeOptions={LEAD_TYPE_OPTIONS}
         onSuccess={(res, updatedLead) => {
@@ -1896,7 +2030,14 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           )
           setLeads((prev) =>
             prev.map((l) =>
-              l.leadId === res.leadId ? { ...l, ...updatedLead, paymentLink: res.paymentLink } : l
+              l.leadId === res.leadId
+                ? {
+                    ...l,
+                    ...updatedLead,
+                    paymentLink: res.paymentLink,
+                    paymentLinkExpire: updatedLead.paymentLinkExpire ?? l.paymentLinkExpire,
+                  }
+                : l
             )
           )
           void fetchLeadsData()

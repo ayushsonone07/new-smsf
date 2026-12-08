@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
   Check,
+  Clock,
   Copy,
   CreditCard,
   ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   Mail,
   Package,
@@ -12,14 +16,25 @@ import {
   X,
 } from 'lucide-react'
 import {
-  buyLeadPlan,
   fetchSalesPackages,
   type BuyLeadPlanResult,
   type FunnelItem,
   type LeadInfo,
   type SalesPackageOption,
 } from '../../../api/leads.api'
+import {
+  generateSalesPaymentLink,
+  sendSalesProposal,
+  verifySalesKey,
+} from '../../../api/sales-proposal.api'
 import { getCurrentPhoneNumber, getSession } from '../../../app/auth/session'
+import {
+  PAYMENT_LINK_TTL_MS,
+  formatLinkRemainingTime,
+  getActiveCachedPaymentLink,
+  resolveLeadPaymentLinkState,
+  saveActiveCachedPaymentLink,
+} from '../utils/paymentLinkCache'
 
 interface BuyPlanModalProps {
   isOpen: boolean
@@ -46,7 +61,7 @@ const isTenDigitPhone = (v: string) => /^[6-9]\d{9}$/.test(v.trim())
 
 /** Extracts the default rupee price from labels like "Monthly Plan (₹6,900)" if present. */
 function parseSuggestedAmountFromLabel(label: string): string {
-  const match = label.match(/₹\s*([\d,]+)/)
+  const match = label.match(/₹\s*([\d,]+(?:\.\d{1,2})?)(?=\s|\)|$)/)
   if (!match) return ''
   const digits = match[1].replace(/,/g, '')
   const num = Number(digits)
@@ -111,14 +126,47 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const [salesPhone, setSalesPhone] = useState(initialSession.salesPhone)
   const [ccEmail, setCcEmail] = useState(initialSession.salesEmail)
   const [ccType, setCcType] = useState<'cc' | 'bcc'>('cc')
-  const [amount, setAmount] = useState('')
-  const [amountEditedManually, setAmountEditedManually] = useState(false)
   const [sendProposalEmail, setSendProposalEmail] = useState(false)
+  const [secretKey, setSecretKey] = useState('')
+  const [showSecretKey, setShowSecretKey] = useState(false)
 
+  useEffect(() => {
+    try {
+      window.sessionStorage.removeItem('sales-mailer-verified-secret')
+    } catch {
+      // Browser storage can be unavailable.
+    }
+  }, [])
+
+  const existingCached = useMemo(() => getActiveCachedPaymentLink(lead.leadId), [lead.leadId])
+  const existingResolved = useMemo(() => resolveLeadPaymentLinkState(lead), [lead])
+
+  const [showReusePrompt, setShowReusePrompt] = useState(() =>
+    Boolean(!existingResolved.isPaid && existingResolved.paymentLink && !existingResolved.isExpired),
+  )
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<BuyLeadPlanResult | null>(null)
+  const [linkExpiresAt, setLinkExpiresAt] = useState<number | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const [copied, setCopied] = useState(false)
+
+  const hasReusableLink = Boolean(
+    !existingResolved.isPaid &&
+      existingResolved.paymentLink &&
+      !existingResolved.isExpired &&
+      (existingResolved.expiresAt === null || existingResolved.expiresAt > nowMs),
+  )
+
+  useEffect(() => {
+    const activeExpiry = result ? linkExpiresAt : showReusePrompt ? existingResolved.expiresAt : null
+    if (existingResolved.isPaid || !activeExpiry) return
+    setNowMs(Date.now())
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now())
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [result, linkExpiresAt, showReusePrompt, existingResolved.expiresAt, existingResolved.isPaid])
 
   useEffect(() => {
     let active = true
@@ -126,11 +174,6 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       .then((list) => {
         if (!active) return
         setPackages(list)
-        const defaultPkg = list.find((p) => p.key === 'FIFTEEN_MONTH54') || list[0]
-        if (defaultPkg) {
-          const suggested = parseSuggestedAmountFromLabel(defaultPkg.label)
-          if (suggested) setAmount((prev) => prev || suggested)
-        }
       })
       .finally(() => {
         if (active) setPackagesLoading(false)
@@ -148,20 +191,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     [packages, showNewOnly],
   )
 
-  const effectivePackageKey = visiblePackages.some((p) => p.key === packageKey)
-    ? packageKey
-    : (visiblePackages[0]?.key ?? packageKey)
-
-  const handlePackageChange = (nextKey: string) => {
-    setPackageKey(nextKey)
-    if (!amountEditedManually) {
-      const selected = packages.find((p) => p.key === nextKey)
-      if (selected) {
-        const suggested = parseSuggestedAmountFromLabel(selected.label)
-        if (suggested) setAmount(suggested)
-      }
-    }
-  }
+  const selectedPackage = visiblePackages.find((p) => p.key === packageKey) ?? visiblePackages[0]
+  const selectedPrice = parseSuggestedAmountFromLabel(selectedPackage?.label ?? '')
 
   const handlePlanFilterChange = (newOnly: boolean) => {
     setShowNewOnly(newOnly)
@@ -171,10 +202,6 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     if (nextList.length > 0 && !nextList.some((p) => p.key === packageKey)) {
       const first = nextList[0]
       setPackageKey(first.key)
-      if (!amountEditedManually) {
-        const suggested = parseSuggestedAmountFromLabel(first.label)
-        if (suggested) setAmount(suggested)
-      }
     }
   }
 
@@ -196,7 +223,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     e.preventDefault()
     setError(null)
 
-    if (!effectivePackageKey) {
+    if (!selectedPackage) {
       setError('Please select a package.')
       return
     }
@@ -225,38 +252,75 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       setError('CC email is invalid.')
       return
     }
-    if (!/^\d+(\.\d{1,2})?$/.test(amount.trim())) {
-      setError('Enter a valid amount in rupees.')
+    if (!selectedPrice) {
+      setError('The selected package has no valid price. Select another package.')
       return
     }
-    const numericAmount = Number(amount.trim())
-    if (numericAmount < MIN_LINK_AMOUNT || numericAmount > MAX_LINK_AMOUNT) {
-      setError(
-        `Amount must be between ₹${MIN_LINK_AMOUNT} and ₹${MAX_LINK_AMOUNT.toLocaleString('en-IN')}.`,
-      )
+    const numericAmount = Number(selectedPrice)
+    const trimmedSecretKey = secretKey.trim()
+    if (!trimmedSecretKey) {
+      setError('Sales secret key is required.')
       return
     }
 
+    setSecretKey('')
+    setShowSecretKey(false)
     setSubmitting(true)
     try {
-      const res = await buyLeadPlan({
-        leadId: lead.leadId,
-        packageKey: effectivePackageKey,
+      await verifySalesKey(trimmedSecretKey)
+
+      const proposalPayload = {
+        packageKey: selectedPackage.key,
         ownerName: ownerName.trim(),
         businessName: businessName.trim() || ownerName.trim(),
         customerEmail: customerEmail.trim(),
         customerPhone: cleanCustomerPhone,
-        funnelType: funnelType.trim() || undefined,
-        leadType: leadType.trim() || undefined,
         salesName: salesName.trim(),
-        salesEmail: salesEmail.trim() || undefined,
-        salesPhone: salesPhone.trim() || undefined,
-        ccEmail: ccEmail.trim() || undefined,
+        salesEmail: ccEmail.trim() || salesEmail.trim() || undefined,
+        salesPhone: salesPhone.trim(),
         ccType,
         amount: numericAmount,
-        sendProposalEmail,
-      })
+        secretKey: trimmedSecretKey,
+      }
 
+      const paymentLink = await generateSalesPaymentLink(proposalPayload)
+
+      let emailSent = false
+      let emailMessage: string | undefined
+      if (sendProposalEmail) {
+        try {
+          emailMessage = await sendSalesProposal({
+            ...proposalPayload,
+            paymentLink,
+          })
+          emailSent = true
+        } catch (emailErr: unknown) {
+          emailSent = false
+          emailMessage =
+            emailErr instanceof Error ? emailErr.message : 'Failed to send proposal email'
+        }
+      }
+
+      const res: BuyLeadPlanResult = {
+        paymentLink,
+        leadId: lead.leadId,
+        packageKey: selectedPackage.key,
+        packageLabel: selectedPackage.label,
+        amount: numericAmount,
+        emailSent,
+        emailMessage,
+      }
+
+      const expiresAt = Date.now() + PAYMENT_LINK_TTL_MS
+      saveActiveCachedPaymentLink(lead.leadId, {
+        paymentLink,
+        expiresAt,
+        amount: numericAmount,
+        packageKey: selectedPackage.key,
+        packageLabel: selectedPackage.label,
+      })
+      setLinkExpiresAt(expiresAt)
+      setNowMs(Date.now())
       setResult(res)
       try {
         await navigator.clipboard.writeText(res.paymentLink)
@@ -274,9 +338,12 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
         leadType: leadType.trim() || lead.leadType,
         packageDescription: res.packageLabel || lead.packageDescription,
         paymentLink: res.paymentLink,
+        paymentLinkExpire: new Date(expiresAt).toISOString(),
       })
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to generate Buy Plan payment link.')
+      const message =
+        err instanceof Error ? err.message : 'Failed to generate Buy Plan payment link.'
+      setError(message)
     } finally {
       setSubmitting(false)
     }
@@ -344,6 +411,23 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                 )}
               </div>
 
+              {!existingResolved.isPaid && linkExpiresAt && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>
+                      Link expires in:{' '}
+                      <span className="font-mono">
+                        {formatLinkRemainingTime(linkExpiresAt - nowMs)}
+                      </span>
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-amber-700">
+                    Valid until {new Date(linkExpiresAt).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              )}
+
               <div>
                 <label className={labelClass}>Razorpay Payment Link</label>
                 <div className="flex gap-2">
@@ -391,6 +475,78 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
+              {showReusePrompt && hasReusableLink && existingResolved.paymentLink && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+                      <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Active Payment Link Already Exists</span>
+                    </div>
+                    {existingResolved.expiresAt && (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-[11px] font-semibold">
+                        Expires in {formatLinkRemainingTime(existingResolved.expiresAt - nowMs)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-amber-800 break-all">
+                    Previous link:{' '}
+                    <a
+                      href={existingResolved.paymentLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono underline"
+                    >
+                      {existingResolved.paymentLink}
+                    </a>
+                    {existingCached?.amount ? ` · ₹${existingCached.amount.toLocaleString('en-IN')}` : ''}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const prevLink = existingResolved.paymentLink!
+                        const prevExpiresAt = existingResolved.expiresAt ?? Date.now() + PAYMENT_LINK_TTL_MS
+                        const reusedRes: BuyLeadPlanResult = {
+                          paymentLink: prevLink,
+                          leadId: lead.leadId,
+                          packageKey: existingCached?.packageKey || selectedPackage?.key || '',
+                          packageLabel:
+                            existingCached?.packageLabel ||
+                            lead.packageDescription ||
+                            selectedPackage?.label || '',
+                          amount:
+                            existingCached?.amount ||
+                            Number(parseSuggestedAmountFromLabel(lead.packageDescription || '') || 0),
+                          emailSent: false,
+                        }
+                        setLinkExpiresAt(prevExpiresAt)
+                        setResult(reusedRes)
+                        try {
+                          await navigator.clipboard.writeText(prevLink)
+                          setCopied(true)
+                        } catch {
+                          // ignore clipboard errors
+                        }
+                        onSuccess(reusedRes, {
+                          paymentLink: prevLink,
+                          paymentLinkExpire: new Date(prevExpiresAt).toISOString(),
+                        })
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Reuse Previous Link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowReusePrompt(false)}
+                      className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/50 text-xs font-semibold text-amber-900 cursor-pointer"
+                    >
+                      Generate New Link
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Package Selection */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -424,41 +580,23 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-2">
-                    <label className={labelClass}>Package (/sales catalog) *</label>
-                    <select
-                      className={inputClass}
-                      value={effectivePackageKey}
-                      disabled={packagesLoading}
-                      onChange={(e) => handlePackageChange(e.target.value)}
-                    >
-                      {visiblePackages.map((pkg) => (
-                        <option key={pkg.key} value={pkg.key}>
-                          {pkg.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className={labelClass}>Amount (₹ Rupees) *</label>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      className={inputClass}
-                      value={amount}
-                      onChange={(e) => {
-                        const v = e.target.value
-                        if (v === '' || /^\d{0,6}(\.\d{0,2})?$/.test(v)) {
-                          setAmount(v)
-                          setAmountEditedManually(true)
-                        }
-                      }}
-                      placeholder="e.g. 17700"
-                      required
-                    />
-                  </div>
+                <div>
+                  <label className={labelClass} htmlFor="buy-plan-package">
+                    Package (/sales catalog) *
+                  </label>
+                  <select
+                    id="buy-plan-package"
+                    className={inputClass}
+                    value={selectedPackage?.key ?? ''}
+                    disabled={packagesLoading}
+                    onChange={(e) => setPackageKey(e.target.value)}
+                  >
+                    {visiblePackages.map((pkg) => (
+                      <option key={pkg.key} value={pkg.key}>
+                        {pkg.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -613,6 +751,36 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Sales Secret Key *</span>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showSecretKey ? 'text' : 'password'}
+                    className={`${inputClass} pr-9`}
+                    value={secretKey}
+                    onChange={(e) => setSecretKey(e.target.value)}
+                    placeholder="Enter /sales secret key"
+                    autoComplete="off"
+                    disabled={submitting}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecretKey((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    aria-label={showSecretKey ? 'Hide secret key' : 'Show secret key'}
+                  >
+                    {showSecretKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Enter the sales secret key each time you generate a payment link.
+                </p>
               </div>
 
               <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 cursor-pointer">
