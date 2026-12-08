@@ -38,10 +38,15 @@ describe('BuyPlanModal flow', () => {
   afterEach(() => {
     clearSession()
     vi.unstubAllGlobals()
+    window.localStorage.clear()
+    window.sessionStorage.clear()
   })
 
-  it('auto-fills lead and logged-in sales fields, fetches /sales packages, and submits rupees to /api/leads/buy-plan', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  it('verifies a freshly entered key and generates the link using the selected package price', async () => {
+    const storageKey = 'sales-mailer-verified-secret'
+    window.sessionStorage.setItem(storageKey, 'stale-test-key')
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
       const url = String(input)
       if (url.includes('/api/sales/packages')) {
         return new Response(
@@ -56,22 +61,14 @@ describe('BuyPlanModal flow', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         )
       }
-      if (url.includes('/api/leads/buy-plan')) {
-        return new Response(
-          JSON.stringify({
-            success: true,
-            data: {
-              paymentLink: 'https://rzp.io/l/buy-plan-101',
-              leadId: 'lead-101',
-              packageKey: 'MONTHLY',
-              packageLabel: 'Monthly Plan (₹6,900)',
-              amount: 6500,
-              emailSent: true,
-              emailMessage: 'Email sent to rohan@example.com',
-            },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
+      if (url.includes('/api/sales/verify-key')) {
+        return Response.json({ success: true })
+      }
+      if (url.includes('/api/sales/payment-link')) {
+        return Response.json({ success: true, data: 'https://rzp.io/l/buy-plan-101' })
+      }
+      if (url.includes('/api/sales/send-proposal')) {
+        return Response.json({ success: true, message: 'Email sent to rohan@example.com' })
       }
       return new Response('{}', { status: 404 })
     })
@@ -100,20 +97,15 @@ describe('BuyPlanModal flow', () => {
     expect(screen.getByPlaceholderText('Your contact number')).toHaveValue('9988776655')
     expect(screen.getByPlaceholderText('cc@mbgcard.com')).toHaveValue('ankit@mbgcard.com')
 
-    // Packages fetched from /api/sales/packages and default amount suggested
-    await waitFor(() =>
-      expect(screen.getByRole('option', { name: 'Monthly Plan (₹6,900)' })).toBeInTheDocument(),
-    )
-    const amountInput = screen.getByPlaceholderText('e.g. 17700')
-    expect(amountInput).toHaveValue('54000')
+    await screen.findByRole('option', { name: 'Monthly Plan (₹6,900)' })
+    expect(screen.queryByText(/Amount \(₹ Rupees\)/i)).toBeNull()
 
-    // Select Monthly Plan -> amount auto-updates to 6900, then override to negotiated 6500
-    const select = screen.getByDisplayValue('Automation + 54000 — 15-Month (₹54,000)')
+    const select = screen.getByRole('combobox', { name: /Package/ })
     await userEvent.selectOptions(select, 'MONTHLY')
-    expect(amountInput).toHaveValue('6900')
-
-    await userEvent.clear(amountInput)
-    await userEvent.type(amountInput, '6500')
+    const secretInput = screen.getByPlaceholderText('Enter /sales secret key')
+    expect(secretInput).toHaveValue('')
+    expect(window.sessionStorage.getItem(storageKey)).toBeNull()
+    await userEvent.type(secretInput, 'verified-test-key')
 
     await userEvent.click(
       screen.getByRole('checkbox', {
@@ -124,27 +116,31 @@ describe('BuyPlanModal flow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Generate Payment Link' }))
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(window.sessionStorage.getItem(storageKey)).toBeNull()
 
-    // Verify API request body sent rupees (6500), not paise
-    const buyCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/leads/buy-plan'))
+    const verifyCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/sales/verify-key'))
+    expect(JSON.parse(String(verifyCall?.[1]?.body))).toEqual({ secretKey: 'verified-test-key' })
+
+    const buyCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/sales/payment-link'))
     expect(buyCall).toBeDefined()
     const sentBody = JSON.parse(String((buyCall?.[1] as RequestInit)?.body))
     expect(sentBody).toMatchObject({
-      leadId: 'lead-101',
       packageKey: 'MONTHLY',
       ownerName: 'Rohan Verma',
       businessName: 'Verma Traders',
       customerEmail: 'rohan@example.com',
       customerPhone: '9876543210',
-      funnelType: 'Meta Ads',
-      leadType: 'Inbound',
       salesName: 'Ankit Sharma',
       salesEmail: 'ankit@mbgcard.com',
       salesPhone: '9988776655',
-      ccEmail: 'ankit@mbgcard.com',
       ccType: 'cc',
-      amount: 6500,
-      sendProposalEmail: true,
+      amount: 6900,
+    })
+
+    const emailCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/sales/send-proposal'))
+    expect(JSON.parse(String(emailCall?.[1]?.body))).toMatchObject({
+      amount: 6900,
+      paymentLink: 'https://rzp.io/l/buy-plan-101',
     })
 
     // Success view renders the generated Razorpay link
@@ -153,11 +149,11 @@ describe('BuyPlanModal flow', () => {
     expect(onSuccess.mock.calls[0][0].paymentLink).toBe('https://rzp.io/l/buy-plan-101')
   })
 
-  it('validates amount and phone client-side before calling /api/leads/buy-plan', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  it('blocks link generation for a package without a usable catalog price', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
       if (String(input).includes('/api/sales/packages')) {
         return new Response(
-          JSON.stringify({ success: true, data: [{ key: 'MONTHLY', label: 'Monthly Plan (₹6,900)' }] }),
+          JSON.stringify({ success: true, data: [{ key: 'MONTHLY', label: 'Monthly Plan (₹50)' }] }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         )
       }
@@ -167,16 +163,11 @@ describe('BuyPlanModal flow', () => {
 
     render(<BuyPlanModal isOpen onClose={vi.fn()} lead={SAMPLE_LEAD} onSuccess={vi.fn()} />)
 
-    await waitFor(() =>
-      expect(screen.getByRole('option', { name: 'Monthly Plan (₹6,900)' })).toBeInTheDocument(),
-    )
-
-    const amountInput = screen.getByPlaceholderText('e.g. 17700')
-    await userEvent.clear(amountInput)
-    await userEvent.type(amountInput, '50')
+    await screen.findByRole('option', { name: 'Monthly Plan (₹50)' })
+    await userEvent.type(screen.getByPlaceholderText('Enter /sales secret key'), 'verified-test-key')
     await userEvent.click(screen.getByRole('button', { name: 'Generate Payment Link' }))
 
-    expect(screen.getByText(/Amount must be between ₹100/i)).toBeInTheDocument()
-    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/leads/buy-plan'))).toBe(false)
+    expect(screen.getByText(/selected package has no valid price/i)).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/sales/payment-link'))).toBe(false)
   })
 })

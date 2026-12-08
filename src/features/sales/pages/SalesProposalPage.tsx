@@ -40,7 +40,6 @@ const EMPTY: FormState = {
 };
 
 const SEND_COOLDOWN_SECONDS = 69;
-const VERIFIED_SECRET_STORAGE_KEY = "sales-mailer-verified-secret";
 
 // The 5 new GMB plans — the filter button below shows ONLY these, hiding the rest.
 const NEW_GMB_PLAN_KEYS = new Set([
@@ -150,12 +149,11 @@ export function SalesProposalPage() {
   const [showNewOnly, setShowNewOnly] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string>("");
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [secretKey, setSecretKey] = useState("");
   const [secretKeyInput, setSecretKeyInput] = useState("");
   const [showSecretKey, setShowSecretKey] = useState(false);
   const [showSecretPrompt, setShowSecretPrompt] = useState(false);
   const [secretKeyError, setSecretKeyError] = useState("");
-  const [secretKeyStatus, setSecretKeyStatus] = useState<"unverified" | "verifying" | "verified">("unverified");
+  const [secretKeyStatus, setSecretKeyStatus] = useState<"unverified" | "verifying">("unverified");
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [status, setStatus] = useState<{ type: "idle" | "sending" | "ok" | "err"; msg?: string }>({ type: "idle" });
@@ -245,31 +243,12 @@ export function SalesProposalPage() {
     return () => window.clearInterval(timer);
   }, [cooldownUntil]);
 
-  // A verified key is retained only for this browser tab. Re-verify it after a page refresh so the
-  // UI never trusts stale session storage if the backend key has changed.
   useEffect(() => {
-    const storedSecret = window.sessionStorage.getItem(VERIFIED_SECRET_STORAGE_KEY);
-    if (!storedSecret) return;
-
-    let active = true;
-    setSecretKeyStatus("verifying");
-    publicApi
-      .post<{ success?: boolean; message?: string }>("/sales/verify-key", { secretKey: storedSecret })
-      .then((response) => {
-        if (!active || !response.data?.success) return;
-        setSecretKey(storedSecret);
-        setSecretKeyInput(storedSecret);
-        setSecretKeyStatus("verified");
-      })
-      .catch(() => {
-        if (!active) return;
-        window.sessionStorage.removeItem(VERIFIED_SECRET_STORAGE_KEY);
-        setSecretKeyStatus("unverified");
-      });
-
-    return () => {
-      active = false;
-    };
+    try {
+      window.sessionStorage.removeItem("sales-mailer-verified-secret");
+    } catch {
+      // Browser storage can be unavailable.
+    }
   }, []);
 
   const linkErrors: string[] = [];
@@ -301,13 +280,6 @@ export function SalesProposalPage() {
     setCooldownUntil(Date.now() + safeSeconds * 1000);
   };
 
-  const clearVerifiedSecret = () => {
-    window.sessionStorage.removeItem(VERIFIED_SECRET_STORAGE_KEY);
-    setSecretKey("");
-    setSecretKeyInput("");
-    setSecretKeyStatus("unverified");
-  };
-
   const sendProposal = async (verifiedSecret: string) => {
     setStatus({ type: "sending" });
     try {
@@ -331,8 +303,7 @@ export function SalesProposalPage() {
           return;
         }
         if (error.status === 403) {
-          clearVerifiedSecret();
-          setSecretKeyError("The stored secret key is no longer valid. Please enter it again.");
+          setSecretKeyError("The secret key is invalid. Please enter it again.");
           setPendingAction("send");
           setShowSecretPrompt(true);
         }
@@ -374,8 +345,7 @@ export function SalesProposalPage() {
     } catch (error: unknown) {
       if (error instanceof SalesApiError) {
         if (error.status === 403) {
-          clearVerifiedSecret();
-          setSecretKeyError("The stored secret key is no longer valid. Please enter it again.");
+          setSecretKeyError("The secret key is invalid. Please enter it again.");
           setPendingAction("generate");
           setShowSecretPrompt(true);
         }
@@ -386,12 +356,7 @@ export function SalesProposalPage() {
     }
   };
 
-  // Runs the action with the verified key, or asks for the key first.
-  const withSecretKey = (action: PendingAction) => {
-    if (secretKeyStatus === "verified" && secretKey) {
-      void (action === "send" ? sendProposal(secretKey) : generatePaymentLink(secretKey));
-      return;
-    }
+  const promptForSecretKey = (action: PendingAction) => {
     setPendingAction(action);
     setSecretKeyError("");
     setShowSecretPrompt(true);
@@ -399,12 +364,12 @@ export function SalesProposalPage() {
 
   const handleSend = () => {
     if (!canSend) return;
-    withSecretKey("send");
+    promptForSecretKey("send");
   };
 
   const handleGenerateLink = () => {
     if (!canGenerateLink) return;
-    withSecretKey("generate");
+    promptForSecretKey("generate");
   };
 
   const handleSecretKeySubmit = async () => {
@@ -414,6 +379,8 @@ export function SalesProposalPage() {
       return;
     }
 
+    setSecretKeyInput("");
+    setShowSecretKey(false);
     setSecretKeyError("");
     setSecretKeyStatus("verifying");
     try {
@@ -426,9 +393,7 @@ export function SalesProposalPage() {
         return;
       }
 
-      window.sessionStorage.setItem(VERIFIED_SECRET_STORAGE_KEY, candidate);
-      setSecretKey(candidate);
-      setSecretKeyStatus("verified");
+      setSecretKeyStatus("unverified");
       setShowSecretPrompt(false);
       await (pendingAction === "send" ? sendProposal(candidate) : generatePaymentLink(candidate));
     } catch (error: unknown) {
@@ -647,14 +612,6 @@ export function SalesProposalPage() {
               <p className="mt-4 text-xs text-amber-600">Required: {errors.join(", ")}</p>
             )}
 
-            {secretKeyStatus === "verified" && (
-              <div className="mt-4 flex justify-end">
-                <span className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
-                  ✓ Verified
-                </span>
-              </div>
-            )}
-
             {secretKeyStatus === "verifying" && (
               <div className="mt-4 flex justify-end">
                 <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
@@ -732,7 +689,7 @@ export function SalesProposalPage() {
               Verify secret key
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Enter the key once. It will stay verified for this browser tab and your proposal details will remain unchanged.
+              Enter the sales secret key for this action.
             </p>
 
             <label className={`${label} mt-4`}>Secret key</label>
@@ -749,7 +706,8 @@ export function SalesProposalPage() {
                   if (event.key === "Enter" && secretKeyStatus !== "verifying") void handleSecretKeySubmit();
                 }}
                 placeholder="Enter sales mailer secret key"
-                autoComplete="current-password"
+                autoComplete="off"
+                disabled={secretKeyStatus === "verifying"}
                 autoFocus
               />
               <button
@@ -770,8 +728,9 @@ export function SalesProposalPage() {
                 type="button"
                 onClick={() => {
                   setShowSecretPrompt(false);
+                  setSecretKeyInput("");
+                  setShowSecretKey(false);
                   setSecretKeyError("");
-                  if (secretKeyStatus === "verifying") setSecretKeyStatus("unverified");
                 }}
                 disabled={secretKeyStatus === "verifying"}
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"

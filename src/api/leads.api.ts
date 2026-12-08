@@ -180,6 +180,14 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
   }
 }
 
+export async function fetchPaidLeadPaymentLinks(paymentLinks: string[]): Promise<string[]> {
+  const res = await authedApiRequest<{ data?: string[] }>('/api/leads/paid-payment-links', {
+    method: 'POST',
+    body: JSON.stringify(paymentLinks),
+  })
+  return res.data ?? []
+}
+
 export interface CreateLeadPayload {
   timeStamp?: string
   ownerName: string
