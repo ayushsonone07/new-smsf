@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
+import { useAuth } from "@features/auth";
 import { useToast } from "@shared/components/feedback";
 import { Card, DatePicker, StatusBadge } from "@shared/components/ui";
 import { ROUTES } from "@shared/constants";
@@ -134,6 +135,14 @@ export function EmployeeProfilePage() {
 function EmployeeProfileContent({ employee }: { employee: EmployeeListItem }) {
   const [editing, setEditing] = useState(false);
   const location = useLocation();
+  const { role } = useAuth();
+  // Mirrors the backend: Admin and HR edit anyone, Sub-HR only Employee-role
+  // accounts, Managers never (they use My Profile for their own details).
+  const canManage =
+    role === "ADMIN" ||
+    role === "HR" ||
+    role === "HR_HEAD" ||
+    (role === "SUB_HR" && employee.role === "employee");
 
   return (
     <>
@@ -156,14 +165,16 @@ function EmployeeProfileContent({ employee }: { employee: EmployeeListItem }) {
             <CheckCircle2 size={15} />
             Onboarding
           </Link>
-          <button
-            type="button"
-            onClick={() => setEditing((value) => !value)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-sm font-medium text-background hover:bg-foreground/90"
-          >
-            {editing ? <X size={15} /> : <UserCog size={15} />}
-            {editing ? "Close edit" : "Edit profile"}
-          </button>
+          {canManage ? (
+            <button
+              type="button"
+              onClick={() => setEditing((value) => !value)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-sm font-medium text-background hover:bg-foreground/90"
+            >
+              {editing ? <X size={15} /> : <UserCog size={15} />}
+              {editing ? "Close edit" : "Edit profile"}
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -172,7 +183,7 @@ function EmployeeProfileContent({ employee }: { employee: EmployeeListItem }) {
           <header className="border-b border-border px-5 py-4">
             <h2 className="text-base font-semibold text-foreground">Employee details</h2>
           </header>
-          {editing ? (
+          {editing && canManage ? (
             <EmployeeEditForm employee={employee} onDone={() => setEditing(false)} />
           ) : (
             <EmployeeDetails employee={employee} />
@@ -180,7 +191,9 @@ function EmployeeProfileContent({ employee }: { employee: EmployeeListItem }) {
         </Card>
 
         {/* Re-seed the status form when a refresh brings a different status / exit date. */}
-        <StatusPanel key={`${employee.id}-${employee.status}-${employee.exitDate ?? ""}`} employee={employee} />
+        {canManage ? (
+          <StatusPanel key={`${employee.id}-${employee.status}-${employee.exitDate ?? ""}`} employee={employee} />
+        ) : null}
       </div>
     </>
   );
