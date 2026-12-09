@@ -8,7 +8,7 @@ import {
 } from '../../../app/auth/session'
 import {
   fetchCurrentUserProfileMeta,
-  updateDepartmentUser,
+  updateOwnPhoneNumber,
 } from '../../../api/department-users.api'
 
 /**
@@ -23,9 +23,6 @@ export function ProfileUpdatePage() {
   const session = getSession()
 
   const [phone, setPhone] = useState(() => getCurrentPhoneNumber())
-  const [resolvedId, setResolvedId] = useState<number | string | undefined>(
-    session?.user.id,
-  )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -34,9 +31,6 @@ export function ProfileUpdatePage() {
     let cancelled = false
     fetchCurrentUserProfileMeta().then((meta) => {
       if (cancelled) return
-      if (meta.id !== undefined) {
-        setResolvedId(meta.id)
-      }
       if (meta.phoneNumber && !getCurrentPhoneNumber()) {
         updateSessionPhoneNumber(meta.phoneNumber)
         setPhone(meta.phoneNumber)
@@ -86,12 +80,7 @@ export function ProfileUpdatePage() {
         updateSessionPhoneNumber(trimmed)
         setSuccess('Profile updated successfully.')
       } else {
-        await updateDepartmentUser({
-          id: resolvedId ?? session.user.id,
-          phoneNumber: trimmed,
-          email: session.user.email,
-          departmentType: session.user.departmentType,
-        })
+        await updateOwnPhoneNumber(trimmed)
         updateSessionPhoneNumber(trimmed)
         setSuccess('Profile updated successfully.')
       }
