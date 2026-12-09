@@ -736,10 +736,17 @@ export async function updateDepartmentUser(
   })
 }
 
-/**
- * Fetches the current logged-in department head/user's contact number and numeric ID
- * from `GET /api/auth/department/users?page=0&size=50` when not already in sessionStorage.
- */
+/** Updates only the authenticated department user's own phone number. */
+export async function updateOwnPhoneNumber(phoneNumber: string): Promise<void> {
+  const res = await authedApiRequest<any>('/api/auth/department/profile/phone', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phoneNumber }),
+  })
+  if (res?.success === false) throw new Error(res.message || 'Failed to update phone number')
+}
+
+/** Fetches the current logged-in department user's profile details. */
 export async function fetchCurrentUserProfileMeta(): Promise<{
   id?: number
   phoneNumber?: string
