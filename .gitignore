@@ -30,3 +30,4 @@ dist-ssr
 /test2.js
 /test-history-api.ts
 /test-internal-remarks.js
+tsconfig.app.tsbuildinfo
