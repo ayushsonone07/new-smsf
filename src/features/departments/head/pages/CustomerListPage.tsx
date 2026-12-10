@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react'
+﻿import { useMemo, useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { LoadingState } from '../../../../components/ui/LoadingState'
@@ -26,6 +26,7 @@ import {
   getCustomerDeliveryLinks,
   getServiceDeliveryHistory,
   type DeliveryConfirmationData,
+  type OnboardedCustomersSummary,
 } from '../../../../api/department-users.api'
 import {
   SubServiceValidationModal,
@@ -73,7 +74,7 @@ import { recordCustomerActivity } from '../../../../utils/customerActivity'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
 
 /**
- * Head panel — Customer List. Renders the customers-list UI
+ * Head panel â€” Customer List. Renders the customers-list UI
  * composed from components/head/customers-list, wired to:
  * - Onboarding dept: GET /api/auth/onboarding/customers?page=0&size=10
  * - Any other (dynamic) department: GET
@@ -125,7 +126,7 @@ export function CustomerListPage() {
     useState<string | null | 'all'>('all')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
-  // "Completed between" — only the onboarding list API (/api/auth/onboarding/customers) accepts it.
+  // "Completed between" â€” only the onboarding list API (/api/auth/onboarding/customers) accepts it.
   const [completedFrom, setCompletedFrom] = useState('')
   const [completedTo, setCompletedTo] = useState('')
   const [selectedCustomer, setSelectedCustomer] =
@@ -248,7 +249,7 @@ export function CustomerListPage() {
 
   const role = (session?.user?.role || '').toUpperCase()
 
-  // 2. Sub-service flows: GET /api/service/flows is NOT called on page load —
+  // 2. Sub-service flows: GET /api/service/flows is NOT called on page load â€”
   // fetched on demand (and cached) only when a status is set to Completed.
   const queryClient = useQueryClient()
   const fetchHasSubServiceFlow = async () => {
@@ -580,7 +581,7 @@ export function CustomerListPage() {
                 month: 'short',
                 year: 'numeric',
               })
-            : '—',
+            : 'â€”',
           email,
           phone,
           formUrl:
@@ -777,12 +778,7 @@ export function CustomerListPage() {
     size,
   ])
 
-  const [lastInlineSummary, setLastInlineSummary] = useState<{
-    total: number
-    pending: number
-    inProgress: number
-    completed: number
-  } | null>(null)
+  const [lastInlineSummary, setLastInlineSummary] = useState<OnboardedCustomersSummary | null>(null)
 
   const currentInlineSummary = isOnboardingDept
     ? onboardingApiQuery.data?.summary
@@ -883,7 +879,7 @@ export function CustomerListPage() {
     }
     if (!assigneeId) return
     setLocalAssigneeMap((prev) => ({ ...prev, [customerId]: assigneeId }))
-    const toastId = notify.loading('Assigning customer…')
+    const toastId = notify.loading('Assigning customerâ€¦')
     try {
       await assignCustomerUser({
         customerId,
@@ -929,7 +925,7 @@ export function CustomerListPage() {
   async function handleCallCustomer(customer: OnboardingCustomer) {
     setCallingCustomerId(customer.id)
     try {
-      // DEPARTMENT context → the recording shows in this customer's department Calls, not in a ticket
+      // DEPARTMENT context â†’ the recording shows in this customer's department Calls, not in a ticket
       const result = await initiateAirtelClickToCall(customer.phone, {
         contextType: 'DEPARTMENT',
         customerId: customer.id,
@@ -1095,7 +1091,7 @@ export function CustomerListPage() {
 
     const prevStatus = localStatusMap[customerId]
     setLocalStatusMap((prev) => ({ ...prev, [customerId]: status }))
-    const statusToastId = notify.loading('Updating status…')
+    const statusToastId = notify.loading('Updating statusâ€¦')
 
     const targetCustomer =
       filteredCustomers.find((c) => c.id === customerId) ||
@@ -1191,7 +1187,7 @@ export function CustomerListPage() {
   }
 
   function patchCustomer(id: string, patch: UpdateCustomerRequest) {
-    const toastId = notify.loading('Saving…')
+    const toastId = notify.loading('Savingâ€¦')
     updateMutation.mutate(
       { id, data: patch },
       {
@@ -1339,7 +1335,7 @@ export function CustomerListPage() {
                 }}
                 disabled={roundRobinQuery.isPending}
               >
-                ⇄ Round Robin: {roundRobinQuery.isPending ? '…' : roundRobinEnabled ? 'ON' : 'OFF'}
+                â‡„ Round Robin: {roundRobinQuery.isPending ? 'â€¦' : roundRobinEnabled ? 'ON' : 'OFF'}
               </button>
             ) : null}
           </>
@@ -1657,3 +1653,4 @@ export function CustomerListPage() {
     </>
   )
 }
+
