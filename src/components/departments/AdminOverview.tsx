@@ -31,6 +31,7 @@ import {
 } from '../../app/auth/session'
 import { useLoginAsDepartment } from '../../features/auth/hooks/useLoginAsDepartment'
 import type { Department } from '../../features/departments/types/department.types'
+import { OverviewDatePicker } from './OverviewDatePicker'
 import './AdminOverview.css'
 
 type RangePreset = '7d' | '30d' | '90d' | '365d' | 'custom'
@@ -599,21 +600,19 @@ export function AdminOverview({
 
           {preset === 'custom' && (
             <div className="overview-custom-range">
-              <input
-                type="date"
-                aria-label="Custom range start"
+              <OverviewDatePicker
+                label="Custom range start"
                 value={customStart}
                 max={customEnd}
-                onChange={(event) => changeCustomStart(event.target.value)}
+                onChange={changeCustomStart}
               />
               <span>to</span>
-              <input
-                type="date"
-                aria-label="Custom range end"
+              <OverviewDatePicker
+                label="Custom range end"
                 value={customEnd}
                 min={customStart}
                 max={toDateInputValue(new Date())}
-                onChange={(event) => changeCustomEnd(event.target.value)}
+                onChange={changeCustomEnd}
               />
             </div>
           )}
