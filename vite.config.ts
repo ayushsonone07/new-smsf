@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
           target: hrmBackendUrl,
           changeOrigin: true,
           secure: false,
+          ws: true, // STOMP notifications socket (/hrm-api/ws)
           rewrite: (path) => path.replace(/^\/hrm-api/, ''),
           headers: { 'ngrok-skip-browser-warning': '1' },
           configure: (proxy) => {

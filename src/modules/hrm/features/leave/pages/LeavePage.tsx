@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { useQueryClient, useIsFetching } from "@tanstack/react-query";
 
 import { useAuth } from "@features/auth";
@@ -13,9 +14,28 @@ import { OrganizationLeaveView } from "./OrganizationLeaveView";
 import { ApplyLeaveDialog } from "../components/ApplyLeaveDialog";
 import { leaveKeys } from "../hooks";
 
+type LeaveMode = "self" | "team" | "entitlements";
+
+function isLeaveMode(value: string | null): value is LeaveMode {
+  return value === "self" || value === "team" || value === "entitlements";
+}
+
 export function LeavePage() {
   const { user, role, isAuthenticated } = useAuth();
-  const [mode, setMode] = useState<"self" | "team" | "entitlements">("self");
+  // The tab lives in ?view= so notification links (e.g. /hrm/leave?view=team) open the right one.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const viewParam = searchParams.get("view");
+  const mode: LeaveMode = isLeaveMode(viewParam) ? viewParam : "self";
+  function setMode(next: LeaveMode) {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.set("view", next);
+        return params;
+      },
+      { replace: true },
+    );
+  }
   const [showApply, setShowApply] = useState(false);
   const queryClient = useQueryClient();
   const toast = useToast();

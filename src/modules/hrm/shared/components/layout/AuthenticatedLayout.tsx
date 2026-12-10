@@ -6,9 +6,11 @@ import { ROUTES } from "@shared/constants";
 
 import { AppShell } from "./AppShell";
 import { PolicyAgreementModal } from "@features/policy";
+import { useNotificationSocket } from "@features/notifications";
 
 export function AuthenticatedLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
+  useNotificationSocket(isAuthenticated);
   const topBarUser = user ? { name: user.name, email: user.email, role: user.role } : null;
   const { pathname, search } = useLocation();
   const header = getWorkspaceHeader(pathname, search, user?.role);

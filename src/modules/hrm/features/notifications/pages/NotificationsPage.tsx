@@ -20,6 +20,8 @@ import {
 import { getApiErrorMessage } from "@shared/lib";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 
+import { MyNotificationsCard } from "../components/MyNotificationsCard";
+
 /** Dims one section while its query re-fetches in the background (not on first load). */
 function refreshingClass(query: { isFetching: boolean; isLoading: boolean }): string {
   return query.isFetching && !query.isLoading ? "pointer-events-none opacity-60" : "";
@@ -140,6 +142,10 @@ export function NotificationsPage() {
           title="Notifications"
           description="All your updates, announcements and pending approvals in one place."
         />
+      </StaggerItem>
+
+      <StaggerItem variant="card">
+        <MyNotificationsCard />
       </StaggerItem>
 
       {isHrRole ? (

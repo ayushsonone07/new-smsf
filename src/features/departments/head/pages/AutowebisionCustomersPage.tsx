@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef, useCallback } from 'react'
+﻿import { useMemo, useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   InternalRemarkBadge,
@@ -727,7 +727,7 @@ export function AutowebisionCustomersPage({
             month: 'short',
             year: 'numeric',
           })
-        : '—',
+        : 'â€”',
       email: c.email || '',
       phone: c.phoneNumber || '',
       callStatus: 'connected',
@@ -1044,7 +1044,7 @@ export function AutowebisionCustomersPage({
     }
     setCallingCustomerId(String(customerId))
     try {
-      // DEPARTMENT context → the recording shows in this customer's department Calls, not in a ticket
+      // DEPARTMENT context â†’ the recording shows in this customer's department Calls, not in a ticket
       const result = await initiateAirtelClickToCall(phone, {
         contextType: 'DEPARTMENT',
         customerId,
@@ -1595,8 +1595,8 @@ export function AutowebisionCustomersPage({
                           )}
                         </div>
 
-                        <div className="cl-biz-meta" title={customer.ownerName || '—'}>
-                          {customer.ownerName || '—'}
+                        <div className="cl-biz-meta" title={customer.ownerName || 'â€”'}>
+                          {customer.ownerName || 'â€”'}
                         </div>
                       </td>
                     )}
@@ -1604,13 +1604,13 @@ export function AutowebisionCustomersPage({
                     {/* 4. Contact */}
                     {isContactVisible && (
                       <td className="cl-td cl-col-contact" data-label="Contact">
-                        <div className="cl-email" title={customer.email || '—'}>
-                          {customer.email || '—'}
+                        <div className="cl-email" title={customer.email || 'â€”'}>
+                          {customer.email || 'â€”'}
                         </div>
 
                         <div className="cl-phone-row">
-                          <span className="cl-phone-text" title={customer.phoneNumber || '—'}>
-                            {customer.phoneNumber || '—'}
+                          <span className="cl-phone-text" title={customer.phoneNumber || 'â€”'}>
+                            {customer.phoneNumber || 'â€”'}
                           </span>
                           {customer.phoneNumber && (
                             <button
@@ -2692,7 +2692,7 @@ export function AutowebisionCustomersPage({
                           </span>
                         </div>
                         <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-slate-800 whitespace-pre-wrap font-normal leading-relaxed text-xs">
-                          {r.remark || (r as any).text || '—'}
+                          {r.remark || (r as any).text || 'â€”'}
                         </div>
                       </div>
                     )
@@ -2985,3 +2985,4 @@ export function AutowebisionCustomersPage({
 }
 
 export default AutowebisionCustomersPage
+

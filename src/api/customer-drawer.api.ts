@@ -466,11 +466,11 @@ export async function getCustomerServiceRowById(
 export async function addCustomerService(
   customerId: number | string,
   serviceId: number,
-  expirationInMonth: number,
+  expirationDate: string,
 ): Promise<void> {
   await authedApiRequest(
     `/api/auth/admin/customers/${encodeURIComponent(String(customerId))}/services`,
-    { method: 'POST', body: JSON.stringify({ serviceId, expirationInMonth }) },
+    { method: 'POST', body: JSON.stringify({ serviceId, expirationDate }) },
   )
 }
 

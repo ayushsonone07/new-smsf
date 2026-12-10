@@ -13,6 +13,14 @@ import { useNavigate } from "react-router-dom";
 
 import { useTheme } from "@hrm/components/theme-provider";
 import { cn } from "@hrm/lib/utils";
+import {
+  NotificationItem,
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotificationList,
+  useUnreadNotificationCount,
+  type AppNotification,
+} from "@features/notifications";
 
 export interface TopBarUser {
   name: string;
@@ -42,147 +50,18 @@ export function TopBar({ onMenuClick, title, subtitle, user }: TopBarProps) {
     setTheme(isDark ? "light" : "dark");
   }
 
-  const userKey = user?.email?.toLowerCase() ?? "anonymous";
+  const unreadQuery = useUnreadNotificationCount();
+  const recentQuery = useNotificationList({ page: 0, size: 8 });
+  const markRead = useMarkNotificationRead();
+  const markAllRead = useMarkAllNotificationsRead();
+  const unreadCount = unreadQuery.data ?? 0;
+  const recent = recentQuery.data?.items ?? [];
 
-  const [dismissedIds, setDismissedIds] = useState<Set<number>>(() => {
-    try {
-      const raw = window.localStorage.getItem(`hrm_dismissed_announcements_${userKey}`);
-      return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
-
-  const [dismissedLeaveIds, setDismissedLeaveIds] = useState<Set<number>>(() => {
-    try {
-      const raw = window.localStorage.getItem(`hrm_dismissed_leaves_${userKey}`);
-      return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
-
-  const [dismissedHolidayIds, setDismissedHolidayIds] = useState<Set<number>>(() => {
-    try {
-      const raw = window.localStorage.getItem(`hrm_dismissed_holidays_${userKey}`);
-      return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
-
-  const [dismissedPayslipIds, setDismissedPayslipIds] = useState<Set<number>>(() => {
-    try {
-      const raw = window.localStorage.getItem(`hrm_dismissed_payslips_${userKey}`);
-      return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
-
-  const [dismissedReviewIds, setDismissedReviewIds] = useState<Set<number>>(() => {
-    try {
-      const raw = window.localStorage.getItem(`hrm_dismissed_reviews_${userKey}`);
-      return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
-
-  const unreadCount = 0;
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(`hrm_dismissed_announcements_${userKey}`, JSON.stringify([...dismissedIds]));
-    } catch {
-      // Ignore storage failures.
-    }
-  }, [dismissedIds, userKey]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(`hrm_dismissed_leaves_${userKey}`, JSON.stringify([...dismissedLeaveIds]));
-    } catch {
-      // Ignore storage failures.
-    }
-  }, [dismissedLeaveIds, userKey]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(`hrm_dismissed_holidays_${userKey}`, JSON.stringify([...dismissedHolidayIds]));
-    } catch {
-      // Ignore storage failures.
-    }
-  }, [dismissedHolidayIds, userKey]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(`hrm_dismissed_payslips_${userKey}`, JSON.stringify([...dismissedPayslipIds]));
-    } catch {
-      // Ignore storage failures.
-    }
-  }, [dismissedPayslipIds, userKey]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(`hrm_dismissed_reviews_${userKey}`, JSON.stringify([...dismissedReviewIds]));
-    } catch {
-      // Ignore storage failures.
-    }
-  }, [dismissedReviewIds, userKey]);
-
-  useEffect(() => {
-    setDismissedIds(() => {
-      try {
-        const raw = window.localStorage.getItem(`hrm_dismissed_announcements_${userKey}`);
-        return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-      } catch {
-        return new Set();
-      }
-    });
-    setDismissedLeaveIds(() => {
-      try {
-        const raw = window.localStorage.getItem(`hrm_dismissed_leaves_${userKey}`);
-        return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-      } catch {
-        return new Set();
-      }
-    });
-    setDismissedHolidayIds(() => {
-      try {
-        const raw = window.localStorage.getItem(`hrm_dismissed_holidays_${userKey}`);
-        return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-      } catch {
-        return new Set();
-      }
-    });
-    setDismissedPayslipIds(() => {
-      try {
-        const raw = window.localStorage.getItem(`hrm_dismissed_payslips_${userKey}`);
-        return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-      } catch {
-        return new Set();
-      }
-    });
-    setDismissedReviewIds(() => {
-      try {
-        const raw = window.localStorage.getItem(`hrm_dismissed_reviews_${userKey}`);
-        return raw ? new Set(JSON.parse(raw) as number[]) : new Set();
-      } catch {
-        return new Set();
-      }
-    });
-  }, [userKey]);
-
-  const notifications: Array<{
-    key: string;
-    badge: string;
-    badgeClass: string;
-    title: string;
-    content: string;
-    date: string;
-    onClick: () => void;
-  }> = [];
+  function openNotification(notification: AppNotification) {
+    if (!notification.read) markRead.mutate(notification.id);
+    setNotifOpen(false);
+    if (notification.link) void navigate(notification.link);
+  }
 
   const today = useMemo(() => {
     return new Date().toLocaleDateString(undefined, {
@@ -375,8 +254,18 @@ export function TopBar({ onMenuClick, title, subtitle, user }: TopBarProps) {
           {notifOpen ? (
             <div className="mbg-popover-in absolute right-0 top-full z-40 mt-1.5 w-80 overflow-hidden rounded-lg border border-border bg-card shadow-lg">
               <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                <p className="text-sm font-semibold text-card-foreground">Notifications &amp; Updates</p>
-                <div className="flex items-center gap-2">
+                <p className="text-sm font-semibold text-card-foreground">Notifications</p>
+                <div className="flex items-center gap-3">
+                  {unreadCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => markAllRead.mutate()}
+                      disabled={markAllRead.isPending}
+                      className="cursor-pointer text-xs font-semibold text-primary hover:underline disabled:opacity-60"
+                    >
+                      Mark all read
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {
@@ -390,28 +279,18 @@ export function TopBar({ onMenuClick, title, subtitle, user }: TopBarProps) {
                 </div>
               </div>
               <div className="max-h-72 overflow-y-auto divide-y divide-border">
-                {notifications.length > 0 ? (
-                  notifications.map((notification) => (
-                    <div
-                      key={notification.key}
-                      onClick={notification.onClick}
-                      className="cursor-pointer px-4 py-3 transition-colors hover:bg-muted/50"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${notification.badgeClass}`}
-                        >
-                          {notification.badge}
-                        </span>
-                        <span className="text-[11px] text-muted-foreground">{notification.date}</span>
-                      </div>
-                      <p className="mt-1 text-xs font-bold text-foreground line-clamp-1">{notification.title}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-2">{notification.content}</p>
-                    </div>
+                {recent.length > 0 ? (
+                  recent.map((notification) => (
+                    <NotificationItem
+                      key={notification.id}
+                      notification={notification}
+                      onOpen={openNotification}
+                      compact
+                    />
                   ))
                 ) : (
                   <div className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    You are all caught up. New announcements and updates will appear here.
+                    {recentQuery.isLoading ? "Loading…" : "You are all caught up. New updates will appear here."}
                   </div>
                 )}
               </div>

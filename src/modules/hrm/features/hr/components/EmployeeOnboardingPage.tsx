@@ -330,9 +330,19 @@ function ActionPanel({
     );
   }
 
+  // Verified is when HR sends the password setup link, so the button must stay
+  // available here — otherwise the employee has no way to set a password and log in.
   return (
-    <section className="rounded-xl border border-success/30 bg-success-soft px-5 py-4 text-sm text-success">
-      Onboarding is verified.
+    <section className="flex flex-col gap-3 rounded-xl border border-success/30 bg-success-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-success">
+        Onboarding is verified. Send the password setup link so the employee can log in.
+      </p>
+      <PrimaryAction
+        icon={<Key size={15} />}
+        label="Send Password Setup Link"
+        loading={isResendingPasswordSetup}
+        onClick={onResendPasswordSetup}
+      />
     </section>
   );
 }

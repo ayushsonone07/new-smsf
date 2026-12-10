@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { AlertTriangle, Check, Clock3, LoaderCircle } from 'lucide-react'
 import { apiRequest } from '../../../api/client'
+import { getSession } from '../../../app/auth/session'
 import { getCustomerSession } from '../hooks/useCustomerSession'
 import './OnboardingConfirmationPage.css'
 
@@ -66,7 +67,8 @@ export function OnboardingConfirmationPage() {
 
   const confirm = useCallback(async (details: ConfirmationPayload) => {
     const customerSession = getCustomerSession()
-    const token = details.token || customerSession?.accessToken
+    const staffSession = getSession()
+    const token = details.token || customerSession?.accessToken || staffSession?.token
     const email = details.email || customerSession?.email
     const contact = details.contact
 
@@ -110,14 +112,14 @@ export function OnboardingConfirmationPage() {
         search.set('domainConnect', String(booleanValue(details.domainConnect)))
         search.set('themeSelection', String(booleanValue(details.themeSelection)))
       }
-      const post = async (bearer: string) => {
+      const post = async (bearer: string, headerUsername?: string) => {
         const result = await apiRequest<ConfirmationResponse>(
           `/api/confirm/${isDepartment ? 'department' : 'Onboarding'}?${search.toString()}`,
           {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${bearer}`,
-              username: details.username || customerSession?.username || email,
+              username: headerUsername || details.username || customerSession?.username || email,
             },
           },
         )
@@ -128,11 +130,13 @@ export function OnboardingConfirmationPage() {
       try {
         response = await post(token)
       } catch (linkError) {
-        // The link's own token may have expired: try once more with the customer's current login.
-        const sessionToken = customerSession?.accessToken
+        // The link's own token may have expired or belong to another family member:
+        // retry once with the customer's login or an active SuperAdmin/staff session.
+        const sessionToken = customerSession?.accessToken || staffSession?.token
+        const sessionUsername = customerSession?.username || staffSession?.user?.email || staffSession?.user?.username
         const notOwner = linkError instanceof Error && NOT_SIGNED_IN_AS_OWNER.test(linkError.message)
         if (!notOwner || !sessionToken || sessionToken === token) throw linkError
-        response = await post(sessionToken)
+        response = await post(sessionToken, sessionUsername)
       }
       setBusinessName(response.data?.businessName || details.businessName || customerSession?.company || 'Your business')
       setConfirmedAt(response.data?.confirmedAt || new Date().toISOString())

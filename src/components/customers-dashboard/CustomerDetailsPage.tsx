@@ -263,6 +263,7 @@ function parseFriendlyError(rawMsg: string): { title: string; message: string; f
 
 export function CustomerDetailsPage() {
   const isSharedForm = typeof window !== 'undefined' && window.location.pathname === '/customer-details'
+  const contactReadOnlyMessage = 'Phone / WhatsApp and Email are read-only and cannot be edited on this form.'
   const navigate = useNavigate()
   const { session } = useCustomerSession()
   // Bug list: a customer may not change Email or Additional Number; staff (admin / head / user) can.
@@ -984,11 +985,11 @@ export function CustomerDetailsPage() {
       {
         title: 'Additional Details',
         rows: [
-          ...(isSharedForm ? [['Client Remark', clientRemark] as [string, string]] : []),
           ['Address / Service Area / Pan', basicAddress], ['Area', basicArea],
           ['State', basicState], ['City', basicCity], ['Zip Code', zipCode], ['Country', country],
           ['Service Expiration Date', formatServiceExpiration(serviceExpiration)],
           ['Simple Description', simpleDescription], ['Additional Instructions', additionalInformation],
+          ...(isSharedForm ? [['Client Remark', clientRemark] as [string, string]] : []),
         ],
       },
     ]
@@ -1294,6 +1295,11 @@ export function CustomerDetailsPage() {
               <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px' }}>
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Basic Information</h3>
                 <p style={{ margin: 0, fontSize: '12px', color: '#5f6f84' }}>Tell us about your business</p>
+                {isSharedForm ? (
+                  <p id="basic-contact-read-only" style={{ margin: '4px 0 0', fontSize: '12px', color: '#5f6f84' }}>
+                    {contactReadOnlyMessage}
+                  </p>
+                ) : null}
               </div>
               <div className="cdb-details-grid">
                 <label className="cdb-field"><span>Business Name *</span><input className="cdb-input" value={businessName} onChange={(e) => updateBusinessName(e.target.value)} placeholder="e.g. CV Sales & Marketing" /></label>
@@ -1321,8 +1327,8 @@ export function CustomerDetailsPage() {
                 <label className="cdb-field"><span>Business Type</span><select className="cdb-select" value={businessType} onChange={(e) => setBusinessType(e.target.value)}><option value="">Select Business Type</option>{businessType && !BUSINESS_TYPES.includes(businessType) ? <option value={businessType}>{businessType}</option> : null}{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
                 <label className="cdb-field"><span>Year Started</span><input className="cdb-input" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)} placeholder="e.g. 2020" /></label>
                 <label className="cdb-field"><span>Happy Customers</span><input type="number" min="0" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value)} placeholder="e.g. 100" /></label>
-                <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. info@company.com" disabled={isCustomerViewer && Boolean(savedEmail)} title={isCustomerViewer && savedEmail ? 'Contact MBG support to change your email' : undefined} /></label>
-                <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 9876543210" /></label>
+                <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. info@company.com" disabled={isCustomerViewer && Boolean(savedEmail)} title={isCustomerViewer && savedEmail ? 'Contact MBG support to change your email' : undefined} /></label>
+                <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} onChange={(e) => setPhone(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" /></label>
                 <label className="cdb-field"><span>Additional Number</span><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" disabled={isCustomerViewer} title={isCustomerViewer ? 'Contact MBG support to change this number' : undefined} /></label>
                 <label className="cdb-field"><span>Address</span><input className="cdb-input" value={basicAddress} onChange={(e) => updateBasicAddress(e.target.value)} placeholder="e.g. 123, Main Street" /></label>
                 <label className="cdb-field"><span>Area</span><input className="cdb-input" value={basicArea} onChange={(e) => updateBasicArea(e.target.value)} placeholder="Dhanwantri chowk, Deen Dayal, etc." /></label>
@@ -1525,6 +1531,11 @@ export function CustomerDetailsPage() {
               {/* Contact Details Section */}
               <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: '12px', marginTop: '8px' }}>
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Contact Details</h3>
+                {isSharedForm ? (
+                  <p id="contact-details-read-only" style={{ margin: '4px 0 0', fontSize: '12px', color: '#5f6f84' }}>
+                    {contactReadOnlyMessage}
+                  </p>
+                ) : null}
               </div>
 
               <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
@@ -1551,6 +1562,8 @@ export function CustomerDetailsPage() {
                     placeholder="e.g. 9827337896"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
+                    readOnly={isSharedForm}
+                    aria-describedby={isSharedForm ? 'contact-details-read-only' : undefined}
                   />
                 </div>
 
@@ -1564,6 +1577,8 @@ export function CustomerDetailsPage() {
                     placeholder="e.g. info@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    readOnly={isSharedForm}
+                    aria-describedby={isSharedForm ? 'contact-details-read-only' : undefined}
                     disabled={isCustomerViewer && Boolean(savedEmail)}
                   />
                 </div>
@@ -2204,19 +2219,6 @@ export function CustomerDetailsPage() {
 
           {isSharedForm || activeStep === 5 ? (
             <div className="cdb-form-notes">
-              {isSharedForm ? <div className="cdb-client-remark">
-                <label htmlFor="customer-client-remark">Client Remark</label>
-                <textarea
-                  id="customer-client-remark"
-                  className="cdb-textarea"
-                  rows={4}
-                  value={clientRemark}
-                  onChange={(event) => setClientRemark(event.target.value)}
-                  placeholder="Enter any client remarks..."
-                  maxLength={2000}
-                />
-                <small>{clientRemark.length}/2000</small>
-              </div> : null}
               <div className="cdb-additional-details" ref={additionalDetailsRef}>
                 <button
                   type="button"
@@ -2261,6 +2263,19 @@ export function CustomerDetailsPage() {
                   </section>
                 </div> : null}
               </div>
+              {isSharedForm ? <div className="cdb-client-remark">
+                <label htmlFor="customer-client-remark">Client Remark</label>
+                <textarea
+                  id="customer-client-remark"
+                  className="cdb-textarea"
+                  rows={4}
+                  value={clientRemark}
+                  onChange={(event) => setClientRemark(event.target.value)}
+                  placeholder="Enter any client remarks..."
+                  maxLength={2000}
+                />
+                <small>{clientRemark.length}/2000</small>
+              </div> : null}
             </div>
           ) : null}
 

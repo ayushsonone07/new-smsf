@@ -1,0 +1,470 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Service status | MBG Card</title>
+<script>
+  (() => {
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const key = 'mbg-maintenance-theme';
+    let choice;
+    try { choice = localStorage.getItem(key); } catch { /* Storage may be blocked. */ }
+    function apply() {
+      document.documentElement.dataset.theme = choice === 'light' || choice === 'dark'
+        ? choice
+        : system.matches ? 'dark' : 'light';
+    }
+    apply();
+    system.addEventListener('change', apply);
+    window.maintenanceTheme = {
+      system,
+      choose(theme) {
+        choice = theme;
+        apply();
+        try { localStorage.setItem(key, theme); } catch { /* Keep the choice for this visit. */ }
+      }
+    };
+  })();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f5f5ef;
+  --surface: #fffef9;
+  --soft: #eeeee6;
+  --ink: #18271e;
+  --muted: #4c5d51;
+  --line: #d9dfd5;
+  --accent: #235936;
+  --on-accent: #fff;
+  --badge-bg: #f8e9cd;
+  --badge-ink: #70440b;
+  --selected: #ddedc5;
+  --selected-ink: #254425;
+  --shadow: 0 14px 36px #2034210b;
+  font-family: system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #101813;
+  --surface: #18231c;
+  --soft: #223129;
+  --ink: #f3f5ed;
+  --muted: #b5c4b6;
+  --line: #37493c;
+  --accent: #cbec9c;
+  --on-accent: #1b2e16;
+  --badge-bg: #382d1c;
+  --badge-ink: #ffce82;
+  --selected: #384d31;
+  --selected-ink: #e1f5bd;
+  --shadow: 0 14px 36px #0003;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+.wrap { width: min(1152px, calc(100% - 48px)); margin-inline: auto; }
+header { border-bottom: 1px solid var(--line); background: var(--surface); }
+.topbar, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 760; letter-spacing: -.035em; }
+.mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: var(--on-accent); background: var(--accent); }
+button, .button { border: 1px solid var(--line); color: var(--ink); background: var(--surface); border-radius: 10px; padding: 10px 15px; font: inherit; font-weight: 640; cursor: pointer; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+button:hover, .button:hover { box-shadow: inset 0 0 0 2px var(--line); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+button:disabled { opacity: .62; cursor: default; }
+.primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+#theme-toggle { font-size: .875rem; min-width: 94px; }
+.theme-icon::before { content: "\2600"; font-size: 1.15rem; }
+[data-theme="dark"] .theme-icon::before { content: "\263E"; }
+main { padding-block: clamp(22px, 5vw, 56px) 28px; }
+.hero { display: grid; grid-template-columns: 1.02fr 1fr; gap: 12px; border-radius: 29px; padding: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.hero-copy { align-self: center; padding: clamp(20px, 4vw, 47px); }
+.badge { display: inline-flex; gap: 8px; align-items: center; padding: 7px 11px; border-radius: 30px; background: var(--badge-bg); color: var(--badge-ink); font-size: .8rem; font-weight: 720; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+[data-mode="deployment"] .badge { background: var(--selected); color: var(--selected-ink); }
+h1 { font-size: clamp(2.55rem, 6.1vw, 5.1rem); line-height: .99; letter-spacing: -.075em; margin: 18px 0; max-width: 12ch; }
+.desc { color: var(--muted); line-height: 1.65; max-width: 37ch; margin-block: 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 23px; }
+.small, footer { color: var(--muted); font-size: .85rem; line-height: 1.45; }
+#feedback { min-height: 2.9em; margin: 12px 0 0; }
+.visual { position: relative; display: grid; min-height: 315px; }
+.scene { position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; background: radial-gradient(ellipse at 50% 44%, #30634e, #193c31 43%, #10251e 82%); display: grid; place-items: center; }
+.scene::before { content: ""; position: absolute; inset: 40% -60% -45%; z-index: -1; transform: perspective(230px) rotateX(45deg); background-image: linear-gradient(#b5e8a42e 1px, transparent 1px), linear-gradient(90deg, #b5e8a42e 1px, transparent 1px); background-size: 28px 28px; mask-image: linear-gradient(transparent, #000 55%); }
+.racks { position: relative; width: min(60%, 275px); display: flex; align-items: end; gap: 9%; transform: perspective(700px) rotateY(-17deg); }
+.rack { flex: 1; min-width: 0; padding: 9px 7px; display: grid; gap: 5px; border-radius: 7px; border: 1px solid #648877; background: linear-gradient(120deg, #41675a, #182721 46%, #243d30); box-shadow: 11px 5px 0 #101f19, 12px 5px 0 #4b695a, 18px 22px 30px #0008; }
+.rack:first-child { margin-bottom: 16px; opacity: .82; }
+.bay { position: relative; height: 19px; border: 1px solid #4b6c5f; border-radius: 3px; background: linear-gradient(#304d42, #14231c); }
+.bay::before { content: ""; position: absolute; inset: 5px 31% 5px 8%; background: repeating-linear-gradient(0deg, #0d1914 0 2px, #345246 2px 4px); }
+.bay::after { content: ""; position: absolute; right: 12%; top: 6px; width: 5px; height: 5px; border-radius: 50%; background: #c5fb93; box-shadow: 0 0 9px #c5fb93; animation: led 2.8s ease-in-out infinite; }
+.bay:nth-child(2n)::after { animation-delay: -.8s; background: #77e4c2; }
+.bay:nth-child(3n)::after { animation-delay: -1.7s; }
+.scan { position: absolute; top: 8%; left: -9%; width: 118%; height: 2px; background: #c0ff93; box-shadow: 0 0 18px 4px #a9ff8490; animation: scan 4.5s ease-in-out infinite; }
+@keyframes led { 0%, 100% { opacity: .4; } 45% { opacity: 1; } }
+@keyframes scan { 0%, 100% { top: 8%; opacity: .15; } 50% { top: 96%; opacity: .8; } }
+.paused *, .paused *::after { animation-play-state: paused !important; }
+#motion { position: absolute; bottom: 12px; right: 12px; min-height: 44px; color: #e5f2e1; background: #132a22; border-color: #4f6c5e; font-size: .78rem; }
+.arcade { margin-top: 18px; scroll-margin-top: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+.arcade summary { cursor: pointer; padding: 19px clamp(16px, 4vw, 27px); border-radius: inherit; font-weight: 750; }
+.arcade summary span { display: block; margin: 5px 0 0 18px; font-weight: 400; }
+.game-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 0 clamp(16px, 4vw, 27px) 20px; }
+.game { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(13px, 3vw, 24px); border: 1px solid var(--line); border-radius: 16px; background: var(--page); }
+.game-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 9px; border-radius: 9px; background: var(--selected); color: var(--selected-ink); font-weight: 800; }
+.game h2 { margin: 0; font-size: 1.28rem; letter-spacing: -.045em; }
+.game p { color: var(--muted); line-height: 1.5; margin-block: 7px 14px; }
+.game-board { display: grid; gap: 5px; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 340px); margin-top: auto; }
+.signal-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.game-board button { padding: 4px 2px; touch-action: manipulation; font-size: .82rem; }
+.game-board button[data-lit="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.game-board button[data-matched="true"] { background: var(--selected); color: var(--selected-ink); opacity: 1; }
+.game-status { min-height: 2.9em; font-size: .85rem; }
+#arcade-recovery { margin: 0 clamp(16px, 4vw, 27px) 20px; padding: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-radius: 12px; background: var(--selected); }
+#arcade-recovery p { margin: 0; color: var(--selected-ink); }
+footer { border-top: 1px solid var(--line); }
+@media (max-width: 730px) { .hero { grid-template-columns: 1fr; } .visual { min-height: 258px; } h1 { max-width: 17ch; } }
+@media (max-width: 560px) { .wrap { width: calc(100% - 28px); } .hero { border-radius: 21px; padding: 8px; } .hero-copy { padding: 18px 12px 8px; } .scene { border-radius: 15px; } .game-list { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .scene *, .scene *::after { animation: none !important; } #motion { display: none; } }
+</style>
+</head>
+<body data-mode="outage">
+<header>
+  <div class="wrap topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">M</span>MBG Card</div>
+    <button id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden><span class="theme-icon" aria-hidden="true"></span><span id="theme-name" aria-hidden="true">Light</span></button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="heading">
+    <div class="hero-copy">
+      <span class="badge" id="badge">Service unavailable</span>
+      <h1 id="heading">We'll be back shortly.</h1>
+      <p class="desc" id="description">MBG Card is temporarily unavailable. Thanks for bearing with us.</p>
+      <div class="actions">
+        <button class="primary" id="retry" type="button" hidden>Check again</button>
+        <a class="button" id="play-link" href="#arcade" hidden>Play a game <span aria-hidden="true">&#8595;</span></a>
+      </div>
+      <p class="small" id="feedback" role="status"></p>
+      <noscript><p class="desc">Refresh this page to retry.</p></noscript>
+    </div>
+    <div class="visual">
+      <div class="scene" id="scene" aria-hidden="true">
+      <div class="racks">
+        <div class="rack"><div class="bay"></div><div class="bay"></div><div class="bay"></div><div class="bay"></div><div class="bay"></div></div>
+        <div class="rack"><div class="bay"></div><div class="bay"></div><div class="bay"></div><div class="bay"></div><div class="bay"></div><div class="bay"></div><div class="bay"></div><div class="bay"></div></div>
+        <div class="scan"></div>
+      </div>
+      </div>
+      <button id="motion" type="button" aria-controls="scene" aria-pressed="false" hidden>Pause animation</button>
+    </div>
+  </section>
+  <details class="arcade" id="arcade" hidden>
+    <summary>Play while you wait <span class="small">Circuit Match &#183; Signal Hunt</span></summary>
+    <div class="game-list">
+
+      <section class="game" aria-labelledby="memory-title">
+        <div class="game-icon" aria-hidden="true">&#9638;</div><h2 id="memory-title">Circuit Match</h2>
+        <p>Flip two tiles and find all six matching pairs.</p>
+        <div class="game-board" id="memory-board" role="group" aria-label="Memory tiles"></div>
+        <p class="game-status" id="memory-status" role="status"></p>
+        <button type="button" id="memory-reset">Shuffle tiles</button>
+      </section>
+      <section class="game" aria-labelledby="signal-title">
+        <div class="game-icon" aria-hidden="true">&#10022;</div><h2 id="signal-title">Signal Hunt</h2>
+        <p>Tap the glowing tile, or press its number when the board has focus. You have 20 seconds.</p>
+        <div class="game-board signal-board" id="signal-board" role="group" aria-label="Signal targets"></div>
+        <p class="game-status" id="signal-status" role="status">Ready for a 20-second round.</p>
+        <button class="primary" type="button" id="signal-start">Start round</button>
+      </section>
+    </div>
+    <div id="arcade-recovery" hidden><p class="small" role="status">Service is ready.</p><button id="arcade-return" type="button">Open MBG Card</button></div>
+  </details>
+</main>
+<footer class="wrap">MBG Card India Pvt. Ltd.</footer>
+<script>
+  // Serve from your web server or edge. Set data-mode="deployment" during releases.
+  // Use a same-origin readiness endpoint that returns HTTP 204 only when the app
+  // can accept traffic. Return 503 while deploying, and bypass caches on this route.
+  const healthPath = '/api/health';
+  const retryIntervalMs = 30000;
+  const localPreview = location.protocol === 'file:';
+  const mode = localPreview
+    ? new URLSearchParams(location.search).get('mode') || document.body.dataset.mode
+    : document.body.dataset.mode;
+  const retry = document.querySelector('#retry');
+  const feedback = document.querySelector('#feedback');
+  const scene = document.querySelector('#scene');
+  const arcade = document.querySelector('#arcade');
+  const arcadeRecovery = document.querySelector('#arcade-recovery');
+  const motion = document.querySelector('#motion');
+
+  if (mode === 'deployment') {
+    document.body.dataset.mode = 'deployment';
+    document.querySelector('#badge').textContent = 'Update in progress';
+    document.querySelector('#heading').textContent = 'An update is on its way.';
+    document.querySelector('#description').textContent =
+      "We're rolling out an update to MBG Card. Thanks for your patience while we finish.";
+  }
+
+  const themeButton = document.querySelector('#theme-toggle');
+  const themeName = document.querySelector('#theme-name');
+  const themes = window.maintenanceTheme;
+
+  function syncThemeButton() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    themeButton.setAttribute('aria-pressed', String(dark));
+    themeName.textContent = dark ? 'Dark' : 'Light';
+  }
+
+  syncThemeButton();
+  themeButton.hidden = false;
+  themeButton.addEventListener('click', () => {
+    themes.choose(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    syncThemeButton();
+  });
+  themes.system.addEventListener('change', syncThemeButton);
+
+  document.querySelector('#play-link').addEventListener('click', event => {
+    event.preventDefault();
+    arcade.open = true;
+    arcade.querySelector('summary').focus();
+    arcade.scrollIntoView({ block: 'start' });
+  });
+
+  motion.addEventListener('click', () => {
+    const paused = scene.classList.toggle('paused');
+    motion.setAttribute('aria-pressed', String(paused));
+    motion.textContent = paused ? 'Resume animation' : 'Pause animation';
+  });
+
+  async function checkService(manual) {
+    if (retry.disabled) return;
+    if (localPreview) {
+      feedback.textContent = 'Preview mode. Live checks run when this page is hosted.';
+      return;
+    }
+    retry.disabled = true;
+    const arcadeReturn = document.querySelector('#arcade-return');
+    arcadeReturn.disabled = true;
+    if (manual) feedback.textContent = 'Checking service...';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(healthPath, {
+        cache: 'no-store',
+        redirect: 'error',
+        signal: controller.signal
+      });
+      if (response.ok || response.status === 401 || response.status === 403) {
+        feedback.textContent = 'Service is ready. Opening MBG Card...';
+        if (arcade.open && !manual) {
+          const message = "Service is ready. Select Open MBG Card when you're ready.";
+          feedback.textContent = message;
+          arcadeRecovery.hidden = false;
+          retry.textContent = 'Open MBG Card';
+          return;
+        }
+        // When served as an error page for an app route, retry that same URL.
+        if (location.pathname.endsWith('/maintenance.html')) location.replace('/');
+        else location.reload();
+        return;
+      }
+      retry.textContent = 'Check again';
+      arcadeRecovery.hidden = true;
+      feedback.textContent = "Service is still unavailable. We'll check again automatically.";
+    } catch {
+      retry.textContent = 'Check again';
+      arcadeRecovery.hidden = true;
+      feedback.textContent = "Couldn't reach the service. We'll check again automatically.";
+    } finally {
+      clearTimeout(timeout);
+      retry.disabled = false;
+      arcadeReturn.disabled = false;
+    }
+  }
+
+  document.querySelector('#arcade-return').addEventListener('click', () => checkService(true));
+  retry.addEventListener('click', () => checkService(true));
+  if (!localPreview) {
+    feedback.textContent = 'Checks automatically every 30 seconds.'
+    void checkService(false)
+    setInterval(() => {
+      if (!document.hidden) checkService(false);
+    }, retryIntervalMs);
+  }
+  const memoryBoard = document.querySelector('#memory-board');
+  const memoryStatus = document.querySelector('#memory-status');
+  let revealed = [];
+  let matched = 0;
+  let moves = 0;
+  let flipTimer;
+
+  function coverTile(tile) {
+    tile.textContent = '?';
+    tile.setAttribute('aria-label', `Tile ${tile.dataset.position}, face down`);
+    tile.dataset.lit = 'false';
+  }
+
+  function resetMemory() {
+    clearTimeout(flipTimer);
+    revealed = [];
+    matched = 0;
+    moves = 0;
+    const symbols = ['Moon', 'Sun', 'Star', 'Wave', 'Bolt', 'Leaf'];
+    const deck = [...symbols, ...symbols];
+    for (let index = deck.length - 1; index > 0; index--) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [deck[index], deck[swap]] = [deck[swap], deck[index]];
+    }
+    memoryBoard.replaceChildren(...deck.map((symbol, index) => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.dataset.position = index + 1;
+      tile.dataset.symbol = symbol;
+      coverTile(tile);
+      tile.addEventListener('click', () => revealTile(tile));
+      return tile;
+    }));
+    memoryStatus.textContent = '0 of 6 pairs | 0 moves';
+  }
+
+  function revealTile(tile) {
+    if (revealed.length === 2 || revealed.includes(tile)) return;
+    tile.textContent = tile.dataset.symbol;
+    tile.setAttribute('aria-label', `Tile ${tile.dataset.position}, ${tile.dataset.symbol}`);
+    tile.dataset.lit = 'true';
+    revealed.push(tile);
+    if (revealed.length !== 2) return;
+
+    moves++;
+    const [first, second] = revealed;
+    if (first.dataset.symbol === second.dataset.symbol) {
+      for (const pairTile of revealed) {
+        pairTile.dataset.lit = 'false';
+        pairTile.dataset.matched = 'true';
+        pairTile.disabled = true;
+      }
+      matched++;
+      revealed = [];
+      if (matched === 6) document.querySelector('#memory-reset').focus();
+      else memoryBoard.querySelector('button:not(:disabled)').focus();
+      memoryStatus.textContent = matched === 6
+        ? `All pairs found in ${moves} moves!`
+        : `Match! ${matched} of 6 pairs | ${moves} moves`;
+      return;
+    }
+    memoryStatus.textContent = `Try another pair. ${matched} of 6 pairs | ${moves} moves`;
+    flipTimer = setTimeout(() => {
+      revealed.forEach(coverTile);
+      revealed = [];
+    }, 950);
+  }
+
+  document.querySelector('#memory-reset').addEventListener('click', resetMemory);
+  resetMemory();
+
+  const signalBoard = document.querySelector('#signal-board');
+  const signalStart = document.querySelector('#signal-start');
+  const signalStatus = document.querySelector('#signal-status');
+  const signalTiles = [];
+  const roundDuration = 20000;
+  let target = -1;
+  let score = 0;
+  let best = 0;
+  let deadline = 0;
+  let nextMove = 0;
+  let signalTimer;
+
+  function showTarget() {
+    const offset = 1 + Math.floor(Math.random() * (signalTiles.length - 1));
+    const next = target === -1
+      ? Math.floor(Math.random() * signalTiles.length)
+      : (target + offset) % signalTiles.length;
+    if (target >= 0) {
+      signalTiles[target].dataset.lit = 'false';
+      signalTiles[target].textContent = String(target + 1);
+    }
+    target = next;
+    signalTiles[target].dataset.lit = 'true';
+    signalTiles[target].textContent = `* ${target + 1}`;
+    nextMove = performance.now() + 1250;
+  }
+
+  function finishSignal() {
+    clearInterval(signalTimer);
+    deadline = 0;
+    target = -1;
+    best = Math.max(best, score);
+    const focusWasInRound = signalBoard.contains(document.activeElement);
+    signalTiles.forEach((tile, index) => {
+      tile.disabled = true;
+      tile.dataset.lit = 'false';
+      tile.textContent = String(index + 1);
+    });
+    signalStart.disabled = false;
+    signalStart.textContent = 'Play again';
+    if (focusWasInRound) signalStart.focus();
+    signalStatus.textContent = `Round over! Score ${score} | Best this visit ${best}`;
+  }
+
+  function updateSignal() {
+    const now = performance.now();
+    if (now >= deadline) {
+      finishSignal();
+      return;
+    }
+    if (now >= nextMove) showTarget();
+    const status = `Score ${score} | ${Math.ceil((deadline - now) / 1000)}s left`;
+    if (signalStatus.textContent !== status) signalStatus.textContent = status;
+  }
+
+  for (let index = 0; index < 9; index++) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.textContent = String(index + 1);
+    tile.disabled = true;
+    tile.addEventListener('click', () => {
+      if (!deadline) return;
+      if (performance.now() >= deadline) {
+        finishSignal();
+        return;
+      }
+      if (index !== target) return;
+      score++;
+      showTarget();
+      updateSignal();
+    });
+    signalTiles.push(tile);
+    signalBoard.append(tile);
+  }
+
+  signalStart.addEventListener('click', () => {
+    score = 0;
+    deadline = performance.now() + roundDuration;
+    signalTiles.forEach(tile => { tile.disabled = false; });
+    signalStart.disabled = true;
+    showTarget();
+    signalTiles[0].focus();
+    updateSignal();
+    signalTimer = setInterval(updateSignal, 100);
+  });
+
+  signalBoard.addEventListener('keydown', event => {
+    if (/^[1-9]$/.test(event.key)) signalTiles[Number(event.key) - 1].click();
+  });
+  arcade.addEventListener('toggle', () => {
+    if (!arcade.open && deadline) finishSignal();
+  });
+  arcade.hidden = false;
+  document.querySelector('#play-link').hidden = false;
+  retry.hidden = false;
+  motion.hidden = false;
+  if (localPreview) feedback.textContent = 'Preview mode | Games are ready to play.';
+</script>
+</body>
+</html>
+
+
+
+
+

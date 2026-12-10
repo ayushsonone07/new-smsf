@@ -373,7 +373,7 @@ export function CustomersListModal({
   const [deletedServiceKeys, setDeletedServiceKeys] = useState<string[]>([])
   const [showAddService, setShowAddService] = useState(false)
   const [serviceToAdd, setServiceToAdd] = useState('')
-  const [serviceDuration, setServiceDuration] = useState('12')
+  const [serviceExpirationDate, setServiceExpirationDate] = useState('')
   const [addServiceError, setAddServiceError] = useState('')
   const [addServiceSuccess, setAddServiceSuccess] = useState('')
   const [isAddingService, setIsAddingService] = useState(false)
@@ -444,7 +444,7 @@ export function CustomersListModal({
     setDeletedServiceKeys([])
     setShowAddService(false)
     setServiceToAdd('')
-    setServiceDuration('12')
+    setServiceExpirationDate('')
     setAddServiceError('')
     setAddServiceSuccess('')
   }, [current?.id])
@@ -1034,15 +1034,14 @@ export function CustomersListModal({
   )
 
   async function submitCustomerService() {
-    const months = Number(serviceDuration)
     const selectedService = availableServices.find((service) => String(service.id) === serviceToAdd)
     if (!isSuperAdmin || !current?.id || !selectedService || isAddingService ||
-      !Number.isInteger(months) || months < 1 || months > 2_147_483_647) return
+      !serviceExpirationDate) return
 
     setIsAddingService(true)
     setAddServiceError('')
     try {
-      await addCustomerService(current.id, selectedService.id, months)
+      await addCustomerService(current.id, selectedService.id, serviceExpirationDate)
       setDeletedServiceKeys((keys) => keys.filter((key) =>
         key.split('|', 1)[0].toUpperCase() !== selectedService.serviceType.toUpperCase(),
       ))
@@ -2685,6 +2684,7 @@ export function CustomersListModal({
                       className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800"
                       onClick={() => {
                         setAddServiceSuccess('')
+                        setServiceExpirationDate('')
                         setShowAddService(true)
                       }}
                     >
@@ -2719,15 +2719,12 @@ export function CustomersListModal({
                           </select>
                         </label>
                         <label className="space-y-1 text-sm font-medium">
-                          <span>Duration (months)</span>
+                          <span>Service expiry date</span>
                           <input
                             className="block w-full rounded-lg border border-slate-300 p-2"
-                            type="number"
-                            min={1}
-                            max={2_147_483_647}
-                            step={1}
-                            value={serviceDuration}
-                            onChange={(event) => setServiceDuration(event.target.value)}
+                            type="date"
+                            value={serviceExpirationDate}
+                            onChange={(event) => setServiceExpirationDate(event.target.value)}
                             disabled={isAddingService}
                             required
                           />
@@ -2757,7 +2754,7 @@ export function CustomersListModal({
                         <button
                           type="submit"
                           className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                          disabled={isAddingService || !serviceToAdd || !serviceDuration}
+                          disabled={isAddingService || !serviceToAdd || !serviceExpirationDate}
                         >
                           {isAddingService ? 'Adding…' : 'Add Service'}
                         </button>
