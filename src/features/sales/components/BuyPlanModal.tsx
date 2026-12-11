@@ -24,6 +24,7 @@ import {
 } from '../../../api/leads.api'
 import {
   generateSalesPaymentLink,
+  previewSalesProposal,
   sendSalesProposal,
   verifySalesKey,
 } from '../../../api/sales-proposal.api'
@@ -126,7 +127,11 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const [salesPhone, setSalesPhone] = useState(initialSession.salesPhone)
   const [ccEmail, setCcEmail] = useState(initialSession.salesEmail)
   const [ccType, setCcType] = useState<'cc' | 'bcc'>('cc')
-  const [sendProposalEmail, setSendProposalEmail] = useState(false)
+  const [sendProposalEmail, setSendProposalEmail] = useState(true)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const [secretKey, setSecretKey] = useState('')
   const [showSecretKey, setShowSecretKey] = useState(false)
 
@@ -193,6 +198,34 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
 
   const selectedPackage = visiblePackages.find((p) => p.key === packageKey) ?? visiblePackages[0]
   const selectedPrice = parseSuggestedAmountFromLabel(selectedPackage?.label ?? '')
+
+  const handlePreviewTemplate = async () => {
+    if (!selectedPackage) return
+    setPreviewOpen(true)
+    setPreviewLoading(true)
+    setPreviewError(null)
+    setPreviewHtml(null)
+    try {
+      const html = await previewSalesProposal({
+        packageKey: selectedPackage.key,
+        ownerName: ownerName.trim() || 'Customer',
+        businessName: businessName.trim() || ownerName.trim() || 'Business',
+        customerEmail: customerEmail.trim() || 'customer@example.com',
+        customerPhone: normalizeTenDigitPhone(customerPhone) || '9999999999',
+        salesName: salesName.trim() || 'Sales Team',
+        salesEmail: ccEmail.trim() || salesEmail.trim() || undefined,
+        salesPhone: salesPhone.trim(),
+        ccType,
+        amount: selectedPrice ? Number(selectedPrice) : null,
+        paymentLink: existingResolved.paymentLink || undefined,
+      })
+      setPreviewHtml(html)
+    } catch (err: unknown) {
+      setPreviewError(err instanceof Error ? err.message : 'Failed to load template preview')
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
 
   const handlePlanFilterChange = (newOnly: boolean) => {
     setShowNewOnly(newOnly)
@@ -602,9 +635,24 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
 
               {/* Customer & Lead Details */}
               <div className="space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                  <User className="w-4 h-4 text-blue-600" />
-                  <span>Customer &amp; Lead Details (Auto-filled from Lead)</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                    <User className="w-4 h-4 text-blue-600" />
+                    <span>Customer &amp; Lead Details (Auto-filled from Lead)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handlePreviewTemplate}
+                    disabled={!selectedPackage || previewLoading}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    {previewLoading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                    <span>View Template</span>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -821,6 +869,54 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
           )}
         </div>
       </div>
+
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setPreviewOpen(false)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <Eye className="w-4 h-4 text-blue-600" />
+                <span>Template Preview{selectedPackage ? ` — ${selectedPackage.label}` : ''}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
+                aria-label="Close template preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto bg-slate-100 p-3 min-h-[400px]">
+              {previewLoading && (
+                <div className="flex h-80 items-center justify-center gap-2 text-xs font-medium text-slate-600">
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                  <span>Loading template preview...</span>
+                </div>
+              )}
+              {!previewLoading && previewError && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                  {previewError}
+                </div>
+              )}
+              {!previewLoading && previewHtml && (
+                <iframe
+                  title="Sales Proposal Template Preview"
+                  srcDoc={previewHtml}
+                  sandbox="allow-same-origin"
+                  className="w-full h-[68vh] rounded-lg border border-slate-200 bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
