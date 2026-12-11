@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
@@ -10,7 +10,9 @@ import { useLoginWithCredentials } from '../../auth/hooks/useLoginWithCredential
 import { ForgotPasswordModal } from '../../auth/components/ForgotPasswordModal'
 import {
   requestCustomerLoginOtp,
+  requestCustomerMagicLink,
   verifyCustomerLoginOtp,
+  verifyCustomerMagicLink,
 } from '../../../api/auth.api'
 import './CustomerLoginPage.css'
 
@@ -18,17 +20,54 @@ export function CustomerLoginPage() {
   const navigate = useNavigate()
   const credentialsMutation = useLoginWithCredentials()
 
-  const [loginMode, setLoginMode] = useState<'password' | 'otp'>('password')
+  const [loginMode, setLoginMode] = useState<'password' | 'otp' | 'magic'>('password')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [otpLoading, setOtpLoading] = useState(false)
+  const [magicLoading, setMagicLoading] = useState(false)
+  const [verifyingMagicLink, setVerifyingMagicLink] = useState(false)
+  const [magicSent, setMagicSent] = useState(false)
   const [otpNotice, setOtpNotice] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showForgotPassword, setShowForgotPassword] = useState(false)
   const [error, setError] = useState('')
-  const isLoading = credentialsMutation.isPending || otpLoading
+  const isLoading = credentialsMutation.isPending || otpLoading || magicLoading || verifyingMagicLink
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const magicToken = params.get('magicToken')?.trim()
+    if (!magicToken) return
+
+    let active = true
+    setLoginMode('magic')
+    setVerifyingMagicLink(true)
+    setError('')
+    setOtpNotice('Verifying your magic sign-in link...')
+
+    verifyCustomerMagicLink(magicToken)
+      .then((session) => {
+        if (!active) return
+        setSession(session)
+        setCustomerSessionFromAuth(session)
+        navigate({ to: '/customers' })
+      })
+      .catch((err) => {
+        if (!active) return
+        setOtpNotice('')
+        setError(err instanceof Error ? err.message : 'Magic link is invalid or has expired.')
+        const cleanUrl = window.location.pathname
+        window.history.replaceState({}, '', cleanUrl)
+      })
+      .finally(() => {
+        if (active) setVerifyingMagicLink(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [navigate])
 
   function validateIdentifier(raw: string): string | null {
     const trimmed = raw.trim()
@@ -65,11 +104,36 @@ export function CustomerLoginPage() {
     }
   }
 
+  async function handleSendMagicLink() {
+    setError('')
+    setOtpNotice('')
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid registered email address for Magic Link login.')
+      return
+    }
+    setMagicLoading(true)
+    try {
+      await requestCustomerMagicLink(trimmedEmail)
+      setMagicSent(true)
+      setOtpNotice('Magic sign-in link sent to your email! Click the link in your inbox (valid for 15 minutes).')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send magic link. Please try again.')
+    } finally {
+      setMagicLoading(false)
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
 
     const trimmedInput = email.trim()
+    if (loginMode === 'magic') {
+      await handleSendMagicLink()
+      return
+    }
+
     const validationError = validateIdentifier(trimmedInput)
     if (validationError) {
       setError(validationError)
@@ -163,7 +227,23 @@ export function CustomerLoginPage() {
                 : 'bg-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
-            Login with OTP
+            Email / WhatsApp OTP
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLoginMode('magic')
+              setError('')
+              setOtpNotice('')
+              setMagicSent(false)
+            }}
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer border-0 ${
+              loginMode === 'magic'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'bg-transparent text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Magic Link
           </button>
         </div>
 
@@ -185,9 +265,9 @@ export function CustomerLoginPage() {
 
         <form className="cust-auth-form" onSubmit={handleSubmit}>
           <label className="cust-auth-label">
-            Email or Mobile Number
+            {loginMode === 'magic' ? 'Registered Email Address' : 'Email or Mobile Number'}
             <Input
-              type="text"
+              type={loginMode === 'magic' ? 'email' : 'text'}
               required
               value={email}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -197,9 +277,17 @@ export function CustomerLoginPage() {
                   setOtp('')
                   setOtpNotice('')
                 }
+                if (magicSent) {
+                  setMagicSent(false)
+                  setOtpNotice('')
+                }
               }}
-              placeholder="name@example.com or 10-digit mobile"
-              autoComplete="username"
+              placeholder={
+                loginMode === 'magic'
+                  ? 'name@example.com'
+                  : 'name@example.com or 10-digit mobile (WhatsApp)'
+              }
+              autoComplete={loginMode === 'magic' ? 'email' : 'username'}
               disabled={isLoading}
             />
           </label>
@@ -244,7 +332,7 @@ export function CustomerLoginPage() {
                 </button>
               </div>
             </div>
-          ) : (
+          ) : loginMode === 'otp' ? (
             otpSent && (
               <div className="cust-auth-label">
                 <div className="flex items-center justify-between mb-1">
@@ -272,7 +360,7 @@ export function CustomerLoginPage() {
                 />
               </div>
             )
-          )}
+          ) : null}
 
           <Button
             type="submit"
@@ -280,17 +368,25 @@ export function CustomerLoginPage() {
             className="cust-auth-submit"
             disabled={isLoading}
           >
-            {loginMode === 'otp'
-              ? !otpSent
-                ? isLoading
-                  ? 'Sending OTP...'
-                  : 'Send OTP'
+            {loginMode === 'magic'
+              ? verifyingMagicLink
+                ? 'Verifying Magic Link...'
+                : magicLoading
+                  ? 'Sending Magic Link...'
+                  : magicSent
+                    ? 'Resend Magic Link'
+                    : 'Send Magic Link'
+              : loginMode === 'otp'
+                ? !otpSent
+                  ? isLoading
+                    ? 'Sending OTP...'
+                    : 'Send OTP'
+                  : isLoading
+                    ? 'Verifying...'
+                    : 'Verify & Sign in'
                 : isLoading
-                  ? 'Verifying...'
-                  : 'Verify & Sign in'
-              : isLoading
-                ? 'Signing in...'
-                : 'Sign in'}
+                  ? 'Signing in...'
+                  : 'Sign in'}
           </Button>
         </form>
       </div>
