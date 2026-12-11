@@ -48,7 +48,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchUsersByDepartmentType } from '../../../../api/autowebsion.api'
 import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.api'
 import { notifyUserCreated, notifyUserDeleted, notifyUserUpdated } from '../../../../api/notification-factory'
-import { UserCog, UserPlus, Building, Download, BookOpen, UsersRound } from 'lucide-react'
+import { Building, Download, BookOpen, UsersRound } from 'lucide-react'
 import type { DepartmentUserColumnKey } from '../../../../components/head/users/DepartmentUsersTable'
 import type { OnboardingDashboardCustomerDTO } from '../../../../api/onboarding-dashboard.api'
 import type {
@@ -185,27 +185,24 @@ export function DepartmentUsersPage() {
     )
   }, [deptType])
 
-  const [autowebUserTab, setAutowebUserTab] = useState<'users' | 'subUsers' | 'autowebisionUsers'>('autowebisionUsers')
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)
 
-  // Reset page when search or tab changes
+  // Reset page when the search changes.
   useEffect(() => {
     setPage(0)
-  }, [debouncedSearch, autowebUserTab])
+  }, [debouncedSearch])
 
   // Hit exact Autowebsion user endpoint: GET /api/autowebision/users/department/{departmentType}?page=0&size=10
   const autowebUsersQuery = useQuery({
-    queryKey: ['autowebisionUsersDept', autowebUserTab, debouncedSearch.trim(), page, pageSize],
-    queryFn: async () => {
-      const targetDept =
-        autowebUserTab === 'autowebisionUsers'
-          ? 'AUTOWEBSION_DEPARTMENT'
-          : autowebUserTab === 'users'
-            ? 'WEBSITE_DEPARTMENT'
-            : 'AUTOMATION_DEPARTMENT'
-      return fetchUsersByDepartmentType(targetDept, page, pageSize, debouncedSearch.trim() || undefined)
-    },
+    queryKey: ['autowebisionUsersDept', debouncedSearch.trim(), page, pageSize],
+    queryFn: () =>
+      fetchUsersByDepartmentType(
+        'AUTOWEBSION_DEPARTMENT',
+        page,
+        pageSize,
+        debouncedSearch.trim() || undefined,
+      ),
     enabled: isAutowebsionDept,
   })
 
@@ -213,15 +210,9 @@ export function DepartmentUsersPage() {
   const autowebTabCountsQuery = useQuery({
     queryKey: ['autowebisionDeptTabCounts'],
     queryFn: async () => {
-      const [r1, r2, rAuto] = await Promise.allSettled([
-        fetchUsersByDepartmentType('WEBSITE_DEPARTMENT', 0, 1),
-        fetchUsersByDepartmentType('AUTOMATION_DEPARTMENT', 0, 1),
-        fetchUsersByDepartmentType('AUTOWEBSION_DEPARTMENT', 0, 1),
-      ])
+      const response = await fetchUsersByDepartmentType('AUTOWEBSION_DEPARTMENT', 0, 1)
       return {
-        dept1Count: r1.status === 'fulfilled' ? (r1.value?.totalElements ?? 0) : 0,
-        dept2Count: r2.status === 'fulfilled' ? (r2.value?.totalElements ?? 0) : 0,
-        autowebCount: rAuto.status === 'fulfilled' ? (rAuto.value?.totalElements ?? 118) : 118,
+        autowebCount: response?.totalElements ?? 0,
       }
     },
     enabled: isAutowebsionDept,
@@ -528,8 +519,10 @@ export function DepartmentUsersPage() {
     try {
       const currentUser = session?.user
       const deptType =
-        currentUser?.departmentType ||
-        (departmentId === 'google' ? 'GOOGLE_DEPARTMENT' : 'ONBOARDING_DEPARTMENT')
+        isAutowebsionDept
+          ? 'AUTOWEBSION_DEPARTMENT'
+          : currentUser?.departmentType ||
+            (departmentId === 'google' ? 'GOOGLE_DEPARTMENT' : 'ONBOARDING_DEPARTMENT')
 
       await createDepartmentUser({
         username: (values.username || values.name || '').trim(),
@@ -816,82 +809,17 @@ export function DepartmentUsersPage() {
         <div className="space-y-4 mb-4">
           {/* Top Toolbar: Tabs on left, Actions on right */}
           <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
-            {/* Tabs: Department 1, Department 2, AUTOWEBSION */}
-            {/* Phones: icon + count only (full name in the tooltip / screen-reader label). */}
+            {/* This grouped page now manages users in the AUTOWEBSION department only. */}
             <div className="flex w-full items-center gap-1 rounded-xl bg-slate-100/90 p-1.5 border border-slate-200/80 sm:inline-flex sm:w-auto">
               <button
                 type="button"
-                title="Department 1"
-                onClick={() => {
-                  setAutowebUserTab('users')
-                  setSearch('')
-                }}
-                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
-                  autowebUserTab === 'users'
-                    ? 'bg-white text-blue-600 shadow-sm'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                }`}
-              >
-                <UserCog className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Department 1</span>
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    autowebUserTab === 'users'
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {autowebTabCountsQuery.data?.dept1Count ?? 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                title="Department 2"
-                onClick={() => {
-                  setAutowebUserTab('subUsers')
-                  setSearch('')
-                }}
-                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
-                  autowebUserTab === 'subUsers'
-                    ? 'bg-white text-blue-600 shadow-sm'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                }`}
-              >
-                <UserPlus className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Department 2</span>
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    autowebUserTab === 'subUsers'
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {autowebTabCountsQuery.data?.dept2Count ?? 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
                 title="AUTOWEBSION"
-                onClick={() => {
-                  setAutowebUserTab('autowebisionUsers')
-                  setSearch('')
-                }}
-                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
-                  autowebUserTab === 'autowebisionUsers'
-                    ? 'bg-white text-purple-600 shadow-sm'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                }`}
+                className="h-9 inline-flex items-center justify-center rounded-lg bg-white px-3.5 text-sm font-semibold text-purple-600 shadow-sm"
               >
                 <Building className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">AUTOWEBSION</span>
+                <span>AUTOWEBSION</span>
                 <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    autowebUserTab === 'autowebisionUsers'
-                      ? 'bg-purple-100 text-purple-800'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
+                  className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-semibold text-purple-800"
                 >
                   {autowebTabCountsQuery.data?.autowebCount ?? 118}
                 </span>
@@ -946,13 +874,7 @@ export function DepartmentUsersPage() {
           <SearchBar
             value={search}
             onChange={handleSearchChange}
-            placeholder={
-              autowebUserTab === 'users'
-                ? 'Search Department 1 by name, number or email...'
-                : autowebUserTab === 'subUsers'
-                  ? 'Search Department 2 by name, number or email...'
-                  : 'Search by name, number or email...'
-            }
+            placeholder="Search by name, number or email..."
           />
         </div>
       ) : (
@@ -989,13 +911,7 @@ export function DepartmentUsersPage() {
 
       <SectionCard
         title={
-          isAutowebsionDept
-            ? autowebUserTab === 'autowebisionUsers'
-              ? 'AUTOWEBSION Users'
-              : autowebUserTab === 'users'
-                ? 'Department 1 Users'
-                : 'Department 2 Users'
-            : 'Department Users'
+          isAutowebsionDept ? 'AUTOWEBSION Users' : 'Department Users'
         }
         meta={
           <>
