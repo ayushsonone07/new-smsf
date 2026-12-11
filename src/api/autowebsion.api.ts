@@ -253,12 +253,45 @@ export async function fetchUsersByDepartmentType(
   page: number = 0,
   size: number = 10,
   search?: string,
+  isEmployeeActive?: boolean,
 ): Promise<any> {
   const q = new URLSearchParams()
   q.set('page', String(page))
   q.set('size', String(size))
   if (search) q.set('search', search)
+  if (isEmployeeActive !== undefined) q.set('isEmployeeActive', String(isEmployeeActive))
   return authedApiRequest(`/api/autowebision/users/department/${encodeURIComponent(departmentType)}?${q.toString()}`)
+}
+
+export interface EmployeeOffboardingBlocker {
+  customerId: number | null
+  businessName: string
+  serviceType: string
+  status: string
+}
+
+export interface EmployeeOffboardingCheck {
+  userId: number
+  isEmployeeActive: boolean
+  eligible: boolean
+  incompleteCustomerCount: number
+  incompleteServiceCount: number
+  blockers: EmployeeOffboardingBlocker[]
+}
+
+export async function fetchAutowebEmployeeOffboardingCheck(userId: number): Promise<any> {
+  return authedApiRequest(`/api/auth/department/users/${encodeURIComponent(String(userId))}/employment-status`)
+}
+
+export async function updateAutowebEmployeeStatus(
+  userId: number,
+  isEmployeeActive: boolean,
+): Promise<any> {
+  return authedApiRequest(`/api/auth/department/users/${encodeURIComponent(String(userId))}/employment-status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isEmployeeActive }),
+  })
 }
 
 /**

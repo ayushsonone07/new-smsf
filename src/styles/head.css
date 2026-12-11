@@ -2333,3 +2333,7 @@
 .toggle-switch--ticket.on {
   background: #2563eb;
 }
+
+.toggle-switch--employee.on {
+  background: #e11d48;
+}
