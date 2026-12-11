@@ -28,6 +28,7 @@ import {
   type AirtelPurposeAudioRule,
 } from '../../../api/voice-campaign.api'
 import { prepareAirtelWavFile } from '../../../utils/wavConverter'
+import { CustomerFeedbackTestForm } from './CustomerFeedbackTestForm'
 
 interface AirtelSettingsTabProps {
   onNotify?: (msg: string, type?: 'success' | 'error') => void
@@ -170,6 +171,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
   const [defaultConfigExpanded, setDefaultConfigExpanded] = useState(false)
   const [manualConfigExpanded, setManualConfigExpanded] = useState(false)
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null)
+  const [testRuleId, setTestRuleId] = useState<string | null>(null)
   const [uploadingRuleId, setUploadingRuleId] = useState<string | null>(null)
   const [showAddRule, setShowAddRule] = useState(false)
   const [newRuleLabel, setNewRuleLabel] = useState('')
@@ -950,6 +952,8 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
                 <div className="space-y-3">
                   {purposeRules.map((rule) => {
                     const isEditing = editingRuleId === rule.id
+                    const isCustomerFeedback = rule.eventKey.trim().toUpperCase() === 'CUSTOMER_FEEDBACK'
+                    const isTesting = testRuleId === rule.id
                     const ruleRetention = rule.audioUrl
                       ? getRetentionStatus(rule.audioUploadedAt, rule.audioUrl)
                       : null
@@ -1006,7 +1010,18 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {isCustomerFeedback && (
+                              <button
+                                type="button"
+                                aria-expanded={isTesting}
+                                onClick={() => setTestRuleId(isTesting ? null : rule.id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer"
+                              >
+                                <PhoneOutgoing className="w-3.5 h-3.5" />
+                                {isTesting ? 'Hide Test' : 'Test Call'}
+                              </button>
+                            )}
                             {/* Active/Deactive Toggle */}
                             <button
                               type="button"
@@ -1046,6 +1061,15 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
                             </button>
                           </div>
                         </div>
+
+                        {isCustomerFeedback && (
+                          <CustomerFeedbackTestForm
+                            open={isTesting}
+                            rule={rule}
+                            defaultAudioUrl={defaultAudioUrl}
+                            defaultAllowedInput={allowedInput}
+                          />
+                        )}
 
                         {/* Inline Edit Panel */}
                         {isEditing && (
