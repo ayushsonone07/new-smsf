@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ShieldAlert, KeyRound, Lock, AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { resetSuperAdminPassword } from '../../../api/config.api'
+import { getCompletedAssignmentPasswordStatus, saveCompletedAssignmentPassword } from '../../../api/config.api'
 
 interface SecurityTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -9,6 +10,29 @@ interface SecurityTabProps {
 export function SecurityTab({ onNotify }: SecurityTabProps) {
   const [resetting, setResetting] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [assignmentPassword, setAssignmentPassword] = useState('')
+  const [assignmentPasswordConfigured, setAssignmentPasswordConfigured] = useState(false)
+  const [savingAssignmentPassword, setSavingAssignmentPassword] = useState(false)
+
+  useEffect(() => {
+    getCompletedAssignmentPasswordStatus()
+      .then(setAssignmentPasswordConfigured)
+      .catch(() => onNotify('Unable to load completed customer assignment password status.', 'error'))
+  }, [onNotify])
+
+  const handleSaveAssignmentPassword = async () => {
+    setSavingAssignmentPassword(true)
+    try {
+      await saveCompletedAssignmentPassword(assignmentPassword)
+      setAssignmentPassword('')
+      setAssignmentPasswordConfigured(true)
+      onNotify('Completed customer assignment password saved.', 'success')
+    } catch (err: unknown) {
+      onNotify(err instanceof Error ? err.message : 'Failed to save assignment password.', 'error')
+    } finally {
+      setSavingAssignmentPassword(false)
+    }
+  }
 
   const handleResetPassword = async () => {
     setResetting(true)
@@ -45,6 +69,37 @@ export function SecurityTab({ onNotify }: SecurityTabProps) {
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
           <ShieldCheck className="w-3.5 h-3.5" /> High Security
         </span>
+      </div>
+
+      {/* Completed customer assignment password */}
+      <div className="bg-white rounded-2xl border border-amber-200 shadow-sm p-6 space-y-4">
+        <div>
+          <h4 className="text-base font-bold text-slate-800">Completed Customer Assignment Password</h4>
+          <p className="mt-1 text-xs text-slate-600">
+            Require this password before assigning any completed customer. The server stores it as a secure hash.
+          </p>
+          <p className="mt-2 text-xs font-semibold text-slate-500">
+            {assignmentPasswordConfigured ? 'Password configured' : 'Password not configured'}
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={assignmentPassword}
+            onChange={(event) => setAssignmentPassword(event.target.value)}
+            placeholder={assignmentPasswordConfigured ? 'Enter a new password to replace it' : 'At least 8 characters'}
+            className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+          />
+          <button
+            type="button"
+            disabled={savingAssignmentPassword || assignmentPassword.length < 8}
+            onClick={handleSaveAssignmentPassword}
+            className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {savingAssignmentPassword ? 'Saving…' : 'Save Password'}
+          </button>
+        </div>
       </div>
 
       {/* Main Password Reset Card */}

@@ -61,6 +61,17 @@ export interface HrmSmtpConfig {
   active?: boolean
 }
 
+export async function getCompletedAssignmentPasswordStatus(): Promise<boolean> {
+  const response = await apiClient.get<CustomApiResponse<{ configured: boolean }>>(
+    '/api/config/completed-customer-assignment-password',
+  )
+  return Boolean(response.data?.data?.configured)
+}
+
+export async function saveCompletedAssignmentPassword(password: string): Promise<void> {
+  await apiClient.put('/api/config/completed-customer-assignment-password', { password })
+}
+
 interface CustomApiResponse<T> {
   status?: string | number
   message?: string

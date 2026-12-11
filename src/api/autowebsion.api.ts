@@ -116,6 +116,7 @@ export async function assignAutowebisionUser(payload: {
   assignedUserEmail: string
   phaseName?: string
   departmentType?: string
+  completedAssignmentPassword?: string
 }): Promise<any> {
   return authedApiRequest('/api/auth/customer-service/assign-autowebision-user', {
     method: 'POST',

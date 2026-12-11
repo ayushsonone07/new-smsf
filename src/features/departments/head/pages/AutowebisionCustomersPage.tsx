@@ -419,7 +419,9 @@ export function AutowebisionCustomersPage({
   const [assignModalTarget, setAssignModalTarget] = useState<{
     customer: AutowebsionCustomerLightDTO
     user: { email: string; name: string }
+    completedAssignmentPasswordRequired: boolean
   } | null>(null)
+  const [completedAssignmentPassword, setCompletedAssignmentPassword] = useState('')
   const [isAssigningUser, setIsAssigningUser] = useState(false)
   const assignDropdownRef = useRef<HTMLDivElement>(null)
 
@@ -775,6 +777,7 @@ export function AutowebisionCustomersPage({
     customerId: number,
     assigneeEmail: string,
     targetDepartment?: string,
+    assignmentPassword?: string,
   ) {
     if (!canEditAssignee) return
     if (!assigneeEmail) return
@@ -784,6 +787,7 @@ export function AutowebisionCustomersPage({
         customerIds: [customerId],
         assignedUserEmail: assigneeEmail,
         departmentType: targetDepartment,
+        completedAssignmentPassword: assignmentPassword || undefined,
       })
       const deptLabel =
         targetDepartment === 'AUTOMATION_DEPARTMENT'
@@ -797,6 +801,7 @@ export function AutowebisionCustomersPage({
         message: `Customer assigned to ${deptLabel} successfully.`,
       })
       setAssignModalTarget(null)
+      setCompletedAssignmentPassword('')
       await customersQuery.refetch()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to assign user'
@@ -804,6 +809,25 @@ export function AutowebisionCustomersPage({
     } finally {
       setIsAssigningUser(false)
     }
+  }
+
+  function customerRequiresAssignmentPassword(customer: AutowebsionCustomerLightDTO): boolean {
+    const services = [
+      ...(Array.isArray(customer.services) ? customer.services : []),
+      ...(Array.isArray((customer as any).perServiceStatus) ? (customer as any).perServiceStatus : []),
+    ] as any[]
+    const relevantServices = services.filter((service) => {
+      const type = String(service?.serviceType || '').toUpperCase()
+      return activeSubTab === 'WEBSITE'
+        ? type.includes('WEB')
+        : activeSubTab === 'AUTOMATION'
+          ? type.includes('AUTO')
+          : type.includes('WEB') || type.includes('AUTO')
+    })
+    if (relevantServices.length > 0) {
+      return relevantServices.some((service) => String(service?.status || '').toUpperCase().includes('COMPLETE'))
+    }
+    return activeSubTab === 'ALL' && String(customer.mainStatus || '').toUpperCase().includes('COMPLETE')
   }
 
   // Fetches the internal remarks for one customer into the open Internal Remarks dialog.
@@ -2219,12 +2243,15 @@ export function AutowebisionCustomersPage({
                                         key={user.id}
                                         onClick={() => {
                                           setOpenAssignDropdownId(null)
+                                          setCompletedAssignmentPassword('')
                                           setAssignModalTarget({
                                             customer,
                                             user: {
                                               email: user.id,
                                               name: displayName,
                                             },
+                                            completedAssignmentPasswordRequired:
+                                              customerRequiresAssignmentPassword(customer),
                                           })
                                         }}
                                         className="w-full flex items-start gap-2.5 px-3 py-2 text-left hover:bg-slate-50 transition-colors"
@@ -2674,17 +2701,40 @@ export function AutowebisionCustomersPage({
               to <strong className="text-slate-900">{assignModalTarget.user.name}</strong>
             </p>
 
+            {assignModalTarget.completedAssignmentPasswordRequired && (
+              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div className="flex items-start gap-2 text-sm font-semibold text-amber-900">
+                  <LockKeyhole size={17} className="mt-0.5 shrink-0" />
+                  <span>Completed customers require the assignment password.</span>
+                </div>
+                <label className="mt-3 block text-xs font-semibold text-slate-700" htmlFor="completed-assignment-password">
+                  Configuration password
+                </label>
+                <input
+                  id="completed-assignment-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={completedAssignmentPassword}
+                  onChange={(event) => setCompletedAssignmentPassword(event.target.value)}
+                  placeholder="Enter assignment password"
+                  className="mt-1.5 w-full rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                />
+                <p className="mt-2 text-xs text-amber-800">A Super Admin can configure this under Configuration → Security Settings.</p>
+              </div>
+            )}
+
             {/* Action Cards matching Screenshot 2 */}
             <div className="flex items-center justify-center gap-4 mt-6">
               {/* Automation Card */}
               <button
                 type="button"
-                disabled={isAssigningUser}
+                disabled={isAssigningUser || (assignModalTarget.completedAssignmentPasswordRequired && !completedAssignmentPassword)}
                 onClick={() =>
                   handleExecuteAssignment(
                     assignModalTarget.customer.customerId,
                     assignModalTarget.user.email,
                     'AUTOMATION_DEPARTMENT',
+                    completedAssignmentPassword,
                   )
                 }
                 className="flex-1 min-w-[100px] h-28 flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 hover:border-purple-500 hover:bg-purple-50/40 hover:shadow-sm transition-all text-slate-800 hover:text-purple-700 group disabled:opacity-50"
@@ -2700,12 +2750,13 @@ export function AutowebisionCustomersPage({
               {/* Website Card */}
               <button
                 type="button"
-                disabled={isAssigningUser}
+                disabled={isAssigningUser || (assignModalTarget.completedAssignmentPasswordRequired && !completedAssignmentPassword)}
                 onClick={() =>
                   handleExecuteAssignment(
                     assignModalTarget.customer.customerId,
                     assignModalTarget.user.email,
                     'WEBSITE_DEPARTMENT',
+                    completedAssignmentPassword,
                   )
                 }
                 className="flex-1 min-w-[100px] h-28 flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 hover:shadow-sm transition-all text-slate-800 hover:text-blue-700 group disabled:opacity-50"
@@ -2721,12 +2772,13 @@ export function AutowebisionCustomersPage({
               {/* Both Card */}
               <button
                 type="button"
-                disabled={isAssigningUser}
+                disabled={isAssigningUser || (assignModalTarget.completedAssignmentPasswordRequired && !completedAssignmentPassword)}
                 onClick={() =>
                   handleExecuteAssignment(
                     assignModalTarget.customer.customerId,
                     assignModalTarget.user.email,
                     undefined,
+                    completedAssignmentPassword,
                   )
                 }
                 className="flex-1 min-w-[100px] h-28 flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 hover:shadow-sm transition-all text-slate-800 hover:text-indigo-700 group disabled:opacity-50"
