@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
+  ArrowLeft,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   CreditCard,
@@ -12,9 +14,11 @@ import {
   Mail,
   Package,
   ShoppingBag,
+  Tag,
   User,
   X,
 } from 'lucide-react'
+import { validateCoupon, type CouponCode } from '../../../api/coupons.api'
 import {
   fetchSalesPackages,
   type BuyLeadPlanResult,
@@ -132,6 +136,11 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
+  const [couponInput, setCouponInput] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponCode | null>(null)
+  const [couponLoading, setCouponLoading] = useState(false)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [salesDetailsOpen, setSalesDetailsOpen] = useState(false)
   const [secretKey, setSecretKey] = useState('')
   const [showSecretKey, setShowSecretKey] = useState(false)
 
@@ -198,6 +207,38 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
 
   const selectedPackage = visiblePackages.find((p) => p.key === packageKey) ?? visiblePackages[0]
   const selectedPrice = parseSuggestedAmountFromLabel(selectedPackage?.label ?? '')
+  const baseAmount = selectedPrice ? Number(selectedPrice) : 0
+  const discountAmount =
+    appliedCoupon && baseAmount > 0
+      ? Math.round((baseAmount * appliedCoupon.discountPercent) / 100)
+      : 0
+  const finalAmount = Math.max(0, baseAmount - discountAmount)
+
+  const handleApplyCoupon = async () => {
+    const trimmed = couponInput.trim().toUpperCase()
+    if (!trimmed) {
+      setCouponError('Enter a coupon code.')
+      return
+    }
+    setCouponLoading(true)
+    setCouponError(null)
+    try {
+      const coupon = await validateCoupon(trimmed)
+      setAppliedCoupon(coupon)
+      setCouponInput(coupon.code)
+    } catch (err: unknown) {
+      setAppliedCoupon(null)
+      setCouponError(err instanceof Error ? err.message : 'Invalid coupon code.')
+    } finally {
+      setCouponLoading(false)
+    }
+  }
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null)
+    setCouponInput('')
+    setCouponError(null)
+  }
 
   const handlePreviewTemplate = async () => {
     if (!selectedPackage) return
@@ -285,11 +326,15 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       setError('CC email is invalid.')
       return
     }
-    if (!selectedPrice) {
+    if (!selectedPrice || baseAmount <= 0) {
       setError('The selected package has no valid price. Select another package.')
       return
     }
-    const numericAmount = Number(selectedPrice)
+    if (finalAmount < MIN_LINK_AMOUNT || finalAmount > MAX_LINK_AMOUNT) {
+      setError(`Final amount after discount must be between ₹${MIN_LINK_AMOUNT} and ₹${MAX_LINK_AMOUNT.toLocaleString('en-IN')}.`)
+      return
+    }
+    const numericAmount = finalAmount
     const trimmedSecretKey = secretKey.trim()
     if (!trimmedSecretKey) {
       setError('Sales secret key is required.')
@@ -398,32 +443,46 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const labelClass = 'block text-[11px] font-semibold text-slate-600 mb-1'
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[92vh]">
-        {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-              <ShoppingBag className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold leading-tight">Buy Plan — Generate Payment Link</h2>
-              <p className="text-[11px] text-emerald-100 mt-0.5">
-                Auto-filled from lead &amp; your sales login · Amount in INR (₹)
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
-            aria-label="Close modal"
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+      <div className="w-full max-w-4xl" style={{ perspective: '1600px' }}>
+        <div
+          className="relative w-full transition-transform duration-500"
+          style={{
+            transformStyle: 'preserve-3d',
+            transform: previewOpen ? 'rotateY(180deg)' : 'rotateY(0deg)',
+          }}
+        >
+          {/* FRONT VIEW: Buy Plan Form / Result */}
+          <div
+            className={`bg-white rounded-2xl shadow-2xl w-full overflow-hidden border border-slate-200/80 flex flex-col max-h-[92vh] ${
+              previewOpen ? 'pointer-events-none select-none' : ''
+            }`}
+            style={{ backfaceVisibility: 'hidden' }}
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+            {/* Header */}
+            <div className="px-5 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold leading-tight">Buy Plan — Generate Payment Link</h2>
+                  <p className="text-[11px] text-emerald-100 mt-0.5">
+                    {businessName || ownerName || 'Lead'} · Payable in INR (₹)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-        <div className="p-6 overflow-y-auto space-y-5">
+            <div className="p-5 overflow-y-auto space-y-4">
           {result ? (
             <div className="space-y-4">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
@@ -613,28 +672,99 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <label className={labelClass} htmlFor="buy-plan-package">
-                    Package (/sales catalog) *
-                  </label>
-                  <select
-                    id="buy-plan-package"
-                    className={inputClass}
-                    value={selectedPackage?.key ?? ''}
-                    disabled={packagesLoading}
-                    onChange={(e) => setPackageKey(e.target.value)}
-                  >
-                    {visiblePackages.map((pkg) => (
-                      <option key={pkg.key} value={pkg.key}>
-                        {pkg.label}
-                      </option>
-                    ))}
-                  </select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                  <div>
+                    <label className={labelClass} htmlFor="buy-plan-package">
+                      Package (/sales catalog) *
+                    </label>
+                    <select
+                      id="buy-plan-package"
+                      className={inputClass}
+                      value={selectedPackage?.key ?? ''}
+                      disabled={packagesLoading}
+                      onChange={(e) => setPackageKey(e.target.value)}
+                    >
+                      {visiblePackages.map((pkg) => (
+                        <option key={pkg.key} value={pkg.key}>
+                          {pkg.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className={labelClass} htmlFor="buy-plan-coupon">
+                      Apply Coupon (optional)
+                    </label>
+                    <div className="flex gap-1.5">
+                      <div className="relative flex-1">
+                        <Tag className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="buy-plan-coupon"
+                          type="text"
+                          className={`${inputClass} pl-8 uppercase`}
+                          value={couponInput}
+                          disabled={Boolean(appliedCoupon) || couponLoading || submitting}
+                          onChange={(e) => {
+                            setCouponInput(e.target.value.toUpperCase())
+                            if (couponError) setCouponError(null)
+                          }}
+                          placeholder="Enter coupon code"
+                        />
+                      </div>
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          onClick={handleRemoveCoupon}
+                          disabled={submitting}
+                          className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 cursor-pointer shrink-0"
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          disabled={couponLoading || submitting || !couponInput.trim()}
+                          className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        >
+                          {couponLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                          <span>Apply</span>
+                        </button>
+                      )}
+                    </div>
+                    {couponError && (
+                      <p className="mt-1 text-[11px] font-medium text-rose-600">{couponError}</p>
+                    )}
+                    {appliedCoupon && (
+                      <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                        Applied <strong>{appliedCoupon.code}</strong> ({appliedCoupon.name}) — {appliedCoupon.discountPercent}% off
+                      </p>
+                    )}
+                  </div>
                 </div>
+
+                {baseAmount > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-3 text-slate-600">
+                      <span>
+                        Package Price: <strong className="text-slate-900">₹{baseAmount.toLocaleString('en-IN')}</strong>
+                      </span>
+                      {appliedCoupon && (
+                        <span className="text-emerald-700">
+                          Discount ({appliedCoupon.discountPercent}%): <strong>-₹{discountAmount.toLocaleString('en-IN')}</strong>
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-slate-900">
+                      Payable: <span className="text-emerald-700">₹{finalAmount.toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Customer & Lead Details */}
-              <div className="space-y-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                     <User className="w-4 h-4 text-blue-600" />
@@ -736,69 +866,85 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                 </div>
               </div>
 
-              {/* Sales Person & CC Details */}
-              <div className="space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                  <CreditCard className="w-4 h-4 text-indigo-600" />
-                  <span>Sales Person Details (Auto-filled from Login)</span>
-                </div>
+              {/* Sales Person & CC Details (Collapsible to keep UI clean) */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/50 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setSalesDetailsOpen((v) => !v)}
+                  className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CreditCard className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span className="text-xs font-bold text-slate-800">Sales &amp; CC Details</span>
+                    <span className="text-[11px] text-slate-500 truncate">
+                      ({salesName || 'Sales'}{ccEmail ? ` · ${ccType.toUpperCase()}: ${ccEmail}` : ''})
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                      salesDetailsOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={labelClass}>Sales Person Name *</label>
-                    <input
-                      type="text"
-                      className={inputClass}
-                      value={salesName}
-                      onChange={(e) => setSalesName(e.target.value)}
-                      placeholder="Sales person name"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Sales Person Email</label>
-                    <input
-                      type="email"
-                      className={inputClass}
-                      value={salesEmail}
-                      onChange={(e) => setSalesEmail(e.target.value)}
-                      placeholder="you@mbgcard.com"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Sales Person Contact</label>
-                    <input
-                      type="tel"
-                      className={inputClass}
-                      value={salesPhone}
-                      onChange={(e) => setSalesPhone(e.target.value)}
-                      placeholder="Your contact number"
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="col-span-2">
-                      <label className={labelClass}>CC Email</label>
+                {salesDetailsOpen && (
+                  <div className="p-4 pt-2 border-t border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white">
+                    <div>
+                      <label className={labelClass}>Sales Person Name *</label>
                       <input
-                        type="email"
+                        type="text"
                         className={inputClass}
-                        value={ccEmail}
-                        onChange={(e) => setCcEmail(e.target.value)}
-                        placeholder="cc@mbgcard.com"
+                        value={salesName}
+                        onChange={(e) => setSalesName(e.target.value)}
+                        placeholder="Sales person name"
+                        required
                       />
                     </div>
                     <div>
-                      <label className={labelClass}>Type</label>
-                      <select
+                      <label className={labelClass}>Sales Person Email</label>
+                      <input
+                        type="email"
                         className={inputClass}
-                        value={ccType}
-                        onChange={(e) => setCcType(e.target.value as 'cc' | 'bcc')}
-                      >
-                        <option value="cc">CC</option>
-                        <option value="bcc">BCC</option>
-                      </select>
+                        value={salesEmail}
+                        onChange={(e) => setSalesEmail(e.target.value)}
+                        placeholder="you@mbgcard.com"
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Sales Person Contact</label>
+                      <input
+                        type="tel"
+                        className={inputClass}
+                        value={salesPhone}
+                        onChange={(e) => setSalesPhone(e.target.value)}
+                        placeholder="Your contact number"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="col-span-2">
+                        <label className={labelClass}>CC Email</label>
+                        <input
+                          type="email"
+                          className={inputClass}
+                          value={ccEmail}
+                          onChange={(e) => setCcEmail(e.target.value)}
+                          placeholder="cc@mbgcard.com"
+                        />
+                      </div>
+                      <div>
+                        <label className={labelClass}>Type</label>
+                        <select
+                          className={inputClass}
+                          value={ccType}
+                          onChange={(e) => setCcType(e.target.value as 'cc' | 'bcc')}
+                        >
+                          <option value="cc">CC</option>
+                          <option value="bcc">BCC</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
@@ -856,46 +1002,68 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer"
-                >
-                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{submitting ? 'Generating Link...' : 'Generate Payment Link'}</span>
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>
+                      {submitting
+                        ? 'Generating Link...'
+                        : finalAmount > 0
+                          ? `Generate Payment Link (₹${finalAmount.toLocaleString('en-IN')})`
+                          : 'Generate Payment Link'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
+            </div>
+          </div>
 
-      {previewOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={() => setPreviewOpen(false)}
-        >
+          {/* BACK VIEW: Package Email Template Preview (card flip) */}
           <div
-            className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+            className={`absolute inset-0 bg-white rounded-2xl shadow-2xl w-full overflow-hidden border border-slate-200/80 flex flex-col max-h-[92vh] ${
+              previewOpen ? '' : 'pointer-events-none select-none'
+            }`}
+            style={{
+              backfaceVisibility: 'hidden',
+              transform: 'rotateY(180deg)',
+            }}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                <Eye className="w-4 h-4 text-blue-600" />
-                <span>Template Preview{selectedPackage ? ` — ${selectedPackage.label}` : ''}</span>
+            <div className="px-5 py-3.5 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(false)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold text-white cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold truncate">
+                    Template Preview{selectedPackage ? ` — ${selectedPackage.label}` : ''}
+                  </h3>
+                  <p className="text-[11px] text-slate-300 truncate">
+                    Email preview for {ownerName || 'Customer'}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
-                onClick={() => setPreviewOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
-                aria-label="Close template preview"
+                onClick={onClose}
+                className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+                aria-label="Close modal"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-auto bg-slate-100 p-3 min-h-[400px]">
+
+            <div className="flex-1 overflow-auto bg-slate-100 p-4">
               {previewLoading && (
-                <div className="flex h-80 items-center justify-center gap-2 text-xs font-medium text-slate-600">
+                <div className="flex h-full min-h-[380px] items-center justify-center gap-2 text-xs font-medium text-slate-600">
                   <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
                   <span>Loading template preview...</span>
                 </div>
@@ -910,13 +1078,13 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   title="Sales Proposal Template Preview"
                   srcDoc={previewHtml}
                   sandbox="allow-same-origin"
-                  className="w-full h-[68vh] rounded-lg border border-slate-200 bg-white"
+                  className="w-full h-full min-h-[460px] rounded-xl border border-slate-200 bg-white"
                 />
               )}
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }
