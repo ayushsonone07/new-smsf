@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from 'react'
-import { formatIfDate } from '../../../utils/displayDate'
+import { formatApiDate, formatIfDate } from '../../../utils/displayDate'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import { useIsFetching, useQuery, type Query } from '@tanstack/react-query'
@@ -1867,17 +1867,7 @@ export function CustomersListModal({
                           (rowDetails as any)?.createdAt ||
                           customer.contactDate
                         if (!raw || raw === '—') return '—'
-                        const p = new Date(raw)
-                        return isNaN(p.getTime())
-                          ? String(raw)
-                          : p.toLocaleString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              hour12: true,
-                            })
+                        return formatApiDate(raw, true)
                       })()
                     }
                   />
@@ -1892,14 +1882,7 @@ export function CustomersListModal({
                           (serviceRow as any)?.serviceExpiration ||
                           customer.serviceMonths
                         if (!raw) return 'Not Available'
-                        const p = new Date(raw)
-                        return isNaN(p.getTime())
-                          ? String(raw)
-                          : p.toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })
+                        return formatApiDate(raw, false)
                       })()
                     }
                   />

@@ -1,5 +1,5 @@
 import { motion, type Variants } from 'framer-motion'
-import { Loader2 } from 'lucide-react'
+import { Loader2, CircleAlert } from 'lucide-react'
 import { ROLE_META } from './roleMeta'
 import type { DepartmentUser } from '../../../features/departments/head/types/head.types'
 
@@ -8,9 +8,12 @@ export interface UserDetailsProps {
   onAttendanceToggle?: (user: DepartmentUser, checked: boolean) => void | Promise<void>
   onSeniorUserToggle?: (user: DepartmentUser, checked: boolean) => void | Promise<void>
   onHelpTicketsToggle?: (user: DepartmentUser, checked: boolean) => void | Promise<void>
+  onEmployeeStatusChange?: (user: DepartmentUser, isEmployeeActive: boolean) => void | Promise<void>
+  onReviewOffboarding?: (user: DepartmentUser) => void | Promise<void>
   isUpdatingAttendance?: boolean
   isUpdatingSenior?: boolean
   isUpdatingHelpTickets?: boolean
+  isUpdatingEmployment?: boolean
   canManage?: boolean
 }
 
@@ -30,9 +33,12 @@ export function UserDetails({
   onAttendanceToggle,
   onSeniorUserToggle,
   onHelpTicketsToggle,
+  onEmployeeStatusChange,
+  onReviewOffboarding,
   isUpdatingAttendance = false,
   isUpdatingSenior = false,
   isUpdatingHelpTickets = false,
+  isUpdatingEmployment = false,
   canManage = true,
 }: UserDetailsProps) {
   const rows: { label: string; value: string }[] = [
@@ -49,6 +55,9 @@ export function UserDetails({
   const isPresent = Boolean(user.isPresentToday)
   const isSenior = Boolean(user.isSeniorUser)
   const isHelpTickets = Boolean(user.isAddUserDb)
+  const isEmployeeActive = user.isEmployeeActive !== false
+  const incompleteCustomerCount = Number(user.uncompletedCustomerCount ?? 0)
+  const cannotOffboard = isEmployeeActive && incompleteCustomerCount > 0
 
   return (
     <motion.div
@@ -109,6 +118,50 @@ export function UserDetails({
           </div>
         </div>
       </motion.div>
+
+      {onEmployeeStatusChange ? (
+        <motion.div
+          variants={detailItemVariants}
+          className="user-details__item user-details__item--control"
+        >
+          <span>EX EMPLOYEE</span>
+          <div className="user-details__control-row">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!isEmployeeActive}
+              aria-label="Mark user as ex employee"
+              disabled={isUpdatingEmployment || !canManage || cannotOffboard}
+              className={`toggle-switch toggle-switch--employee ${!isEmployeeActive ? 'on' : ''}`}
+              onClick={() => onEmployeeStatusChange(user, !isEmployeeActive)}
+              title={cannotOffboard ? 'Complete all assigned customers first' : !canManage ? 'Permission required' : isEmployeeActive ? 'Mark as ex employee' : 'Restore employee access'}
+            >
+              <span style={{ pointerEvents: 'none' }} />
+            </button>
+            {isUpdatingEmployment ? (
+              <span className="user-details__spinner-wrap">
+                <Loader2 className="animate-spin" size={14} />
+                <span>Updating…</span>
+              </span>
+            ) : (
+              <span className={`user-details__badge ${isEmployeeActive ? 'user-details__badge--present' : 'user-details__badge--absent'}`}>
+                {isEmployeeActive ? 'Active' : 'Ex employee'}
+              </span>
+            )}
+          </div>
+          {cannotOffboard ? (
+            <button
+              type="button"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800"
+              onClick={() => onReviewOffboarding?.(user)}
+              disabled={!canManage || isUpdatingEmployment}
+            >
+              <CircleAlert size={14} />
+              Complete {incompleteCustomerCount} customer{incompleteCustomerCount === 1 ? '' : 's'} first
+            </button>
+          ) : null}
+        </motion.div>
+      ) : null}
 
       {/* SENIOR USER TOGGLE */}
       <motion.div

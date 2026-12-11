@@ -3,6 +3,7 @@ import { useDebounce } from '../../../../hooks/useDebounce'
 import { Button } from '../../../../components/ui/Button'
 import { Pill } from '../../../../components/ui/Pill'
 import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog'
+import { Modal } from '../../../../components/ui/Modal'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { SearchBar } from '../../../../components/head/shared/SearchBar'
 import { SectionCard } from '../../../../components/head/shared/SectionCard'
@@ -45,10 +46,14 @@ import {
 } from '../utils/userColumnMatch'
 import { resolveDeptFromPath } from '../utils/routeUtils'
 import { useQuery } from '@tanstack/react-query'
-import { fetchUsersByDepartmentType } from '../../../../api/autowebsion.api'
+import {
+  fetchUsersByDepartmentType,
+  fetchAutowebEmployeeOffboardingCheck,
+  updateAutowebEmployeeStatus,
+} from '../../../../api/autowebsion.api'
 import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.api'
 import { notifyUserCreated, notifyUserDeleted, notifyUserUpdated } from '../../../../api/notification-factory'
-import { UserCog, UserPlus, Building, Download, BookOpen, UsersRound } from 'lucide-react'
+import { Building, Download, BookOpen, UsersRound, UserRoundX, Loader2, CircleAlert } from 'lucide-react'
 import type { DepartmentUserColumnKey } from '../../../../components/head/users/DepartmentUsersTable'
 import type { OnboardingDashboardCustomerDTO } from '../../../../api/onboarding-dashboard.api'
 import type {
@@ -126,6 +131,14 @@ export function DepartmentUsersPage() {
   const [updatingAttendanceFor, setUpdatingAttendanceFor] = useState<string | null>(null)
   const [updatingSeniorFor, setUpdatingSeniorFor] = useState<string | null>(null)
   const [updatingHelpTicketsFor, setUpdatingHelpTicketsFor] = useState<string | null>(null)
+  const [autowebUserTab, setAutowebUserTab] = useState<'active' | 'exEmployees'>('active')
+  const [updatingEmploymentFor, setUpdatingEmploymentFor] = useState<string | null>(null)
+  const [offboardingReview, setOffboardingReview] = useState<{
+    user: DepartmentUser
+    isLoading: boolean
+    blockers: Array<{ customerId: number | null; businessName: string; serviceType: string; status: string }>
+    error?: string
+  } | null>(null)
 
 
   async function handleLoginAs(targetUser: DepartmentUser) {
@@ -185,11 +198,10 @@ export function DepartmentUsersPage() {
     )
   }, [deptType])
 
-  const [autowebUserTab, setAutowebUserTab] = useState<'users' | 'subUsers' | 'autowebisionUsers'>('autowebisionUsers')
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)
 
-  // Reset page when search or tab changes
+  // Reset page when the search or active/ex-employee tab changes.
   useEffect(() => {
     setPage(0)
   }, [debouncedSearch, autowebUserTab])
@@ -197,15 +209,14 @@ export function DepartmentUsersPage() {
   // Hit exact Autowebsion user endpoint: GET /api/autowebision/users/department/{departmentType}?page=0&size=10
   const autowebUsersQuery = useQuery({
     queryKey: ['autowebisionUsersDept', autowebUserTab, debouncedSearch.trim(), page, pageSize],
-    queryFn: async () => {
-      const targetDept =
-        autowebUserTab === 'autowebisionUsers'
-          ? 'AUTOWEBSION_DEPARTMENT'
-          : autowebUserTab === 'users'
-            ? 'WEBSITE_DEPARTMENT'
-            : 'AUTOMATION_DEPARTMENT'
-      return fetchUsersByDepartmentType(targetDept, page, pageSize, debouncedSearch.trim() || undefined)
-    },
+    queryFn: () =>
+      fetchUsersByDepartmentType(
+        'AUTOWEBSION_DEPARTMENT',
+        page,
+        pageSize,
+        debouncedSearch.trim() || undefined,
+        autowebUserTab === 'active',
+      ),
     enabled: isAutowebsionDept,
   })
 
@@ -213,15 +224,13 @@ export function DepartmentUsersPage() {
   const autowebTabCountsQuery = useQuery({
     queryKey: ['autowebisionDeptTabCounts'],
     queryFn: async () => {
-      const [r1, r2, rAuto] = await Promise.allSettled([
-        fetchUsersByDepartmentType('WEBSITE_DEPARTMENT', 0, 1),
-        fetchUsersByDepartmentType('AUTOMATION_DEPARTMENT', 0, 1),
-        fetchUsersByDepartmentType('AUTOWEBSION_DEPARTMENT', 0, 1),
+      const [activeResponse, exResponse] = await Promise.all([
+        fetchUsersByDepartmentType('AUTOWEBSION_DEPARTMENT', 0, 1, undefined, true),
+        fetchUsersByDepartmentType('AUTOWEBSION_DEPARTMENT', 0, 1, undefined, false),
       ])
       return {
-        dept1Count: r1.status === 'fulfilled' ? (r1.value?.totalElements ?? 0) : 0,
-        dept2Count: r2.status === 'fulfilled' ? (r2.value?.totalElements ?? 0) : 0,
-        autowebCount: rAuto.status === 'fulfilled' ? (rAuto.value?.totalElements ?? 118) : 118,
+        autowebCount: activeResponse?.totalElements ?? 0,
+        exEmployeeCount: exResponse?.totalElements ?? 0,
       }
     },
     enabled: isAutowebsionDept,
@@ -453,6 +462,8 @@ export function DepartmentUsersPage() {
         presentDays: u.presentDays ?? (isPresent ? 1 : 0),
         absentDays: u.absentDays ?? (isPresent ? 0 : 1),
         isPresentToday: isPresent,
+        isEmployeeActive: u.isEmployeeActive !== false,
+        uncompletedCustomerCount: Number(u.uncompletedCustomerCount ?? 0),
         dynamicValues: { ...u } as Record<string, unknown>,
       }
     })
@@ -528,8 +539,10 @@ export function DepartmentUsersPage() {
     try {
       const currentUser = session?.user
       const deptType =
-        currentUser?.departmentType ||
-        (departmentId === 'google' ? 'GOOGLE_DEPARTMENT' : 'ONBOARDING_DEPARTMENT')
+        isAutowebsionDept
+          ? 'AUTOWEBSION_DEPARTMENT'
+          : currentUser?.departmentType ||
+            (departmentId === 'google' ? 'GOOGLE_DEPARTMENT' : 'ONBOARDING_DEPARTMENT')
 
       await createDepartmentUser({
         username: (values.username || values.name || '').trim(),
@@ -650,6 +663,52 @@ export function DepartmentUsersPage() {
       setToast({ type: 'error', title: 'Attendance Error', message: msg })
     } finally {
       setUpdatingAttendanceFor(null)
+    }
+  }
+
+  async function handleReviewOffboarding(targetUser: DepartmentUser) {
+    const numericId = resolveUserId(targetUser)
+    if (!numericId) {
+      notify.error('Unable to open customer completion details for this user.')
+      return
+    }
+    setOffboardingReview({ user: targetUser, isLoading: true, blockers: [] })
+    try {
+      const response = await fetchAutowebEmployeeOffboardingCheck(numericId)
+      const data = response?.data ?? response
+      setOffboardingReview({
+        user: targetUser,
+        isLoading: false,
+        blockers: Array.isArray(data?.blockers) ? data.blockers : [],
+      })
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to load assigned customers.'
+      setOffboardingReview({ user: targetUser, isLoading: false, blockers: [], error: message })
+    }
+  }
+
+  async function handleEmploymentStatusToggle(targetUser: DepartmentUser, isEmployeeActive: boolean) {
+    const numericId = resolveUserId(targetUser)
+    if (!numericId) {
+      notify.error('A valid user ID is required to update employment status.')
+      return
+    }
+    if (!isEmployeeActive && Number(targetUser.uncompletedCustomerCount ?? 0) > 0) {
+      await handleReviewOffboarding(targetUser)
+      return
+    }
+
+    setUpdatingEmploymentFor(targetUser.id)
+    try {
+      await updateAutowebEmployeeStatus(numericId, isEmployeeActive)
+      notify.success(isEmployeeActive ? 'Employee status restored.' : 'User marked as ex employee.')
+      await Promise.all([autowebUsersQuery.refetch(), autowebTabCountsQuery.refetch()])
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to update employment status.'
+      notify.error('Failed to update employee status', { description: message })
+      if (!isEmployeeActive) await handleReviewOffboarding(targetUser)
+    } finally {
+      setUpdatingEmploymentFor(null)
     }
   }
 
@@ -816,84 +875,32 @@ export function DepartmentUsersPage() {
         <div className="space-y-4 mb-4">
           {/* Top Toolbar: Tabs on left, Actions on right */}
           <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
-            {/* Tabs: Department 1, Department 2, AUTOWEBSION */}
-            {/* Phones: icon + count only (full name in the tooltip / screen-reader label). */}
+            {/* Active and former employees have separate views. */}
             <div className="flex w-full items-center gap-1 rounded-xl bg-slate-100/90 p-1.5 border border-slate-200/80 sm:inline-flex sm:w-auto">
               <button
                 type="button"
-                title="Department 1"
-                onClick={() => {
-                  setAutowebUserTab('users')
-                  setSearch('')
-                }}
-                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
-                  autowebUserTab === 'users'
-                    ? 'bg-white text-blue-600 shadow-sm'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                }`}
-              >
-                <UserCog className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Department 1</span>
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    autowebUserTab === 'users'
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {autowebTabCountsQuery.data?.dept1Count ?? 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                title="Department 2"
-                onClick={() => {
-                  setAutowebUserTab('subUsers')
-                  setSearch('')
-                }}
-                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
-                  autowebUserTab === 'subUsers'
-                    ? 'bg-white text-blue-600 shadow-sm'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                }`}
-              >
-                <UserPlus className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">Department 2</span>
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    autowebUserTab === 'subUsers'
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
-                >
-                  {autowebTabCountsQuery.data?.dept2Count ?? 0}
-                </span>
-              </button>
-
-              <button
-                type="button"
                 title="AUTOWEBSION"
-                onClick={() => {
-                  setAutowebUserTab('autowebisionUsers')
-                  setSearch('')
-                }}
-                className={`h-9 inline-flex flex-1 items-center justify-center rounded-lg px-2.5 text-xs sm:flex-none sm:px-3.5 sm:text-sm font-semibold transition-all ${
-                  autowebUserTab === 'autowebisionUsers'
-                    ? 'bg-white text-purple-600 shadow-sm'
-                    : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                }`}
+                onClick={() => setAutowebUserTab('active')}
+                className={`h-9 inline-flex items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-all ${autowebUserTab === 'active' ? 'bg-white text-purple-600 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`}
               >
                 <Building className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">AUTOWEBSION</span>
+                <span>AUTOWEBSION</span>
                 <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    autowebUserTab === 'autowebisionUsers'
-                      ? 'bg-purple-100 text-purple-800'
-                      : 'bg-slate-200 text-slate-600'
-                  }`}
+                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${autowebUserTab === 'active' ? 'bg-purple-100 text-purple-800' : 'bg-slate-200 text-slate-600'}`}
                 >
-                  {autowebTabCountsQuery.data?.autowebCount ?? 118}
+                  {autowebTabCountsQuery.data?.autowebCount ?? '…'}
+                </span>
+              </button>
+              <button
+                type="button"
+                title="Ex employees"
+                onClick={() => setAutowebUserTab('exEmployees')}
+                className={`h-9 inline-flex items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-all ${autowebUserTab === 'exEmployees' ? 'bg-white text-rose-600 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`}
+              >
+                <UserRoundX className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
+                <span>Ex employees</span>
+                <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${autowebUserTab === 'exEmployees' ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-600'}`}>
+                  {autowebTabCountsQuery.data?.exEmployeeCount ?? '…'}
                 </span>
               </button>
             </div>
@@ -946,13 +953,7 @@ export function DepartmentUsersPage() {
           <SearchBar
             value={search}
             onChange={handleSearchChange}
-            placeholder={
-              autowebUserTab === 'users'
-                ? 'Search Department 1 by name, number or email...'
-                : autowebUserTab === 'subUsers'
-                  ? 'Search Department 2 by name, number or email...'
-                  : 'Search by name, number or email...'
-            }
+            placeholder="Search by name, number or email..."
           />
         </div>
       ) : (
@@ -990,11 +991,7 @@ export function DepartmentUsersPage() {
       <SectionCard
         title={
           isAutowebsionDept
-            ? autowebUserTab === 'autowebisionUsers'
-              ? 'AUTOWEBSION Users'
-              : autowebUserTab === 'users'
-                ? 'Department 1 Users'
-                : 'Department 2 Users'
+            ? autowebUserTab === 'active' ? 'AUTOWEBSION Users' : 'Ex Employees'
             : 'Department Users'
         }
         meta={
@@ -1028,7 +1025,9 @@ export function DepartmentUsersPage() {
                   ? 'Loading users…'
                   : autowebUsersQuery.isError
                     ? 'Unable to load users. Please try again.'
-                    : 'No users found.'
+                    : autowebUserTab === 'active'
+                      ? 'No active Autowebsion users found.'
+                      : 'No ex employees found.'
                 : departmentUsersQuery.isLoading
                   ? 'Loading users…'
                   : departmentUsersQuery.isError
@@ -1054,9 +1053,12 @@ export function DepartmentUsersPage() {
                 onAttendanceToggle={handleAttendanceToggle}
                 onSeniorUserToggle={handleSeniorUserToggle}
                 onHelpTicketsToggle={handleHelpTicketsToggle}
+                onEmployeeStatusChange={isAutowebsionDept && user.rawRole !== 'DEPARTMENT_HEAD' ? handleEmploymentStatusToggle : undefined}
+                onReviewOffboarding={isAutowebsionDept && user.rawRole !== 'DEPARTMENT_HEAD' ? handleReviewOffboarding : undefined}
                 isUpdatingAttendance={updatingAttendanceFor === user.id}
                 isUpdatingSenior={updatingSeniorFor === user.id}
                 isUpdatingHelpTickets={updatingHelpTicketsFor === user.id}
+                isUpdatingEmployment={updatingEmploymentFor === user.id}
                 canManage={canManageUsers}
               />
             )}
@@ -1168,6 +1170,46 @@ export function DepartmentUsersPage() {
           isRefreshing={memberDetailsQuery.isFetching && !memberDetailsQuery.isLoading}
         />
       ) : null}
+
+      <Modal
+        open={Boolean(offboardingReview)}
+        onClose={() => setOffboardingReview(null)}
+        title="Complete customers first"
+        description={offboardingReview?.user.name || offboardingReview?.user.email}
+        size="md"
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+            <p>Marking this user as an ex employee is available only after every assigned customer service is marked <strong>Completed</strong>. Pending and in-progress services must be finished first.</p>
+          </div>
+          {offboardingReview?.isLoading ? (
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-600">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading assigned customers…
+            </div>
+          ) : offboardingReview?.error ? (
+            <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{offboardingReview.error}</p>
+          ) : offboardingReview?.blockers.length ? (
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              {offboardingReview.blockers.map((blocker, index) => (
+                <div key={`${blocker.customerId ?? 'customer'}-${blocker.serviceType}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{blocker.businessName || 'Customer'}</p>
+                    <p className="text-xs text-slate-500">{blocker.serviceType}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">{blocker.status.replaceAll('_', ' ')}</span>
+                </div>
+              ))}
+            </div>
+          ) : offboardingReview ? (
+            <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">All assigned customer services are completed. Refresh the users list to update the toggle.</p>
+          ) : null}
+          <div className="flex justify-end border-t border-slate-100 pt-3">
+            <Button variant="secondary" onClick={() => setOffboardingReview(null)}>Close</Button>
+          </div>
+        </div>
+      </Modal>
 
     </>
   )

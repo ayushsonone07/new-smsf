@@ -158,6 +158,9 @@ const ServiceFlowsDirectoryPage = lazy(() =>
 const PlanManagementPage = lazy(() =>
   import('../features/plans/pages/PlanManagementPage').then((module) => ({ default: module.PlanManagementPage })),
 )
+const CouponsPage = lazy(() =>
+  import('../features/coupons/pages/CouponsPage').then((module) => ({ default: module.CouponsPage })),
+)
 const CustomerPaymentPage = lazy(() =>
   import('../features/payment/pages/CustomerPaymentPage').then((module) => ({ default: module.CustomerPaymentPage })),
 )
@@ -625,6 +628,13 @@ const adminPlansRoute = createRoute({
   beforeLoad: requireRole('ADMIN', 'HEAD'),
 })
 
+const adminCouponsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/coupons',
+  component: CouponsPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const plansAliasRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/plans',
@@ -1082,6 +1092,7 @@ const routeTree = rootRoute.addChildren([
     adminBulkEmailRoute,
     salesSummaryAliasRoute,
     adminPlansRoute,
+    adminCouponsRoute,
     plansAliasRoute,
     forbiddenRoute,
   ]),

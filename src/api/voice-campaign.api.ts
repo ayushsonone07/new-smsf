@@ -259,16 +259,29 @@ export interface LaunchAirtelObdCampaignInput {
   phoneNumbers: string[]
   audioUrl: string
   allowedInput?: string
+  callPurpose?: string
+}
+
+interface AirtelObdCampaignResult {
+  success: boolean
+  campaignName: string
+  campaignId?: string
+  airtelResponse?: { success?: boolean; campaignId?: string; message?: string }
 }
 
 export async function getAirtelObdResponses(query: {
   dtmf?: string
+  campaignName?: string
+  campaignId?: string
   page?: number
   size?: number
 } = {}): Promise<AirtelObdResponsePage> {
   const qs = queryString(query as Record<string, unknown>)
   const endpoint = `${VOICE_API_BASE}/airtel/responses${qs ? `?${qs}` : ''}`
   const response = await authedApiRequest<any>(endpoint)
+  if (query.campaignName && response?.message === 'Notification service offline') {
+    throw new Error(response.message)
+  }
   if (response && typeof response === 'object') {
     if (response.data && !Array.isArray(response.data) && ('data' in response.data || 'content' in response.data)) {
       return response.data
@@ -278,8 +291,8 @@ export async function getAirtelObdResponses(query: {
   return { data: [], totalElements: 0, totalPage: 0, pageNumber: 0, elementSize: 20 }
 }
 
-export async function launchAirtelObdCampaign(input: LaunchAirtelObdCampaignInput): Promise<any> {
-  return authedApiRequest<any>(`${VOICE_API_BASE}/airtel/obd/campaigns`, {
+export async function launchAirtelObdCampaign(input: LaunchAirtelObdCampaignInput): Promise<AirtelObdCampaignResult> {
+  return authedApiRequest<AirtelObdCampaignResult>(`${VOICE_API_BASE}/airtel/obd/campaigns`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),

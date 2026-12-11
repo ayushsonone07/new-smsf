@@ -57,6 +57,7 @@ export type NavPath =
   | '/admin/airtel-service'
   | '/admin/config'
   | '/admin/fetch-rc'
+  | '/admin/coupons'
   | '/head'
   | '/users'
 
@@ -198,6 +199,7 @@ export const NAV_ITEMS: NavItem[] = [
     ['/admin/airtel-service', 'Airtel Service', PhoneCall, ['/admin/airtel-service', '/airtel-service']],
     ['/admin/config', 'Configuration', Settings, ['/admin/config', '/config']],
     ['/admin/fetch-rc', 'Routes & Columns', Route, ['/admin/fetch-rc']],
+    ['/admin/coupons', 'Coupons', Ticket, ['/admin/coupons']],
   ] as const).map(([to, label, icon, prefixes]): NavItem => ({
     to,
     label,

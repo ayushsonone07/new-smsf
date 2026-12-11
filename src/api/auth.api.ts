@@ -438,34 +438,24 @@ export async function requestCustomerLoginOtp(
   return { sent: Boolean(response?.data?.sent ?? true) }
 }
 
-export async function verifyCustomerLoginOtp(
-  identifier: string,
-  otp: string,
-): Promise<AuthSession> {
-  const response = await apiRequest<{
-    data?: {
-      token?: string
-      customer?: {
-        id?: string
-        name?: string
-        email?: string
-        role?: string
-        phoneNumber?: string
-      }
+type CustomerPortalAuthPayload = {
+  data?: {
+    token?: string
+    customer?: {
+      id?: string
+      name?: string
+      email?: string
+      role?: string
+      phoneNumber?: string
     }
-    error?: string
-  }>(
-    '/api/portal/verify-otp',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        identifier: identifier.trim(),
-        otp: otp.trim(),
-      }),
-    },
-    true,
-  )
+  }
+  error?: string
+}
 
+function mapCustomerPortalAuthResponse(
+  response: CustomerPortalAuthPayload | undefined,
+  invalidMsg: string,
+): AuthSession {
   if (response?.error) {
     throw new Error(response.error)
   }
@@ -473,7 +463,7 @@ export async function verifyCustomerLoginOtp(
   const token = response?.data?.token
   const customer = response?.data?.customer
   if (!token || !customer) {
-    throw new Error('Invalid OTP verification response from server.')
+    throw new Error(invalidMsg)
   }
 
   return {
@@ -487,4 +477,54 @@ export async function verifyCustomerLoginOtp(
       phoneNumber: customer.phoneNumber || '',
     },
   }
+}
+
+export async function verifyCustomerLoginOtp(
+  identifier: string,
+  otp: string,
+): Promise<AuthSession> {
+  const response = await apiRequest<CustomerPortalAuthPayload>(
+    '/api/portal/verify-otp',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        identifier: identifier.trim(),
+        otp: otp.trim(),
+      }),
+    },
+    true,
+  )
+
+  return mapCustomerPortalAuthResponse(response, 'Invalid OTP verification response from server.')
+}
+
+export async function requestCustomerMagicLink(email: string): Promise<{ sent: boolean }> {
+  const response = await apiRequest<{
+    data?: { sent?: boolean }
+    error?: string
+  }>(
+    '/api/portal/request-magic-link',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim() }),
+    },
+    true,
+  )
+  if (response?.error) {
+    throw new Error(response.error)
+  }
+  return { sent: Boolean(response?.data?.sent ?? true) }
+}
+
+export async function verifyCustomerMagicLink(token: string): Promise<AuthSession> {
+  const response = await apiRequest<CustomerPortalAuthPayload>(
+    '/api/portal/verify-magic-link',
+    {
+      method: 'POST',
+      body: JSON.stringify({ token: token.trim() }),
+    },
+    true,
+  )
+
+  return mapCustomerPortalAuthResponse(response, 'Invalid magic link response from server.')
 }
