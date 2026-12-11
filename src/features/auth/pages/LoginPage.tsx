@@ -28,7 +28,7 @@ export function LoginPage() {
   const [showForgotPassword, setShowForgotPassword] = useState(false)
   const [focused, setFocused] = useState<'email' | 'password' | null>(null)
   const [shake, setShake] = useState(false)
-  const [loginMode, setLoginMode] = useState<'password' | 'otp' | 'magic'>('password')
+  const [loginMode, setLoginMode] = useState<'password' | 'otp' | 'magic'>('magic')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [otpLoading, setOtpLoading] = useState(false)
@@ -242,23 +242,25 @@ export function LoginPage() {
           </button>
         </form>
 
-        {loginMode === 'password' ? <div className="login-divider login-divider--alternatives">or sign in with</div> : null}
+        <div className="login-divider login-divider--alternatives">or use another sign-in method</div>
         <div className="login-alternatives">
           <button
             type="button"
-            onClick={() => changeLoginMode(loginMode === 'otp' ? 'password' : 'otp')}
+            onClick={() => changeLoginMode(loginMode === 'otp' ? 'magic' : 'otp')}
             aria-pressed={loginMode === 'otp'}
             className={`login-alternative ${loginMode === 'otp' ? 'is-active' : ''}`}
           >
-            <Smartphone size={17} aria-hidden="true" />{loginMode === 'otp' ? 'Use password' : 'OTP'}
+            {loginMode === 'otp' ? <Sparkles size={17} aria-hidden="true" /> : <Smartphone size={17} aria-hidden="true" />}
+            {loginMode === 'otp' ? 'Magic link' : 'OTP'}
           </button>
           <button
             type="button"
-            onClick={() => changeLoginMode(loginMode === 'magic' ? 'password' : 'magic')}
-            aria-pressed={loginMode === 'magic'}
-            className={`login-alternative ${loginMode === 'magic' ? 'is-active' : ''}`}
+            onClick={() => changeLoginMode(loginMode === 'password' ? 'magic' : 'password')}
+            aria-pressed={loginMode === 'password'}
+            className={`login-alternative ${loginMode === 'password' ? 'is-active' : ''}`}
           >
-            <Sparkles size={17} aria-hidden="true" />{loginMode === 'magic' ? 'Use password' : 'Magic link'}
+            {loginMode === 'password' ? <Sparkles size={17} aria-hidden="true" /> : <Lock size={17} aria-hidden="true" />}
+            {loginMode === 'password' ? 'Magic link' : 'Use password'}
           </button>
         </div>
 
