@@ -190,6 +190,47 @@
 }
 .login-divider::before,
 .login-divider::after { content: ''; flex: 1 1 0%; border-top: 1px solid #e3e9f2; }
+.login-divider--alternatives { margin-top: 2px; }
+
+.login-alternatives {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.login-alternative {
+  display: flex;
+  min-width: 0;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid #c9dcfb;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #2563eb;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+}
+.login-alternative:hover { border-color: #93c5fd; background: #eff6ff; }
+.login-alternative.is-active { border-color: #93c5fd; background: #eaf1fe; }
+.login-alternative:active { transform: translateY(1px); }
+.login-alternative:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.login-notice {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 13px;
+  text-align: left;
+}
 
 .login-register {
   display: flex;
