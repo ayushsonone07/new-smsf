@@ -37,6 +37,20 @@ import {
   saveActiveCachedPaymentLink,
 } from '../utils/paymentLinkCache'
 
+function fitTemplatePreview(html: string): string {
+  const responsiveStyles = `<style>
+    html, body { width: 100% !important; max-width: 100% !important; min-width: 0 !important; overflow-x: hidden !important; }
+    *, *::before, *::after { box-sizing: border-box !important; }
+    img, video, iframe, svg { max-width: 100% !important; }
+    table, pre, blockquote { max-width: 100% !important; }
+    [width] { max-width: 100% !important; }
+    body { overflow-wrap: anywhere !important; }
+  </style>`
+  return /<\/head>/i.test(html)
+    ? html.replace(/<\/head>/i, `${responsiveStyles}</head>`)
+    : `${responsiveStyles}${html}`
+}
+
 interface BuyPlanModalProps {
   isOpen: boolean
   onClose: () => void
@@ -128,7 +142,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const [ccEmail, setCcEmail] = useState(initialSession.salesEmail)
   const [ccType, setCcType] = useState<'cc' | 'bcc'>('cc')
   const [sendProposalEmail, setSendProposalEmail] = useState(true)
-  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(true)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
@@ -226,6 +240,13 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       setPreviewLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (packagesLoading || !selectedPackage) return
+    void handlePreviewTemplate()
+    // Refresh when packages load or the selected plan changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packagesLoading, selectedPackage?.key])
 
   const handlePlanFilterChange = (newOnly: boolean) => {
     setShowNewOnly(newOnly)
@@ -399,7 +420,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[92vh]">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[96vw] 2xl:max-w-[1700px] overflow-hidden border border-slate-100 flex h-[92vh] max-h-[92vh] flex-col">
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -423,7 +444,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-5">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto p-6 space-y-5 ${previewOpen ? 'w-full lg:w-1/2 lg:flex-none' : 'w-full'}`}>
           {result ? (
             <div className="space-y-4">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
@@ -651,7 +673,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                     ) : (
                       <Eye className="w-3.5 h-3.5" />
                     )}
-                    <span>View Template</span>
+                    <span>Refresh Preview</span>
                   </button>
                 </div>
 
@@ -868,30 +890,19 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
             </form>
           )}
         </div>
-      </div>
 
-      {previewOpen && (
+        {previewOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={() => setPreviewOpen(false)}
+          className="flex min-h-0 min-w-0 flex-1 flex-col border-t border-slate-200 bg-white lg:w-1/2 lg:flex-none lg:border-l lg:border-t-0"
         >
           <div
-            className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+            className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-white"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
                 <Eye className="w-4 h-4 text-blue-600" />
                 <span>Template Preview{selectedPackage ? ` — ${selectedPackage.label}` : ''}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
-                aria-label="Close template preview"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
             <div className="flex-1 overflow-auto bg-slate-100 p-3 min-h-[400px]">
               {previewLoading && (
@@ -905,10 +916,15 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   {previewError}
                 </div>
               )}
+              {!previewLoading && !previewError && !previewHtml && (
+                <div className="flex h-80 items-center justify-center text-xs text-slate-500">
+                  Select a package to load its template preview.
+                </div>
+              )}
               {!previewLoading && previewHtml && (
                 <iframe
                   title="Sales Proposal Template Preview"
-                  srcDoc={previewHtml}
+                  srcDoc={fitTemplatePreview(previewHtml)}
                   sandbox="allow-same-origin"
                   className="w-full h-[68vh] rounded-lg border border-slate-200 bg-white"
                 />
@@ -917,6 +933,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   )
 }
