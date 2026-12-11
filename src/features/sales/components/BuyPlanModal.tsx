@@ -41,6 +41,20 @@ import {
   saveActiveCachedPaymentLink,
 } from '../utils/paymentLinkCache'
 
+function fitTemplatePreview(html: string): string {
+  const responsiveStyles = `<style>
+    html, body { width: 100% !important; max-width: 100% !important; min-width: 0 !important; overflow-x: hidden !important; }
+    *, *::before, *::after { box-sizing: border-box !important; }
+    img, video, iframe, svg { max-width: 100% !important; }
+    table, pre, blockquote { max-width: 100% !important; }
+    [width] { max-width: 100% !important; }
+    body { overflow-wrap: anywhere !important; }
+  </style>`
+  return /<\/head>/i.test(html)
+    ? html.replace(/<\/head>/i, `${responsiveStyles}</head>`)
+    : `${responsiveStyles}${html}`
+}
+
 interface BuyPlanModalProps {
   isOpen: boolean
   onClose: () => void
@@ -132,7 +146,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const [ccEmail, setCcEmail] = useState(initialSession.salesEmail)
   const [ccType, setCcType] = useState<'cc' | 'bcc'>('cc')
   const [sendProposalEmail, setSendProposalEmail] = useState(true)
-  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(true)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
@@ -267,6 +281,13 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       setPreviewLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (packagesLoading || !selectedPackage) return
+    void handlePreviewTemplate()
+    // Refresh when packages load or the selected plan changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packagesLoading, selectedPackage?.key])
 
   const handlePlanFilterChange = (newOnly: boolean) => {
     setShowNewOnly(newOnly)
@@ -443,21 +464,26 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const labelClass = 'block text-[11px] font-semibold text-slate-600 mb-1'
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
-      <div className="w-full max-w-4xl" style={{ perspective: '1600px' }}>
-        <div
-          className="relative w-full transition-transform duration-500"
-          style={{
-            transformStyle: 'preserve-3d',
-            transform: previewOpen ? 'rotateY(180deg)' : 'rotateY(0deg)',
-          }}
-        >
-          {/* FRONT VIEW: Buy Plan Form / Result */}
-          <div
-            className={`bg-white rounded-2xl shadow-2xl w-full overflow-hidden border border-slate-200/80 flex flex-col max-h-[92vh] ${
-              previewOpen ? 'pointer-events-none select-none' : ''
-            }`}
-            style={{ backfaceVisibility: 'hidden' }}
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[96vw] 2xl:max-w-[1700px] overflow-hidden border border-slate-100 flex h-[92vh] max-h-[92vh] flex-col">
+        {/* Header */}
+        <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+              <ShoppingBag className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold leading-tight">Buy Plan — Generate Payment Link</h2>
+              <p className="text-[11px] text-emerald-100 mt-0.5">
+                Auto-filled from lead &amp; your sales login · Amount in INR (₹)
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
+            aria-label="Close modal"
           >
             {/* Header */}
             <div className="px-5 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between shrink-0">
@@ -482,7 +508,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto p-6 space-y-5 ${previewOpen ? 'w-full lg:w-1/2 lg:flex-none' : 'w-full'}`}>
           {result ? (
             <div className="space-y-4">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-2">
@@ -781,7 +808,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                     ) : (
                       <Eye className="w-3.5 h-3.5" />
                     )}
-                    <span>View Template</span>
+                    <span>Refresh Preview</span>
                   </button>
                 </div>
 
@@ -1002,35 +1029,25 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                 >
                   Cancel
                 </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    <span>
-                      {submitting
-                        ? 'Generating Link...'
-                        : finalAmount > 0
-                          ? `Generate Payment Link (₹${finalAmount.toLocaleString('en-IN')})`
-                          : 'Generate Payment Link'}
-                    </span>
-                  </button>
-                </div>
-              </form>
-            )}
-            </div>
-          </div>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-xs font-semibold text-white inline-flex items-center gap-2 cursor-pointer"
+                >
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{submitting ? 'Generating Link...' : 'Generate Payment Link'}</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
 
-          {/* BACK VIEW: Package Email Template Preview (card flip) */}
+        {previewOpen && (
+        <div
+          className="flex min-h-0 min-w-0 flex-1 flex-col border-t border-slate-200 bg-white lg:w-1/2 lg:flex-none lg:border-l lg:border-t-0"
+        >
           <div
-            className={`absolute inset-0 bg-white rounded-2xl shadow-2xl w-full overflow-hidden border border-slate-200/80 flex flex-col max-h-[92vh] ${
-              previewOpen ? '' : 'pointer-events-none select-none'
-            }`}
-            style={{
-              backfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)',
-            }}
+            className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-white"
           >
             <div className="px-5 py-3.5 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1051,14 +1068,6 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer shrink-0"
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
 
             <div className="flex-1 overflow-auto bg-slate-100 p-4">
@@ -1073,16 +1082,23 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   {previewError}
                 </div>
               )}
+              {!previewLoading && !previewError && !previewHtml && (
+                <div className="flex h-80 items-center justify-center text-xs text-slate-500">
+                  Select a package to load its template preview.
+                </div>
+              )}
               {!previewLoading && previewHtml && (
                 <iframe
                   title="Sales Proposal Template Preview"
-                  srcDoc={previewHtml}
+                  srcDoc={fitTemplatePreview(previewHtml)}
                   sandbox="allow-same-origin"
                   className="w-full h-full min-h-[460px] rounded-xl border border-slate-200 bg-white"
                 />
               )}
             </div>
           </div>
+        </div>
+      )}
         </div>
       </div>
     </div>
