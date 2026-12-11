@@ -21,6 +21,8 @@ import {
   X,
   Loader2,
   ChevronsUpDown,
+  LockKeyhole,
+  Info,
   MessageSquare,
   Link2,
   Copy,
@@ -417,7 +419,9 @@ export function AutowebisionCustomersPage({
   const [assignModalTarget, setAssignModalTarget] = useState<{
     customer: AutowebsionCustomerLightDTO
     user: { email: string; name: string }
+    completedAssignmentPasswordRequired: boolean
   } | null>(null)
+  const [completedAssignmentPassword, setCompletedAssignmentPassword] = useState('')
   const [isAssigningUser, setIsAssigningUser] = useState(false)
   const assignDropdownRef = useRef<HTMLDivElement>(null)
 
@@ -773,6 +777,7 @@ export function AutowebisionCustomersPage({
     customerId: number,
     assigneeEmail: string,
     targetDepartment?: string,
+    assignmentPassword?: string,
   ) {
     if (!canEditAssignee) return
     if (!assigneeEmail) return
@@ -782,6 +787,7 @@ export function AutowebisionCustomersPage({
         customerIds: [customerId],
         assignedUserEmail: assigneeEmail,
         departmentType: targetDepartment,
+        completedAssignmentPassword: assignmentPassword || undefined,
       })
       const deptLabel =
         targetDepartment === 'AUTOMATION_DEPARTMENT'
@@ -795,6 +801,7 @@ export function AutowebisionCustomersPage({
         message: `Customer assigned to ${deptLabel} successfully.`,
       })
       setAssignModalTarget(null)
+      setCompletedAssignmentPassword('')
       await customersQuery.refetch()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to assign user'
@@ -802,6 +809,25 @@ export function AutowebisionCustomersPage({
     } finally {
       setIsAssigningUser(false)
     }
+  }
+
+  function customerRequiresAssignmentPassword(customer: AutowebsionCustomerLightDTO): boolean {
+    const services = [
+      ...(Array.isArray(customer.services) ? customer.services : []),
+      ...(Array.isArray((customer as any).perServiceStatus) ? (customer as any).perServiceStatus : []),
+    ] as any[]
+    const relevantServices = services.filter((service) => {
+      const type = String(service?.serviceType || '').toUpperCase()
+      return activeSubTab === 'WEBSITE'
+        ? type.includes('WEB')
+        : activeSubTab === 'AUTOMATION'
+          ? type.includes('AUTO')
+          : type.includes('WEB') || type.includes('AUTO')
+    })
+    if (relevantServices.length > 0) {
+      return relevantServices.some((service) => String(service?.status || '').toUpperCase().includes('COMPLETE'))
+    }
+    return activeSubTab === 'ALL' && String(customer.mainStatus || '').toUpperCase().includes('COMPLETE')
   }
 
   // Fetches the internal remarks for one customer into the open Internal Remarks dialog.
@@ -1454,6 +1480,66 @@ export function AutowebisionCustomersPage({
                   services.some((s) => String(s?.serviceType || '').toUpperCase().includes('AUTO')) ||
                   perServiceStatus.some((s: any) => String(s?.serviceType || '').toUpperCase().includes('AUTO'))
 
+                const renderServiceStatus = (
+                  serviceType: 'WEBSITE' | 'AUTOMATION',
+                  status: string,
+                  Icon: typeof Globe,
+                ) => {
+                  const service = services.find((item: any) => {
+                    const type = String(item?.serviceType || '').toUpperCase()
+                    return serviceType === 'WEBSITE' ? type.includes('WEB') : type.includes('AUTO')
+                  })
+                  const isCompleted = String(status).toUpperCase().includes('COMPLETE')
+                  const completedBy = service?.completedBy || service?.assignedUserName || customer.assignedUserName
+                  const completedAt = service?.completedAt || service?.updatedAt
+                  const completionTooltip = [
+                    completedBy ? `Completed by ${completedBy}` : null,
+                    completedAt ? `Completed Date: ${formatCustomerCreatedDate(String(completedAt))}` : null,
+                  ].filter(Boolean).join('\n')
+
+                  return (
+                    <div className="flex flex-col items-start gap-1">
+                      {canEditStatus && !isCompleted ? (
+                        <div className="relative inline-flex items-center">
+                          <Icon size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(status)}`} />
+                          <select
+                            className={`cl-status-btn ${getClStatusClass(status)} pl-6 pr-6 cursor-pointer appearance-none`}
+                            value={status}
+                            disabled={updatingStatusId === customerId}
+                            onChange={(e) => handleStatusChange(customer, e.target.value, serviceType)}
+                          >
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="COMPLETED">Completed</option>
+                          </select>
+                          <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
+                        </div>
+                      ) : (
+                        <div
+                          className={`cl-status-btn ${getClStatusClass(status)} cl-status-btn--locked select-none`}
+                          title={isCompleted ? `${serviceType === 'WEBSITE' ? 'Website' : 'Automation'} status is completed and locked` : 'Read-only status'}
+                        >
+                          <Icon size={11} className={getStatusIconColor(status)} />
+                          <span>{formatStatusLabel(status)}</span>
+                          {isCompleted ? (
+                            <>
+                              <LockKeyhole size={12} aria-label="Status locked" />
+                              <button
+                                type="button"
+                                className="pointer-events-auto inline-flex items-center border-0 bg-transparent p-0 text-emerald-700 cursor-help"
+                                aria-label="Completion details"
+                                title={completionTooltip || 'Completion details unavailable'}
+                              >
+                                <Info size={13} />
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+
                 return (
                   <tr key={customerId || index} className="cl-row">
                     {/* 1. Row Index */}
@@ -1834,157 +1920,22 @@ export function AutowebisionCustomersPage({
                     {/* 7. Status */}
                     {isStatusVisible && (
                       <td className="cl-td cl-col-status" data-label="Status">
-                        {canEditStatus ? (
-                          /* Department User: Editable status dropdowns styled with cl-status-btn */
-                          <div className="flex flex-col gap-1.5 items-start">
-                            {activeSubTab === 'WEBSITE' ? (
-                              <div className="relative inline-flex items-center">
-                                <Globe size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(websiteStatus)}`} />
-                                <select
-                                  className={`cl-status-btn ${getClStatusClass(websiteStatus)} pl-6 pr-6 cursor-pointer appearance-none`}
-                                  value={websiteStatus}
-                                  disabled={updatingStatusId === customerId}
-                                  onChange={(e) => handleStatusChange(customer, e.target.value, 'WEBSITE')}
-                                >
-                                  <option value="PENDING">Pending</option>
-                                  <option value="IN_PROGRESS">In Progress</option>
-                                  <option value="COMPLETED">Completed</option>
-                                </select>
-                                <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
-                              </div>
-                            ) : activeSubTab === 'AUTOMATION' ? (
-                              <div className="relative inline-flex items-center">
-                                <Bot size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(automationStatus)}`} />
-                                <select
-                                  className={`cl-status-btn ${getClStatusClass(automationStatus)} pl-6 pr-6 cursor-pointer appearance-none`}
-                                  value={automationStatus}
-                                  disabled={updatingStatusId === customerId}
-                                  onChange={(e) => handleStatusChange(customer, e.target.value, 'AUTOMATION')}
-                                >
-                                  <option value="PENDING">Pending</option>
-                                  <option value="IN_PROGRESS">In Progress</option>
-                                  <option value="COMPLETED">Completed</option>
-                                </select>
-                                <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
-                              </div>
-                            ) : hasWebsite && hasAutomation ? (
-                              <div className="flex flex-col gap-1 items-start">
-                                <div className="relative inline-flex items-center">
-                                  <Globe size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(websiteStatus)}`} />
-                                  <select
-                                    className={`cl-status-btn ${getClStatusClass(websiteStatus)} pl-6 pr-6 cursor-pointer appearance-none`}
-                                    value={websiteStatus}
-                                    disabled={updatingStatusId === customerId}
-                                    onChange={(e) => handleStatusChange(customer, e.target.value, 'WEBSITE')}
-                                  >
-                                    <option value="PENDING">Pending</option>
-                                    <option value="IN_PROGRESS">In Progress</option>
-                                    <option value="COMPLETED">Completed</option>
-                                  </select>
-                                  <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
-                                </div>
-                                <div className="relative inline-flex items-center">
-                                  <Bot size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(automationStatus)}`} />
-                                  <select
-                                    className={`cl-status-btn ${getClStatusClass(automationStatus)} pl-6 pr-6 cursor-pointer appearance-none`}
-                                    value={automationStatus}
-                                    disabled={updatingStatusId === customerId}
-                                    onChange={(e) => handleStatusChange(customer, e.target.value, 'AUTOMATION')}
-                                  >
-                                    <option value="PENDING">Pending</option>
-                                    <option value="IN_PROGRESS">In Progress</option>
-                                    <option value="COMPLETED">Completed</option>
-                                  </select>
-                                  <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
-                                </div>
-                              </div>
-                            ) : hasAutomation ? (
-                              <div className="relative inline-flex items-center">
-                                <Bot size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(automationStatus)}`} />
-                                <select
-                                  className={`cl-status-btn ${getClStatusClass(automationStatus)} pl-6 pr-6 cursor-pointer appearance-none`}
-                                  value={automationStatus}
-                                  disabled={updatingStatusId === customerId}
-                                  onChange={(e) => handleStatusChange(customer, e.target.value, 'AUTOMATION')}
-                                >
-                                  <option value="PENDING">Pending</option>
-                                  <option value="IN_PROGRESS">In Progress</option>
-                                  <option value="COMPLETED">Completed</option>
-                                </select>
-                                <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
-                              </div>
-                            ) : (
-                              <div className="relative inline-flex items-center">
-                                <Globe size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(websiteStatus)}`} />
-                                <select
-                                  className={`cl-status-btn ${getClStatusClass(websiteStatus)} pl-6 pr-6 cursor-pointer appearance-none`}
-                                  value={websiteStatus}
-                                  disabled={updatingStatusId === customerId}
-                                  onChange={(e) => handleStatusChange(customer, e.target.value, 'WEBSITE')}
-                                >
-                                  <option value="PENDING">Pending</option>
-                                  <option value="IN_PROGRESS">In Progress</option>
-                                  <option value="COMPLETED">Completed</option>
-                                </select>
-                                <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          /* Head: Read-only status pills */
-                          <div className="flex flex-col gap-1 items-start">
-                            {activeSubTab === 'WEBSITE' ? (
-                              <div
-                                className={`cl-status-btn ${getClStatusClass(websiteStatus)} cl-status-btn--locked select-none`}
-                                title="Website Status (Read-only for Head)"
-                              >
-                                <Globe size={11} className={getStatusIconColor(websiteStatus)} />
-                                <span>{formatStatusLabel(websiteStatus)}</span>
-                              </div>
-                            ) : activeSubTab === 'AUTOMATION' ? (
-                              <div
-                                className={`cl-status-btn ${getClStatusClass(automationStatus)} cl-status-btn--locked select-none`}
-                                title="Automation Status (Read-only for Head)"
-                              >
-                                <Bot size={11} className={getStatusIconColor(automationStatus)} />
-                                <span>{formatStatusLabel(automationStatus)}</span>
-                              </div>
-                            ) : hasWebsite && hasAutomation ? (
-                              <div className="flex flex-col gap-1 items-start">
-                                <div
-                                  className={`cl-status-btn ${getClStatusClass(websiteStatus)} cl-status-btn--locked select-none`}
-                                  title="Website Status (Read-only for Head)"
-                                >
-                                  <Globe size={11} className={getStatusIconColor(websiteStatus)} />
-                                  <span>{formatStatusLabel(websiteStatus)}</span>
-                                </div>
-                                <div
-                                  className={`cl-status-btn ${getClStatusClass(automationStatus)} cl-status-btn--locked select-none`}
-                                  title="Automation Status (Read-only for Head)"
-                                >
-                                  <Bot size={11} className={getStatusIconColor(automationStatus)} />
-                                  <span>{formatStatusLabel(automationStatus)}</span>
-                                </div>
-                              </div>
-                            ) : hasAutomation ? (
-                              <div
-                                className={`cl-status-btn ${getClStatusClass(automationStatus)} cl-status-btn--locked select-none`}
-                                title="Automation Status (Read-only for Head)"
-                              >
-                                <Bot size={11} className={getStatusIconColor(automationStatus)} />
-                                <span>{formatStatusLabel(automationStatus)}</span>
-                              </div>
-                            ) : (
-                              <div
-                                className={`cl-status-btn ${getClStatusClass(websiteStatus)} cl-status-btn--locked select-none`}
-                                title="Website Status (Read-only for Head)"
-                              >
-                                <Globe size={11} className={getStatusIconColor(websiteStatus)} />
-                                <span>{formatStatusLabel(websiteStatus)}</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
+                        <div className="flex flex-col gap-1.5 items-start">
+                          {activeSubTab === 'WEBSITE' ? (
+                            renderServiceStatus('WEBSITE', websiteStatus, Globe)
+                          ) : activeSubTab === 'AUTOMATION' ? (
+                            renderServiceStatus('AUTOMATION', automationStatus, Bot)
+                          ) : hasWebsite && hasAutomation ? (
+                            <>
+                              {renderServiceStatus('WEBSITE', websiteStatus, Globe)}
+                              {renderServiceStatus('AUTOMATION', automationStatus, Bot)}
+                            </>
+                          ) : hasAutomation ? (
+                            renderServiceStatus('AUTOMATION', automationStatus, Bot)
+                          ) : (
+                            renderServiceStatus('WEBSITE', websiteStatus, Globe)
+                          )}
+                        </div>
                       </td>
                     )}
 
@@ -2292,12 +2243,15 @@ export function AutowebisionCustomersPage({
                                         key={user.id}
                                         onClick={() => {
                                           setOpenAssignDropdownId(null)
+                                          setCompletedAssignmentPassword('')
                                           setAssignModalTarget({
                                             customer,
                                             user: {
                                               email: user.id,
                                               name: displayName,
                                             },
+                                            completedAssignmentPasswordRequired:
+                                              customerRequiresAssignmentPassword(customer),
                                           })
                                         }}
                                         className="w-full flex items-start gap-2.5 px-3 py-2 text-left hover:bg-slate-50 transition-colors"
@@ -2747,17 +2701,40 @@ export function AutowebisionCustomersPage({
               to <strong className="text-slate-900">{assignModalTarget.user.name}</strong>
             </p>
 
+            {assignModalTarget.completedAssignmentPasswordRequired && (
+              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div className="flex items-start gap-2 text-sm font-semibold text-amber-900">
+                  <LockKeyhole size={17} className="mt-0.5 shrink-0" />
+                  <span>Completed customers require the assignment password.</span>
+                </div>
+                <label className="mt-3 block text-xs font-semibold text-slate-700" htmlFor="completed-assignment-password">
+                  Configuration password
+                </label>
+                <input
+                  id="completed-assignment-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={completedAssignmentPassword}
+                  onChange={(event) => setCompletedAssignmentPassword(event.target.value)}
+                  placeholder="Enter assignment password"
+                  className="mt-1.5 w-full rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                />
+                <p className="mt-2 text-xs text-amber-800">A Super Admin can configure this under Configuration → Security Settings.</p>
+              </div>
+            )}
+
             {/* Action Cards matching Screenshot 2 */}
             <div className="flex items-center justify-center gap-4 mt-6">
               {/* Automation Card */}
               <button
                 type="button"
-                disabled={isAssigningUser}
+                disabled={isAssigningUser || (assignModalTarget.completedAssignmentPasswordRequired && !completedAssignmentPassword)}
                 onClick={() =>
                   handleExecuteAssignment(
                     assignModalTarget.customer.customerId,
                     assignModalTarget.user.email,
                     'AUTOMATION_DEPARTMENT',
+                    completedAssignmentPassword,
                   )
                 }
                 className="flex-1 min-w-[100px] h-28 flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 hover:border-purple-500 hover:bg-purple-50/40 hover:shadow-sm transition-all text-slate-800 hover:text-purple-700 group disabled:opacity-50"
@@ -2773,12 +2750,13 @@ export function AutowebisionCustomersPage({
               {/* Website Card */}
               <button
                 type="button"
-                disabled={isAssigningUser}
+                disabled={isAssigningUser || (assignModalTarget.completedAssignmentPasswordRequired && !completedAssignmentPassword)}
                 onClick={() =>
                   handleExecuteAssignment(
                     assignModalTarget.customer.customerId,
                     assignModalTarget.user.email,
                     'WEBSITE_DEPARTMENT',
+                    completedAssignmentPassword,
                   )
                 }
                 className="flex-1 min-w-[100px] h-28 flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 hover:shadow-sm transition-all text-slate-800 hover:text-blue-700 group disabled:opacity-50"
@@ -2794,12 +2772,13 @@ export function AutowebisionCustomersPage({
               {/* Both Card */}
               <button
                 type="button"
-                disabled={isAssigningUser}
+                disabled={isAssigningUser || (assignModalTarget.completedAssignmentPasswordRequired && !completedAssignmentPassword)}
                 onClick={() =>
                   handleExecuteAssignment(
                     assignModalTarget.customer.customerId,
                     assignModalTarget.user.email,
                     undefined,
+                    completedAssignmentPassword,
                   )
                 }
                 className="flex-1 min-w-[100px] h-28 flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 hover:shadow-sm transition-all text-slate-800 hover:text-indigo-700 group disabled:opacity-50"
