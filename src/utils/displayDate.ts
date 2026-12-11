@@ -6,6 +6,51 @@
 
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const SERIALIZED_DATE_ARRAY = /^\[?\s*\d{4}\s*,\s*\d{1,2}\s*,\s*\d{1,2}(?:\s*,\s*\d{1,2}){0,4}\s*\]?$/
+
+function parseSerializedDateArray(value: string): Date | null {
+  if (!SERIALIZED_DATE_ARRAY.test(value.trim())) return null
+  const parts = value.trim().replace(/^\[|\]$/g, '').split(',').map((part) => Number(part.trim()))
+  if (parts.some((part) => !Number.isFinite(part))) return null
+  const [year, month, day, hour = 0, minute = 0, second = 0, nanoseconds = 0] = parts
+  const date = new Date(year, month - 1, day, hour, minute, second, Math.floor(nanoseconds / 1_000_000))
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** Formats ISO strings or Jackson's numeric LocalDateTime array representation. */
+export function formatApiDate(value: unknown, includeTime = false): string {
+  if (value === null || value === undefined || value === '') return ''
+
+  let date: Date | null = null
+  if (value instanceof Date) {
+    date = Number.isNaN(value.getTime()) ? null : value
+  } else if (Array.isArray(value)) {
+    date = parseSerializedDateArray(JSON.stringify(value))
+  } else if (typeof value === 'string') {
+    const serializedDate = parseSerializedDateArray(value)
+    if (serializedDate) date = serializedDate
+    else if (ISO_DATE_TIME.test(value.trim()) || ISO_DATE.test(value.trim())) {
+      const parsed = new Date(value.trim().replace(' ', 'T'))
+      if (!Number.isNaN(parsed.getTime())) date = parsed
+    }
+  }
+
+  if (!date) return String(value)
+  return includeTime
+    ? date.toLocaleString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : date.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+}
 
 /** True for "yyyy-MM-ddTHH:mm..." (also with a space instead of "T"). */
 export function isIsoDateTime(value: string): boolean {
@@ -19,19 +64,15 @@ export function isIsoDate(value: string): boolean {
 
 /** "2026-11-12T11:46:28" -> "12 Nov 2026, 11:46 am". Returns the input unchanged if it is not a date. */
 export function formatDisplayDateTime(value: string): string {
-  const date = new Date(value.trim().replace(' ', 'T'))
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatApiDate(value, true)
 }
 
 /** "2026-11-12" -> "12 Nov 2026". Built from the parts, so the day never shifts with the time zone. */
 export function formatDisplayDate(value: string): string {
+  const serializedDate = parseSerializedDateArray(value)
+  if (serializedDate) {
+    return serializedDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  }
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim())
   if (!match) return value
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
@@ -41,6 +82,7 @@ export function formatDisplayDate(value: string): string {
 
 /** Formats ISO date or date-time text for display; any other text is returned unchanged. */
 export function formatIfDate(value: string): string {
+  if (parseSerializedDateArray(value)) return formatApiDate(value, true)
   if (isIsoDateTime(value)) return formatDisplayDateTime(value)
   if (isIsoDate(value)) return formatDisplayDate(value)
   return value
