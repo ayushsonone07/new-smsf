@@ -1,11 +1,16 @@
 import { useCallback, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, Store } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, Smartphone, Sparkles, Store } from 'lucide-react'
 import { useLoginWithCredentials } from '../hooks/useLoginWithCredentials'
 import { homeForRole, setSession } from '../../../app/auth/session'
 import { setCustomerSessionFromAuth } from '../../customers/hooks/useCustomerSession'
 import type { AuthSession } from '../types/auth.types'
+import {
+  requestCustomerLoginOtp,
+  requestCustomerMagicLink,
+  verifyCustomerLoginOtp,
+} from '../../../api/auth.api'
 import { ForgotPasswordModal } from '../components/ForgotPasswordModal'
 import { LoginMascot, type MascotMood } from '../components/LoginMascot'
 import './LoginPage.css'
@@ -23,6 +28,14 @@ export function LoginPage() {
   const [showForgotPassword, setShowForgotPassword] = useState(false)
   const [focused, setFocused] = useState<'email' | 'password' | null>(null)
   const [shake, setShake] = useState(false)
+  const [loginMode, setLoginMode] = useState<'password' | 'otp' | 'magic'>('password')
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpLoading, setOtpLoading] = useState(false)
+  const [magicLoading, setMagicLoading] = useState(false)
+  const [magicSent, setMagicSent] = useState(false)
+  const [alternativeError, setAlternativeError] = useState('')
+  const [alternativeNotice, setAlternativeNotice] = useState('')
   const credentialsMutation = useLoginWithCredentials()
 
   const handleSessionCreated = useCallback((session: AuthSession) => {
@@ -31,8 +44,88 @@ export function LoginPage() {
     navigate({ to: homeForRole(session.user.role as never, session.user.departmentType) as never })
   }, [navigate])
 
-  function handleCredentialsSubmit(event: FormEvent<HTMLFormElement>) {
+  function changeLoginMode(mode: 'password' | 'otp' | 'magic') {
+    credentialsMutation.reset()
+    setLoginMode(mode)
+    setAlternativeError('')
+    setAlternativeNotice('')
+    setOtp('')
+    setOtpSent(false)
+    setMagicSent(false)
+  }
+
+  async function handleResendOtp() {
+    const identifier = email.trim()
+    setAlternativeError('')
+    setOtpLoading(true)
+    try {
+      await requestCustomerLoginOtp(identifier)
+      setOtp('')
+      setAlternativeNotice(identifier.includes('@')
+        ? 'A new OTP was sent to your registered email address.'
+        : 'A new OTP was sent to your WhatsApp number.')
+    } catch (err) {
+      setAlternativeError(err instanceof Error ? err.message : 'Failed to resend OTP. Please try again.')
+    } finally {
+      setOtpLoading(false)
+    }
+  }
+
+  async function handleCredentialsSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setAlternativeError('')
+    setAlternativeNotice('')
+
+    if (loginMode === 'otp') {
+      const identifier = email.trim()
+      const digits = identifier.replace(/\D/g, '')
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)
+      if (!isEmail && (digits.length < 10 || digits.length > 13)) {
+        setAlternativeError('Enter a valid registered email address or mobile number.')
+        return
+      }
+      setOtpLoading(true)
+      try {
+        if (!otpSent) {
+          await requestCustomerLoginOtp(identifier)
+          setOtpSent(true)
+          setAlternativeNotice(identifier.includes('@')
+            ? 'OTP sent to your registered email address.'
+            : 'OTP sent to your WhatsApp number.')
+          return
+        }
+        if (!otp.trim()) {
+          setAlternativeError('Enter the 6-digit OTP.')
+          return
+        }
+        handleSessionCreated(await verifyCustomerLoginOtp(identifier, otp.trim()))
+      } catch (err) {
+        setAlternativeError(err instanceof Error ? err.message : 'OTP sign-in failed. Please try again.')
+      } finally {
+        setOtpLoading(false)
+      }
+      return
+    }
+
+    if (loginMode === 'magic') {
+      const identifier = email.trim()
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+        setAlternativeError('Enter a valid registered email address for Magic link sign-in.')
+        return
+      }
+      setMagicLoading(true)
+      try {
+        await requestCustomerMagicLink(identifier)
+        setMagicSent(true)
+        setAlternativeNotice('Magic sign-in link sent. Check your email; the link is valid for 15 minutes.')
+      } catch (err) {
+        setAlternativeError(err instanceof Error ? err.message : 'Failed to send Magic link. Please try again.')
+      } finally {
+        setMagicLoading(false)
+      }
+      return
+    }
+
     credentialsMutation.mutate(
       { email, password },
       {
@@ -46,7 +139,8 @@ export function LoginPage() {
     )
   }
 
-  const credentialsError = credentialsMutation.error?.message
+  const credentialsError = loginMode === 'password' ? credentialsMutation.error?.message : alternativeError
+  const isLoading = credentialsMutation.isPending || otpLoading || magicLoading
 
   const mood: MascotMood = shake
     ? 'error'
@@ -59,7 +153,9 @@ export function LoginPage() {
       <section className="login-card" aria-labelledby="login-title">
         <LoginMascot mood={mood} lookX={Math.min(1, email.length / 28)} />
         <img src="/mbg-card-logo.svg" alt="MBG Card" className="login-card__logo" />
-        <h1 id="login-title" className="login-card__title">Sign in with email</h1>
+        <h1 id="login-title" className="login-card__title">
+          {loginMode === 'password' ? 'Sign in with email' : loginMode === 'otp' ? 'Sign in with OTP' : 'Sign in with Magic link'}
+        </h1>
 
         <form onSubmit={handleCredentialsSubmit} className="login-form">
           <label className="login-field" htmlFor="login-email">
@@ -69,7 +165,12 @@ export function LoginPage() {
               required
               type="text"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value)
+                setAlternativeError('')
+                if (otpSent) { setOtpSent(false); setOtp(''); setAlternativeNotice('') }
+                if (magicSent) { setMagicSent(false); setAlternativeNotice('') }
+              }}
               onFocus={() => setFocused('email')}
               onBlur={() => setFocused(null)}
               placeholder="Email or mobile number"
@@ -77,45 +178,89 @@ export function LoginPage() {
               autoComplete="username"
             />
           </label>
-          <label className="login-field login-field--password" htmlFor="login-password">
-            <Lock size={18} aria-hidden="true" />
-            <input
-              id="login-password"
-              required
-              type={showPassword ? 'text' : 'password'}
-              minLength={6}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              onFocus={() => setFocused('password')}
-              onBlur={() => setFocused(null)}
-              placeholder="Password"
-              aria-label="Password"
-              autoComplete="current-password"
-            />
-            <button
-              type="button"
-              className="login-field__eye"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setShowPassword((current) => !current)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              aria-pressed={showPassword}
-            >
-              {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
-            </button>
-          </label>
-          <div className="login-form__meta">
-            <span className="login-form__hint"><ShieldCheck size={14} aria-hidden="true" />Your role is detected automatically</span>
-            <button type="button" className="login-form__forgot" onClick={() => setShowForgotPassword(true)}>
-              Forgot password?
-            </button>
-          </div>
+          {loginMode === 'password' ? (
+            <>
+              <label className="login-field login-field--password" htmlFor="login-password">
+                <Lock size={18} aria-hidden="true" />
+                <input
+                  id="login-password"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  minLength={6}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  onFocus={() => setFocused('password')}
+                  onBlur={() => setFocused(null)}
+                  placeholder="Password"
+                  aria-label="Password"
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  className="login-field__eye"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                </button>
+              </label>
+              <div className="login-form__meta">
+                <span className="login-form__hint"><ShieldCheck size={14} aria-hidden="true" />Your role is detected automatically</span>
+                <button type="button" className="login-form__forgot" onClick={() => setShowForgotPassword(true)}>
+                  Forgot password?
+                </button>
+              </div>
+            </>
+          ) : loginMode === 'otp' && otpSent ? (
+            <label className="login-field" htmlFor="login-otp">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <input
+                id="login-otp"
+                required
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={otp}
+                onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+                placeholder="Enter 6-digit OTP"
+                aria-label="Enter 6-digit OTP"
+              />
+              <button type="button" className="login-form__forgot" onClick={() => void handleResendOtp()} disabled={isLoading}>
+                Resend
+              </button>
+            </label>
+          ) : null}
+
+          {alternativeNotice && <p role="status" className="login-notice">{alternativeNotice}</p>}
 
           {credentialsError && <p role="alert" className="login-error">{credentialsError}</p>}
 
-          <button type="submit" disabled={credentialsMutation.isPending} className="login-submit">
-            {credentialsMutation.isPending ? <><span className="login-submit__spin" />Signing in…</> : 'Get Started'}
+          <button type="submit" disabled={isLoading} className="login-submit">
+            {isLoading ? <><span className="login-submit__spin" />{loginMode === 'password' ? 'Signing in…' : loginMode === 'otp' ? (otpSent ? 'Verifying…' : 'Sending OTP…') : 'Sending Magic link…'}</> : loginMode === 'password' ? 'Get Started' : loginMode === 'otp' ? (otpSent ? 'Verify & Sign in' : 'Send OTP') : (magicSent ? 'Resend Magic link' : 'Send Magic link')}
           </button>
         </form>
+
+        {loginMode === 'password' ? <div className="login-divider login-divider--alternatives">or sign in with</div> : null}
+        <div className="login-alternatives">
+          <button
+            type="button"
+            onClick={() => changeLoginMode(loginMode === 'otp' ? 'password' : 'otp')}
+            aria-pressed={loginMode === 'otp'}
+            className={`login-alternative ${loginMode === 'otp' ? 'is-active' : ''}`}
+          >
+            <Smartphone size={17} aria-hidden="true" />{loginMode === 'otp' ? 'Use password' : 'OTP'}
+          </button>
+          <button
+            type="button"
+            onClick={() => changeLoginMode(loginMode === 'magic' ? 'password' : 'magic')}
+            aria-pressed={loginMode === 'magic'}
+            className={`login-alternative ${loginMode === 'magic' ? 'is-active' : ''}`}
+          >
+            <Sparkles size={17} aria-hidden="true" />{loginMode === 'magic' ? 'Use password' : 'Magic link'}
+          </button>
+        </div>
 
         <div className="login-divider">New business?</div>
         <button type="button" className="login-register" onClick={() => navigate({ to: '/register-business' })}>
