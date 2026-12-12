@@ -20,6 +20,7 @@ import { Card } from '../../../components/ui/Card'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { Modal } from '../../../components/ui/Modal'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
+import { ObdAckConfigCard } from '../components/ObdAckConfigCard'
 
 interface HelpSupportConfigPageProps {
   type: 'status' | 'priority'
@@ -514,6 +515,8 @@ export function HelpSupportConfigPage({ type }: HelpSupportConfigPageProps) {
           </div>
         )}
       </Card>
+
+      {isStatus && <ObdAckConfigCard />}
 
       <Modal
         open={addStatusOpen}
