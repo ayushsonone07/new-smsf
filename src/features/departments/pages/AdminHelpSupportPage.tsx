@@ -32,6 +32,7 @@ import {
 import { TicketAttachmentsView } from '../../../components/customers-dashboard/TicketAttachmentsView'
 import { CallsHistoryModal } from '../../../components/head/helpCenter/CallsHistoryModal'
 import { PhoneCall } from 'lucide-react'
+import { triggerManualObdAckCall } from '../../../api/help-center-config.api'
 import { TimeRangeFilter, TimeRangeFilterValue } from '../../../components/head/helpCenter/TimeRangeFilter'
 import { getSession } from '../../../app/auth/session'
 import type {
@@ -1295,35 +1296,133 @@ function UserDetailsSection({
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border"
-                          style={{
-                            backgroundColor: statusConfig.bg,
-                            color: statusConfig.fg,
-                            borderColor: statusConfig.border,
-                          }}
-                        >
-                          <span
-                            className="w-1.5 h-1.5 rounded-full"
-                            style={{ backgroundColor: statusConfig.dot }}
-                          />
-                          {humanize(t.ticketStatus)}
-                        </span>
+                        {(() => {
+                          const isWaitingAck = t.ackStatus === 'WAITING_FOR_CUSTOMER_ACK'
+                          const isExhaustedAck = t.ackStatus === 'EXHAUSTED_NO_RESPONSE'
+                          const isRejectedAck = t.ackStatus === 'REJECTED_BY_CUSTOMER'
+
+                          const effectiveColors = isWaitingAck
+                            ? { bg: '#fffbeb', fg: '#b45309', border: '#fcd34d', dot: '#f59e0b' }
+                            : isExhaustedAck
+                              ? { bg: '#fef2f2', fg: '#b91c1c', border: '#fca5a5', dot: '#ef4444' }
+                              : isRejectedAck
+                                ? { bg: '#fff1f2', fg: '#be123c', border: '#fda4af', dot: '#f43f5e' }
+                                : statusConfig
+
+                          const callDetail = t.ackAttemptCount && t.ackMaxAttempts
+                            ? `Attempt ${t.ackAttemptCount}/${t.ackMaxAttempts}${t.ackLastCallStatus ? ` • Call: ${t.ackLastCallStatus}` : ''}`
+                            : (t.ackLastCallStatus ? `Call: ${t.ackLastCallStatus}` : '')
+
+                          const ackTooltipMsg = isWaitingAck
+                            ? `Wait for OBD Response — Previous/Current Status: ${humanize(t.ticketStatus)}${t.pendingTargetStatus ? ` | Requested: ${humanize(t.pendingTargetStatus)}` : ''}${callDetail ? ` | ${callDetail}` : ''}. Status cannot be changed until customer responds or retries complete.`
+                            : isExhaustedAck
+                              ? `All OBD attempts exhausted for #${t.ticketNumber} (Status: ${humanize(t.ticketStatus)})${callDetail ? ` • ${callDetail}` : ''}. Please use the Call button to trigger a manual OBD call.`
+                              : isRejectedAck
+                                ? `Customer rejected closure via OBD (DTMF 2) for #${t.ticketNumber}. Ticket remains in ${humanize(t.ticketStatus)}.`
+                                : ''
+
+                          return (
+                            <div className="relative inline-block group" onClick={(e) => e.stopPropagation()}>
+                              <span
+                                role={ackTooltipMsg ? 'button' : undefined}
+                                tabIndex={ackTooltipMsg ? 0 : undefined}
+                                title={ackTooltipMsg || undefined}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${isWaitingAck ? 'cursor-not-allowed select-none' : ackTooltipMsg ? 'cursor-pointer' : ''}`}
+                                style={{
+                                  backgroundColor: effectiveColors.bg,
+                                  color: effectiveColors.fg,
+                                  borderColor: effectiveColors.border,
+                                }}
+                              >
+                                {isWaitingAck ? (
+                                  <PhoneCall className="w-3 h-3 shrink-0 animate-pulse" />
+                                ) : (
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full"
+                                    style={{ backgroundColor: effectiveColors.dot }}
+                                  />
+                                )}
+                                {isWaitingAck ? 'Wait for OBD Response' : humanize(t.ticketStatus)}
+                              </span>
+                              {isWaitingAck && (
+                                <div className="pointer-events-none absolute left-0 top-full z-50 mt-1.5 hidden w-64 rounded-xl border border-slate-200 bg-slate-900 p-3 text-[11px] text-white shadow-xl group-hover:block">
+                                  <div className="font-bold text-amber-300">Status Update Locked (OBD Pending)</div>
+                                  <div className="mt-1.5 space-y-1 text-slate-200">
+                                    <div><span className="text-slate-400">Previous Status:</span> <span className="font-semibold text-white">{humanize(t.ticketStatus)}</span></div>
+                                    <div><span className="text-slate-400">Current:</span> <span className="font-semibold text-amber-200">Wait for OBD Response</span></div>
+                                    {callDetail && <div><span className="text-slate-400">OBD Call:</span> <span className="font-semibold">{callDetail}</span></div>}
+                                    <div className="border-t border-slate-700 pt-1 mt-1">
+                                      <div className="text-slate-400">After OBD Response:</div>
+                                      <div>• <span className="text-emerald-300 font-semibold">DTMF 1</span> → Updates to <span className="font-semibold">{t.pendingTargetStatus ? humanize(t.pendingTargetStatus) : 'Target Status'}</span></div>
+                                      <div>• <span className="text-rose-300 font-semibold">DTMF 2</span> → Stays <span className="font-semibold">{humanize(t.ticketStatus)}</span></div>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                              {isExhaustedAck && (
+                                <div
+                                  title={ackTooltipMsg}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    alert(ackTooltipMsg)
+                                  }}
+                                  className="mt-1 cursor-pointer inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 border border-red-200 hover:bg-red-100"
+                                >
+                                  <AlertCircle className="w-3 h-3" />
+                                  All OBD Attempts Exhausted
+                                </div>
+                              )}
+                              {isRejectedAck && (
+                                <div
+                                  title={ackTooltipMsg}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    alert(ackTooltipMsg)
+                                  }}
+                                  className="mt-1 cursor-pointer inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 border border-rose-200 hover:bg-rose-100"
+                                >
+                                  <AlertCircle className="w-3 h-3" />
+                                  Customer Rejected (DTMF 2)
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })()}
                       </td>
                       <td className="py-3.5 px-4 text-[#5f6f84] font-medium">
                         {formatDate(t.ticketCreatedAt)}
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onViewTicket(t.ticketNumber)
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#dbe4f3] bg-white text-[#2563eb] font-bold text-xs hover:bg-[#2563eb] hover:text-white transition shadow-sm"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> Details
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          {(t.ackStatus === 'WAITING_FOR_CUSTOMER_ACK' || t.ackStatus === 'EXHAUSTED_NO_RESPONSE') && (
+                            <button
+                              type="button"
+                              onClick={async (e) => {
+                                e.stopPropagation()
+                                try {
+                                  await triggerManualObdAckCall(t.ticketNumber)
+                                  alert(`Manual OBD call triggered for #${t.ticketNumber}`)
+                                } catch (err) {
+                                  alert(err instanceof Error ? err.message : 'Failed to trigger manual call')
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-purple-200 bg-purple-50 text-purple-700 font-bold text-xs hover:bg-purple-600 hover:text-white transition shadow-sm"
+                              title="Trigger manual OBD acknowledgement call"
+                            >
+                              <PhoneCall className="w-3.5 h-3.5" /> Call
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onViewTicket(t.ticketNumber)
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#dbe4f3] bg-white text-[#2563eb] font-bold text-xs hover:bg-[#2563eb] hover:text-white transition shadow-sm"
+                          >
+                            <Eye className="w-3.5 h-3.5" /> Details
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
