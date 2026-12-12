@@ -47,3 +47,12 @@ export async function updateCoupon(id: string, payload: CreateCouponPayload): Pr
 export async function deleteCoupon(id: string): Promise<void> {
   await authedApiRequest<any>('/api/coupons/' + encodeURIComponent(id), { method: 'DELETE' })
 }
+
+export async function validateCoupon(code: string): Promise<CouponCode> {
+  const response = await authedApiRequest<any>(
+    '/api/coupons/validate?code=' + encodeURIComponent(code.trim().toUpperCase()),
+  )
+  const coupon = unwrap<CouponCode>(response)
+  if (!coupon?.code) throw new Error(response?.message || 'Invalid coupon code.')
+  return coupon
+}
