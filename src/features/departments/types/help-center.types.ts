@@ -23,6 +23,12 @@ export interface EmployeeTicketWithCreator {
   subject: string
   description?: string | null
   ticketStatus: TicketStatus
+  pendingTargetStatus?: TicketStatus | null
+  ackStatus?: string | null
+  ackMessage?: string | null
+  ackLastCallStatus?: string | null
+  ackAttemptCount?: number | null
+  ackMaxAttempts?: number | null
   priority: TicketPriority
   departmentName?: string | null
   ticketCreatedAt: string

@@ -92,6 +92,9 @@ describe('BuyPlanModal flow', () => {
     expect(screen.getByPlaceholderText('10-digit mobile number')).toHaveValue('9876543210')
     expect(screen.getByPlaceholderText('e.g. Meta Ads')).toHaveValue('Meta Ads')
     expect(screen.getByPlaceholderText('e.g. Inbound')).toHaveValue('Inbound')
+
+    await userEvent.click(screen.getByRole('button', { name: /Sales & CC Details/i }))
+
     expect(screen.getByPlaceholderText('Sales person name')).toHaveValue('Ankit Sharma')
     expect(screen.getByPlaceholderText('you@mbgcard.com')).toHaveValue('ankit@mbgcard.com')
     expect(screen.getByPlaceholderText('Your contact number')).toHaveValue('9988776655')
@@ -107,11 +110,11 @@ describe('BuyPlanModal flow', () => {
     expect(window.sessionStorage.getItem(storageKey)).toBeNull()
     await userEvent.type(secretInput, 'verified-test-key')
 
-    await userEvent.click(
+    expect(
       screen.getByRole('checkbox', {
         name: /Also email the package proposal with this payment link/i,
       }),
-    )
+    ).toBeChecked()
 
     await userEvent.click(screen.getByRole('button', { name: 'Generate Payment Link' }))
 
