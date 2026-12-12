@@ -169,3 +169,46 @@ export async function setTicketConfigActive(
 
   return response?.data ?? (response as unknown as HelpCenterConfigItem)
 }
+
+export interface TicketObdAckConfig {
+  id?: number
+  enabled: boolean
+  protectedStatuses: string
+  retrySchedule: string
+  positiveDtmf: string
+  negativeDtmf: string
+  callingWindowStart: string
+  callingWindowEnd: string
+  notifyOnExhausted: boolean
+  updatedBy?: string | null
+  updatedAt?: string | null
+}
+
+export async function fetchObdAckConfig(): Promise<TicketObdAckConfig> {
+  const response = await authedApiRequest<{ data?: TicketObdAckConfig; success?: boolean; message?: string }>(
+    '/api/help-center/config/obd-ack',
+  )
+  return response?.data ?? (response as unknown as TicketObdAckConfig)
+}
+
+export async function updateObdAckConfig(payload: Partial<TicketObdAckConfig>): Promise<TicketObdAckConfig> {
+  const response = await authedApiRequest<{ data?: TicketObdAckConfig; success?: boolean; message?: string }>(
+    '/api/help-center/config/obd-ack',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  )
+  if (response?.success === false) {
+    throw new Error(response?.message || 'Could not update OBD acknowledgement configuration')
+  }
+  return response?.data ?? (response as unknown as TicketObdAckConfig)
+}
+
+export async function triggerManualObdAckCall(ticketNumber: string) {
+  return authedApiRequest<{ success?: boolean; message?: string }>(
+    `/api/help-center/config/obd-ack/manual-call/${encodeURIComponent(ticketNumber)}`,
+    { method: 'POST' },
+  )
+}

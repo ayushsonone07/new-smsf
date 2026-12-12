@@ -570,6 +570,7 @@ export function AssignedTicketsView({
   function handleOpenStatusModal(ticket?: TicketWithAssignee) {
     const target = ticket ?? selectedTicket
     if (!target || !canUpdateStatus) return
+    if (target.ackStatus === 'WAITING_FOR_CUSTOMER_ACK') return
     setStatusTicketNumber(target.ticketNumber)
     const curStatus = (target.ticketStatus || 'OPEN') as TicketStatus
     const curIndex = effectiveStatusOptions.indexOf(curStatus)
@@ -684,12 +685,81 @@ export function AssignedTicketsView({
    * "Update status"; heads (who can't change status) see a plain badge.
    */
   function renderStatusBadge(t: TicketWithAssignee, size = 'text-xs px-2.5') {
-    const cls = `inline-flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 font-semibold ${size} ${getStatusBadgeClass(t.ticketStatus)}`
-    if (!canUpdateStatus) return <span className={cls}>{formatStatus(t.ticketStatus)}</span>
+    const isWaitingObd = t.ackStatus === 'WAITING_FOR_CUSTOMER_ACK'
+    const isExhaustedObd = t.ackStatus === 'EXHAUSTED_NO_RESPONSE'
+    const isRejectedObd = t.ackStatus === 'REJECTED_BY_CUSTOMER'
+
+    const callDetail = t.ackAttemptCount && t.ackMaxAttempts
+      ? `Attempt ${t.ackAttemptCount}/${t.ackMaxAttempts}${t.ackLastCallStatus ? ` • Call: ${t.ackLastCallStatus}` : ''}`
+      : (t.ackLastCallStatus ? `Call: ${t.ackLastCallStatus}` : '')
+
+    if (isWaitingObd) {
+      const prevLabel = formatStatus(t.ticketStatus)
+      const targetLabel = t.pendingTargetStatus ? formatStatus(t.pendingTargetStatus) : 'Target Status'
+      const msg = `Previous Status: ${prevLabel} | Current: Wait for OBD Response${callDetail ? ` (${callDetail})` : ''} | After OBD: DTMF 1 → ${targetLabel}, DTMF 2 → Keeps ${prevLabel}`
+      return (
+        <div className="relative inline-block group" onClick={(e) => e.stopPropagation()}>
+          <span
+            aria-disabled="true"
+            title={msg}
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full py-0.5 font-bold ${size} bg-amber-50 text-amber-800 border border-amber-300 cursor-not-allowed select-none`}
+          >
+            <PhoneCall className="h-3 w-3 shrink-0 animate-pulse" />
+            Wait for OBD Response
+          </span>
+          <div className="pointer-events-none absolute left-0 top-full z-50 mt-1.5 hidden w-64 rounded-xl border border-slate-200 bg-slate-900 p-3 text-[11px] text-white shadow-xl group-hover:block">
+            <div className="font-bold text-amber-300">Status Update Locked (OBD Pending)</div>
+            <div className="mt-1.5 space-y-1 text-slate-200">
+              <div><span className="text-slate-400">Previous Status:</span> <span className="font-semibold text-white">{prevLabel}</span></div>
+              <div><span className="text-slate-400">Current:</span> <span className="font-semibold text-amber-200">Wait for OBD Response</span></div>
+              {callDetail && <div><span className="text-slate-400">OBD Call:</span> <span className="font-semibold">{callDetail}</span></div>}
+              <div className="border-t border-slate-700 pt-1 mt-1">
+                <div className="text-slate-400">After OBD Response:</div>
+                <div>• <span className="text-emerald-300 font-semibold">DTMF 1</span> → Updates to <span className="font-semibold">{targetLabel}</span></div>
+                <div>• <span className="text-rose-300 font-semibold">DTMF 2</span> → Stays <span className="font-semibold">{prevLabel}</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    if (isExhaustedObd) {
+      const msg = `All OBD attempts exhausted (Current Status: ${formatStatus(t.ticketStatus)})${callDetail ? ` • ${callDetail}` : ''}. Please trigger a manual OBD call.`
+      return (
+        <span
+          title={msg}
+          onClick={(e) => {
+            e.stopPropagation()
+            alert(msg)
+          }}
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full py-0.5 font-bold ${size} bg-red-50 text-red-700 border border-red-300 cursor-pointer hover:bg-red-100 transition`}
+        >
+          <PhoneCall className="h-3 w-3 shrink-0" />
+          {formatStatus(t.ticketStatus)} • No OBD Response
+        </span>
+      )
+    }
+
+    const cls = `inline-flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 font-semibold ${size} ${
+      isRejectedObd ? 'bg-rose-50 text-rose-700 border border-rose-300' : getStatusBadgeClass(t.ticketStatus)
+    }`
+    const tooltip = isRejectedObd
+      ? `Customer rejected closure via OBD (DTMF 2). Ticket kept in ${formatStatus(t.ticketStatus)}. Click to update status.`
+      : 'Click to update status'
+
+    if (!canUpdateStatus) {
+      return (
+        <span className={cls} title={isRejectedObd ? tooltip : undefined}>
+          {isRejectedObd && <PhoneCall className="h-3 w-3 shrink-0" />}
+          {formatStatus(t.ticketStatus)}
+        </span>
+      )
+    }
     return (
       <button
         type="button"
-        title="Click to update status"
+        title={tooltip}
         aria-label={`Update status of ${t.ticketNumber} (currently ${formatStatus(t.ticketStatus)})`}
         onClick={(e) => {
           e.stopPropagation()
@@ -697,6 +767,7 @@ export function AssignedTicketsView({
         }}
         className={`${cls} cursor-pointer ring-1 ring-inset ring-current/20 transition hover:ring-current/50 hover:brightness-95`}
       >
+        {isRejectedObd && <PhoneCall className="h-3 w-3 shrink-0" />}
         {formatStatus(t.ticketStatus)}
         <ChevronDown className="h-3 w-3 opacity-70" />
       </button>
