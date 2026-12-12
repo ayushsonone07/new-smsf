@@ -23,7 +23,10 @@ import {
   getDepartmentUsers,
   type DepartmentCustomerRowItem,
 } from '../../../api/department-users.api'
-import { fetchUsersByDepartmentType } from '../../../api/autowebsion.api'
+import {
+  fetchLightAutowebisionCustomers,
+  fetchUsersByDepartmentType,
+} from '../../../api/autowebsion.api'
 import { getSession } from '../../../app/auth/session'
 import { notifyCustomerTransferred } from '../../../api/notification-factory'
 
@@ -240,6 +243,9 @@ export function BulkAssignModal({
   const session = getSession()
   const rawDepartmentType = session?.user.departmentType || 'Current department'
   const departmentTypeFormatted = formatDeptName(rawDepartmentType)
+  const isAutowebsionDepartment = /^(AUTOMATION|WEBSITE|AUTOWEBSION)_DEPARTMENT$/i.test(
+    rawDepartmentType,
+  )
 
   const [fromEmail, setFromEmail] = useState('')
   const [toEmail, setToEmail] = useState('')
@@ -277,20 +283,34 @@ export function BulkAssignModal({
 
   const customersQuery = useQuery({
     queryKey: ['bulk-assign-customers', rawDepartmentType, fromEmail],
-    queryFn: () =>
-      getDepartmentCustomerRows({
+    queryFn: async () => {
+      if (isAutowebsionDepartment) {
+        const response = await fetchLightAutowebisionCustomers({
+          page: 0,
+          size: 12,
+          assignedUserEmail: fromEmail,
+          departmentType:
+            rawDepartmentType === 'AUTOWEBSION_DEPARTMENT' ? undefined : rawDepartmentType,
+        })
+        return {
+          customers: response.data,
+          totalElements: response.totalElements,
+          totalPage: response.totalPage,
+          pageNumber: response.pageNumber,
+        }
+      }
+
+      return getDepartmentCustomerRows({
         page: 0,
         size: 12,
         userFilter: fromEmail,
-      }),
+      })
+    },
     enabled: open && Boolean(fromEmail),
   })
 
   const users = useMemo(() => {
     const seen = new Set<string>()
-    const isAutowebsionDepartment = /^(AUTOMATION|WEBSITE|AUTOWEBSION)_DEPARTMENT$/i.test(
-      session?.user.departmentType || '',
-    )
     return (usersQuery.data?.data ?? []).filter((user) => {
       const email = user.email?.trim().toLowerCase()
       if (!email || seen.has(email)) return false
@@ -305,7 +325,7 @@ export function BulkAssignModal({
       seen.add(email)
       return true
     })
-  }, [session?.user.departmentType, usersQuery.data?.data])
+  }, [isAutowebsionDepartment, session?.user.departmentType, usersQuery.data?.data])
 
   const destinationUsers = useMemo(
     () => users.filter((u) => u.email.toLowerCase() !== fromEmail.toLowerCase()),

@@ -47,6 +47,7 @@ export type NavPath =
   | '/admin/help-support/departments'
   | '/admin/help-support/status'
   | '/admin/help-support/priority'
+  | '/admin/help-support/settings'
   | '/manage-leads'
   | '/manage-customers-payment'
   | '/admin/department-performance'
@@ -164,6 +165,7 @@ export const NAV_ITEMS: NavItem[] = [
       { to: '/admin/help-support/analytics', label: 'Analytics', icon: BarChart3 },
       { to: '/admin/help-support/status', label: 'Status', icon: CircleDot },
       { to: '/admin/help-support/priority', label: 'Priority', icon: Flag },
+      { to: '/admin/help-support/settings', label: 'Settings', icon: Settings },
     ],
   },
   {
