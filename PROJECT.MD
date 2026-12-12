@@ -436,6 +436,12 @@ nahi karta — vo sirf admin/legacy `CustomerTable` par lagta hai.
 
 ### Latest completed (23 Oct 2026)
 
+- [x] **Bulk customer reassignment fix (12 Dec 2026)** — Automation, Website, and combined
+      Autowebsion screens now load the selected member's customers from the Autowebsion customer
+      API with the correct department filter. Backend bulk transfer authorization accepts the
+      shared Autowebsion user pool while keeping the reassignment scoped to the requesting
+      Automation or Website service type.
+
 - [x] **Customer list TypeScript build fixes (08 Dec 2026)** — removed an undefined
       Autowebision completion-date helper reference and normalized optional inline summary counts
       before storing them in required-number state.
