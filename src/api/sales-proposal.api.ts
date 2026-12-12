@@ -7,6 +7,8 @@ export interface SalesPackage {
 
 export interface SalesProposalPayload {
   packageKey: string
+  dynamicPlanId?: string
+  couponCode?: string
   ownerName: string
   businessName?: string
   customerEmail: string
