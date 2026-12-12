@@ -420,7 +420,7 @@ function GstAddressFields({
         Registered address{' '}
         <span className="font-normal text-slate-400">(auto-filled from GST, editable)</span>
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3">
         {GST_ADDRESS_FIELDS.map(({ key, label, placeholder }) => (
           <Field key={key} label={label} htmlFor={`${idPrefix}-${key}`}>
             <input
@@ -2138,7 +2138,7 @@ export function RegisterBusinessPage() {
   const viewingPlan = viewingPlanId
     ? (plans.find((p) => p.id === viewingPlanId) ?? null)
     : null
-  const panelOpen = activeStep === 'packages' && !!viewingPlan
+  const panelOpen = !!viewingPlan && (isFirstPage || activeStep === 'packages')
 
   if (registrationSuccess) {
     const facts = [
@@ -2385,18 +2385,18 @@ export function RegisterBusinessPage() {
             </div>
 
             {/* Card body */}
-            <div className="flex-1 p-4 sm:p-[18px]">
+            <div className="relative flex-1 p-4 sm:p-[18px]">
               {!isFirstPage && (!businessComplete || !packagesComplete) ? (
                 <LockedNotice message="Please complete Business Details and Package Selection on Page 1 first." />
               ) : (
                 <>
                   {/* ═══ 1 — Business Details ═══ */}
                   {isFirstPage && (
-                    <section className="space-y-4 pt-2">
+                    <section className="w-full space-y-4 pt-2 xl:w-[56%]">
                       <SectionHeading number={1} title="Business details" subtitle="Who the customer is" />
-                    {/* Design: three columns on wide screens (client, business, email / phone, city,
+                    {/* Design: two columns on wide screens (client, business, email / phone, city,
                         onboarding city / website, webinar, invoice / remark). */}
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field label="Client Name" htmlFor="ownerName" required>
                         <input
                           id="ownerName"
@@ -2419,7 +2419,7 @@ export function RegisterBusinessPage() {
                           className={inputClass()}
                         />
                       </Field>
-                      <div className="sm:col-span-2 lg:col-span-1">
+                      <div className="">
                         <Field
                           label="Email"
                           htmlFor="email"
@@ -2622,7 +2622,7 @@ export function RegisterBusinessPage() {
                           />
                         </div>
                       </div>
-                      <div className="sm:col-span-2 lg:col-span-1">
+                      <div className="">
                         <span className="mb-1 block text-xs font-semibold text-slate-600">
                           Invoice Details <span className="text-red-500">*</span>
                         </span>
@@ -2652,7 +2652,7 @@ export function RegisterBusinessPage() {
                         </div>
                       </div>
                       {formData.invoiceOption === 'gstin' && (
-                        <div className="sm:col-span-2 lg:col-span-3">
+                        <div className="sm:col-span-2">
                           <Field
                             label="GSTIN Number"
                             htmlFor="gstinForInvoice"
@@ -2691,7 +2691,7 @@ export function RegisterBusinessPage() {
                         </div>
                       )}
                       {formData.invoiceOption === 'address' && (
-                        <div className="sm:col-span-2 lg:col-span-3">
+                        <div className="sm:col-span-2">
                           <Field
                             label="Complete Address"
                             htmlFor="completeAddress"
@@ -2710,7 +2710,7 @@ export function RegisterBusinessPage() {
                           </Field>
                         </div>
                       )}
-                      <div className="sm:col-span-2 lg:col-span-3">
+                      <div className="sm:col-span-2">
                         <Field
                           label="Remark (optional)"
                           htmlFor="remark"
@@ -2733,9 +2733,9 @@ export function RegisterBusinessPage() {
 
                   {/* ═══ 2 — Select Packages & Verify Payment ═══ */}
                   {isFirstPage && (
-                    <section className="mt-5 border-t border-[#eef1f6] pt-5">
+                    <section className="mt-5 w-full border-t border-[#eef1f6] pt-5 xl:w-[56%]">
                       <SectionHeading number={2} title="Payment & package" subtitle="Verify the customer's payment ID first — only plans within the verified amount can be selected." />
-                    <div className="mt-4 flex items-start gap-6">
+                    <div className="mt-4">
                       <div className="min-w-0 flex-1">
                         <div className="mb-5 grid grid-cols-1 gap-4 min-[1100px]:grid-cols-2">
                           {/* Note: First verify payment, then select package */}
@@ -3117,20 +3117,16 @@ export function RegisterBusinessPage() {
                             )}
                           </div>
                         </div>
-
-                        {!paymentVerified ? (
-                          <div className="rounded-xl border-[1.5px] border-dashed border-slate-300 bg-slate-50/60 p-10 text-center text-sm text-slate-500">
-                            <Lock className="mx-auto mb-2 h-5 w-5 text-slate-400" />
-                            <p className="font-semibold text-slate-700">
-                              Packages are locked
-                            </p>
-                            <p className="mt-1 text-xs text-slate-400">
-                              Please enter and verify the Payment ID above to view
-                              and select available packages.
-                            </p>
+                      <div className="min-w-0 xl:absolute xl:right-4 xl:top-4 xl:w-[40%] xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto">
+                        <h3 className="mb-3 text-lg font-bold text-slate-900">Available packages</h3>
+                        {!paymentVerified && (
+                          <div className="mb-3 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+                            <Lock className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                            <span>Packages are shown for viewing. Verify payment to select a package.</span>
                           </div>
-                        ) : isLoadingPlans && plans.length === 0 ? (
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        )}
+                        {isLoadingPlans && plans.length === 0 ? (
+                          <div className="grid grid-cols-1 gap-3">
                             {[0, 1, 2, 3].map((i) => (
                               <div
                                 key={i}
@@ -3181,7 +3177,7 @@ export function RegisterBusinessPage() {
                               </div>
                             )}
                             <div
-                              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                              className="grid grid-cols-1 gap-3"
                             >
                               {visiblePlans.length === 0 ? (
                                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-8 text-center text-sm text-slate-500 sm:col-span-2 min-[1100px]:col-span-full">
@@ -3214,6 +3210,10 @@ export function RegisterBusinessPage() {
                                         // Always open the feature list for review
                                         setViewingPlanId(pkg.id)
 
+                                        if (!paymentVerified) {
+                                          return
+                                        }
+
                                         if (isExceedingPayment) {
                                           showToast({
                                             title: 'Reviewing Package Features',
@@ -3241,11 +3241,11 @@ export function RegisterBusinessPage() {
                                         type="button"
                                         role="checkbox"
                                         aria-checked={isSelected}
-                                        disabled={isExceedingPayment}
+                                        disabled={!paymentVerified || isExceedingPayment}
                                         onClick={(e) => {
                                           e.stopPropagation()
                                           setViewingPlanId(pkg.id)
-                                          if (!isExceedingPayment) {
+                                          if (paymentVerified && !isExceedingPayment) {
                                             handlePackageToggle(pkg.id)
                                           }
                                         }}
@@ -3268,6 +3268,10 @@ export function RegisterBusinessPage() {
                                           {isSelected ? (
                                             <span className="flex-shrink-0 rounded-full bg-[#2563eb] px-3 py-1 text-xs font-bold text-white">
                                               Selected
+                                            </span>
+                                          ) : !paymentVerified ? (
+                                            <span className="flex-shrink-0 rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                                              View only
                                             </span>
                                           ) : isExceedingPayment ? (
                                             <span className="flex-shrink-0 rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
@@ -3351,6 +3355,7 @@ export function RegisterBusinessPage() {
                       </div>
 
                       {/* ─── Docked features panel (overlay on narrow screens) ─── */}
+                      </div>
                       {panelOpen && viewingPlan && (
                         <FeaturesPanel
                           panelRef={featuresPanelRef}
@@ -3370,6 +3375,7 @@ export function RegisterBusinessPage() {
                           }
                           verifiedAmount={verifiedPaymentAmount}
                           selected={!!formData.selectedPackages?.includes(viewingPlan.id)}
+                          canSelect={paymentVerified}
                           onToggle={() => handlePackageToggle(viewingPlan.id)}
                           onClose={() => setViewingPlanId(null)}
                         />
@@ -4533,6 +4539,7 @@ function FeaturesPanel({
   cost,
   verifiedAmount,
   selected,
+  canSelect,
   onToggle,
   onClose,
 }: {
@@ -4547,6 +4554,7 @@ function FeaturesPanel({
   cost: number
   verifiedAmount: number | null
   selected: boolean
+  canSelect: boolean
   onToggle: () => void
   onClose: () => void
 }) {
@@ -4557,7 +4565,7 @@ function FeaturesPanel({
       role="dialog"
       aria-modal="false"
       aria-label="Included Features"
-      className="rb-panel-in sticky top-[82px] z-10 flex h-[calc(100vh-120px)] w-[380px] flex-none flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_25px_rgba(15,27,45,0.1)] max-[1100px]:fixed max-[1100px]:inset-y-0 max-[1100px]:right-0 max-[1100px]:top-0 max-[1100px]:z-50 max-[1100px]:h-auto max-[1100px]:w-[88vw] max-[1100px]:max-w-[400px] max-[1100px]:rounded-none"
+      className="rb-panel-in fixed right-4 top-[82px] z-50 flex h-[calc(100vh-120px)] w-[380px] flex-none flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_10px_25px_rgba(15,27,45,0.1)] max-[1100px]:inset-y-0 max-[1100px]:right-0 max-[1100px]:top-0 max-[1100px]:h-auto max-[1100px]:w-[88vw] max-[1100px]:max-w-[400px] max-[1100px]:rounded-none"
     >
       {/* Header */}
       <div className="flex justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3.5">
@@ -4659,16 +4667,18 @@ function FeaturesPanel({
         <button
           type="button"
           onClick={onToggle}
-          disabled={exceeding && !selected}
+          disabled={!canSelect || (exceeding && !selected)}
           className={`h-9 w-full cursor-pointer rounded-xl text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 ${
             selected
               ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               : 'bg-blue-600 text-white hover:bg-blue-700'
           }`}
         >
-          {selected
-            ? 'Remove from selection'
-            : exceeding
+          {!canSelect
+            ? 'Verify payment to select'
+            : selected
+              ? 'Remove from selection'
+              : exceeding
               ? 'Exceeds available balance'
               : 'Select this plan'}
         </button>
