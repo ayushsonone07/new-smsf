@@ -56,6 +56,9 @@ const AdminHelpSupportPage = lazy(() =>
 const HelpSupportConfigPage = lazy(() =>
   import('../features/help-support/pages/HelpSupportConfigPage').then((module) => ({ default: module.HelpSupportConfigPage })),
 )
+const HelpSupportSettingsPage = lazy(() =>
+  import('../features/help-support/pages/HelpSupportSettingsPage').then((module) => ({ default: module.HelpSupportSettingsPage })),
+)
 const AdminAirtelServicePage = lazy(() =>
   import('../features/departments/pages/AdminAirtelServicePage').then((module) => ({ default: module.AdminAirtelServicePage })),
 )
@@ -512,6 +515,13 @@ const adminHelpSupportPriorityRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/help-support/priority',
   component: () => <HelpSupportConfigPage type="priority" />,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminHelpSupportSettingsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/help-support/settings',
+  component: HelpSupportSettingsPage,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -1070,6 +1080,7 @@ const routeTree = rootRoute.addChildren([
     adminHelpSupportDepartmentsRoute,
     adminHelpSupportStatusRoute,
     adminHelpSupportPriorityRoute,
+    adminHelpSupportSettingsRoute,
     adminAirtelServiceRoute,
     airtelServiceAliasRoute,
     adminVoiceCampaignRoute,
