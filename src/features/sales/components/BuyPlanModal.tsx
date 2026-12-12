@@ -475,7 +475,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
             <div>
               <h2 className="text-base font-bold leading-tight">Buy Plan — Generate Payment Link</h2>
               <p className="text-[11px] text-emerald-100 mt-0.5">
-                Auto-filled from lead &amp; your sales login · Amount in INR (₹)
+                {businessName || ownerName || 'Lead'} · Payable in INR (₹)
               </p>
             </div>
           </div>
@@ -485,28 +485,9 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
             className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
             aria-label="Close modal"
           >
-            {/* Header */}
-            <div className="px-5 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                  <ShoppingBag className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold leading-tight">Buy Plan — Generate Payment Link</h2>
-                  <p className="text-[11px] text-emerald-100 mt-0.5">
-                    {businessName || ownerName || 'Lead'} · Payable in INR (₹)
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-1.5 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           <div className={`min-h-0 min-w-0 flex-1 overflow-y-auto p-6 space-y-5 ${previewOpen ? 'w-full lg:w-1/2 lg:flex-none' : 'w-full'}`}>
