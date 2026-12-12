@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
-  ArrowLeft,
   Check,
   ChevronDown,
   Clock,
@@ -19,6 +18,8 @@ import {
   X,
 } from 'lucide-react'
 import { validateCoupon, type CouponCode } from '../../../api/coupons.api'
+import { fetchPlanAmounts } from '../../../api/register-business.api'
+import type { PlanAmount } from '../../customers/types/register-business.types'
 import {
   fetchSalesPackages,
   type BuyLeadPlanResult,
@@ -130,6 +131,10 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const [packages, setPackages] = useState<SalesPackageOption[]>([])
   const [packagesLoading, setPackagesLoading] = useState(true)
   const [showNewOnly, setShowNewOnly] = useState(false)
+  const [templateMode, setTemplateMode] = useState<'existing' | 'dynamic'>('existing')
+  const [dynamicPlans, setDynamicPlans] = useState<PlanAmount[]>([])
+  const [dynamicPlansLoading, setDynamicPlansLoading] = useState(false)
+  const [dynamicPlanId, setDynamicPlanId] = useState('')
 
   const [packageKey, setPackageKey] = useState('FIFTEEN_MONTH54')
   const [ownerName, setOwnerName] = useState(() => (lead.ownerName || lead.businessName || '').trim())
@@ -211,6 +216,22 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     }
   }, [])
 
+  useEffect(() => {
+    if (templateMode !== 'dynamic' || dynamicPlans.length > 0) return
+    let active = true
+    setDynamicPlansLoading(true)
+    fetchPlanAmounts()
+      .then((plans) => {
+        if (!active) return
+        const available = plans.filter((plan) => plan.enabled && ((Number(plan.amount) || 0) + (Number(plan.additionalAmount) || 0) > 0))
+        setDynamicPlans(available)
+        setDynamicPlanId((current) => current || available[0]?.planTypeId || '')
+      })
+      .catch(() => { if (active) setDynamicPlans([]) })
+      .finally(() => { if (active) setDynamicPlansLoading(false) })
+    return () => { active = false }
+  }, [templateMode, dynamicPlans.length])
+
   const visiblePackages = useMemo(
     () =>
       showNewOnly
@@ -220,8 +241,19 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   )
 
   const selectedPackage = visiblePackages.find((p) => p.key === packageKey) ?? visiblePackages[0]
-  const selectedPrice = parseSuggestedAmountFromLabel(selectedPackage?.label ?? '')
+  const selectedDynamicPlan = dynamicPlans.find((plan) => plan.planTypeId === dynamicPlanId)
+  const dynamicPlanBase = selectedDynamicPlan
+    ? (Number(selectedDynamicPlan.amount) || 0) + (Number(selectedDynamicPlan.additionalAmount) || 0)
+    : 0
+  const dynamicPlanPrice = dynamicPlanBase > 0 ? Math.round(dynamicPlanBase * 1.18) : 0
+  const selectedPrice = templateMode === 'dynamic'
+    ? dynamicPlanPrice > 0 ? String(dynamicPlanPrice) : null
+    : parseSuggestedAmountFromLabel(selectedPackage?.label ?? '')
   const baseAmount = selectedPrice ? Number(selectedPrice) : 0
+  const selectedPackageLabel = templateMode === 'dynamic'
+    ? selectedDynamicPlan?.planName ?? ''
+    : selectedPackage?.label ?? ''
+  const hasSelectedPackage = templateMode === 'dynamic' ? Boolean(selectedDynamicPlan) : Boolean(selectedPackage)
   const discountAmount =
     appliedCoupon && baseAmount > 0
       ? Math.round((baseAmount * appliedCoupon.discountPercent) / 100)
@@ -255,14 +287,16 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   }
 
   const handlePreviewTemplate = async () => {
-    if (!selectedPackage) return
+    if (!hasSelectedPackage) return
     setPreviewOpen(true)
     setPreviewLoading(true)
     setPreviewError(null)
     setPreviewHtml(null)
     try {
       const html = await previewSalesProposal({
-        packageKey: selectedPackage.key,
+        packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
+        dynamicPlanId: templateMode === 'dynamic' ? selectedDynamicPlan?.planTypeId : undefined,
+        couponCode: templateMode === 'dynamic' ? appliedCoupon?.code : undefined,
         ownerName: ownerName.trim() || 'Customer',
         businessName: businessName.trim() || ownerName.trim() || 'Business',
         customerEmail: customerEmail.trim() || 'customer@example.com',
@@ -271,8 +305,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
         salesEmail: ccEmail.trim() || salesEmail.trim() || undefined,
         salesPhone: salesPhone.trim(),
         ccType,
-        amount: selectedPrice ? Number(selectedPrice) : null,
-        paymentLink: existingResolved.paymentLink || undefined,
+        amount: baseAmount > 0 ? baseAmount : null,
+        paymentLink: templateMode === 'dynamic' ? undefined : existingResolved.paymentLink || undefined,
       })
       setPreviewHtml(html)
     } catch (err: unknown) {
@@ -283,11 +317,11 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   }
 
   useEffect(() => {
-    if (packagesLoading || !selectedPackage) return
+    if (packagesLoading || !hasSelectedPackage) return
     void handlePreviewTemplate()
     // Refresh when packages load or the selected plan changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [packagesLoading, selectedPackage?.key])
+  }, [packagesLoading, hasSelectedPackage, templateMode, selectedPackage?.key, selectedDynamicPlan?.planTypeId, templateMode === 'dynamic' ? appliedCoupon?.code : undefined])
 
   const handlePlanFilterChange = (newOnly: boolean) => {
     setShowNewOnly(newOnly)
@@ -318,7 +352,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     e.preventDefault()
     setError(null)
 
-    if (!selectedPackage) {
+    if (!hasSelectedPackage) {
       setError('Please select a package.')
       return
     }
@@ -369,7 +403,9 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       await verifySalesKey(trimmedSecretKey)
 
       const proposalPayload = {
-        packageKey: selectedPackage.key,
+        packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
+        dynamicPlanId: templateMode === 'dynamic' ? selectedDynamicPlan?.planTypeId : undefined,
+        couponCode: templateMode === 'dynamic' ? appliedCoupon?.code : undefined,
         ownerName: ownerName.trim(),
         businessName: businessName.trim() || ownerName.trim(),
         customerEmail: customerEmail.trim(),
@@ -403,8 +439,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       const res: BuyLeadPlanResult = {
         paymentLink,
         leadId: lead.leadId,
-        packageKey: selectedPackage.key,
-        packageLabel: selectedPackage.label,
+        packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
+        packageLabel: selectedPackageLabel,
         amount: numericAmount,
         emailSent,
         emailMessage,
@@ -415,8 +451,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
         paymentLink,
         expiresAt,
         amount: numericAmount,
-        packageKey: selectedPackage.key,
-        packageLabel: selectedPackage.label,
+        packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
+        packageLabel: selectedPackageLabel,
       })
       setLinkExpiresAt(expiresAt)
       setNowMs(Date.now())
@@ -609,11 +645,11 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                         const reusedRes: BuyLeadPlanResult = {
                           paymentLink: prevLink,
                           leadId: lead.leadId,
-                          packageKey: existingCached?.packageKey || selectedPackage?.key || '',
+                          packageKey: existingCached?.packageKey || (templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key) || '',
                           packageLabel:
                             existingCached?.packageLabel ||
                             lead.packageDescription ||
-                            selectedPackage?.label || '',
+                            selectedPackageLabel || '',
                           amount:
                             existingCached?.amount ||
                             Number(parseSuggestedAmountFromLabel(lead.packageDescription || '') || 0),
@@ -654,7 +690,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                     <Package className="w-4 h-4 text-emerald-600" />
                     <span>Select Package *</span>
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className={templateMode === 'existing' ? 'flex gap-1.5' : 'hidden'}>
                     <button
                       type="button"
                       onClick={() => handlePlanFilterChange(false)}
@@ -680,25 +716,32 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => { setTemplateMode('existing'); setPreviewOpen(true) }} className={`rounded-lg px-3 py-2 text-xs font-semibold ${templateMode === 'existing' ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}>
+                    Existing templates
+                  </button>
+                  <button type="button" onClick={() => { setTemplateMode('dynamic'); setShowReusePrompt(false); setPreviewOpen(true) }} className={`rounded-lg px-3 py-2 text-xs font-semibold ${templateMode === 'dynamic' ? 'bg-blue-600 text-white' : 'border border-blue-200 bg-blue-50 text-blue-700'}`}>
+                    Dynamic package template
+                  </button>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                  <div>
-                    <label className={labelClass} htmlFor="buy-plan-package">
-                      Package (/sales catalog) *
-                    </label>
-                    <select
-                      id="buy-plan-package"
-                      className={inputClass}
-                      value={selectedPackage?.key ?? ''}
-                      disabled={packagesLoading}
-                      onChange={(e) => setPackageKey(e.target.value)}
-                    >
-                      {visiblePackages.map((pkg) => (
-                        <option key={pkg.key} value={pkg.key}>
-                          {pkg.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {templateMode === 'existing' ? (
+                    <div>
+                      <label className={labelClass} htmlFor="buy-plan-package">Package (/sales catalog) *</label>
+                      <select id="buy-plan-package" className={inputClass} value={selectedPackage?.key ?? ''} disabled={packagesLoading} onChange={(e) => setPackageKey(e.target.value)}>
+                        {visiblePackages.map((pkg) => <option key={pkg.key} value={pkg.key}>{pkg.label}</option>)}
+                      </select>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className={labelClass} htmlFor="buy-plan-dynamic-package">Admin package (features &amp; duration) *</label>
+                      <select id="buy-plan-dynamic-package" className={inputClass} value={dynamicPlanId} disabled={dynamicPlansLoading || dynamicPlans.length === 0} onChange={(e) => setDynamicPlanId(e.target.value)}>
+                        {dynamicPlansLoading && <option value="">Loading packages...</option>}
+                        {!dynamicPlansLoading && dynamicPlans.length === 0 && <option value="">No priced packages available</option>}
+                        {dynamicPlans.map((plan) => <option key={plan.planTypeId} value={plan.planTypeId}>{plan.planName}</option>)}
+                      </select>
+                    </div>
+                  )}
 
                   <div>
                     <label className={labelClass} htmlFor="buy-plan-coupon">
@@ -756,7 +799,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
                     <div className="flex flex-wrap items-center gap-3 text-slate-600">
                       <span>
-                        Package Price: <strong className="text-slate-900">₹{baseAmount.toLocaleString('en-IN')}</strong>
+                        Package Price{templateMode === 'dynamic' ? ' (GST included)' : ''}: <strong className="text-slate-900">₹{baseAmount.toLocaleString('en-IN')}</strong>
                       </span>
                       {appliedCoupon && (
                         <span className="text-emerald-700">
@@ -781,7 +824,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   <button
                     type="button"
                     onClick={handlePreviewTemplate}
-                    disabled={!selectedPackage || previewLoading}
+                    disabled={!hasSelectedPackage || previewLoading}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700 disabled:opacity-50 cursor-pointer"
                   >
                     {previewLoading ? (
@@ -1032,17 +1075,9 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
           >
             <div className="px-5 py-3.5 bg-gradient-to-r from-slate-800 to-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setPreviewOpen(false)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold text-white cursor-pointer shrink-0"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back</span>
-                </button>
-                <div className="min-w-0">
+<div className="min-w-0">
                   <h3 className="text-sm font-bold truncate">
-                    Template Preview{selectedPackage ? ` — ${selectedPackage.label}` : ''}
+                    Template Preview{selectedPackageLabel ? ` — ${selectedPackageLabel}` : ''}
                   </h3>
                   <p className="text-[11px] text-slate-300 truncate">
                     Email preview for {ownerName || 'Customer'}
