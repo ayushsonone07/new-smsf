@@ -25,6 +25,7 @@ import {
   PhoneCall,
   Settings,
   Route,
+  ClipboardList,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -33,6 +34,7 @@ export type NavPath =
   | '/admin/overview'
   | '/admin/create-department'
   | '/admin/customers'
+  | '/admin/customer-details'
   | '/admin/department-import'
   | '/admin/services'
   | '/admin/plans'
@@ -125,6 +127,13 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['ADMIN'],
     isActive: (pathname) =>
       pathname.startsWith('/admin/customers'),
+  },
+  {
+    to: '/admin/customer-details',
+    label: 'Customer Details',
+    icon: ClipboardList,
+    roles: ['ADMIN'],
+    isActive: (pathname) => pathname.startsWith('/admin/customer-details'),
   },
   {
     to: '/admin/department-import',
