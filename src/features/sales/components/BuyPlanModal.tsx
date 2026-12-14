@@ -21,7 +21,9 @@ import { validateCoupon, type CouponCode } from '../../../api/coupons.api'
 import { fetchPlanAmounts } from '../../../api/register-business.api'
 import type { PlanAmount } from '../../customers/types/register-business.types'
 import {
+  buyLeadPlan,
   fetchSalesPackages,
+  sendBuyLeadProposal,
   type BuyLeadPlanResult,
   type FunnelItem,
   type LeadInfo,
@@ -178,6 +180,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     Boolean(!existingResolved.isPaid && existingResolved.paymentLink && !existingResolved.isExpired),
   )
   const [submitting, setSubmitting] = useState(false)
+  const [sendingProposalEmail, setSendingProposalEmail] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<BuyLeadPlanResult | null>(null)
   const [linkExpiresAt, setLinkExpiresAt] = useState<number | null>(null)
@@ -400,8 +403,6 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     setShowSecretKey(false)
     setSubmitting(true)
     try {
-      await verifySalesKey(trimmedSecretKey)
-
       const proposalPayload = {
         packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
         dynamicPlanId: templateMode === 'dynamic' ? selectedDynamicPlan?.planTypeId : undefined,
@@ -418,45 +419,52 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
         secretKey: trimmedSecretKey,
       }
 
-      const paymentLink = await generateSalesPaymentLink(proposalPayload)
-
-      let emailSent = false
-      let emailMessage: string | undefined
-      if (sendProposalEmail) {
-        try {
-          emailMessage = await sendSalesProposal({
-            ...proposalPayload,
-            paymentLink,
-          })
-          emailSent = true
-        } catch (emailErr: unknown) {
-          emailSent = false
-          emailMessage =
-            emailErr instanceof Error ? emailErr.message : 'Failed to send proposal email'
+      let res: BuyLeadPlanResult
+      if (templateMode === 'dynamic') {
+        res = await buyLeadPlan({
+          ...proposalPayload,
+          leadId: lead.leadId,
+          funnelType: funnelType.trim(),
+          leadType: leadType.trim(),
+          salesEmail: salesEmail.trim() || undefined,
+          ccEmail: ccEmail.trim() || undefined,
+          sendProposalEmail: false,
+        })
+      } else {
+        await verifySalesKey(trimmedSecretKey)
+        const paymentLink = await generateSalesPaymentLink(proposalPayload)
+        res = {
+          paymentLink,
+          leadId: lead.leadId,
+          packageKey: proposalPayload.packageKey,
+          packageLabel: selectedPackageLabel,
+          amount: numericAmount,
+          emailSent: false,
         }
-      }
-
-      const res: BuyLeadPlanResult = {
-        paymentLink,
-        leadId: lead.leadId,
-        packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
-        packageLabel: selectedPackageLabel,
-        amount: numericAmount,
-        emailSent,
-        emailMessage,
+        if (sendProposalEmail) {
+          try {
+            res.emailMessage = await sendSalesProposal({ ...proposalPayload, paymentLink })
+            res.emailSent = true
+          } catch (emailErr: unknown) {
+            res.emailMessage = emailErr instanceof Error ? emailErr.message : 'Failed to send proposal email'
+          }
+        }
       }
 
       const expiresAt = Date.now() + PAYMENT_LINK_TTL_MS
       saveActiveCachedPaymentLink(lead.leadId, {
-        paymentLink,
+        paymentLink: res.paymentLink,
         expiresAt,
-        amount: numericAmount,
-        packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
-        packageLabel: selectedPackageLabel,
+        amount: res.amount,
+        packageKey: res.packageKey,
+        packageLabel: res.packageLabel,
       })
       setLinkExpiresAt(expiresAt)
       setNowMs(Date.now())
       setResult(res)
+      if (res.packageKey === 'DYNAMIC' && sendProposalEmail) {
+        void handleSendDynamicProposal(res)
+      }
       try {
         await navigator.clipboard.writeText(res.paymentLink)
         setCopied(true)
@@ -482,6 +490,29 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleSendDynamicProposal = async (linkResult: BuyLeadPlanResult) => {
+    setSendingProposalEmail(true)
+    let emailSent = false
+    let emailMessage: string
+    try {
+      emailMessage = await sendBuyLeadProposal(linkResult.leadId, {
+        paymentLink: linkResult.paymentLink,
+        salesName: salesName.trim(),
+        salesEmail: ccEmail.trim() || salesEmail.trim() || undefined,
+        salesPhone: salesPhone.trim(),
+        ccType,
+      })
+      emailSent = true
+    } catch (err: unknown) {
+      emailMessage = err instanceof Error ? err.message : 'Failed to send the package template.'
+    } finally {
+      setSendingProposalEmail(false)
+    }
+    setResult((current) => current?.paymentLink === linkResult.paymentLink
+      ? { ...current, emailSent, emailMessage }
+      : current)
   }
 
   const handleCopy = async () => {
@@ -538,14 +569,41 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   Package: <strong>{result.packageLabel}</strong> · Amount:{' '}
                   <strong>₹{result.amount.toLocaleString('en-IN')}</strong>
                 </p>
-                {sendProposalEmail && (
+                {result.packageKey !== 'DYNAMIC' && sendProposalEmail && result.emailSent && (
                   <p className="text-xs text-emerald-700">
-                    {result.emailSent
-                      ? `Proposal email sent (${result.emailMessage || 'delivered'}).`
-                      : `Link created, but proposal email was not sent (${result.emailMessage || 'check mail settings'}).`}
+                    Proposal email sent ({result.emailMessage || 'delivered'}).
                   </p>
                 )}
               </div>
+
+              {result.packageKey !== 'DYNAMIC' && sendProposalEmail && !result.emailSent && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+                  Payment link created, but the HTML proposal email was <strong>not</strong> sent:{' '}
+                  {result.emailMessage || 'check mail settings or server logs'}.
+                </div>
+              )}
+
+              {result.packageKey === 'DYNAMIC' && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                    <Mail className="w-4 h-4" />
+                    <span>Package template email</span>
+                  </div>
+                  <p role="status" className={result.emailSent ? 'text-xs text-emerald-700' : 'text-xs text-slate-700'}>
+                    {sendingProposalEmail ? 'Sending the package template...' : result.emailMessage}
+                  </p>
+                  {!result.emailSent && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSendDynamicProposal(result)}
+                      disabled={sendingProposalEmail}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white disabled:opacity-60"
+                    >
+                      {sendingProposalEmail ? 'Sending...' : result.emailMessage ? 'Retry Package Email' : 'Send Package Template'}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {!existingResolved.isPaid && linkExpiresAt && (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
@@ -596,7 +654,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                 <button
                   type="button"
                   onClick={() => setResult(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  disabled={sendingProposalEmail}
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"
                 >
                   Edit &amp; Regenerate
                 </button>
@@ -1033,6 +1092,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                   type="checkbox"
                   checked={sendProposalEmail}
                   onChange={(e) => setSendProposalEmail(e.target.checked)}
+                  disabled={submitting}
                   className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
                 <Mail className="w-3.5 h-3.5 text-blue-600 shrink-0" />

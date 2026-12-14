@@ -41,6 +41,7 @@ export type NavPath =
   | '/admin/notification-history'
   | '/admin/bulk-email'
   | '/admin/voice-campaigns'
+  | '/admin/feedback-calls'
   | '/admin/field-sales'
   | '/admin/help-support'
   | '/admin/help-support/analytics'
@@ -189,6 +190,13 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Megaphone,
     roles: ['ADMIN'],
     isActive: (pathname) => pathname.startsWith('/admin/voice-campaigns') || pathname.startsWith('/admin/campaigns'),
+  },
+  {
+    to: '/admin/feedback-calls',
+    label: 'Feedback Calls',
+    icon: PhoneCall,
+    roles: ['ADMIN'],
+    isActive: (pathname) => pathname.startsWith('/admin/feedback-calls'),
   },
   // Design: the management pages (before only reachable from the profile menu) get their own
   // sidebar section. The profile menu still links to them.
