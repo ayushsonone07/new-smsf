@@ -41,12 +41,14 @@ export type NavPath =
   | '/admin/notification-history'
   | '/admin/bulk-email'
   | '/admin/voice-campaigns'
+  | '/admin/feedback-calls'
   | '/admin/field-sales'
   | '/admin/help-support'
   | '/admin/help-support/analytics'
   | '/admin/help-support/departments'
   | '/admin/help-support/status'
   | '/admin/help-support/priority'
+  | '/admin/help-support/settings'
   | '/manage-leads'
   | '/manage-customers-payment'
   | '/admin/department-performance'
@@ -164,6 +166,7 @@ export const NAV_ITEMS: NavItem[] = [
       { to: '/admin/help-support/analytics', label: 'Analytics', icon: BarChart3 },
       { to: '/admin/help-support/status', label: 'Status', icon: CircleDot },
       { to: '/admin/help-support/priority', label: 'Priority', icon: Flag },
+      { to: '/admin/help-support/settings', label: 'Settings', icon: Settings },
     ],
   },
   {
@@ -187,6 +190,13 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Megaphone,
     roles: ['ADMIN'],
     isActive: (pathname) => pathname.startsWith('/admin/voice-campaigns') || pathname.startsWith('/admin/campaigns'),
+  },
+  {
+    to: '/admin/feedback-calls',
+    label: 'Feedback Calls',
+    icon: PhoneCall,
+    roles: ['ADMIN'],
+    isActive: (pathname) => pathname.startsWith('/admin/feedback-calls'),
   },
   // Design: the management pages (before only reachable from the profile menu) get their own
   // sidebar section. The profile menu still links to them.

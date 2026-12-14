@@ -56,6 +56,9 @@ const AdminHelpSupportPage = lazy(() =>
 const HelpSupportConfigPage = lazy(() =>
   import('../features/help-support/pages/HelpSupportConfigPage').then((module) => ({ default: module.HelpSupportConfigPage })),
 )
+const HelpSupportSettingsPage = lazy(() =>
+  import('../features/help-support/pages/HelpSupportSettingsPage').then((module) => ({ default: module.HelpSupportSettingsPage })),
+)
 const AdminAirtelServicePage = lazy(() =>
   import('../features/departments/pages/AdminAirtelServicePage').then((module) => ({ default: module.AdminAirtelServicePage })),
 )
@@ -64,6 +67,9 @@ const AdminDepartmentImportPage = lazy(() =>
 )
 const AdminVoiceCampaignPage = lazy(() =>
   import('../features/departments/pages/AdminVoiceCampaignPage').then((module) => ({ default: module.AdminVoiceCampaignPage })),
+)
+const AdminFeedbackCallsPage = lazy(() =>
+  import('../features/departments/pages/AdminFeedbackCallsPage').then((module) => ({ default: module.AdminFeedbackCallsPage })),
 )
 const CreateDepartmentPage = lazy(() =>
   import('../features/departments/pages/CreateDepartmentPage').then((module) => ({ default: module.CreateDepartmentPage })),
@@ -438,6 +444,13 @@ const adminVoiceCampaignRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminFeedbackCallsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/feedback-calls',
+  component: AdminFeedbackCallsPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const adminCampaignsAliasRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/campaigns',
@@ -512,6 +525,13 @@ const adminHelpSupportPriorityRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/help-support/priority',
   component: () => <HelpSupportConfigPage type="priority" />,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminHelpSupportSettingsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/help-support/settings',
+  component: HelpSupportSettingsPage,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -1070,9 +1090,11 @@ const routeTree = rootRoute.addChildren([
     adminHelpSupportDepartmentsRoute,
     adminHelpSupportStatusRoute,
     adminHelpSupportPriorityRoute,
+    adminHelpSupportSettingsRoute,
     adminAirtelServiceRoute,
     airtelServiceAliasRoute,
     adminVoiceCampaignRoute,
+  adminFeedbackCallsRoute,
     adminCampaignsAliasRoute,
     adminSalaryManagementRoute,
     salaryManagementAliasRoute,
