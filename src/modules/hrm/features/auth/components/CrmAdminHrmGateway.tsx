@@ -48,7 +48,6 @@ export function CrmAdminHrmGateway({ children }: CrmAdminHrmGatewayProps) {
   // Use matchPath to properly handle parameterized routes like /hrm/onboarding/:token
   const isPublicRoute = [
     ROUTES.login,
-    ROUTES.setPassword,
     ROUTES.resetPassword,
     ROUTES.publicOnboarding,
     ROUTES.forbidden,

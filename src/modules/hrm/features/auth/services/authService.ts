@@ -126,9 +126,6 @@ export const authService = {
    * the setup email. The account becomes active only once this succeeds AND
    * onboarding is submitted/verified (backend enforces both).
    */
-  async setPassword(token: string, password: string): Promise<void> {
-    await http.patch(AUTH_ENDPOINTS.setPassword, { password }, { params: { token } });
-  },
 
   async forgotPassword(email: string): Promise<ForgotPasswordResult> {
     const response = await http.post<ApiEnvelope<ForgotPasswordResponse | null>>(

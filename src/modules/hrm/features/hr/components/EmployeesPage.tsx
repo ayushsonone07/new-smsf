@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { useMutation } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
   Briefcase,
   CalendarDays,
   Cake,
+  Eye,
   Plus,
   RefreshCw,
   Search,
@@ -14,6 +16,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { useAuth } from "@features/auth";
 import { useToast } from "@shared/components/feedback";
 import {
   AnimatedFilterSelect,
@@ -29,6 +32,8 @@ import {
 } from "@shared/components/ui";
 import { useDebouncedValue } from "@shared/hooks";
 import { Select } from "@hrm/components/ui/select";
+import { Dialog } from "@hrm/components/ui/dialog";
+import { hrService } from "../services";
 
 import { useAppDispatch, useAppSelector } from "@hrm/app/store/hooks";
 import {
@@ -39,6 +44,7 @@ import {
   selectEmployeesPagination,
 } from "@hrm/slices/employeeSlice";
 import { getApiErrorMessage } from "@hrm/utils/apiError";
+import { ROUTES } from "@shared/constants";
 
 import { CreateEmployeeDialog } from "./CreateEmployeeDialog";
 import { OnboardingStatusBadge } from "./OnboardingStatusBadge";
@@ -70,8 +76,24 @@ export function EmployeesPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
+  const [dashboardTarget, setDashboardTarget] = useState<{ id: number; name: string } | null>(null);
+  const [masterPassword, setMasterPassword] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const toast = useToast();
+  const { role } = useAuth();
+  const dashboardAccessMutation = useMutation({
+    mutationFn: () => {
+      if (!dashboardTarget) throw new Error("Select an employee first");
+      return hrService.createDashboardAccess(dashboardTarget.id, masterPassword);
+    },
+    onSuccess: (response) => {
+      window.sessionStorage.setItem("hrm_dashboard_access_token", response.accessToken);
+      window.sessionStorage.setItem("hrm_dashboard_access_target", response.targetName);
+      setMasterPassword("");
+      window.location.assign(ROUTES.dashboard);
+    },
+    onError: (error) => toast.error("Dashboard access failed", getApiErrorMessage(error)),
+  });
   const debouncedSearch = useDebouncedValue(search, 350);
 
   const { data: todayBirthdays = [] } = useBirthdaysToday();
@@ -265,6 +287,11 @@ export function EmployeesPage() {
               <EmployeeTable
                 employees={items}
                 onOpen={(employeeId) => navigate(`/hrm/employees/${employeeId}`)}
+                canAccessDashboard={role === "HR" || role === "HR_HEAD" || role === "ADMIN"}
+                onDashboardAccess={(employee) => {
+                  setMasterPassword("");
+                  setDashboardTarget(employee);
+                }}
               />
             )}
 
@@ -292,6 +319,42 @@ export function EmployeesPage() {
           });
         }}
       />
+      <Dialog
+        open={dashboardTarget !== null}
+        onClose={() => {
+          if (dashboardAccessMutation.isPending) return;
+          setDashboardTarget(null);
+          setMasterPassword("");
+        }}
+        title="Access employee dashboard"
+        description={dashboardTarget ? `Enter the master password to open ${dashboardTarget.name}'s dashboard.` : undefined}
+        size="sm"
+        closable={!dashboardAccessMutation.isPending}
+      >
+        <form
+          onSubmit={(event) => { event.preventDefault(); dashboardAccessMutation.mutate(); }}
+          className="space-y-4 px-6 py-5"
+        >
+          <label className="block space-y-1.5 text-sm font-medium text-foreground">
+            Master password
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={masterPassword}
+              onChange={(event) => setMasterPassword(event.target.value)}
+              required
+              className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
+          <p className="text-xs text-muted-foreground">Read-only dashboard access lasts 10 minutes. Admin accounts cannot be accessed.</p>
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <button type="button" disabled={dashboardAccessMutation.isPending} onClick={() => { setDashboardTarget(null); setMasterPassword(""); }} className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground disabled:opacity-50">Cancel</button>
+            <button type="submit" disabled={!masterPassword || dashboardAccessMutation.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+              {dashboardAccessMutation.isPending ? "Verifying..." : "Open dashboard"}
+            </button>
+          </div>
+        </form>
+      </Dialog>
     </>
   );
 }
@@ -359,9 +422,13 @@ function StatTile({
 function EmployeeTable({
   employees,
   onOpen,
+  canAccessDashboard,
+  onDashboardAccess,
 }: {
   employees: EmployeeListItem[];
   onOpen: (employeeId: number) => void;
+  canAccessDashboard: boolean;
+  onDashboardAccess: (employee: { id: number; name: string }) => void;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -411,14 +478,25 @@ function EmployeeTable({
                 <OnboardingStatusBadge status={employee.onboardingStatus} />
               </td>
               <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                <button
-                  type="button"
-                  onClick={() => onOpen(employee.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary-soft px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
-                >
-                  Open
-                  <ArrowRight size={14} />
-                </button>
+                <div className="flex justify-end gap-2">
+                  {canAccessDashboard ? (
+                    <button
+                      type="button"
+                      onClick={() => onDashboardAccess({ id: employee.id, name: employee.name })}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-hover"
+                    >
+                      <Eye size={14} />Dashboard
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => onOpen(employee.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary-soft px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+                  >
+                    Open
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
               </td>
             </tr>
           ))}

@@ -2,7 +2,6 @@
 // External code MUST import from this file only — anything not re-exported here is private.
 
 export { LoginPage } from "./components/LoginPage";
-export { SetPasswordPage } from "./components/SetPasswordPage";
 export { ResetPasswordPage } from "./components/ResetPasswordPage";
 
 export {

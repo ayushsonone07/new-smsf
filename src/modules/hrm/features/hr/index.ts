@@ -24,6 +24,7 @@ export type {
   Designation,
   DesignationInput,
   EmployeeOnboardingView,
+  DashboardAccessResponse,
   EmployeeLookupItem,
   EmployeeListItem,
   EmploymentType,
@@ -31,7 +32,6 @@ export type {
   ImportResult,
   OnboardingStatus,
   PublicOnboardingForm,
-  ResendPasswordSetupResponse,
 } from "./types";
 
 export { AttendancePage } from "./components/AttendancePage";
