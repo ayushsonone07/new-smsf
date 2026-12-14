@@ -490,6 +490,9 @@ export interface SalesPackageOption {
 export interface BuyLeadPlanPayload {
   leadId: string
   packageKey: string
+  dynamicPlanId?: string
+  couponCode?: string
+  secretKey?: string
   ownerName: string
   businessName?: string
   customerEmail: string
@@ -505,6 +508,10 @@ export interface BuyLeadPlanPayload {
   /** Amount in INR rupees (backend converts rupees to paise for Razorpay & DB). */
   amount: number
   sendProposalEmail?: boolean
+}
+
+type BuyLeadProposalPayload = Pick<BuyLeadPlanPayload, 'salesName' | 'salesEmail' | 'salesPhone' | 'ccType'> & {
+  paymentLink: string
 }
 
 export interface BuyLeadPlanResult {
@@ -599,6 +606,15 @@ export async function buyLeadPlan(payload: BuyLeadPlanPayload): Promise<BuyLeadP
     emailSent: Boolean(data.emailSent),
     emailMessage: typeof data.emailMessage === 'string' ? data.emailMessage : undefined,
   }
+}
+
+export async function sendBuyLeadProposal(leadId: string, payload: BuyLeadProposalPayload): Promise<string> {
+  const res = await authedApiRequest<{ success?: boolean; message?: string }>(
+    '/api/leads/' + encodeURIComponent(leadId) + '/buy-plan/proposal',
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
+  if (!res?.success) throw new Error(res?.message || 'Failed to send the package template')
+  return res.message || 'Package template emailed.'
 }
 
 
