@@ -82,17 +82,36 @@ const DEFAULT_PURPOSE_RULES: AirtelPurposeAudioRule[] = [
     audioUrl: '',
   },
   {
-    id: 'rule-feedback-calls',
-    eventKey: 'FEEDBACK_CALLS',
-    label: 'Feedback Calls',
+    id: 'rule-customer-feedback',
+    eventKey: 'CUSTOMER_FEEDBACK',
+    label: 'Customer Feedback',
     source: 'CUSTOM',
     enabled: false,
     mode: 'DTMF',
     allowedInput: '1,2',
-    cooldownMinutes: 60,
+    cooldownMinutes: 10,
     audioUrl: '',
   },
 ]
+
+function normalizePurposeRules(rules: AirtelPurposeAudioRule[]): AirtelPurposeAudioRule[] {
+  const hasCustomerFeedback = rules.some(
+    (rule) => rule.eventKey.trim().toUpperCase() === 'CUSTOMER_FEEDBACK',
+  )
+  if (hasCustomerFeedback) return rules
+
+  return rules.map((rule) => (
+    rule.eventKey.trim().toUpperCase() === 'FEEDBACK_CALLS'
+      ? {
+          ...rule,
+          id: 'rule-customer-feedback',
+          eventKey: 'CUSTOMER_FEEDBACK',
+          label: 'Customer Feedback',
+          cooldownMinutes: rule.cooldownMinutes || 10,
+        }
+      : rule
+  ))
+}
 
 const RETENTION_DAYS = 60
 
@@ -364,7 +383,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
     setAllowedInput(cfg.allowedInput || '1,2')
     setCooldownMinutes(cfg.cooldownMinutes ?? 2)
     if (Array.isArray(cfg.purposeRules)) {
-      setPurposeRules(cfg.purposeRules)
+      setPurposeRules(normalizePurposeRules(cfg.purposeRules))
     }
     setUpdatedBy(cfg.updatedBy)
     setUpdatedAt(cfg.updatedAt)
@@ -799,7 +818,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
                     <span>Purpose-wise Audio Triggers ({purposeRules.length})</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 m-0">
-                    Assign different Airtel .wav audios for Ticket Creation, Ticket Status Update, SOP Update, Main Status Update &amp; Feedback Calls.
+                    Assign different Airtel .wav audios for Ticket Creation, Ticket Status Update, SOP Update, Main Status Update &amp; Customer Feedback.
                   </p>
                 </div>
 
