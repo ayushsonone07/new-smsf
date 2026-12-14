@@ -3,7 +3,6 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { HR_ENDPOINT_BUILDERS, HR_ENDPOINTS } from "@features/hr";
 import type { EmployeeListItem } from "@features/hr";
 import type { PaginationMeta } from "@shared/types";
-import type { ResendPasswordSetupResponse } from "@features/hr";
 
 import { apiClient } from "@hrm/utils/apiClient";
 import { normalizeApiError } from "@hrm/utils/apiError";
@@ -225,21 +224,6 @@ export const updateEmployeeStatus = createAsyncThunk<
   }
 });
 
-export const resendPasswordSetupLink = createAsyncThunk<
-  ResendPasswordSetupResponse,
-  number,
-  { rejectValue: ApiErrorPayload }
->("employees/resendPasswordSetupLink", async (employeeId, { rejectWithValue }) => {
-  try {
-    const response = await apiClient.post<LegacyEnvelope<ResendPasswordSetupResponse>>(
-      HR_ENDPOINT_BUILDERS.resendPasswordSetupLink(employeeId),
-    );
-    return response.data.data;
-  } catch (error) {
-    return rejectWithValue(normalizeApiError(error, "Unable to resend password setup link"));
-  }
-});
-
 const employeeSlice = createSlice({
   name: "employees",
   initialState,
@@ -333,18 +317,7 @@ const employeeSlice = createSlice({
         state.isMutating = false;
         state.mutationError = action.payload?.message ?? "Unable to update employee status";
       })
-      .addCase(resendPasswordSetupLink.pending, (state) => {
-        state.isMutating = true;
-        state.mutationError = null;
-      })
-      .addCase(resendPasswordSetupLink.fulfilled, (state) => {
-        state.isMutating = false;
-        state.mutationError = null;
-      })
-      .addCase(resendPasswordSetupLink.rejected, (state, action) => {
-        state.isMutating = false;
-        state.mutationError = action.payload?.message ?? "Unable to resend password setup link";
-      });
+      ;
   },
 });
 

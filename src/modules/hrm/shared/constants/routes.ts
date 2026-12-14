@@ -5,7 +5,6 @@
 export const ROUTES = {
   home: "/hrm",
   login: "/hrm/login",
-  setPassword: "/hrm/set-password",
   resetPassword: "/hrm/reset-password",
   dashboard: "/hrm/dashboard",
   myTasks: "/hrm/my-tasks",

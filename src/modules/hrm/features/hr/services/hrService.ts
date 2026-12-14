@@ -30,7 +30,7 @@ import type {
   NewCandidateInput,
   OnboardingCounts,
   OnboardingLinkResponse,
-  ResendPasswordSetupResponse,
+  DashboardAccessResponse,
   PublicOnboardingForm,
   UpdateAdditionalInfoInput,
   UpdateEmployeeInput,
@@ -478,9 +478,14 @@ export const hrService = {
     return data.data;
   },
 
-  async resendPasswordSetupLink(employeeId: number): Promise<ResendPasswordSetupResponse> {
-    const { data } = await http.post<ApiEnvelope<ResendPasswordSetupResponse>>(
-      HR_ENDPOINT_BUILDERS.resendPasswordSetupLink(employeeId),
+  async setEmployeePassword(employeeId: number, password: string): Promise<void> {
+    await http.post<ApiEnvelope<void>>(HR_ENDPOINT_BUILDERS.setEmployeePassword(employeeId), { password });
+  },
+
+  async createDashboardAccess(employeeId: number, masterPassword: string): Promise<DashboardAccessResponse> {
+    const { data } = await http.post<ApiEnvelope<DashboardAccessResponse>>(
+      HR_ENDPOINT_BUILDERS.dashboardAccess(employeeId),
+      { masterPassword },
     );
     return data.data;
   },

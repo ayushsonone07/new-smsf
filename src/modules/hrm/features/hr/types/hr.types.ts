@@ -352,9 +352,13 @@ export interface OnboardingLinkResponse {
   expiresAt: string;
 }
 
-export interface ResendPasswordSetupResponse {
-  setupUrl: string;
+export interface DashboardAccessResponse {
+  accessToken: string;
+  expiresAtEpochMs: number;
+  targetName: string;
+  targetRole: string;
 }
+
 
 export interface EmployeeOnboardingView {
   employeeId: number;

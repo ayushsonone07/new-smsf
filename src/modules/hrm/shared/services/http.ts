@@ -101,6 +101,14 @@ function notifyRefreshSubscribers(success: boolean): void {
 
 http.interceptors.request.use((config) => {
   try {
+    const dashboardAccessToken =
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem("hrm_dashboard_access_token")
+        : null;
+    if (dashboardAccessToken) {
+      config.headers = config.headers ?? new AxiosHeaders();
+      config.headers["X-HRM-Dashboard-Access"] = dashboardAccessToken;
+    }
     const token =
       typeof window !== "undefined"
         ? window.localStorage.getItem("hrm_token") || window.sessionStorage.getItem("hrm_token")
@@ -123,6 +131,10 @@ http.interceptors.response.use(
 
     // Not a 401, or we have no config to retry - reject as-is.
     if (status !== 401 || !original) {
+      return Promise.reject(error);
+    }
+
+    if (AxiosHeaders.from(original.headers).has("X-HRM-Dashboard-Access")) {
       return Promise.reject(error);
     }
 
