@@ -43,7 +43,6 @@ export {
   fetchEmployeeById,
   updateEmployee,
   updateEmployeeStatus,
-  resendPasswordSetupLink,
   clearEmployeeError,
   clearSelectedEmployee,
   selectEmployees,

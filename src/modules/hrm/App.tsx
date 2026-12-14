@@ -15,7 +15,7 @@ import { store } from "@app/store";
 import { AdminHrUsersPage } from "@features/admin";
 import { AnnouncementsPage } from "@features/announcements";
 import { AuditLogsPage } from "@features/audit-logs";
-import { LoginPage, ResetPasswordPage, SetPasswordPage } from "@features/auth";
+import { LoginPage, ResetPasswordPage } from "@features/auth";
 import { CrmAdminHrmGateway } from "@features/auth/components/CrmAdminHrmGateway";
 import { RoleDashboardRouter, TimeAttendanceOverviewPage } from "@features/dashboard";
 import { HolidaysPage } from "@features/holidays";
@@ -64,7 +64,6 @@ function App() {
           <CrmAdminHrmGateway>
           <Routes>
             <Route path={rel(ROUTES.login)} element={<LoginPage />} />
-            <Route path={rel(ROUTES.setPassword)} element={<SetPasswordPage />} />
             <Route path={rel(ROUTES.resetPassword)} element={<ResetPasswordPage />} />
             <Route path={rel(ROUTES.publicOnboarding)} element={<PublicOnboardingPage />} />
             <Route path={rel(ROUTES.forbidden)} element={<ForbiddenPage />} />

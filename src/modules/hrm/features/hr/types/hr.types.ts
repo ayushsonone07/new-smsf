@@ -352,10 +352,6 @@ export interface OnboardingLinkResponse {
   expiresAt: string;
 }
 
-export interface ResendPasswordSetupResponse {
-  setupUrl: string;
-}
-
 export interface EmployeeOnboardingView {
   employeeId: number;
   employeeCode: string;

@@ -10,6 +10,7 @@ import {
   Clipboard,
   Download,
   Eye,
+  EyeOff,
   FileUp,
   Key,
   Loader2,
@@ -53,6 +54,11 @@ export function EmployeeOnboardingPage() {
   const qc = useQueryClient();
   const [lastExpiry, setLastExpiry] = useState<string | null>(null);
   const [lastFormUrl, setLastFormUrl] = useState<string | null>(null);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [employeePassword, setEmployeePassword] = useState("");
+  const [confirmEmployeePassword, setConfirmEmployeePassword] = useState("");
+  const [showEmployeePassword, setShowEmployeePassword] = useState(false);
+  const [showConfirmEmployeePassword, setShowConfirmEmployeePassword] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{
     title: string;
     description: string;
@@ -91,20 +97,16 @@ export function EmployeeOnboardingPage() {
     onError: (err) => toast.error("Couldn't verify onboarding", getApiErrorMessage(err)),
   });
 
-  const resendPasswordSetupMutation = useMutation({
-    mutationFn: () => hrService.resendPasswordSetupLink(employeeId),
-    onSuccess: async (response) => {
+  const setEmployeePasswordMutation = useMutation({
+    mutationFn: (password: string) => hrService.setEmployeePassword(employeeId, password),
+    onSuccess: async () => {
       await qc.invalidateQueries({ queryKey });
-      toast.success(
-        "Password setup link resent",
-        `New setup link sent. URL: ${response.setupUrl}`
-      );
-      if (response.setupUrl) {
-        await navigator.clipboard.writeText(response.setupUrl);
-        toast.info("Setup link copied to clipboard");
-      }
+      toast.success("Password updated and emailed to the employee");
+      setPasswordDialogOpen(false);
+      setEmployeePassword("");
+      setConfirmEmployeePassword("");
     },
-    onError: (err) => toast.error("Couldn't resend password setup link", getApiErrorMessage(err)),
+    onError: (err) => toast.error("Couldn't update employee password", getApiErrorMessage(err)),
   });
 
   const view = onboarding.data;
@@ -145,7 +147,7 @@ export function EmployeeOnboardingPage() {
               lastFormUrl={lastFormUrl}
               isSending={linkMutation.isPending}
               isVerifying={verifyMutation.isPending}
-              isResendingPasswordSetup={resendPasswordSetupMutation.isPending}
+              isSettingPassword={setEmployeePasswordMutation.isPending}
               onCopyLink={() => {
                 if (!lastFormUrl) return;
                 void navigator.clipboard.writeText(lastFormUrl).then(
@@ -180,24 +182,113 @@ export function EmployeeOnboardingPage() {
                   },
                 });
               }}
-              onResendPasswordSetup={() => {
-                setConfirmDialog({
-                  title: "Resend Password Setup Link",
-                  description:
-                    "Are you sure you want to resend the password setup link? The previous setup link will stop being useful.",
-                  confirmLabel: "Resend Setup Link",
-                  confirmVariant: "default",
-                  onConfirm: () => {
-                    resendPasswordSetupMutation.mutate();
-                    setConfirmDialog(null);
-                  },
-                });
-              }}
+              onSetPassword={() => setPasswordDialogOpen(true)}
             />
             <ReviewGrid view={view} />
           </div>
         ) : null}
       </div>
+      <Dialog
+        open={passwordDialogOpen}
+        onClose={() => {
+          if (setEmployeePasswordMutation.isPending) return;
+          setPasswordDialogOpen(false);
+          setEmployeePassword("");
+          setConfirmEmployeePassword("");
+        }}
+        title="Set employee password"
+        description="Enter and confirm a password. It will be saved securely and emailed to the employee."
+        size="sm"
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setEmployeePasswordMutation.mutate(employeePassword);
+          }}
+          className="space-y-4 px-6 py-5"
+        >
+          <label className="block space-y-1.5 text-sm font-medium text-card-foreground">
+            Password
+            <div className="relative">
+              <input
+                type={showEmployeePassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={employeePassword}
+                onChange={(event) => setEmployeePassword(event.target.value)}
+                minLength={8}
+                maxLength={100}
+                required
+                className="w-full rounded-lg border border-border bg-card px-3 py-2 pr-11 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+              <button
+                type="button"
+                aria-label={showEmployeePassword ? "Hide password" : "Show password"}
+                onClick={() => setShowEmployeePassword((shown) => !shown)}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-card-foreground"
+              >
+                {showEmployeePassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </label>
+          <label className="block space-y-1.5 text-sm font-medium text-card-foreground">
+            Confirm password
+            <div className="relative">
+              <input
+                type={showConfirmEmployeePassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={confirmEmployeePassword}
+                onChange={(event) => setConfirmEmployeePassword(event.target.value)}
+                minLength={8}
+                maxLength={100}
+                required
+                className="w-full rounded-lg border border-border bg-card px-3 py-2 pr-11 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+              <button
+                type="button"
+                aria-label={showConfirmEmployeePassword ? "Hide confirmed password" : "Show confirmed password"}
+                onClick={() => setShowConfirmEmployeePassword((shown) => !shown)}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-card-foreground"
+              >
+                {showConfirmEmployeePassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Use at least 8 characters, including an uppercase letter, a number, and a special character.
+          </p>
+          {employeePassword && confirmEmployeePassword && employeePassword !== confirmEmployeePassword ? (
+            <p className="text-xs text-destructive">Passwords do not match.</p>
+          ) : null}
+          <footer className="flex justify-end gap-2 border-t border-border pt-4">
+            <button
+              type="button"
+              disabled={setEmployeePasswordMutation.isPending}
+              onClick={() => {
+                setPasswordDialogOpen(false);
+                setEmployeePassword("");
+                setConfirmEmployeePassword("");
+              }}
+              className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={
+                setEmployeePasswordMutation.isPending ||
+                employeePassword !== confirmEmployeePassword ||
+                !/[A-Z]/.test(employeePassword) ||
+                !/[0-9]/.test(employeePassword) ||
+                !/[^A-Za-z0-9]/.test(employeePassword)
+              }
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {setEmployeePasswordMutation.isPending ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />}
+              {setEmployeePasswordMutation.isPending ? "Sending..." : "Set & email password"}
+            </button>
+          </footer>
+        </form>
+      </Dialog>
       {confirmDialog ? (
         <ConfirmDialog
           open={Boolean(confirmDialog)}
@@ -208,7 +299,7 @@ export function EmployeeOnboardingPage() {
           loading={
             linkMutation.isPending ||
             verifyMutation.isPending ||
-            resendPasswordSetupMutation.isPending
+            setEmployeePasswordMutation.isPending
           }
           onClose={() => setConfirmDialog(null)}
           onConfirm={confirmDialog.onConfirm}
@@ -237,24 +328,24 @@ function ActionPanel({
   lastFormUrl,
   isSending,
   isVerifying,
-  isResendingPasswordSetup,
+  isSettingPassword,
   onCopyLink,
   onSend,
   onResend,
   onVerify,
-  onResendPasswordSetup,
+  onSetPassword,
 }: {
   view: EmployeeOnboardingView;
   lastExpiry: string | null;
   lastFormUrl: string | null;
   isSending: boolean;
   isVerifying: boolean;
-  isResendingPasswordSetup: boolean;
+  isSettingPassword: boolean;
   onCopyLink: () => void;
   onSend: () => void;
   onResend: () => void;
   onVerify: () => void;
-  onResendPasswordSetup: () => void;
+  onSetPassword: () => void;
 }) {
   if (view.onboardingStatus === "PENDING") {
     return (
@@ -269,9 +360,9 @@ function ActionPanel({
           />
           <PrimaryAction
             icon={<Key size={15} />}
-            label="Resend Password Setup Link"
-            loading={isResendingPasswordSetup}
-            onClick={onResendPasswordSetup}
+            label="Set & Email Password"
+            loading={isSettingPassword}
+            onClick={onSetPassword}
             variant="secondary"
           />
         </div>
@@ -296,9 +387,9 @@ function ActionPanel({
           />
           <PrimaryAction
             icon={<Key size={15} />}
-            label="Resend Password Setup Link"
-            loading={isResendingPasswordSetup}
-            onClick={onResendPasswordSetup}
+            label="Set & Email Password"
+            loading={isSettingPassword}
+            onClick={onSetPassword}
             variant="secondary"
           />
         </div>
@@ -320,9 +411,9 @@ function ActionPanel({
           />
           <PrimaryAction
             icon={<Key size={15} />}
-            label="Resend Password Setup Link"
-            loading={isResendingPasswordSetup}
-            onClick={onResendPasswordSetup}
+            label="Set & Email Password"
+            loading={isSettingPassword}
+            onClick={onSetPassword}
             variant="secondary"
           />
         </div>
@@ -335,13 +426,13 @@ function ActionPanel({
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-success/30 bg-success-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-success">
-        Onboarding is verified. Send the password setup link so the employee can log in.
+        Onboarding is verified. Set the employee's password to activate account access.
       </p>
       <PrimaryAction
         icon={<Key size={15} />}
-        label="Send Password Setup Link"
-        loading={isResendingPasswordSetup}
-        onClick={onResendPasswordSetup}
+        label="Set & Email Password"
+        loading={isSettingPassword}
+        onClick={onSetPassword}
       />
     </section>
   );

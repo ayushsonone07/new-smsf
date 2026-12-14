@@ -52,8 +52,8 @@ export const HR_ENDPOINT_BUILDERS = {
     `/api/v1/onboarding/public/${encodeURIComponent(token)}/submit`,
   verifyOnboarding: (employeeId: number): string =>
     `/api/v1/hr/employees/${employeeId}/verify-onboarding`,
-  resendPasswordSetupLink: (employeeId: number): string =>
-    `/api/v1/hr/employees/${employeeId}/resend-password-setup`,
+  setEmployeePassword: (employeeId: number): string =>
+    `/api/v1/hr/employees/${employeeId}/generate-password`,
   onboardingDocument: (path: string): string => path,
   resumeDownload: (fileName: string): string =>
     `/api/v1/hr/resumes/${encodeURIComponent(fileName)}`,

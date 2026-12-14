@@ -26,7 +26,6 @@ interface AuthBootstrapProps {
 const PUBLIC_BOOTSTRAP_ROUTES = [
   ROUTES.home,
   ROUTES.login,
-  ROUTES.setPassword,
   ROUTES.resetPassword,
   ROUTES.publicOnboarding,
   ROUTES.forbidden,

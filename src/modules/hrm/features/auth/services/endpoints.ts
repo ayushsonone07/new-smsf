@@ -19,7 +19,6 @@ export const AUTH_ENDPOINTS = {
   logout: "/api/v1/auth/logout",
 
   /** Implemented. PATCH ?token=… with { password } → activates account once onboarding is done. */
-  setPassword: "/api/v1/auth/set-password",
 
   /** Implemented. POST { email } → generic response, with a token only in development. */
   forgotPassword: "/api/v1/auth/forgot-password",
