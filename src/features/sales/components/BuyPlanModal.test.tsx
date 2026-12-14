@@ -152,6 +152,82 @@ describe('BuyPlanModal flow', () => {
     expect(onSuccess.mock.calls[0][0].paymentLink).toBe('https://rzp.io/l/buy-plan-101')
   })
 
+  it('retries the dynamic package email separately without generating another payment link', async () => {
+    const paymentLink = 'https://rzp.io/l/dynamic-buy-plan'
+    const proposalPath = '/api/leads/' + SAMPLE_LEAD.leadId + '/buy-plan/proposal'
+    let emailAttempts = 0
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/api/sales/packages')) {
+        return Response.json({ success: true, data: [{ key: 'MONTHLY', label: 'Monthly Plan (₹6,900)' }] })
+      }
+      if (url.endsWith('/api/plan/amounts')) {
+        return Response.json({
+          success: true,
+          data: [{ planTypeId: 'dynamic-plan', planName: 'Local Growth', amount: 1000, enabled: true }],
+        })
+      }
+      if (url.endsWith('/api/sales/preview')) {
+        return Response.json({ success: true, data: '<p>Package proposal</p>' })
+      }
+      if (url.endsWith('/api/leads/buy-plan') && init?.method === 'POST') {
+        return Response.json({
+          success: true,
+          data: {
+            leadId: SAMPLE_LEAD.leadId,
+            paymentLink,
+            packageKey: 'DYNAMIC',
+            packageLabel: 'Local Growth',
+            amount: 1180,
+            emailSent: false,
+          },
+        })
+      }
+      if (url.endsWith(proposalPath) && init?.method === 'POST') {
+        emailAttempts++
+        return emailAttempts === 1
+          ? Response.json({ success: false, message: 'Mail provider unavailable' }, { status: 503 })
+          : Response.json({ success: true, message: 'Email sent to rohan@example.com' })
+      }
+      return new Response('{}', { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const onSuccess = vi.fn()
+    render(<BuyPlanModal isOpen onClose={vi.fn()} lead={SAMPLE_LEAD} onSuccess={onSuccess} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dynamic package template' }))
+    await screen.findByRole('option', { name: 'Local Growth' })
+    await userEvent.type(screen.getByPlaceholderText('Enter /sales secret key'), 'verified-test-key')
+    await userEvent.click(screen.getByRole('button', { name: 'Generate Payment Link' }))
+
+    expect(await screen.findByDisplayValue(paymentLink)).toBeInTheDocument()
+    expect(await screen.findByText('Mail provider unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry Package Email' }))
+    expect(await screen.findByText('Email sent to rohan@example.com')).toBeInTheDocument()
+    expect(screen.getByDisplayValue(paymentLink)).toBeInTheDocument()
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentLink, emailSent: false }),
+      expect.objectContaining({ paymentLink }),
+    ))
+    const buyCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/leads/buy-plan'))
+    expect(buyCalls).toHaveLength(1)
+    expect(JSON.parse(String(buyCalls[0][1]?.body))).toMatchObject({
+      leadId: SAMPLE_LEAD.leadId,
+      packageKey: 'DYNAMIC',
+      dynamicPlanId: 'dynamic-plan',
+      customerEmail: 'rohan@example.com',
+      secretKey: 'verified-test-key',
+      sendProposalEmail: false,
+    })
+    const emailCalls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith(proposalPath))
+    expect(emailCalls).toHaveLength(2)
+    for (const [, init] of emailCalls) {
+      expect(JSON.parse(String(init?.body))).toMatchObject({ paymentLink, salesName: 'Ankit Sharma' })
+    }
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/sales/send-proposal'))).toBe(false)
+  })
+
   it('blocks link generation for a package without a usable catalog price', async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
       if (String(input).includes('/api/sales/packages')) {
