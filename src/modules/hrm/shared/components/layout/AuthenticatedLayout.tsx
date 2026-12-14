@@ -1,4 +1,5 @@
 import { matchPath, Outlet, useLocation } from "react-router-dom";
+import { useState } from "react";
 
 import { useAuth } from "@features/auth";
 import { PageTransition } from "@shared/components/ui";
@@ -22,11 +23,38 @@ export function AuthenticatedLayout() {
       title={header.title}
       {...(header.subtitle ? { subtitle: header.subtitle } : {})}
     >
+      <DashboardAccessBanner />
       <PageTransition>
         <Outlet />
       </PageTransition>
       <PolicyAgreementModal />
     </AppShell>
+  );
+}
+
+function DashboardAccessBanner() {
+  const [target] = useState(() => {
+    try {
+      return window.sessionStorage.getItem("hrm_dashboard_access_target");
+    } catch {
+      return null;
+    }
+  });
+  if (!target) return null;
+
+  const stop = () => {
+    window.sessionStorage.removeItem("hrm_dashboard_access_token");
+    window.sessionStorage.removeItem("hrm_dashboard_access_target");
+    window.location.assign(ROUTES.dashboard);
+  };
+
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">
+      <span>You are viewing {target}'s dashboard in read-only mode.</span>
+      <button type="button" onClick={stop} className="rounded-lg border border-warning/40 bg-card px-3 py-1.5 font-semibold">
+        Return to HR
+      </button>
+    </div>
   );
 }
 

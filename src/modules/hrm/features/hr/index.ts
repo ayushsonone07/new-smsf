@@ -24,6 +24,7 @@ export type {
   Designation,
   DesignationInput,
   EmployeeOnboardingView,
+  DashboardAccessResponse,
   EmployeeLookupItem,
   EmployeeListItem,
   EmploymentType,

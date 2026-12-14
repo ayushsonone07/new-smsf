@@ -34,6 +34,7 @@ export type {
   NewCandidateInput,
   OnboardingCounts,
   OnboardingLinkResponse,
+  DashboardAccessResponse,
   PublicOnboardingForm,
   OnboardingStatus,
   UpdateAdditionalInfoInput,
