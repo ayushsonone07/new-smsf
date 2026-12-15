@@ -11,7 +11,7 @@ import {
   Tag,
 } from 'lucide-react'
 import { fetchGstinDetails, fetchPlanAmounts } from '../../../api/register-business.api'
-import type { PlanAmount } from '../types/register-business.types'
+import type { GstAddressDetails, PlanAmount } from '../types/register-business.types'
 import {
   createNewRegisterCheckout,
   validateNewRegisterCoupon,
@@ -72,7 +72,9 @@ export function NewRegisterPage() {
   const [billUsing, setBillUsing] = useState<'gstin' | 'address'>('gstin')
   const [gstin, setGstin] = useState('')
   const [gstMsg, setGstMsg] = useState('')
+  const [gstError, setGstError] = useState('')
   const [gstState, setGstState] = useState('')
+  const [gstAddress, setGstAddress] = useState<GstAddressDetails | null>(null)
   const [completeAddress, setCompleteAddress] = useState('')
 
   // Customer & business
@@ -128,15 +130,18 @@ export function NewRegisterPage() {
     if (found?.durationMonths) setServiceMonth(String(found.durationMonths))
   }
 
-  // GSTIN lookup
+  // GSTIN lookup via SMSB GET /api/gstin/{gstin}
   useEffect(() => {
     const clean = gstin.trim().toUpperCase()
     if (billUsing !== 'gstin' || clean.length !== 15) {
       setGstMsg('')
+      setGstError('')
+      setGstAddress(null)
       return
     }
     let active = true
     setGstMsg('Fetching GST details...')
+    setGstError('')
     fetchGstinDetails(clean)
       .then((res) => {
         if (!active) return
@@ -147,10 +152,27 @@ export function NewRegisterPage() {
         if (pin) setZipCode((prev) => prev || pin || '')
         if (res.address_details?.state) setGstState(res.address_details.state)
         if (res.address) setCompleteAddress(res.address)
-        setGstMsg('✓ Filled from GST portal')
+        if (res.address_details) {
+          setGstAddress({
+            buildingNumber: res.address_details.building_number || '',
+            buildingName: res.address_details.building_name || '',
+            floor: res.address_details.floor || '',
+            street: res.address_details.street || '',
+            locality: res.address_details.locality || '',
+            district: res.address_details.district || '',
+            city: res.address_details.city || '',
+            state: res.address_details.state || '',
+            pincode: pin || '',
+            landmark: res.address_details.landmark || '',
+          })
+        }
+        setGstMsg('✓ Filled from GST portal — name, business, address and PIN')
       })
-      .catch(() => {
-        if (active) setGstMsg('')
+      .catch((err) => {
+        if (!active) return
+        setGstMsg('')
+        setGstAddress(null)
+        setGstError(err instanceof Error ? err.message : 'Unable to fetch GSTIN details')
       })
     return () => {
       active = false
@@ -478,6 +500,7 @@ export function NewRegisterPage() {
                           className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs uppercase"
                         />
                         {gstMsg && <p className="mt-1 text-[11px] text-emerald-700">{gstMsg}</p>}
+                        {gstError && <p className="mt-1 text-[11px] text-rose-600">{gstError}</p>}
                       </div>
                     ) : (
                       <div>
@@ -615,6 +638,29 @@ export function NewRegisterPage() {
                         className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
                       />
                     </div>
+                    {billUsing === 'gstin' && gstAddress && (
+                      <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                        <div className="text-[11px] font-semibold text-slate-600">GST address (auto-fetched)</div>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                          {(Object.keys(gstAddress) as (keyof GstAddressDetails)[]).map((field) => (
+                            <div key={field}>
+                              <label className="block text-[10px] font-medium text-slate-500 mb-0.5 capitalize">
+                                {field}
+                              </label>
+                              <input
+                                value={gstAddress[field]}
+                                onChange={(e) => {
+                                  const val = e.target.value
+                                  setGstAddress((prev) => (prev ? { ...prev, [field]: val } : prev))
+                                  if (field === 'state') setGstState(val)
+                                }}
+                                className="w-full h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-slate-600 mb-1">Remark (optional)</label>
                       <textarea
