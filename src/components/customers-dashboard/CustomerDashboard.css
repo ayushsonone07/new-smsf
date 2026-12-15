@@ -1367,6 +1367,7 @@
 }
 
 .cdb-input:disabled,
+.cdb-input[readonly],
 .cdb-select:disabled,
 .cdb-textarea:disabled,
 .cdb-website-fields button:disabled {

@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { getCallsHistory, type AirtelCallSummary } from '../../../api/airtel.api'
+import { getHelpCenterObdResponses, type AirtelObdResponseItem } from '../../../api/voice-campaign.api'
 import type { TimeRangeFilterValue } from './TimeRangeFilter'
 
 const PAGE_SIZE = 20
@@ -139,7 +140,9 @@ export function HelpCenterCallsView({
   /** Heads see all ticket calls in their department; users only their own (enforced by the backend). */
   isDepartmentHead?: boolean
 }) {
+  const [callChannel, setCallChannel] = useState<'CLICK_TO_CALL' | 'OBD'>('CLICK_TO_CALL')
   const [callType, setCallType] = useState<string>('ALL')
+  const [dtmfFilter, setDtmfFilter] = useState<string>('ALL')
   const [status, setStatus] = useState<string>('ALL')
   const [customerInput, setCustomerInput] = useState('')
   const [customer, setCustomer] = useState('')
@@ -190,23 +193,70 @@ export function HelpCenterCallsView({
         contextType: 'TICKET',
         ...(departmentType ? ({ departmentType } as Record<string, string>) : {}),
       }),
+    enabled: callChannel === 'CLICK_TO_CALL',
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
     staleTime: 30_000,
   })
 
+  const obdQuery = useQuery({
+    queryKey: [
+      'help-center-obd-history',
+      status,
+      dtmfFilter,
+      customer,
+      ticketNumber,
+      activeFromDate,
+      activeToDate,
+      page,
+      departmentType ?? '',
+    ],
+    queryFn: () =>
+      getHelpCenterObdResponses({
+        departmentType: departmentType || undefined,
+        status: status === 'ALL' ? undefined : status,
+        dtmf: dtmfFilter === 'ALL' ? undefined : dtmfFilter,
+        search: customer || undefined,
+        ticketNumber: ticketNumber || undefined,
+        fromDate: activeFromDate || undefined,
+        toDate: activeToDate || undefined,
+        page,
+        size: PAGE_SIZE,
+      }),
+    enabled: callChannel === 'OBD',
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+    staleTime: 30_000,
+  })
+
+  const activeQuery = callChannel === 'OBD' ? obdQuery : query
   const calls: AirtelCallSummary[] = query.data?.data ?? []
-  const total = query.data?.totalElements ?? 0
-  const totalPages = Math.max(1, query.data?.totalPage ?? 1)
+  const obdCalls: AirtelObdResponseItem[] = obdQuery.data?.data ?? []
+  const total = callChannel === 'OBD' ? (obdQuery.data?.totalElements ?? 0) : (query.data?.totalElements ?? 0)
+  const totalPages = Math.max(
+    1,
+    callChannel === 'OBD' ? (obdQuery.data?.totalPage ?? 1) : (query.data?.totalPage ?? 1),
+  )
 
   // Quick stats (current page)
-  const answeredCount = calls.filter((c) => (c.overallCallStatus || '').toUpperCase().includes('ANSWER')).length
-  const missedCount = calls.filter((c) => {
-    const s = (c.overallCallStatus || '').toUpperCase()
-    return s.includes('MISS') || s.includes('NO_ANSWER') || s.includes('FAIL')
-  }).length
+  const answeredCount =
+    callChannel === 'OBD'
+      ? obdCalls.filter((c) => (c.callStatus || '').toUpperCase().includes('ANSWER')).length
+      : calls.filter((c) => (c.overallCallStatus || '').toUpperCase().includes('ANSWER')).length
+  const missedCount =
+    callChannel === 'OBD'
+      ? obdCalls.filter((c) => {
+          const s = (c.callStatus || '').toUpperCase()
+          return s.includes('MISS') || s.includes('NO_ANSWER') || s.includes('FAIL')
+        }).length
+      : calls.filter((c) => {
+          const s = (c.overallCallStatus || '').toUpperCase()
+          return s.includes('MISS') || s.includes('NO_ANSWER') || s.includes('FAIL')
+        }).length
 
-  const hasFilters = Boolean(customerInput || ticketInput || fromDate || toDate || status !== 'ALL' || callType !== 'ALL')
+  const hasFilters = Boolean(
+    customerInput || ticketInput || fromDate || toDate || status !== 'ALL' || callType !== 'ALL' || dtmfFilter !== 'ALL',
+  )
 
   function clearFilters() {
     setCustomerInput('')
@@ -215,11 +265,17 @@ export function HelpCenterCallsView({
     setToDate('')
     setStatus('ALL')
     setCallType('ALL')
+    setDtmfFilter('ALL')
     setPage(0)
   }
 
   const statCards = [
-    { label: 'Total ticket calls', value: total, icon: PhoneCall, tone: 'bg-[#eaf1fe] text-[#2563eb]' },
+    {
+      label: callChannel === 'OBD' ? 'Total OBD calls' : 'Total ticket calls',
+      value: total,
+      icon: PhoneCall,
+      tone: 'bg-[#eaf1fe] text-[#2563eb]',
+    },
     { label: 'Answered (this page)', value: answeredCount, icon: PhoneIncoming, tone: 'bg-[#e6f4f7] text-[#155e75]' },
     { label: 'Missed / failed (this page)', value: missedCount, icon: PhoneMissed, tone: 'bg-[#eef0fd] text-[#3730a3]' },
   ]
@@ -237,7 +293,7 @@ export function HelpCenterCallsView({
               </span>
               <span className="min-w-0">
                 <span className="block text-[26px] font-bold leading-none text-slate-900">
-                  {query.isLoading ? '–' : card.value}
+                  {activeQuery.isLoading ? '–' : card.value}
                 </span>
                 <span className="mt-1.5 block text-[13px] text-slate-500">{card.label}</span>
               </span>
@@ -249,14 +305,47 @@ export function HelpCenterCallsView({
       {/* ── Calls panel ── */}
       <div className="overflow-hidden rounded-2xl border border-[#e3e9f2] bg-white">
         {/* Header */}
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#e3e9f2] px-4 py-3.5">
-          <h2 className="text-base font-bold text-slate-900">Calls View</h2>
-          <span className="inline-flex items-center gap-1 rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 text-xs font-semibold text-[#2563eb]">
-            <Hash className="h-3.5 w-3.5" /> Ticket Calls Only
-          </span>
-          <span className="text-[13px] text-slate-500">
-            {isDepartmentHead ? 'All ticket calls made in your department' : 'Only calls you made'} · recordings appear shortly after a call ends
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#e3e9f2] px-4 py-3.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base font-bold text-slate-900">Calls View</h2>
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 text-xs font-semibold text-[#2563eb]">
+              <Hash className="h-3.5 w-3.5" /> Help Center Only
+            </span>
+            <span className="text-[13px] text-slate-500">
+              {isDepartmentHead ? 'All ticket calls in your department' : 'Only your assigned ticket calls'}
+            </span>
+          </div>
+
+          <div className="inline-flex rounded-xl border border-[#e3e9f2] bg-[#f8fafc] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setCallChannel('CLICK_TO_CALL')
+                setPage(0)
+              }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                callChannel === 'CLICK_TO_CALL'
+                  ? 'bg-[#2563eb] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Click to Call
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCallChannel('OBD')
+                setPage(0)
+              }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                callChannel === 'OBD'
+                  ? 'bg-[#2563eb] text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              OBD History
+            </button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -276,19 +365,36 @@ export function HelpCenterCallsView({
             <option value="FAILED">Failed</option>
           </select>
 
-          <select
-            value={callType}
-            onChange={(e) => {
-              setCallType(e.target.value)
-              setPage(0)
-            }}
-            aria-label="Call type"
-            className={INPUT}
-          >
-            <option value="ALL">All types</option>
-            <option value="OUTBOUND">Outbound</option>
-            <option value="INBOUND">Inbound</option>
-          </select>
+          {callChannel === 'CLICK_TO_CALL' ? (
+            <select
+              value={callType}
+              onChange={(e) => {
+                setCallType(e.target.value)
+                setPage(0)
+              }}
+              aria-label="Call type"
+              className={INPUT}
+            >
+              <option value="ALL">All types</option>
+              <option value="OUTBOUND">Outbound</option>
+              <option value="INBOUND">Inbound</option>
+            </select>
+          ) : (
+            <select
+              value={dtmfFilter}
+              onChange={(e) => {
+                setDtmfFilter(e.target.value)
+                setPage(0)
+              }}
+              aria-label="DTMF filter"
+              className={INPUT}
+            >
+              <option value="ALL">All DTMF</option>
+              <option value="1">DTMF 1 (Positive)</option>
+              <option value="2">DTMF 2 (Negative)</option>
+              <option value="NONE">No DTMF</option>
+            </select>
+          )}
 
           <div className="relative min-w-[180px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -340,21 +446,96 @@ export function HelpCenterCallsView({
               <X className="h-3.5 w-3.5 text-slate-500" /> Clear
             </button>
           )}
-          <button type="button" onClick={() => query.refetch()} disabled={query.isFetching} className={BTN}>
-            <RefreshCw className={`h-3.5 w-3.5 ${query.isFetching ? 'animate-spin text-[#2563eb]' : 'text-slate-500'}`} />
+          <button type="button" onClick={() => activeQuery.refetch()} disabled={activeQuery.isFetching} className={BTN}>
+            <RefreshCw className={`h-3.5 w-3.5 ${activeQuery.isFetching ? 'animate-spin text-[#2563eb]' : 'text-slate-500'}`} />
             Refresh
           </button>
         </div>
 
         {/* Table */}
         <div className="overflow-x-auto">
-          {query.isLoading ? (
+          {activeQuery.isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-400">
               <Loader2 className="mb-2 h-8 w-8 animate-spin text-[#2563eb]" />
-              <p className="text-sm font-medium">Fetching call records…</p>
+              <p className="text-sm font-medium">
+                {callChannel === 'OBD' ? 'Fetching Help Center OBD history…' : 'Fetching call records…'}
+              </p>
             </div>
-          ) : query.isError ? (
+          ) : activeQuery.isError ? (
             <div className="py-20 text-center text-sm text-rose-600">Couldn't load calls. Try Refresh.</div>
+          ) : callChannel === 'OBD' ? (
+            obdCalls.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-center text-sm text-slate-500">
+                {hasFilters
+                  ? 'No Help Center OBD calls match those filters.'
+                  : 'No Help Center OBD calls recorded yet.'}
+              </div>
+            ) : (
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-[#e3e9f2] bg-[#f8fafc] text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <th className="px-4 py-3">When</th>
+                    <th className="px-3.5 py-3">Customer</th>
+                    <th className="px-3.5 py-3">Ticket &amp; Purpose</th>
+                    <th className="px-3.5 py-3">Assigned User</th>
+                    <th className="px-3.5 py-3">Status</th>
+                    <th className="px-3.5 py-3">DTMF</th>
+                    <th className="px-3.5 py-3">Duration</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#eef2f7]">
+                  {obdCalls.map((o) => (
+                    <tr key={o.id} className="transition-colors hover:bg-[#f8fafc]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600">
+                        {formatWhen(o.receivedAt)}
+                      </td>
+                      <td className="px-3.5 py-3.5">
+                        <div className="font-semibold text-slate-900">{o.customerName || 'Customer'}</div>
+                        <div className="mt-0.5 font-mono text-xs text-slate-500">{o.phoneNumber || '—'}</div>
+                      </td>
+                      <td className="px-3.5 py-3.5">
+                        {o.ticketNumber ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTicketInput(o.ticketNumber!)
+                              setPage(0)
+                            }}
+                            title="Filter by this ticket"
+                            className="whitespace-nowrap rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 font-mono text-xs font-semibold text-[#2563eb] hover:bg-[#dbe6ff]"
+                          >
+                            {o.ticketNumber}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                        <div className="mt-1 text-xs text-slate-500">{o.callPurpose || 'OBD'}</div>
+                      </td>
+                      <td className="px-3.5 py-3.5 text-xs text-slate-600">
+                        {o.assignedToEmail || '—'}
+                      </td>
+                      <td className="px-3.5 py-3.5">
+                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusClass(o.callStatus)}`}>
+                          {o.callStatus || 'PENDING'}
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-3.5">
+                        {o.dtmfResponse ? (
+                          <span className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-xs font-bold text-indigo-700">
+                            {o.dtmfResponse}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-3.5 py-3.5 text-slate-700">
+                        {o.durationSeconds != null ? `${o.durationSeconds}s` : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )
           ) : calls.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <PhoneCall className="mb-2 h-10 w-10 text-slate-300" />
@@ -465,7 +646,7 @@ export function HelpCenterCallsView({
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(p - 1, 0))}
-                disabled={page === 0 || query.isFetching}
+                disabled={page === 0 || activeQuery.isFetching}
                 className={BTN}
               >
                 <ChevronLeft className="h-3.5 w-3.5" /> Prev
@@ -473,7 +654,7 @@ export function HelpCenterCallsView({
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.min(p + 1, totalPages - 1))}
-                disabled={page >= totalPages - 1 || query.isFetching}
+                disabled={page >= totalPages - 1 || activeQuery.isFetching}
                 className={BTN}
               >
                 Next <ChevronRight className="h-3.5 w-3.5" />

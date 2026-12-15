@@ -28,11 +28,11 @@ import {
   type AirtelPurposeAudioRule,
 } from '../../../api/voice-campaign.api'
 import { prepareAirtelWavFile } from '../../../utils/wavConverter'
+import { AirtelCampaignLaunchForm } from './AirtelCampaignLaunchForm'
 import { CustomerFeedbackTestForm } from './CustomerFeedbackTestForm'
 
 interface AirtelSettingsTabProps {
   onNotify?: (msg: string, type?: 'success' | 'error') => void
-  onSaved?: (config: AirtelObdConfig) => void
   onBack?: () => void
 }
 
@@ -165,7 +165,7 @@ function getRetentionStatus(audioUploadedAt?: string, audioUrl?: string) {
   }
 }
 
-export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsTabProps) {
+export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -173,6 +173,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
   const [enabled, setEnabled] = useState(true)
   const [dtmfEnabled, setDtmfEnabled] = useState(true)
   const [defaultAudioUrl, setDefaultAudioUrl] = useState('')
+  const [configuredAudioUrl, setConfiguredAudioUrl] = useState('')
   const [defaultAudioFileName, setDefaultAudioFileName] = useState('')
   const [audioUploadedAt, setAudioUploadedAt] = useState<string | undefined>(undefined)
   const [allowedInput, setAllowedInput] = useState('1,2')
@@ -378,6 +379,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
     setEnabled(cfg.enabled ?? true)
     setDtmfEnabled(cfg.dtmfEnabled ?? true)
     setDefaultAudioUrl(cfg.defaultAudioUrl || '')
+    setConfiguredAudioUrl(cfg.defaultAudioUrl || '')
     setDefaultAudioFileName(cfg.defaultAudioFileName || '')
     setAudioUploadedAt(cfg.audioUploadedAt)
     setAllowedInput(cfg.allowedInput || '1,2')
@@ -438,21 +440,13 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
       const uploadedAt = res.uploadedAt || new Date().toISOString()
       const fileName = res.fileName || selectedFile.name
       setDefaultAudioUrl(uploadedUrl)
+      setConfiguredAudioUrl(uploadedUrl)
       setDefaultAudioFileName(fileName)
       setAudioUploadedAt(uploadedAt)
       handleClearSelectedFile()
       const msg = `Uploaded "${fileName}" to Airtel uploadPrompts and updated the active Audio URL!`
       setSaveMsg(msg)
       onNotify?.(msg, 'success')
-      onSaved?.({
-        enabled,
-        dtmfEnabled,
-        defaultAudioUrl: uploadedUrl,
-        defaultAudioFileName: fileName,
-        audioUploadedAt: uploadedAt,
-        allowedInput,
-        cooldownMinutes,
-      })
     } catch (err: any) {
       const msg = err?.message || 'Failed to upload audio prompt to Airtel'
       setErrorMsg(msg)
@@ -485,7 +479,6 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
       const msg = 'Airtel OBD settings saved successfully!'
       setSaveMsg(msg)
       onNotify?.(msg, 'success')
-      onSaved?.(updated)
     } catch (err: any) {
       const msg = err?.message || 'Failed to save Airtel OBD configuration'
       setErrorMsg(msg)
@@ -540,6 +533,8 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
           <span>Reload Settings</span>
         </button>
       </div>
+
+      <AirtelCampaignLaunchForm configuredAudioUrl={configuredAudioUrl} onNotify={onNotify} />
 
       {/* Main Settings Form */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">

@@ -48,6 +48,10 @@ import { getRecurringTimeline } from '../../../api/history.api'
 import { notifyBillGenerated } from '../../../api/notification-factory'
 import { getDepartmentServiceStatuses } from '../../../api/departments.api'
 import { getAdminServices } from '../../../api/admin-services.api'
+import {
+  getCustomerDepartmentCalls,
+  type AirtelCallSummary,
+} from '../../../api/airtel.api'
 
 export interface CustomersListModalProps {
   customer: OnboardingCustomer | null
@@ -435,6 +439,12 @@ export function CustomersListModal({
     profileOnly,
     departmentType,
     requestUsername,
+  })
+  const numericCustomerId = Number(current?.id)
+  const customerCallsQuery = useQuery({
+    queryKey: ['customer-department-calls', numericCustomerId, departmentType],
+    queryFn: () => getCustomerDepartmentCalls(numericCustomerId, departmentType, 0, 50),
+    enabled: Number.isInteger(numericCustomerId) && numericCustomerId > 0,
   })
 
   useEffect(() => {
@@ -1219,7 +1229,7 @@ export function CustomersListModal({
     ]
       .filter(Boolean)
       .join(', ')
-  const updates = [
+  const updates: DrawerUpdate[] = [
     {
       title: 'Customer registered',
       detail: businessName,
@@ -1236,6 +1246,7 @@ export function CustomersListModal({
       timestamp: remark.timestamp || '',
     })),
     ...buildServiceStatusUpdates(customerServiceRows),
+    ...(customerCallsQuery.data?.data ?? []).map(buildCallUpdate),
     ...localActivities.map((activity) => {
       const department = formatServiceName(
         activity.departmentType.replace(/_DEPARTMENT$/i, ''),
@@ -2901,6 +2912,11 @@ export function CustomersListModal({
                       </span>
                       <div>
                         <strong>{update.title}</strong>
+                        {update.callStatus && (
+                          <span className={`cl-drawer__call-status is-${update.callStatus}`}>
+                            {CALL_STATUS_LABELS[update.callStatus]}
+                          </span>
+                        )}
                         {update.detail && <p>{update.detail}</p>}
                         {update.timestamp && (
                           <time dateTime={update.timestamp}>
@@ -3392,6 +3408,43 @@ interface DrawerUpdate {
   detail: string
   timestamp: string
   tone?: 'completed'
+  callStatus?: CallStatusTone
+}
+
+type CallStatusTone = 'answered' | 'no-answer' | 'missed'
+
+const CALL_STATUS_LABELS: Record<CallStatusTone, string> = {
+  answered: 'Answered',
+  'no-answer': 'No answer',
+  missed: 'Missed call',
+}
+
+function normalizeCallStatus(status?: string): CallStatusTone {
+  const normalized = String(status || '').trim().toLowerCase().replace(/[_-]+/g, ' ')
+  if (/\b(answered|connected|completed|success)\b/.test(normalized) && !/\b(no|not|un)\s*answer/.test(normalized)) {
+    return 'answered'
+  }
+  if (/\b(missed|missed callback|callback missed)\b/.test(normalized)) return 'missed'
+  return 'no-answer'
+}
+
+function buildCallUpdate(call: AirtelCallSummary): DrawerUpdate {
+  const callStatus = normalizeCallStatus(call.overallCallStatus)
+  const department = call.departmentType
+    ? formatServiceName(call.departmentType.replace(/_DEPARTMENT$/i, ''))
+    : 'Customer'
+  const direction = call.callType ? formatServiceName(call.callType) : 'Call'
+  const duration = call.conversationDurationMs ?? call.durationMs
+  const durationDetail = duration != null && duration > 0
+    ? ` \u00b7 ${Math.floor(duration / 60000)}m ${Math.floor((duration % 60000) / 1000)}s`
+    : ''
+
+  return {
+    title: `${department} customer call`,
+    detail: `${direction}${durationDetail}`,
+    timestamp: call.callTimestamp || call.createdAt || '',
+    callStatus,
+  }
 }
 
 function isCompletedUpdate(update: { title: string; tone?: 'completed' }) {
@@ -3455,12 +3508,15 @@ function buildServiceStatusUpdates(rows: CustomerServiceRow[]): DrawerUpdate[] {
       const call = typeof rawCallStatus === 'string'
         ? { status: rawCallStatus }
         : rawCallStatus
-      const callLabel = call.status || (call.connected === true ? 'Connected' : call.connected === false ? 'Not answered' : 'Updated')
-      add(`call:${rowDepartment}:${callLabel}:${call.lastCallDate || ''}`, {
-        title: `${rowDepartment} call ${formatServiceName(callLabel).toLowerCase()}`,
-        detail: call.callNotes || `Call status: ${formatServiceName(callLabel)}.`,
-        timestamp: call.lastCallDate || call.updatedAt || rowTimestamp,
-      })
+      const callLabel = call.status || (call.connected === true ? 'Connected' : call.connected === false ? 'Not answered' : '')
+      if (callLabel) {
+        add(`call:${rowDepartment}:${callLabel}:${call.lastCallDate || ''}`, {
+          title: `${rowDepartment} customer call`,
+          detail: call.callNotes || '',
+          timestamp: call.lastCallDate || call.updatedAt || rowTimestamp,
+          callStatus: normalizeCallStatus(callLabel),
+        })
+      }
     }
 
     if (row.isMailSent) {

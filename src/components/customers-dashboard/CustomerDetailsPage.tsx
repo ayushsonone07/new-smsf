@@ -17,6 +17,7 @@ import { getSession } from '../../app/auth/session'
 import { decryptUrlParams, getCustomerFormUrl } from '../../utils/urlEncryption'
 import { getCustomerProfileDetails, saveCustomerProfileDetails, type CustomerProfileDetails } from '../../api/customer-drawer.api'
 import { getCitiesForState } from '../../constants/indianStateCities'
+import { queryClient } from '../../app/queryClient'
 
 export interface OfferItem {
   id: string
@@ -34,6 +35,10 @@ interface WorkingHourItem {
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const BUSINESS_TYPES = ['B2B', 'B2C', 'Retail', 'Online', 'Other']
+const YEAR_OPTIONS = Array.from(
+  { length: new Date().getFullYear() - 1899 },
+  (_, index) => String(new Date().getFullYear() - index),
+)
 
 function formatServiceExpiration(value: string) {
   if (!value.trim()) return ''
@@ -266,7 +271,7 @@ export function CustomerDetailsPage() {
   const contactReadOnlyMessage = 'Phone / WhatsApp and Email are read-only and cannot be edited on this form.'
   const navigate = useNavigate()
   const { session } = useCustomerSession()
-  // Bug list: a customer may not change Email or Additional Number; staff (admin / head / user) can.
+  // Customers may update their additional number, but the primary phone remains fixed.
   // Email stays editable only while it is still empty, because it is required to save the form.
   const isCustomerViewer = (getSession()?.user.role ?? 'CUSTOMER') === 'CUSTOMER'
   const [savedEmail, setSavedEmail] = useState('')
@@ -640,6 +645,20 @@ export function CustomerDetailsPage() {
     try {
       console.log('[CustomerDetails] Calling saveCustomerProfileDetails with:', payload)
       const res = await saveCustomerProfileDetails(payload, isDuplicate, false, linkTokenRef.current)
+      if (!res) throw new Error('The server did not confirm that the customer details were saved.')
+
+      await getCustomerProfileDetails(
+        effectivePhone,
+        customerId ? Number(customerId) : undefined,
+        linkTokenRef.current,
+      )
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['customer-drawer-profile'] }),
+        queryClient.invalidateQueries({ queryKey: ['customer-list'] }),
+        queryClient.invalidateQueries({ queryKey: ['department-customer-rows'] }),
+        queryClient.invalidateQueries({ queryKey: ['onboarding-customers-list'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-customers'] }),
+      ])
       console.log('[CustomerDetails] saveCustomerProfileDetails success:', res)
 
       setToast({
@@ -1325,11 +1344,11 @@ export function CustomerDetailsPage() {
                   ) : null}
                 </label>
                 <label className="cdb-field"><span>Business Type</span><select className="cdb-select" value={businessType} onChange={(e) => setBusinessType(e.target.value)}><option value="">Select Business Type</option>{businessType && !BUSINESS_TYPES.includes(businessType) ? <option value={businessType}>{businessType}</option> : null}{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
-                <label className="cdb-field"><span>Year Started</span><input className="cdb-input" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)} placeholder="e.g. 2020" /></label>
-                <label className="cdb-field"><span>Happy Customers</span><input type="number" min="0" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value)} placeholder="e.g. 100" /></label>
+                <label className="cdb-field"><span>Year Started</span><select className="cdb-select" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)}><option value="">Select year...</option>{yearStarted && !YEAR_OPTIONS.includes(yearStarted) ? <option value={yearStarted}>{yearStarted}</option> : null}{YEAR_OPTIONS.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
+                <label className="cdb-field"><span>Happy Customers</span><input type="text" inputMode="numeric" pattern="[0-9]*" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 100" /></label>
                 <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. info@company.com" disabled={isCustomerViewer && Boolean(savedEmail)} title={isCustomerViewer && savedEmail ? 'Contact MBG support to change your email' : undefined} /></label>
-                <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} onChange={(e) => setPhone(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" /></label>
-                <label className="cdb-field"><span>Additional Number</span><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" disabled={isCustomerViewer} title={isCustomerViewer ? 'Contact MBG support to change this number' : undefined} /></label>
+                <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} readOnly aria-readonly="true" aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" title="Contact MBG support to change your primary phone number" /></label>
+                <label className="cdb-field"><span>Additional Number</span><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" /></label>
                 <label className="cdb-field"><span>Address</span><input className="cdb-input" value={basicAddress} onChange={(e) => updateBasicAddress(e.target.value)} placeholder="e.g. 123, Main Street" /></label>
                 <label className="cdb-field"><span>Area</span><input className="cdb-input" value={basicArea} onChange={(e) => updateBasicArea(e.target.value)} placeholder="Dhanwantri chowk, Deen Dayal, etc." /></label>
                 <label className="cdb-field"><span>State</span><select className="cdb-select" value={basicState} onChange={(e) => updateBasicState(e.target.value)}><option value="">Select state...</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -1561,8 +1580,8 @@ export function CustomerDetailsPage() {
                     className="cdb-input"
                     placeholder="e.g. 9827337896"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    readOnly={isSharedForm}
+                    readOnly
+                    aria-readonly="true"
                     aria-describedby={isSharedForm ? 'contact-details-read-only' : undefined}
                   />
                 </div>

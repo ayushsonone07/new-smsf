@@ -81,7 +81,7 @@ function App() {
               <Route
                 path={rel(ROUTES.myTasks)}
                 element={
-                  <RequireRole allowed={["HR_HEAD", "HR", "SUB_HR", "EMPLOYEE"]}>
+                  <RequireRole allowed={["ADMIN", "HR_HEAD", "HR", "SUB_HR", "MANAGER", "EMPLOYEE"]}>
                     <MyTasksPage />
                   </RequireRole>
                 }

@@ -96,7 +96,7 @@ const CampaignStatusBadge = ({ status }: { status?: string | null }) => {
 }
 
 export function AdminVoiceCampaignPage() {
-  const [activeTab, setActiveTab] = useState<'cloudshope' | 'airtel' | 'airtel-settings'>('cloudshope')
+  const [activeTab, setActiveTab] = useState<'cloudshope' | 'airtel' | 'airtel-settings'>('airtel')
   const [banner, setBanner] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [page, setPage] = useState(0)
   const pageSize = 15
@@ -107,7 +107,6 @@ export function AdminVoiceCampaignPage() {
   const [selectedCall, setSelectedCall] = useState<VoiceCampaignItem | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [airtelRefreshSignal, setAirtelRefreshSignal] = useState(0)
-  const [syncedAirtelAudioUrl, setSyncedAirtelAudioUrl] = useState<string | undefined>(undefined)
 
   const queryParams: VoiceCampaignQuery = {
     page,
@@ -146,7 +145,7 @@ export function AdminVoiceCampaignPage() {
       setAirtelRefreshSignal((n) => n + 1)
       return
     }
-    await Promise.all([refetchCampaigns(), refetchAnalytics()])
+    if (activeTab === 'cloudshope') await Promise.all([refetchCampaigns(), refetchAnalytics()])
   }
 
   const handleClearFilters = () => {
@@ -194,7 +193,7 @@ export function AdminVoiceCampaignPage() {
             <h1 className="text-xl font-bold text-slate-800 tracking-tight">Voice Campaigns (OBD)</h1>
             <p className="text-xs text-slate-500 mt-0.5">
               {activeTab === 'airtel'
-                ? 'Airtel OBD campaign launcher, prompt audio uploads, and live DTMF / CDR responses'
+                ? 'Airtel OBD webhook responses and callback analytics'
                 : activeTab === 'airtel-settings'
                   ? 'Airtel OBD configuration, 8kHz PCM .wav prompt uploads & 60-day URL tracking'
                   : 'Outbound automated voice broadcasting, ticket alerts, and Cloudshope campaign history'}
@@ -213,7 +212,7 @@ export function AdminVoiceCampaignPage() {
               <span>Voice OBD Settings</span>
             </button>
           )}
-          <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />
+          {activeTab !== 'airtel-settings' && <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />}
         </div>
       </div>
 
@@ -274,15 +273,11 @@ export function AdminVoiceCampaignPage() {
             setBanner({ msg, type })
             setTimeout(() => setBanner((c) => (c?.msg === msg ? null : c)), 4000)
           }}
-          onSaved={(cfg) => {
-            if (cfg.defaultAudioUrl) setSyncedAirtelAudioUrl(cfg.defaultAudioUrl)
-          }}
         />
       ) : activeTab === 'airtel' ? (
         <AirtelCampaignTab
           hideConfigBanner
           externalRefreshSignal={airtelRefreshSignal}
-          syncedAudioUrl={syncedAirtelAudioUrl}
           onNotify={(msg, type = 'success') => {
             setBanner({ msg, type })
             setTimeout(() => setBanner((c) => (c?.msg === msg ? null : c)), 4000)

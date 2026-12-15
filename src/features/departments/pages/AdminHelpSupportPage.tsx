@@ -1326,7 +1326,7 @@ function UserDetailsSection({
                               <span
                                 role={ackTooltipMsg ? 'button' : undefined}
                                 tabIndex={ackTooltipMsg ? 0 : undefined}
-                                title={ackTooltipMsg || undefined}
+                                title={!isWaitingAck ? ackTooltipMsg || undefined : undefined}
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${isWaitingAck ? 'cursor-not-allowed select-none' : ackTooltipMsg ? 'cursor-pointer' : ''}`}
                                 style={{
                                   backgroundColor: effectiveColors.bg,
