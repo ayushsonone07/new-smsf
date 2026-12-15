@@ -78,6 +78,7 @@ export function TablePagination({
             <span className="table-pagination-size-label">Rows per page:</span>
             <select
               className="table-pagination-select"
+              aria-label="Rows per page"
               value={pageSize}
               disabled={disabled}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -121,6 +122,7 @@ export function TablePagination({
                 key={p}
                 type="button"
                 className={`table-pagination-page-btn ${isActive ? 'is-active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => !disabled && onPageChange(p)}
                 disabled={disabled}
               >
