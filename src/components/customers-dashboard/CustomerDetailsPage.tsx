@@ -17,6 +17,7 @@ import { getSession } from '../../app/auth/session'
 import { decryptUrlParams, getCustomerFormUrl } from '../../utils/urlEncryption'
 import { getCustomerProfileDetails, saveCustomerProfileDetails, type CustomerProfileDetails } from '../../api/customer-drawer.api'
 import { getCitiesForState } from '../../constants/indianStateCities'
+import { queryClient } from '../../app/queryClient'
 
 export interface OfferItem {
   id: string
@@ -644,6 +645,20 @@ export function CustomerDetailsPage() {
     try {
       console.log('[CustomerDetails] Calling saveCustomerProfileDetails with:', payload)
       const res = await saveCustomerProfileDetails(payload, isDuplicate, false, linkTokenRef.current)
+      if (!res) throw new Error('The server did not confirm that the customer details were saved.')
+
+      await getCustomerProfileDetails(
+        effectivePhone,
+        customerId ? Number(customerId) : undefined,
+        linkTokenRef.current,
+      )
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['customer-drawer-profile'] }),
+        queryClient.invalidateQueries({ queryKey: ['customer-list'] }),
+        queryClient.invalidateQueries({ queryKey: ['department-customer-rows'] }),
+        queryClient.invalidateQueries({ queryKey: ['onboarding-customers-list'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-customers'] }),
+      ])
       console.log('[CustomerDetails] saveCustomerProfileDetails success:', res)
 
       setToast({
