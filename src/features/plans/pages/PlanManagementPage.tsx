@@ -59,6 +59,11 @@ interface PlanFormData {
   amount: string
   additionalAmount: string
   durationMonths: string
+  baseAmount: string
+  cgstAmount: string
+  sgstAmount: string
+  totalGst: string
+  finalPrice: string
 }
 
 const emptyPlanForm = (): PlanFormData => ({
@@ -68,6 +73,11 @@ const emptyPlanForm = (): PlanFormData => ({
   amount: '',
   additionalAmount: '',
   durationMonths: '',
+  baseAmount: '',
+  cgstAmount: '',
+  sgstAmount: '',
+  totalGst: '',
+  finalPrice: '',
 })
 
 export function PlanManagementPage() {
@@ -249,6 +259,11 @@ export function PlanManagementPage() {
         amount: formData.amount === '' ? null : Number(formData.amount),
         additionalAmount: formData.additionalAmount === '' ? null : Number(formData.additionalAmount),
         durationMonths: formData.durationMonths === '' ? null : Number(formData.durationMonths),
+        baseAmount: formData.baseAmount === '' ? null : Number(formData.baseAmount),
+        cgstAmount: formData.cgstAmount === '' ? null : Number(formData.cgstAmount),
+        sgstAmount: formData.sgstAmount === '' ? null : Number(formData.sgstAmount),
+        totalGst: formData.totalGst === '' ? null : Number(formData.totalGst),
+        finalPrice: formData.finalPrice === '' ? null : Number(formData.finalPrice),
       }
 
       await managePlan({
@@ -277,6 +292,11 @@ export function PlanManagementPage() {
       amount: plan.amount != null ? String(plan.amount) : '',
       additionalAmount: plan.additionalAmount != null ? String(plan.additionalAmount) : '',
       durationMonths: plan.durationMonths != null ? String(plan.durationMonths) : '',
+      baseAmount: plan.baseAmount != null ? String(plan.baseAmount) : '',
+      cgstAmount: plan.cgstAmount != null ? String(plan.cgstAmount) : '',
+      sgstAmount: plan.sgstAmount != null ? String(plan.sgstAmount) : '',
+      totalGst: plan.totalGst != null ? String(plan.totalGst) : '',
+      finalPrice: plan.finalPrice != null ? String(plan.finalPrice) : '',
     })
     setFeatureInput('')
     setDeptInput('')
@@ -305,6 +325,11 @@ export function PlanManagementPage() {
         amount: formData.amount === '' ? null : Number(formData.amount),
         additionalAmount: formData.additionalAmount === '' ? null : Number(formData.additionalAmount),
         durationMonths: formData.durationMonths === '' ? null : Number(formData.durationMonths),
+        baseAmount: formData.baseAmount === '' ? null : Number(formData.baseAmount),
+        cgstAmount: formData.cgstAmount === '' ? null : Number(formData.cgstAmount),
+        sgstAmount: formData.sgstAmount === '' ? null : Number(formData.sgstAmount),
+        totalGst: formData.totalGst === '' ? null : Number(formData.totalGst),
+        finalPrice: formData.finalPrice === '' ? null : Number(formData.finalPrice),
       }
 
       await managePlan({
@@ -487,6 +512,115 @@ export function PlanManagementPage() {
       departmentTypes: prev.departmentTypes.filter((d) => d !== dept),
     }))
   }
+
+  const updatePricingFromAmounts = (nextAmount: string, nextAdditional: string) => {
+    setFormData((prev) => {
+      if (nextAmount.trim() === '' && nextAdditional.trim() === '') {
+        return {
+          ...prev,
+          amount: nextAmount,
+          additionalAmount: nextAdditional,
+          baseAmount: '',
+          cgstAmount: '',
+          sgstAmount: '',
+          totalGst: '',
+          finalPrice: '',
+        }
+      }
+      const a = Number(nextAmount)
+      const add = Number(nextAdditional)
+      const base = (Number.isFinite(a) && a > 0 ? a : 0) + (Number.isFinite(add) && add > 0 ? add : 0)
+      if (!Number.isFinite(base) || base <= 0) {
+        return {
+          ...prev,
+          amount: nextAmount,
+          additionalAmount: nextAdditional,
+          baseAmount: nextAmount || nextAdditional ? '0' : '',
+          cgstAmount: '0',
+          sgstAmount: '0',
+          totalGst: '0',
+          finalPrice: '0',
+        }
+      }
+      const cgst = +(base * 0.09).toFixed(2)
+      const sgst = +(base * 0.09).toFixed(2)
+      const gst = +(cgst + sgst).toFixed(2)
+      const total = +(base + gst).toFixed(2)
+      return {
+        ...prev,
+        amount: nextAmount,
+        additionalAmount: nextAdditional,
+        baseAmount: String(base),
+        cgstAmount: String(cgst),
+        sgstAmount: String(sgst),
+        totalGst: String(gst),
+        finalPrice: String(total),
+      }
+    })
+  }
+
+  const renderGstPricingFields = () => (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wide text-slate-700">
+          GST &amp; Final Price (Optional)
+        </span>
+        <span className="text-[11px] text-slate-500">
+          Auto-calculated from Amount + Additional (9% CGST + 9% SGST)
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-600">CGST 9% (₹)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Optional"
+            value={formData.cgstAmount}
+            onChange={(e) => setFormData({ ...formData, cgstAmount: e.target.value })}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-purple-500 focus:outline-hidden"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-600">SGST 9% (₹)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Optional"
+            value={formData.sgstAmount}
+            onChange={(e) => setFormData({ ...formData, sgstAmount: e.target.value })}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-purple-500 focus:outline-hidden"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-600">Total GST (₹)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Optional"
+            value={formData.totalGst}
+            onChange={(e) => setFormData({ ...formData, totalGst: e.target.value })}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-purple-500 focus:outline-hidden"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-600">Final Price (₹)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="Optional"
+            value={formData.finalPrice}
+            onChange={(e) => setFormData({ ...formData, finalPrice: e.target.value })}
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-emerald-700 placeholder:text-slate-400 focus:border-purple-500 focus:outline-hidden"
+          />
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <PageLayout>
@@ -860,7 +994,7 @@ export function PlanManagementPage() {
       {/* ========================================================================= */}
       {isAddOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
@@ -902,7 +1036,7 @@ export function PlanManagementPage() {
                     min="0"
                     placeholder="e.g. 98000"
                     value={formData.amount}
-                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                    onChange={(e) => updatePricingFromAmounts(e.target.value, formData.additionalAmount)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-purple-500 focus:outline-hidden"
                   />
                 </div>
@@ -914,7 +1048,7 @@ export function PlanManagementPage() {
                     min="0"
                     placeholder="Optional"
                     value={formData.additionalAmount}
-                    onChange={(e) => setFormData({ ...formData, additionalAmount: e.target.value })}
+                    onChange={(e) => updatePricingFromAmounts(formData.amount, e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-purple-500 focus:outline-hidden"
                   />
                 </div>
@@ -932,6 +1066,9 @@ export function PlanManagementPage() {
                   />
                 </div>
               </div>
+
+              {/* Optional GST Pricing Breakdown */}
+              {renderGstPricingFields()}
 
               {/* Department Types */}
               <div>
@@ -1060,7 +1197,7 @@ export function PlanManagementPage() {
       {/* ========================================================================= */}
       {isEditOpen && selectedPlan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
@@ -1102,7 +1239,7 @@ export function PlanManagementPage() {
                     min="0"
                     placeholder="e.g. 98000"
                     value={formData.amount}
-                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                    onChange={(e) => updatePricingFromAmounts(e.target.value, formData.additionalAmount)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:border-purple-500 focus:outline-hidden"
                   />
                 </div>
@@ -1114,7 +1251,7 @@ export function PlanManagementPage() {
                     min="0"
                     placeholder="Optional"
                     value={formData.additionalAmount}
-                    onChange={(e) => setFormData({ ...formData, additionalAmount: e.target.value })}
+                    onChange={(e) => updatePricingFromAmounts(formData.amount, e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:border-purple-500 focus:outline-hidden"
                   />
                 </div>
@@ -1132,6 +1269,9 @@ export function PlanManagementPage() {
                   />
                 </div>
               </div>
+
+              {/* Optional GST Pricing Breakdown */}
+              {renderGstPricingFields()}
 
               {/* Department Types */}
               <div>
