@@ -58,7 +58,13 @@ export function CustomerFeedbackTestForm({
       size: 200,
     }),
     enabled: open && Boolean(test),
-    refetchInterval: open && test ? 5000 : false,
+    refetchInterval: (query) => {
+      if (!open || !test) return false
+      const list = query.state.data?.content ?? query.state.data?.data ?? []
+      if (list.length >= test.recipientCount) return false
+      if (query.state.dataUpdateCount >= 36) return false
+      return 5000
+    },
   })
   const responses = webhook.data?.content ?? webhook.data?.data ?? []
 
