@@ -140,12 +140,13 @@ export function NewRegisterPage() {
     fetchGstinDetails(clean)
       .then((res) => {
         if (!active) return
-        if (res.ownerName) setOwnerName((prev) => prev || res.ownerName || '')
-        if (res.businessName) setBusinessName((prev) => prev || res.businessName || '')
-        if (res.city) setCity((prev) => prev || res.city || '')
-        if (res.zipCode) setZipCode((prev) => prev || res.zipCode || '')
-        if (res.gstAddress?.state) setGstState(res.gstAddress.state)
-        if (res.completeAddress) setCompleteAddress(res.completeAddress)
+        if (res.legal_name) setOwnerName((prev) => prev || res.legal_name || '')
+        if (res.trade_name) setBusinessName((prev) => prev || res.trade_name || '')
+        if (res.address_details?.city) setCity((prev) => prev || res.address_details?.city || '')
+        const pin = res.pincode || res.address_details?.pincode
+        if (pin) setZipCode((prev) => prev || pin || '')
+        if (res.address_details?.state) setGstState(res.address_details.state)
+        if (res.address) setCompleteAddress(res.address)
         setGstMsg('✓ Filled from GST portal')
       })
       .catch(() => {

@@ -13,6 +13,11 @@ export interface PlanAmount {
   durationMonths: number | null
   enabled: boolean
   featureList?: string[]
+  baseAmount?: number | null
+  cgstAmount?: number | null
+  sgstAmount?: number | null
+  totalGst?: number | null
+  finalPrice?: number | null
 }
 
 export interface GstAddressDetails {
