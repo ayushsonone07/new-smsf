@@ -223,6 +223,10 @@ export function AdminCustomersPage() {
     queryKey: ['admin-customers', page, size, debouncedSearch],
     queryFn: () => getAdminCustomers(page, size, debouncedSearch),
     staleTime: 30_000,
+    refetchInterval: 5_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   })
 
   const result = customersQuery.data
