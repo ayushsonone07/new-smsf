@@ -34,6 +34,10 @@ interface WorkingHourItem {
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const BUSINESS_TYPES = ['B2B', 'B2C', 'Retail', 'Online', 'Other']
+const YEAR_OPTIONS = Array.from(
+  { length: new Date().getFullYear() - 1899 },
+  (_, index) => String(new Date().getFullYear() - index),
+)
 
 function formatServiceExpiration(value: string) {
   if (!value.trim()) return ''
@@ -1325,8 +1329,8 @@ export function CustomerDetailsPage() {
                   ) : null}
                 </label>
                 <label className="cdb-field"><span>Business Type</span><select className="cdb-select" value={businessType} onChange={(e) => setBusinessType(e.target.value)}><option value="">Select Business Type</option>{businessType && !BUSINESS_TYPES.includes(businessType) ? <option value={businessType}>{businessType}</option> : null}{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
-                <label className="cdb-field"><span>Year Started</span><input className="cdb-input" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)} placeholder="e.g. 2020" /></label>
-                <label className="cdb-field"><span>Happy Customers</span><input type="number" min="0" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value)} placeholder="e.g. 100" /></label>
+                <label className="cdb-field"><span>Year Started</span><select className="cdb-select" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)}><option value="">Select year...</option>{yearStarted && !YEAR_OPTIONS.includes(yearStarted) ? <option value={yearStarted}>{yearStarted}</option> : null}{YEAR_OPTIONS.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
+                <label className="cdb-field"><span>Happy Customers</span><input type="text" inputMode="numeric" pattern="[0-9]*" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 100" /></label>
                 <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. info@company.com" disabled={isCustomerViewer && Boolean(savedEmail)} title={isCustomerViewer && savedEmail ? 'Contact MBG support to change your email' : undefined} /></label>
                 <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} readOnly aria-readonly="true" aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" title="Contact MBG support to change your primary phone number" /></label>
                 <label className="cdb-field"><span>Additional Number</span><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" /></label>
