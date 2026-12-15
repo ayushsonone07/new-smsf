@@ -266,7 +266,7 @@ export function CustomerDetailsPage() {
   const contactReadOnlyMessage = 'Phone / WhatsApp and Email are read-only and cannot be edited on this form.'
   const navigate = useNavigate()
   const { session } = useCustomerSession()
-  // Bug list: a customer may not change Email or Additional Number; staff (admin / head / user) can.
+  // Customers may update their additional number, but the primary phone remains fixed.
   // Email stays editable only while it is still empty, because it is required to save the form.
   const isCustomerViewer = (getSession()?.user.role ?? 'CUSTOMER') === 'CUSTOMER'
   const [savedEmail, setSavedEmail] = useState('')
@@ -1328,8 +1328,8 @@ export function CustomerDetailsPage() {
                 <label className="cdb-field"><span>Year Started</span><input className="cdb-input" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)} placeholder="e.g. 2020" /></label>
                 <label className="cdb-field"><span>Happy Customers</span><input type="number" min="0" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value)} placeholder="e.g. 100" /></label>
                 <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. info@company.com" disabled={isCustomerViewer && Boolean(savedEmail)} title={isCustomerViewer && savedEmail ? 'Contact MBG support to change your email' : undefined} /></label>
-                <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} onChange={(e) => setPhone(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" /></label>
-                <label className="cdb-field"><span>Additional Number</span><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" disabled={isCustomerViewer} title={isCustomerViewer ? 'Contact MBG support to change this number' : undefined} /></label>
+                <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} readOnly aria-readonly="true" aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" title="Contact MBG support to change your primary phone number" /></label>
+                <label className="cdb-field"><span>Additional Number</span><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" /></label>
                 <label className="cdb-field"><span>Address</span><input className="cdb-input" value={basicAddress} onChange={(e) => updateBasicAddress(e.target.value)} placeholder="e.g. 123, Main Street" /></label>
                 <label className="cdb-field"><span>Area</span><input className="cdb-input" value={basicArea} onChange={(e) => updateBasicArea(e.target.value)} placeholder="Dhanwantri chowk, Deen Dayal, etc." /></label>
                 <label className="cdb-field"><span>State</span><select className="cdb-select" value={basicState} onChange={(e) => updateBasicState(e.target.value)}><option value="">Select state...</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -1561,8 +1561,8 @@ export function CustomerDetailsPage() {
                     className="cdb-input"
                     placeholder="e.g. 9827337896"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    readOnly={isSharedForm}
+                    readOnly
+                    aria-readonly="true"
                     aria-describedby={isSharedForm ? 'contact-details-read-only' : undefined}
                   />
                 </div>
