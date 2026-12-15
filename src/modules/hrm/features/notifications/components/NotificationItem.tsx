@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarX,
+  ClipboardList,
   LogOut,
   Megaphone,
   PartyPopper,
@@ -38,6 +39,8 @@ const TYPE_STYLE: Record<NotificationType, { icon: typeof Bell; className: strin
   HOLIDAY_ADDED: { icon: PartyPopper, className: "bg-warning-soft text-warning" },
   HOLIDAY_UPDATED: { icon: PartyPopper, className: "bg-info-soft text-info" },
   HOLIDAY_REMOVED: { icon: CalendarX, className: "bg-muted text-muted-foreground" },
+  TASK_ASSIGNED: { icon: ClipboardList, className: "bg-primary-soft text-primary" },
+  TASK_STATUS_UPDATED: { icon: ClipboardList, className: "bg-info-soft text-info" },
 };
 
 

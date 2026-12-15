@@ -52,6 +52,10 @@ function fitTemplatePreview(html: string): string {
     table, pre, blockquote { max-width: 100% !important; }
     [width] { max-width: 100% !important; }
     body { overflow-wrap: anywhere !important; }
+    .rise, .pop, .reveal { opacity: 1 !important; transform: none !important; animation: none !important; }
+    .sticky { display: none !important; }
+    :root { color-scheme: light !important; }
+    body { --bg:#e9ecf7 !important; --card:#fff !important; --text:#1b1e3a !important; --muted:#5b607f !important; --line:#e0e3f1 !important; --soft:#f4f5fc !important; --tint:#eceefb !important; --hero1:#14174a !important; --hero2:#2c3294 !important; --icon:#2c3294 !important; --focus:#2c3294 !important; --ok:#17915f !important; --okbg:#e3f6ee !important; color-scheme:light !important; }
   </style>`
   return /<\/head>/i.test(html)
     ? html.replace(/<\/head>/i, `${responsiveStyles}</head>`)
