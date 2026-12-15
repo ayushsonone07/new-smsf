@@ -116,6 +116,9 @@ const CustomerLoginPage = lazy(() =>
 const RegisterBusinessPage = lazy(() =>
   import('../features/customers/pages/RegisterBusinessPage').then((module) => ({ default: module.RegisterBusinessPage })),
 )
+const NewRegisterPage = lazy(() =>
+  import('../features/customers/pages/NewRegisterPage').then((module) => ({ default: module.NewRegisterPage })),
+)
 const SalesProposalPage = lazy(() =>
   import('../features/sales/pages/SalesProposalPage').then((module) => ({ default: module.SalesProposalPage })),
 )
@@ -262,6 +265,12 @@ const registerBusinessRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/register-business',
   component: RegisterBusinessPage,
+})
+
+const newRegisterRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/new-register',
+  component: NewRegisterPage,
 })
 
 const salesProposalRoute = createRoute({
@@ -1050,6 +1059,7 @@ const dynamicDepartmentScreenRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   registerBusinessRoute,
+  newRegisterRoute,
   salesProposalRoute,
   paymentSuccessRoute,
   paymentFailureRoute,
