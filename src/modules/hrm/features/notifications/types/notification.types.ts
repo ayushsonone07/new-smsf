@@ -16,7 +16,9 @@ export type NotificationType =
   | "ANNOUNCEMENT_PUBLISHED"
   | "HOLIDAY_ADDED"
   | "HOLIDAY_UPDATED"
-  | "HOLIDAY_REMOVED";
+  | "HOLIDAY_REMOVED"
+  | "TASK_ASSIGNED"
+  | "TASK_STATUS_UPDATED";
 
 export interface AppNotification {
   id: number;

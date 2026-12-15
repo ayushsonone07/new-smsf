@@ -52,6 +52,7 @@ export type NavigationItem = NavLeafItem | NavGroupItem;
 export const ROLE_NAVIGATION = {
   ADMIN: [
     { type: "leaf" as const, label: "Dashboard", icon: LayoutDashboard, to: "/hrm/dashboard" },
+    { type: "leaf" as const, label: "Tasks", icon: ClipboardList, to: "/hrm/my-tasks" },
     {
       type: "group" as const,
       label: "Employees",
@@ -276,6 +277,7 @@ export const ROLE_NAVIGATION = {
   ],
   HR_HEAD: [
     { type: "leaf" as const, label: "Dashboard", icon: LayoutDashboard, to: "/hrm/dashboard" },
+    { type: "leaf" as const, label: "Tasks", icon: ClipboardList, to: "/hrm/my-tasks" },
     {
       type: "group" as const,
       label: "Employees",
@@ -493,6 +495,7 @@ export const ROLE_NAVIGATION = {
   ],
   HR: [
     { type: "leaf" as const, label: "Dashboard", icon: LayoutDashboard, to: "/hrm/dashboard" },
+    { type: "leaf" as const, label: "My Tasks", icon: ClipboardList, to: "/hrm/my-tasks" },
     {
       type: "group" as const,
       label: "Recruitment",
@@ -710,6 +713,7 @@ export const ROLE_NAVIGATION = {
   ],
   SUB_HR: [
     { type: "leaf" as const, label: "Dashboard", icon: LayoutDashboard, to: "/hrm/dashboard" },
+    { type: "leaf" as const, label: "My Tasks", icon: ClipboardList, to: "/hrm/my-tasks" },
     {
       type: "group" as const,
       label: "Recruitment",
@@ -907,6 +911,7 @@ export const ROLE_NAVIGATION = {
   ],
   MANAGER: [
     { type: "leaf" as const, label: "Home", icon: LayoutDashboard, to: "/hrm/dashboard" },
+    { type: "leaf" as const, label: "My Tasks", icon: ClipboardList, to: "/hrm/my-tasks" },
     {
       type: "group" as const,
       label: "My Team",
