@@ -696,12 +696,10 @@ export function AssignedTicketsView({
     if (isWaitingObd) {
       const prevLabel = formatStatus(t.ticketStatus)
       const targetLabel = t.pendingTargetStatus ? formatStatus(t.pendingTargetStatus) : 'Target Status'
-      const msg = `Previous Status: ${prevLabel} | Current: Wait for OBD Response${callDetail ? ` (${callDetail})` : ''} | After OBD: DTMF 1 → ${targetLabel}, DTMF 2 → Keeps ${prevLabel}`
       return (
         <div className="relative inline-block group" onClick={(e) => e.stopPropagation()}>
           <span
             aria-disabled="true"
-            title={msg}
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full py-0.5 font-bold ${size} bg-amber-50 text-amber-800 border border-amber-300 cursor-not-allowed select-none`}
           >
             <PhoneCall className="h-3 w-3 shrink-0 animate-pulse" />
