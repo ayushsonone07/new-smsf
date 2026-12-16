@@ -3,27 +3,13 @@ import { ArrowLeft } from 'lucide-react'
 import { AdminServiceListCard } from '../../../components/departments/AdminServiceListCard'
 import { AddAdminServiceModal } from '../../../components/departments/AddAdminServiceModal'
 import { PageLayout } from '../../../components/layout/PageLayout'
-import { PageTabs } from '../../../components/ui/PageTabs'
 import './ServicesListPage.css'
 
-/** Services & SOP → "Service List" tab (the sidebar has one entry for both tabs). */
+/** Services & SOP → Service List page. */
 export function ServicesListPage() {
   const navigate = useNavigate()
   return (
     <PageLayout>
-      <PageTabs
-        className="ptabs--page"
-        ariaLabel="Services sections"
-        value="list"
-        onChange={(tab) => {
-          if (tab === 'sop') navigate({ to: '/admin/timelines' as never })
-        }}
-        tabs={[
-          { value: 'list', label: 'Service List' },
-          { value: 'sop', label: 'SOP & timeline' },
-        ]}
-      />
-
       <AdminServiceListCard onlyServiceList={true} />
     </PageLayout>
   )
