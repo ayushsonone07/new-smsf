@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
 import { AdminServiceListCard } from '../../../components/departments/AdminServiceListCard'
 import { AddAdminServiceModal } from '../../../components/departments/AddAdminServiceModal'
 import { PageLayout } from '../../../components/layout/PageLayout'
@@ -23,14 +22,6 @@ export function NewServicePage() {
   return (
     <PageLayout>
       <div className="service-create-page">
-        <button
-          type="button"
-          className="service-create-back"
-          onClick={goToServices}
-        >
-          <ArrowLeft size={17} aria-hidden="true" />
-          <span>Back to Service List</span>
-        </button>
         <div className="service-create-card">
           <AddAdminServiceModal
             open

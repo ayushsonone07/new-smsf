@@ -22,7 +22,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 20px 24px;
+  padding: 16px 20px;
   border: 1px solid #e0e7f1;
   border-radius: 16px;
   background: #fff;
@@ -31,9 +31,9 @@
 
 .voice-settings-intro-icon,
 .voice-settings-toolbar-icon {
-  width: 52px;
-  height: 52px;
-  flex: 0 0 52px;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
   display: grid;
   place-items: center;
   border-radius: 14px;
@@ -44,7 +44,7 @@
 .voice-settings-intro h1 {
   margin: 0;
   color: #142033;
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 750;
 }
 
@@ -52,7 +52,7 @@
 .voice-settings-toolbar-copy p {
   margin: 4px 0 0;
   color: #64748b;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .voice-settings-toolbar {
