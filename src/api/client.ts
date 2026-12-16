@@ -114,6 +114,7 @@ function getApiErrorMessage(
 const PUBLIC_AUTH_REDIRECT_EXEMPT_PATHS = [
   '/',
   '/register-business',
+  '/new-register',
   '/sales-proposal',
   '/payment-success',
 ]
