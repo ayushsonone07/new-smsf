@@ -1,0 +1,48 @@
+.service-create-page {
+  min-height: calc(100dvh - 72px);
+  padding: 24px;
+  background: #f4f7fb;
+}
+
+.service-create-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.service-create-back:hover {
+  color: #1d4ed8;
+}
+
+.service-create-card {
+  width: min(100%, 900px);
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid #e3e9f2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(15, 27, 45, 0.08);
+}
+
+.service-create-card .add-admin-service-embedded {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .service-create-page {
+    min-height: calc(100dvh - 64px);
+    padding: 12px;
+  }
+
+  .service-create-card {
+    padding: 18px;
+  }
+}

@@ -7,7 +7,6 @@ import {
   CreditCard,
   Workflow,
   UsersRound,
-  FileSpreadsheet,
   Target,
   Bell,
   LifeBuoy,
@@ -18,7 +17,6 @@ import {
   Megaphone,
   MapPinned,
   Ticket,
-  GitBranch,
   BadgeCheck,
   TrendingUp,
   Banknote,
@@ -37,12 +35,17 @@ export type NavPath =
   | '/admin/customer-details'
   | '/admin/department-import'
   | '/admin/services'
+  | '/admin/services/new'
   | '/admin/plans'
+  | '/admin/plans/new'
   | '/admin/timelines'
   | '/admin/service-flow'
   | '/admin/notification-history'
   | '/admin/bulk-email'
   | '/admin/voice-campaigns'
+  | '/admin/voice-campaigns/cloud-settings'
+  | '/admin/voice-campaigns/airtel-campaign'
+  | '/admin/voice-campaigns/airtel-settings'
   | '/admin/feedback-calls'
   | '/admin/field-sales'
   | '/admin/help-support'
@@ -74,7 +77,14 @@ export interface NavItem {
   badge?: number
   /** Sidebar section (design: "Main menu" / "Management"). */
   group?: 'Management'
-  children?: Array<{ to: NavPath; label: string; icon: LucideIcon }>
+  children?: NavChild[]
+}
+
+export interface NavChild {
+  to: NavPath
+  label: string
+  icon: LucideIcon
+  children?: NavChild[]
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -88,13 +98,18 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/admin',
-    label: 'Departments',
+    label: 'Department',
     icon: Building2,
     roles: ['ADMIN'],
     isActive: (pathname) =>
       pathname === '/admin' ||
       pathname.startsWith('/admin/departments') ||
       pathname === '/admin/create-department',
+    children: [
+      { to: '/admin', label: 'All Department', icon: Building2 },
+      { to: '/admin/create-department', label: 'Create Department', icon: Building2 },
+      { to: '/admin/department-performance', label: 'Department Performance', icon: BarChart3 },
+    ],
   },
   {
     to: '/admin/plans',
@@ -103,14 +118,18 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['ADMIN'],
     isActive: (pathname) =>
       pathname.startsWith('/admin/plans') ||
-      pathname === '/plans',
+      pathname === '/plans' || pathname.startsWith('/admin/coupons'),
+    children: [
+      { to: '/admin/plans', label: 'All Plans', icon: CreditCard },
+      { to: '/admin/plans/new', label: 'Add New Plan', icon: CreditCard },
+      { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
+    ],
   },
   {
-    to: '/admin/timelines',
+    to: '/admin/services',
     label: 'Services & SOP',
     icon: Workflow,
     roles: ['ADMIN'],
-    // Service List is the first tab of this page, so it has no menu item of its own.
     // '/admin/service-flow' is matched exactly: a prefix match also lit this item on
     // '/admin/service-flows' (Service Flows).
     isActive: (pathname) =>
@@ -119,6 +138,12 @@ export const NAV_ITEMS: NavItem[] = [
       pathname === '/services' ||
       pathname === '/admin/service-flow' ||
       pathname.startsWith('/admin/service-flow/'),
+    children: [
+      { to: '/admin/services', label: 'Service List', icon: Workflow },
+      { to: '/admin/timelines', label: 'SOP & timeline', icon: Route },
+      { to: '/admin/approvals', label: 'SOP Approvals', icon: BadgeCheck },
+      { to: '/admin/services/new', label: 'New Service', icon: Building2 },
+    ],
   },
   {
     to: '/admin/customers',
@@ -136,14 +161,6 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) => pathname.startsWith('/admin/customer-details'),
   },
   {
-    to: '/admin/department-import',
-    label: 'Department Excel Import',
-    icon: FileSpreadsheet,
-    roles: ['ADMIN'],
-    group: 'Management',
-    isActive: (pathname) => pathname.startsWith('/admin/department-import'),
-  },
-  {
     to: '/manage-leads',
     label: 'Leads',
     icon: Target,
@@ -154,6 +171,10 @@ export const NAV_ITEMS: NavItem[] = [
       // Payments are the Leads page's "Customer Payments" tab (same screen).
       pathname.startsWith('/manage-customers-payment') ||
       pathname.startsWith('/admin/payments'),
+    children: [
+      { to: '/admin/sales-summary', label: 'Sales Summary', icon: TrendingUp },
+      { to: '/manage-customers-payment', label: 'Customer Payments', icon: Banknote },
+    ],
   },
   {
     to: '/admin/field-sales',
@@ -163,16 +184,22 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) => pathname.startsWith('/admin/field-sales'),
   },
   {
-    to: '/admin/help-support/departments',
+    to: '/admin/airtel-service',
+    label: 'Airtel Service',
+    icon: PhoneCall,
+    roles: ['ADMIN'],
+    isActive: (pathname) => pathname.startsWith('/admin/airtel-service'),
+  },
+  {
+    to: '/admin/help-support',
     label: 'Help & Support',
     icon: LifeBuoy,
     roles: ['ADMIN'],
     isActive: (pathname) =>
       pathname.startsWith('/admin/help-support'),
     children: [
-      { to: '/admin/help-support/departments', label: 'All Departments', icon: Building2 },
+      { to: '/admin/help-support/departments', label: 'All Department', icon: Building2 },
       { to: '/admin/help-support', label: 'All Tickets', icon: Ticket },
-      { to: '/admin/help-support/analytics', label: 'Analytics', icon: BarChart3 },
       { to: '/admin/help-support/status', label: 'Status', icon: CircleDot },
       { to: '/admin/help-support/priority', label: 'Priority', icon: Flag },
       { to: '/admin/help-support/settings', label: 'Settings', icon: Settings },
@@ -187,38 +214,28 @@ export const NAV_ITEMS: NavItem[] = [
       pathname.startsWith('/admin/notification-history'),
   },
   {
-    to: '/admin/bulk-email',
-    label: 'Bulk Email',
-    icon: Mail,
-    roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/bulk-email'),
-  },
-  {
     to: '/admin/voice-campaigns',
     label: 'Voice Campaigns',
     icon: Megaphone,
     roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/voice-campaigns') || pathname.startsWith('/admin/campaigns'),
-  },
-  {
-    to: '/admin/feedback-calls',
-    label: 'Feedback Calls',
-    icon: PhoneCall,
-    roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/feedback-calls'),
+    isActive: (pathname) => pathname.startsWith('/admin/voice-campaigns') || pathname.startsWith('/admin/campaigns') || pathname.startsWith('/admin/feedback-calls'),
+    children: [
+      { to: '/admin/voice-campaigns', label: 'Cloud Shop OBD', icon: Megaphone },
+      { to: '/admin/voice-campaigns/airtel-campaign', label: 'Airtel Campaign', icon: PhoneCall },
+      { to: '/admin/feedback-calls', label: 'Feedback Calls', icon: PhoneCall },
+      {
+        to: '/admin/voice-campaigns', label: 'Setting', icon: Settings,
+        children: [
+          { to: '/admin/voice-campaigns/cloud-settings', label: 'Cloud OBD Setting', icon: Settings },
+          { to: '/admin/voice-campaigns/airtel-settings', label: 'Airtel OBD Setting', icon: Settings },
+        ],
+      },
+    ],
   },
   // Design: the management pages (before only reachable from the profile menu) get their own
   // sidebar section. The profile menu still links to them.
   ...([
-    ['/admin/department-performance', 'Department Performance', BarChart3, ['/admin/department-performance', '/department-performance']],
-    ['/admin/service-flows', 'Service Flows', GitBranch, ['/admin/service-flows', '/service-flows']],
-    ['/admin/approvals', 'Approvals', BadgeCheck, ['/admin/approvals']],
-    ['/admin/sales-summary', 'Sales Summary', TrendingUp, ['/admin/sales-summary', '/sales-summary']],
     ['/admin/salary-management', 'Salary Management', Banknote, ['/admin/salary-management', '/salary-management']],
-    ['/admin/airtel-service', 'Airtel Service', PhoneCall, ['/admin/airtel-service', '/airtel-service']],
-    ['/admin/config', 'Configuration', Settings, ['/admin/config', '/config']],
-    ['/admin/fetch-rc', 'Routes & Columns', Route, ['/admin/fetch-rc']],
-    ['/admin/coupons', 'Coupons', Ticket, ['/admin/coupons']],
   ] as const).map(([to, label, icon, prefixes]): NavItem => ({
     to,
     label,
@@ -227,15 +244,36 @@ export const NAV_ITEMS: NavItem[] = [
     group: 'Management',
     isActive: (pathname) => prefixes.some((prefix) => pathname.startsWith(prefix)),
   })),
+  {
+    to: '/admin/config',
+    label: 'Other',
+    icon: Settings,
+    roles: ['ADMIN'],
+    group: 'Management',
+    isActive: (pathname) => pathname.startsWith('/admin/config'),
+    children: [
+      { to: '/admin/bulk-email', label: 'Bulk Email', icon: Mail },
+      { to: '/admin/department-import', label: 'Department Excel Export', icon: Building2 },
+    ],
+  },
 ]
 
 /** Page title for the top bar and the entries for "Jump to a page" (design). */
 export const ADMIN_NAV_ITEMS = NAV_ITEMS
 
 export function adminRouteTitle(pathname: string): string {
+  function findChildLabel(children: NavChild[]): string | undefined {
+    for (const child of children) {
+      if (child.to === pathname) return child.label
+      const nestedLabel = child.children ? findChildLabel(child.children) : undefined
+      if (nestedLabel) return nestedLabel
+    }
+    return undefined
+  }
+
   for (const item of NAV_ITEMS) {
-    const child = item.children?.find((c) => c.to === pathname)
-    if (child) return child.label
+    const childLabel = item.children ? findChildLabel(item.children) : undefined
+    if (childLabel) return childLabel
   }
   if (pathname.startsWith('/hrm')) return 'HRM System'
   return NAV_ITEMS.find((item) => item.isActive(pathname))?.label ?? 'Admin portal'
