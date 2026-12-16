@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Check,
@@ -6,7 +6,6 @@ import {
   Printer,
   ShieldCheck,
   Sparkles,
-  Tag,
 } from 'lucide-react'
 import { fetchGstinDetails, fetchPlanAmounts } from '../../../api/register-business.api'
 import { INDIAN_STATE_CITIES } from '../../../constants/indianStateCities'
@@ -18,7 +17,10 @@ import {
   gstAutofillFrom,
   isValidGstin,
   mergeAutofill,
+  stateFromGstin,
+  type GstAutofill,
 } from '../gstAutofill'
+import { findFormErrors, type NewRegisterErrors } from '../newRegisterForm'
 import {
   createNewRegisterCheckout,
   validateNewRegisterCoupon,
@@ -26,6 +28,8 @@ import {
   type NewRegisterCouponResult,
   type NewRegisterVerifyResponse,
 } from '../../../api/new-update-register.api'
+import '@fontsource-variable/hanken-grotesk'
+import './NewRegisterPage.css'
 
 declare global {
   interface Window {
@@ -41,9 +45,6 @@ const STATES = [
   'Dadra and Nagar Haveli and Daman and Diu',
   'Lakshadweep',
 ].sort()
-
-const LABEL = 'block text-xs font-medium text-slate-600 mb-1'
-const INPUT = 'w-full h-9 rounded-lg border border-slate-300 px-3 text-xs'
 
 const monthsText = (count: number) => `${count} ${count === 1 ? 'month' : 'months'}`
 
@@ -74,54 +75,108 @@ function resolvePlanBaseAmount(plan: PlanAmount | undefined): number {
   return (Number(plan.amount) || 0) + (Number(plan.additionalAmount) || 0)
 }
 
-function TextField({
+/* The name is also the key in the form errors. */
+const controlId = (name: string) => `nr-${name}`
+
+const controlProps = (name: string, error?: string) => ({
+  id: controlId(name),
+  className: 'nr-control',
+  'aria-invalid': error ? true : undefined,
+  'aria-describedby': error ? `${controlId(name)}-error` : undefined,
+})
+
+function Field({
+  name,
   label,
-  onChange,
-  ...input
+  required,
+  optional,
+  error,
+  span,
+  children,
 }: {
+  name: string
   label: string
-  onChange: (value: string) => void
-} & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'>) {
-  const id = useId()
+  required?: boolean
+  optional?: boolean
+  error?: string
+  span?: 'two' | 'full'
+  children: ReactNode
+}) {
   return (
-    <div>
-      <label htmlFor={id} className={LABEL}>{label}</label>
-      <input {...input} id={id} onChange={(e) => onChange(e.target.value)} className={INPUT} />
+    <div className={`nr-field ${span ? `nr-span-${span}` : ''}`}>
+      <label htmlFor={controlId(name)} className="nr-label">
+        {label}
+        {required && <span className="nr-req" aria-hidden="true"> *</span>}
+        {optional && <span className="nr-opt"> (optional)</span>}
+      </label>
+      {children}
+      {error && <small id={`${controlId(name)}-error`} className="nr-err">{error}</small>}
     </div>
   )
 }
 
+function TextField({
+  name,
+  label,
+  error,
+  prefix,
+  onChange,
+  ...input
+}: {
+  name: string
+  label: string
+  error?: string
+  prefix?: string
+  onChange: (value: string) => void
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'prefix'>) {
+  const control = <input {...input} {...controlProps(name, error)} onChange={(e) => onChange(e.target.value)} />
+  return (
+    <Field name={name} label={label} required={input.required} error={error}>
+      {prefix ? (
+        <div className="nr-prefixed">
+          <span className="nr-prefix" aria-hidden="true">{prefix}</span>
+          {control}
+        </div>
+      ) : (
+        control
+      )}
+    </Field>
+  )
+}
+
 function ChoiceField<T extends string>({
+  name,
   label,
   value,
   options,
   onChange,
 }: {
+  name: string
   label: string
   value: T
   options: ReadonlyArray<readonly [NoInfer<T>, string]>
   onChange: (value: NoInfer<T>) => void
 }) {
   return (
-    <div role="group" aria-label={label}>
-      <span className={LABEL}>{label}</span>
-      <div className="flex gap-2">
+    <div className="nr-field">
+      <span className="nr-label" id={controlId(name)}>{label}</span>
+      <div className="nr-seg" role="radiogroup" aria-labelledby={controlId(name)}>
         {options.map(([option, text]) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={value === option}
-            onClick={() => onChange(option)}
-            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-              value === option
-                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                : 'border-slate-300 bg-white text-slate-600'
-            }`}
-          >
-            {text}
-          </button>
+          <label key={option}>
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
+            <span>{text}</span>
+          </label>
         ))}
       </div>
+    </div>
+  )
+}
+
+function ReviewItem({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </div>
   )
 }
@@ -156,8 +211,6 @@ export function NewRegisterPage() {
   const [state, setState] = useState('')
   const [zipCode, setZipCode] = useState('')
   const [onboardingCity, setOnboardingCity] = useState<'Jabalpur' | 'Delhi'>('Jabalpur')
-  const [websiteRequired, setWebsiteRequired] = useState<'yes' | 'no'>('yes')
-  const [isWebinarClient, setIsWebinarClient] = useState<'YES' | 'NO'>('NO')
   const [remark, setRemark] = useState('')
 
   // Sales person, optional
@@ -172,6 +225,7 @@ export function NewRegisterPage() {
   const [couponError, setCouponError] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
   const [formError, setFormError] = useState('')
+  const [submitted, setSubmitted] = useState(false)
   const [paying, setPaying] = useState(false)
 
   // Step 3 confirmation
@@ -188,29 +242,15 @@ export function NewRegisterPage() {
 
   // GSTIN lookup via SMSB GET /api/gstin/{gstin}
   const normalizedGstin = gstin.trim().toUpperCase()
-  const gstinQuery = useQuery({
-    queryKey: ['register-business', 'gstin', normalizedGstin],
-    queryFn: () => fetchGstinDetails(normalizedGstin),
-    enabled: billUsing === 'gstin' && isValidGstin(normalizedGstin),
-    staleTime: 5 * 60_000,
-    retry: false,
-  })
-  const gstDetails = gstinQuery.data
-
-  /* GSTIN the form was last filled for, and the values it put there. */
-  const gstFilledFor = useRef('')
+  const [gstLoading, setGstLoading] = useState(false)
+  const [gstNote, setGstNote] = useState<{ text: string; failed: boolean } | null>(null)
+  const [gstInvalid, setGstInvalid] = useState(false)
+  /* The values the last lookup put in the form. */
   const gstAutofill = useRef(EMPTY_GST_AUTOFILL)
 
-  useEffect(() => {
-    if (billUsing !== 'gstin' || gstFilledFor.current === normalizedGstin) return
-    if (!gstDetails && !gstFilledFor.current) return
-
-    // Another GSTIN: its details replace the old ones, or clear them until they arrive.
+  const applyGstAutofill = (next: GstAutofill) => {
     const previous = gstAutofill.current
-    const next = gstDetails ? gstAutofillFrom(gstDetails) : EMPTY_GST_AUTOFILL
-    gstFilledFor.current = gstDetails ? normalizedGstin : ''
     gstAutofill.current = next
-
     setOwnerName((current) => mergeAutofill(current, previous.ownerName, next.ownerName))
     setBusinessName((current) => mergeAutofill(current, previous.businessName, next.businessName))
     setCity((current) => mergeAutofill(current, previous.city, next.city))
@@ -219,21 +259,36 @@ export function NewRegisterPage() {
     setCompleteAddress((current) =>
       mergeAutofill(current, previous.completeAddress, next.completeAddress),
     )
-  }, [billUsing, normalizedGstin, gstDetails])
+  }
 
-  const gstMsg = gstinQuery.isFetching
-    ? 'Fetching GST details...'
-    : gstDetails
-      ? '✓ Filled from GST portal. Please check the details.'
-      : ''
-  const gstError =
-    normalizedGstin.length === 15 && !isValidGstin(normalizedGstin)
-      ? 'This is not a valid GSTIN. Please check it for a typing mistake.'
-      : gstinQuery.isError && !gstinQuery.isFetching
-        ? gstinQuery.error instanceof Error
-          ? gstinQuery.error.message
-          : 'Unable to fetch GSTIN details'
-        : ''
+  const handleGstinChange = (value: string) => {
+    setGstin(value.toUpperCase())
+    setGstNote(null)
+    setGstInvalid(false)
+    // Details of the previous GSTIN must not stay with a new one.
+    applyGstAutofill(EMPTY_GST_AUTOFILL)
+  }
+
+  const handleFetchGst = async () => {
+    if (gstLoading) return
+    setGstNote(null)
+    if (!isValidGstin(normalizedGstin)) {
+      setGstInvalid(true)
+      document.getElementById(controlId('gstin'))?.focus()
+      return
+    }
+    setGstLoading(true)
+    try {
+      applyGstAutofill(gstAutofillFrom(await fetchGstinDetails(normalizedGstin)))
+      setGstNote({ text: 'Details fetched. Check them before you continue.', failed: false })
+    } catch (err) {
+      applyGstAutofill({ ...EMPTY_GST_AUTOFILL, state: stateFromGstin(normalizedGstin) })
+      const reason = err instanceof Error ? err.message : 'Could not fetch the details.'
+      setGstNote({ text: `${reason} You can also fill in the details yourself.`, failed: true })
+    } finally {
+      setGstLoading(false)
+    }
+  }
 
   const isInterState = useMemo(() => {
     const s = state.trim().toLowerCase()
@@ -265,22 +320,35 @@ export function NewRegisterPage() {
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
   }, [durationMonths])
 
-  const handleContinueToPurchase = () => {
+  const formErrors = findFormErrors({
+    billUsing,
+    gstin,
+    ownerName,
+    businessName,
+    email,
+    phoneNumber,
+    completeAddress,
+    city,
+    state,
+    zipCode,
+    salesPersonPhone,
+  })
+  // Nothing is marked red until the first try to continue.
+  const errors: NewRegisterErrors = submitted ? formErrors : {}
+  const gstinError = gstInvalid ? formErrors.gstin : errors.gstin
+
+  const handleContinueToPurchase = (event: FormEvent) => {
+    event.preventDefault()
     setFormError('')
-    if (!selectedPlan) return setFormError('Please select a package.')
-    if (!ownerName.trim() || !businessName.trim() || !city.trim() || !state) {
-      return setFormError('Please fill Owner Name, Business Name, City, and State.')
+    setSubmitted(true)
+    const [firstInvalid] = Object.keys(formErrors)
+    if (firstInvalid) {
+      const control = document.getElementById(controlId(firstInvalid))
+      control?.focus({ preventScroll: true })
+      control?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
     }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      return setFormError('Please enter a valid email address.')
-    }
-    const digits = phoneNumber.replace(/\D/g, '')
-    if (digits.length !== 10) {
-      return setFormError('Please enter a valid 10-digit mobile number.')
-    }
-    if (salesPersonPhone && salesPersonPhone.length !== 10) {
-      return setFormError('Sales person number must be 10 digits, or leave it empty.')
-    }
+    if (!selectedPlan) return
     setStep(2)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -331,8 +399,9 @@ export function NewRegisterPage() {
         completeAddress: fullAddress(completeAddress, city, state, zipCode),
         state,
         onboardingCity,
-        websiteRequired,
-        isWebinarClient,
+        // The plan decides the website work; 'yes' here would add it to every plan.
+        websiteRequired: 'no',
+        isWebinarClient: 'NO',
         salesPersonName: salesPersonName.trim(),
         salesPersonPhone,
         salesEmployeeId: salesEmployeeId.trim(),
@@ -355,7 +424,7 @@ export function NewRegisterPage() {
           email: email.trim(),
           contact: phoneNumber.replace(/\D/g, ''),
         },
-        theme: { color: '#18181b' },
+        theme: { color: '#0f1d45' },
         modal: {
           ondismiss: () => {
             setPaying(false)
@@ -399,447 +468,455 @@ export function NewRegisterPage() {
 
   /* Shown in step 1 and again beside the payment button. */
   const couponBox = appliedCoupon ? (
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-        <span className="flex items-center gap-1.5 font-semibold">
-          <Tag className="h-3.5 w-3.5" />
-          {appliedCoupon.code} applied ({appliedCoupon.discountPercent}% off)
-        </span>
-        <button
-          type="button"
-          onClick={handleRemoveCoupon}
-          className="font-semibold text-slate-600 underline hover:text-slate-900 cursor-pointer"
-        >
-          Remove
+    <div className="nr-coupon-on">
+      <span>{appliedCoupon.code} applied ({appliedCoupon.discountPercent}% off)</span>
+      <button type="button" onClick={handleRemoveCoupon} className="nr-link">Remove</button>
+    </div>
+  ) : couponOpen ? (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void handleApplyCoupon()
+      }}
+    >
+      <div className="nr-coupon">
+        <input
+          autoFocus
+          autoComplete="off"
+          aria-label="Coupon code"
+          value={couponInput}
+          onChange={(e) => {
+            setCouponInput(e.target.value.toUpperCase())
+            setCouponError('')
+          }}
+          placeholder="Coupon code"
+        />
+        <button type="submit" disabled={couponLoading || !couponInput.trim()} className="nr-ghost">
+          {couponLoading ? 'Checking...' : 'Apply'}
         </button>
       </div>
-    ) : couponOpen ? (
-      <form
-        className="space-y-1.5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void handleApplyCoupon()
-        }}
-      >
-        <div className="flex gap-2">
-          <input
-            autoFocus
-            aria-label="Coupon code"
-            value={couponInput}
-            onChange={(e) => {
-              setCouponInput(e.target.value.toUpperCase())
-              setCouponError('')
-            }}
-            placeholder="Enter coupon code"
-            className="min-w-0 flex-1 h-9 rounded-lg border border-slate-300 px-3 text-xs uppercase"
-          />
-          <button
-            type="submit"
-            disabled={couponLoading || !couponInput.trim()}
-            className="rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-black disabled:opacity-50 cursor-pointer"
-          >
-            {couponLoading ? 'Checking...' : 'Apply'}
-          </button>
-        </div>
-        {couponError && (
-          <p role="alert" className="text-xs font-medium text-rose-600">
-            {couponError}
-          </p>
-        )}
-      </form>
-    ) : (
-      <button
-        type="button"
-        onClick={() => setCouponOpen(true)}
-        className="flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
-      >
-        <Tag className="h-3.5 w-3.5" />
-        Have a coupon code?
-      </button>
+      {couponError && <p role="alert" className="nr-alert">{couponError}</p>}
+    </form>
+  ) : (
+    <button type="button" onClick={() => setCouponOpen(true)} className="nr-link">
+      Have a coupon code?
+    </button>
+  )
+
+  const discountRow = pricing.discount > 0 && (
+    <div className="nr-good">
+      <dt>Coupon ({appliedCoupon?.code})</dt>
+      <dd>−{inr(pricing.discount)}</dd>
+    </div>
+  )
+
+  const savingsRow = pricing.savings > 0.01 && (
+    <div className="nr-good">
+      <dt>You save</dt>
+      <dd>{inr(pricing.savings)}</dd>
+    </div>
   )
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] text-slate-900">
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        <img src="/mbg-card-logo.svg" alt="MBG Card" className="mb-4 h-14 w-auto" />
+    <div className="nr">
+      <main className="nr-page">
+        {step === 1 && (
+          <header className="nr-head">
+            <h1>Complete the order</h1>
+            <p>Fields marked <span className="nr-req">*</span> are required.</p>
+          </header>
+        )}
+        {step === 2 && (
+          <header className="nr-head">
+            <h1>Review and pay</h1>
+            <p>The customer is registered only after the payment succeeds.</p>
+          </header>
+        )}
+
         {/* STEP 1 */}
         {step === 1 && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)] items-start">
-            <h1 className="sr-only">New customer registration</h1>
-
-            <div className="space-y-4 lg:sticky lg:top-6">
-              {/* Package: what is being bought and for how much */}
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                <h2 className="text-sm font-semibold text-slate-900">Package</h2>
-
-                <button
-                  type="button"
-                  aria-expanded={plansOpen}
-                  disabled={availablePlans.length < 2}
-                  onClick={() => setPlansOpen((open) => !open)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-left enabled:cursor-pointer enabled:hover:border-blue-600"
+          <div className="nr-layout nr-layout--form">
+            <form id="nr-order" className="nr-card" noValidate onSubmit={handleContinueToPurchase}>
+              <h2>Customer &amp; business</h2>
+              <div className="nr-grid">
+                <ChoiceField
+                  name="billUsing"
+                  label="Do you have a GST number?"
+                  value={billUsing}
+                  options={[['gstin', 'Yes'], ['address', 'No']]}
+                  onChange={setBillUsing}
+                />
+                {billUsing === 'gstin' && (
+                  <Field name="gstin" label="GST number (GSTIN)" required error={gstinError} span="two">
+                    <div className="nr-with-action">
+                      <input
+                        {...controlProps('gstin', gstinError)}
+                        className="nr-control nr-control--upper"
+                        required
+                        readOnly={gstLoading}
+                        maxLength={15}
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={gstin}
+                        onChange={(e) => handleGstinChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return
+                          e.preventDefault()
+                          void handleFetchGst()
+                        }}
+                        placeholder="15-character GSTIN"
+                      />
+                      <button type="button" disabled={gstLoading} onClick={() => void handleFetchGst()} className="nr-inline">
+                        {gstLoading ? 'Fetching...' : 'Fetch details'}
+                      </button>
+                    </div>
+                    {gstNote && (
+                      <small role="status" className={`nr-note ${gstNote.failed ? 'nr-note--failed' : ''}`}>
+                        {gstNote.text}
+                      </small>
+                    )}
+                  </Field>
+                )}
+                <TextField
+                  name="ownerName"
+                  label="Owner / client name"
+                  required
+                  autoComplete="name"
+                  value={ownerName}
+                  onChange={setOwnerName}
+                  error={errors.ownerName}
+                  placeholder="Full name"
+                />
+                <TextField
+                  name="businessName"
+                  label="Business name"
+                  required
+                  autoComplete="organization"
+                  value={businessName}
+                  onChange={setBusinessName}
+                  error={errors.businessName}
+                  placeholder="Registered business name"
+                />
+                <TextField
+                  name="email"
+                  label="Email address"
+                  required
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={setEmail}
+                  error={errors.email}
+                  placeholder="name@company.com"
+                />
+                <TextField
+                  name="phoneNumber"
+                  label="Mobile number"
+                  prefix="+91"
+                  required
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  maxLength={10}
+                  value={phoneNumber}
+                  onChange={(value) => setPhoneNumber(digitsOnly(value, 10))}
+                  error={errors.phoneNumber}
+                  placeholder="10-digit mobile number"
+                />
+                <Field
+                  name="completeAddress"
+                  label="Complete address"
+                  required={billUsing === 'address'}
+                  error={errors.completeAddress}
+                  span="two"
                 >
-                  <span className="block text-sm font-bold text-slate-900">
-                    {selectedPlan?.planName ?? (plansQuery.isLoading ? 'Loading plans...' : plansQuery.isError ? 'Plans could not be loaded' : 'No plan available')}
-                  </span>
-                  {selectedPlan && (
-                    <span className="block text-xs text-slate-500">
-                      {monthsText(durationMonths)}{availablePlans.length > 1 && ' · Click to change plan'}
-                    </span>
+                  <textarea
+                    {...controlProps('completeAddress', errors.completeAddress)}
+                    rows={1}
+                    required={billUsing === 'address'}
+                    autoComplete="street-address"
+                    value={completeAddress}
+                    onChange={(e) => setCompleteAddress(e.target.value)}
+                    placeholder="Building, street, area"
+                  />
+                </Field>
+                <TextField
+                  name="city"
+                  label="City"
+                  required
+                  autoComplete="address-level2"
+                  value={city}
+                  onChange={setCity}
+                  error={errors.city}
+                  placeholder="City"
+                />
+                <Field name="state" label="State" required error={errors.state}>
+                  <select
+                    {...controlProps('state', errors.state)}
+                    required
+                    autoComplete="address-level1"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                  >
+                    <option value="">Select state</option>
+                    {state && !STATES.includes(state) && <option value={state}>{state}</option>}
+                    {STATES.map((option) => <option key={option} value={option}>{option}</option>)}
+                  </select>
+                </Field>
+                <TextField
+                  name="zipCode"
+                  label="PIN code"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  maxLength={6}
+                  value={zipCode}
+                  onChange={(value) => setZipCode(digitsOnly(value, 6))}
+                  error={errors.zipCode}
+                  placeholder="482001"
+                />
+                <Field name="remark" label="Remark" optional span="full">
+                  <textarea
+                    {...controlProps('remark')}
+                    rows={2}
+                    value={remark}
+                    onChange={(e) => setRemark(e.target.value)}
+                    placeholder="Any additional information"
+                  />
+                </Field>
+              </div>
+            </form>
+
+            <aside className="nr-side">
+              <section className="nr-package" aria-labelledby="nr-package-title">
+                <h2 id="nr-package-title">Package</h2>
+                <div className="nr-plan">
+                  <div>
+                    <div className="nr-plan-name">
+                      {selectedPlan?.planName ??
+                        (plansQuery.isLoading
+                          ? 'Loading plans...'
+                          : plansQuery.isError
+                            ? 'Plans could not be loaded'
+                            : 'No plan available')}
+                    </div>
+                    {selectedPlan && <div className="nr-plan-term">{monthsText(durationMonths)}</div>}
+                  </div>
+                  {plansQuery.isError ? (
+                    <button type="button" onClick={() => void plansQuery.refetch()} className="nr-ghost">
+                      {plansQuery.isFetching ? 'Trying...' : 'Try again'}
+                    </button>
+                  ) : (
+                    availablePlans.length > 1 && (
+                      <button
+                        type="button"
+                        aria-expanded={plansOpen}
+                        onClick={() => setPlansOpen((open) => !open)}
+                        className="nr-ghost"
+                      >
+                        {plansOpen ? 'Close' : 'Change plan'}
+                      </button>
+                    )
                   )}
-                </button>
+                </div>
 
                 {plansOpen && (
-                  <ul className="max-h-72 space-y-1.5 overflow-y-auto" aria-label="Available plans">
-                    {availablePlans.map((plan) => {
-                      const selected = plan.planTypeId === selectedPlan?.planTypeId
-                      return (
-                        <li key={plan.planTypeId}>
-                          <button
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => {
-                              setSelectedPlanId(plan.planTypeId)
-                              setPlansOpen(false)
-                            }}
-                            className={`w-full rounded-lg border px-3 py-2 text-left text-xs cursor-pointer ${
-                              selected
-                                ? 'border-blue-600 bg-blue-50'
-                                : 'border-slate-200 bg-white hover:bg-slate-50'
-                            }`}
-                          >
-                            <span className="block font-semibold text-slate-900">{plan.planName}</span>
-                            <span className="text-slate-500">
-                              {inr(resolvePlanBaseAmount(plan))} + GST · {monthsText(plan.durationMonths || 12)}
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    })}
+                  <ul className="nr-plans" aria-label="Available plans">
+                    {availablePlans.map((plan) => (
+                      <li key={plan.planTypeId}>
+                        <button
+                          type="button"
+                          aria-pressed={plan.planTypeId === selectedPlan?.planTypeId}
+                          onClick={() => {
+                            setSelectedPlanId(plan.planTypeId)
+                            setPlansOpen(false)
+                          }}
+                        >
+                          <strong>{plan.planName}</strong>
+                          <span>
+                            {inr(resolvePlanBaseAmount(plan))} + GST · {monthsText(plan.durationMonths || 12)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
                   </ul>
-                )}
-
-                {selectedPlan && (
-                  <button
-                    type="button"
-                    aria-expanded={exploreOpen}
-                    onClick={() => setExploreOpen((open) => !open)}
-                    className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
-                  >
-                    {exploreOpen ? 'Hide details' : 'View what is included'}
-                  </button>
-                )}
-                {exploreOpen && selectedPlan && (
-                  <ul className="space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
-                    {selectedPlan.featureList && selectedPlan.featureList.length > 0 ? (
-                      selectedPlan.featureList.map((feature) => (
-                        <li key={feature} className="flex gap-2">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                          <span>{feature}</span>
-                        </li>
-                      ))
-                    ) : (
-                      <li className="text-slate-500">No feature list is added to this plan yet.</li>
-                    )}
-                  </ul>
-                )}
-
-                {plansQuery.isError && (
-                  <button
-                    type="button"
-                    onClick={() => void plansQuery.refetch()}
-                    className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
-                  >
-                    {plansQuery.isFetching ? 'Trying again...' : 'Try again'}
-                  </button>
                 )}
 
                 {selectedPlan && (
                   <>
-                    <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Plan runs until</span>
-                        <span className="font-medium">{expiryText}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Base price</span>
-                        <span className="font-medium">{inr(pricing.base)}</span>
-                      </div>
-                      {pricing.discount > 0 && (
-                        <div className="flex justify-between text-emerald-700">
-                          <span>Coupon ({appliedCoupon?.code})</span>
-                          <span className="font-medium">−{inr(pricing.discount)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">GST (18%)</span>
-                        <span className="font-medium">{inr(pricing.totalGst)}</span>
-                      </div>
-                      <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold">
-                        <span>Total</span>
-                        <span>{inr(pricing.total)}</span>
-                      </div>
-                      {pricing.savings > 0.01 && (
-                        <p className="text-right font-medium text-emerald-700">You save {inr(pricing.savings)}</p>
-                      )}
+                    <button
+                      type="button"
+                      aria-expanded={exploreOpen}
+                      onClick={() => setExploreOpen((open) => !open)}
+                      className="nr-link"
+                    >
+                      {exploreOpen ? 'Hide what is included' : 'View what is included'}
+                    </button>
+                    {exploreOpen && (
+                      <ul className="nr-included">
+                        {selectedPlan.featureList && selectedPlan.featureList.length > 0 ? (
+                          selectedPlan.featureList.map((feature) => (
+                            <li key={feature}>
+                              <Check />
+                              <span>{feature}</span>
+                            </li>
+                          ))
+                        ) : (
+                          <li>No feature list is added to this plan yet.</li>
+                        )}
+                      </ul>
+                    )}
+
+                    <dl className="nr-price">
+                      <div><dt>Plan runs until</dt><dd>{expiryText}</dd></div>
+                      <div><dt>Base price</dt><dd>{inr(pricing.base)}</dd></div>
+                      {discountRow}
+                      <div><dt>GST (18%)</dt><dd>{inr(pricing.totalGst)}</dd></div>
+                      {savingsRow}
+                    </dl>
+
+                    <div className="nr-total">
+                      <div className="nr-total-label">Total <small>including GST</small></div>
+                      <div className="nr-total-value">{inr(pricing.total)}</div>
                     </div>
 
                     {couponBox}
+
+                    <button type="submit" form="nr-order" className="nr-primary nr-primary--desktop">
+                      Continue to purchase
+                    </button>
                   </>
                 )}
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Sales person <span className="font-normal text-slate-500">(optional)</span>
-                </h2>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2">
-                    <TextField label="Name" maxLength={120} value={salesPersonName} onChange={setSalesPersonName} placeholder="Sales person name" />
-                  </div>
+              <section className="nr-card nr-sales" aria-labelledby="nr-sales-title">
+                <h2 id="nr-sales-title">Sales information <span className="nr-opt">(optional)</span></h2>
+                <div className="nr-grid">
                   <TextField
-                    label="Number"
+                    name="salesPersonName"
+                    label="Sales person name"
+                    maxLength={120}
+                    value={salesPersonName}
+                    onChange={setSalesPersonName}
+                    form="nr-order"
+                    placeholder="Name"
+                  />
+                  <TextField
+                    name="salesEmployeeId"
+                    label="Employee ID"
+                    maxLength={40}
+                    value={salesEmployeeId}
+                    onChange={setSalesEmployeeId}
+                    form="nr-order"
+                    placeholder="Employee ID"
+                  />
+                  <TextField
+                    name="salesPersonPhone"
+                    label="Sales person number"
+                    type="tel"
                     inputMode="numeric"
                     maxLength={10}
                     value={salesPersonPhone}
                     onChange={(value) => setSalesPersonPhone(digitsOnly(value, 10))}
+                    error={errors.salesPersonPhone}
+                    form="nr-order"
                     placeholder="10-digit number"
                   />
-                  <TextField label="Employee ID" maxLength={40} value={salesEmployeeId} onChange={setSalesEmployeeId} placeholder="Employee ID" />
-                </div>
-              </section>
-            </div>
-
-            <div className="space-y-4">
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                <h2 className="text-sm font-semibold text-slate-900">Customer &amp; business</h2>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <ChoiceField
-                    label="Bill using"
-                    value={billUsing}
-                    options={[['gstin', 'GSTIN'], ['address', 'Address']]}
-                    onChange={setBillUsing}
-                  />
-                  {billUsing === 'gstin' ? (
-                    <div>
-                      <label htmlFor="nr-gstin" className={LABEL}>GSTIN</label>
-                      <input
-                        id="nr-gstin"
-                        maxLength={15}
-                        value={gstin}
-                        onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                        placeholder="15-character GSTIN"
-                        className={`${INPUT} uppercase`}
-                      />
-                      {gstMsg && <p className="mt-1 text-[11px] text-emerald-700">{gstMsg}</p>}
-                      {gstError && <p className="mt-1 text-[11px] text-rose-600">{gstError}</p>}
-                    </div>
-                  ) : (
-                    <div className="hidden sm:block" />
-                  )}
-
-                  <TextField label="Owner / client name *" value={ownerName} onChange={setOwnerName} placeholder="Full name" />
-                  <TextField label="Business name *" value={businessName} onChange={setBusinessName} placeholder="Registered business name" />
-                  <TextField label="Email address *" type="email" value={email} onChange={setEmail} placeholder="name@company.com" />
-                  <TextField
-                    label="Mobile number *"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={phoneNumber}
-                    onChange={(value) => setPhoneNumber(digitsOnly(value, 10))}
-                    placeholder="10-digit mobile number"
-                  />
-                  <div className="sm:col-span-2">
-                    <label htmlFor="nr-address" className={LABEL}>Complete address</label>
-                    <textarea
-                      id="nr-address"
-                      rows={2}
-                      value={completeAddress}
-                      onChange={(e) => setCompleteAddress(e.target.value)}
-                      placeholder="Building, street, area"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                    />
-                  </div>
-                  <TextField label="City *" value={city} onChange={setCity} placeholder="City" />
-                  <div>
-                    <label htmlFor="nr-state" className={LABEL}>State *</label>
-                    <select
-                      id="nr-state"
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
-                      className={`${INPUT} bg-white`}
-                    >
-                      <option value="">Select state</option>
-                      {state && !STATES.includes(state) && <option value={state}>{state}</option>}
-                      {STATES.map((name) => <option key={name} value={name}>{name}</option>)}
-                    </select>
-                  </div>
-                  <TextField
-                    label="PIN code"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={zipCode}
-                    onChange={(value) => setZipCode(digitsOnly(value, 6))}
-                    placeholder="482001"
-                  />
-                  <ChoiceField
+                    name="onboardingCity"
                     label="Onboarding city"
                     value={onboardingCity}
                     options={[['Jabalpur', 'Jabalpur'], ['Delhi', 'Delhi']]}
                     onChange={setOnboardingCity}
                   />
-                  <ChoiceField
-                    label="Website included"
-                    value={websiteRequired}
-                    options={[['yes', 'Yes'], ['no', 'No']]}
-                    onChange={setWebsiteRequired}
-                  />
-                  <ChoiceField
-                    label="Webinar client"
-                    value={isWebinarClient}
-                    options={[['YES', 'Yes'], ['NO', 'No']]}
-                    onChange={setIsWebinarClient}
-                  />
-                  <div className="sm:col-span-2">
-                    <label htmlFor="nr-remark" className={LABEL}>Remark (optional)</label>
-                    <textarea
-                      id="nr-remark"
-                      rows={2}
-                      value={remark}
-                      onChange={(e) => setRemark(e.target.value)}
-                      placeholder="Any additional information"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                    />
-                  </div>
                 </div>
               </section>
+            </aside>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-                {formError && <p role="alert" className="text-xs font-medium text-rose-600">{formError}</p>}
-                <button
-                  type="button"
-                  onClick={handleContinueToPurchase}
-                  className="rounded-lg bg-slate-900 px-6 py-2.5 text-xs font-semibold text-white hover:bg-black cursor-pointer"
-                >
-                  Continue to purchase →
-                </button>
+            {selectedPlan && (
+              <div className="nr-paybar">
+                <div>
+                  <small>Total including GST</small>
+                  <strong>{inr(pricing.total)}</strong>
+                </div>
+                <button type="submit" form="nr-order" className="nr-primary">Continue to purchase</button>
               </div>
-            </div>
+            )}
           </div>
         )}
 
         {/* STEP 2 */}
         {step === 2 && selectedPlan && (
-          <>
-            <div className="mb-4">
-              <h1 className="text-xl font-bold text-slate-900">Review &amp; secure checkout</h1>
-              <p className="text-xs text-slate-500">
-                Check the details and complete payment via Razorpay. Customer is registered only after payment succeeds.
-              </p>
+          <div className="nr-layout">
+            <div className="nr-card">
+              <section className="nr-section" aria-labelledby="nr-review-customer">
+                <h2 id="nr-review-customer">Customer</h2>
+                <dl className="nr-review">
+                  <ReviewItem label="Client">{ownerName}</ReviewItem>
+                  <ReviewItem label="Business">{businessName}</ReviewItem>
+                  <ReviewItem label="Email">{email}</ReviewItem>
+                  <ReviewItem label="Mobile">{phoneNumber}</ReviewItem>
+                  {billUsing === 'gstin' && <ReviewItem label="GSTIN">{normalizedGstin}</ReviewItem>}
+                  <ReviewItem label="Address">{fullAddress(completeAddress, city, state, zipCode)}</ReviewItem>
+                  <ReviewItem label="Onboarding city">{onboardingCity}</ReviewItem>
+                  {(salesPersonName || salesPersonPhone || salesEmployeeId) && (
+                    <ReviewItem label="Sales person">
+                      {[salesPersonName, salesPersonPhone, salesEmployeeId].filter(Boolean).join(' · ')}
+                    </ReviewItem>
+                  )}
+                </dl>
+              </section>
+              <section className="nr-section" aria-labelledby="nr-review-package">
+                <h2 id="nr-review-package">Package</h2>
+                <dl className="nr-review">
+                  <ReviewItem label="Plan">{selectedPlan.planName}</ReviewItem>
+                  <ReviewItem label="Duration">{monthsText(durationMonths)}, runs until {expiryText}</ReviewItem>
+                </dl>
+              </section>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
-              <div className="space-y-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                    <Check className="h-4 w-4 text-emerald-600" />
-                    <span>Customer</span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                    <div><span className="text-slate-500">Client:</span> <strong>{ownerName}</strong></div>
-                    <div><span className="text-slate-500">Business:</span> <strong>{businessName}</strong></div>
-                    <div><span className="text-slate-500">Email:</span> {email}</div>
-                    <div><span className="text-slate-500">Phone:</span> {phoneNumber}</div>
-                    <div><span className="text-slate-500">Address:</span> {fullAddress(completeAddress, city, state, zipCode)}</div>
-                    <div><span className="text-slate-500">Onboarding:</span> {onboardingCity}</div>
-                    {(salesPersonName || salesPersonPhone || salesEmployeeId) && (
-                      <div>
-                        <span className="text-slate-500">Sales person:</span>{' '}
-                        {[salesPersonName, salesPersonPhone, salesEmployeeId].filter(Boolean).join(' · ')}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                    <Check className="h-4 w-4 text-emerald-600" />
-                    <span>Package</span>
-                  </div>
-                  <div className="text-xs space-y-1">
-                    <div><span className="text-slate-500">Plan:</span> <strong>{selectedPlan.planName}</strong> ({monthsText(durationMonths)} · Runs until {expiryText})</div>
-                  </div>
-                </div>
-              </div>
-
-              <aside className="lg:sticky lg:top-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment summary</div>
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Base price</span>
-                    <span>{inr(pricing.base)}</span>
-                  </div>
-                  {pricing.discount > 0 && (
-                    <div className="flex justify-between text-emerald-700">
-                      <span>Coupon ({appliedCoupon?.code})</span>
-                      <span>−{inr(pricing.discount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Taxable base</span>
-                    <span>{inr(pricing.taxable)}</span>
-                  </div>
+            <aside className="nr-side">
+              <section className="nr-package" aria-labelledby="nr-payment-title">
+                <h2 id="nr-payment-title">Payment summary</h2>
+                <dl className="nr-price">
+                  <div><dt>Base price</dt><dd>{inr(pricing.base)}</dd></div>
+                  {discountRow}
+                  <div><dt>Taxable amount</dt><dd>{inr(pricing.taxable)}</dd></div>
                   {isInterState ? (
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">IGST (18%)</span>
-                      <span>{inr(pricing.igst)}</span>
-                    </div>
+                    <div><dt>IGST (18%)</dt><dd>{inr(pricing.igst)}</dd></div>
                   ) : (
                     <>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">CGST (9%)</span>
-                        <span>{inr(pricing.cgst)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">SGST (9%)</span>
-                        <span>{inr(pricing.sgst)}</span>
-                      </div>
+                      <div><dt>CGST (9%)</dt><dd>{inr(pricing.cgst)}</dd></div>
+                      <div><dt>SGST (9%)</dt><dd>{inr(pricing.sgst)}</dd></div>
                     </>
                   )}
-                  {pricing.savings > 0.01 && (
-                    <div className="flex justify-between text-emerald-700">
-                      <span>You save</span>
-                      <span>{inr(pricing.savings)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold">
-                    <span>Total payable</span>
-                    <span>{inr(pricing.total)}</span>
-                  </div>
+                  {savingsRow}
+                </dl>
+
+                <div className="nr-total">
+                  <div className="nr-total-label">Total <small>including GST</small></div>
+                  <div className="nr-total-value">{inr(pricing.total)}</div>
                 </div>
 
                 {couponBox}
 
-                <button
-                  type="button"
-                  disabled={paying}
-                  onClick={handlePayNow}
-                  className="w-full rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-black disabled:opacity-50 cursor-pointer"
-                >
+                <button type="button" disabled={paying} onClick={handlePayNow} className="nr-primary">
                   {paying ? 'Processing payment...' : `Pay ${inr(pricing.total)}`}
                 </button>
                 <button
                   type="button"
                   disabled={paying}
-                  onClick={() => setStep(1)}
-                  className="w-full rounded-lg bg-slate-100 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                  onClick={() => {
+                    setFormError('')
+                    setStep(1)
+                  }}
+                  className="nr-ghost nr-ghost--wide"
                 >
-                  ← Edit details
+                  Edit details
                 </button>
-                {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
-              </aside>
-            </div>
-          </>
+                {formError && <p role="alert" className="nr-alert">{formError}</p>}
+              </section>
+            </aside>
+          </div>
         )}
 
         {/* STEP 3 */}
