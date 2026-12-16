@@ -41,6 +41,9 @@ import { AvailableSoonPage } from '../features/departments/head/pages/AvailableS
 const ServicesListPage = lazy(() =>
   import('../features/departments/pages/ServicesListPage').then((module) => ({ default: module.ServicesListPage })),
 )
+const NewServicePage = lazy(() =>
+  import('../features/departments/pages/ServicesListPage').then((module) => ({ default: module.NewServicePage })),
+)
 const AdminTimelinesPage = lazy(() =>
   import('../features/departments/pages/AdminTimelinesPage').then((module) => ({ default: module.AdminTimelinesPage })),
 )
@@ -409,6 +412,13 @@ const adminServicesRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminCreateServiceRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/services/new',
+  component: NewServicePage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const adminTimelinesRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/timelines',
@@ -644,6 +654,13 @@ const manageCustomerPaymentsRoute = createRoute({
 const adminPlansRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/plans',
+  component: PlanManagementPage,
+  beforeLoad: requireRole('ADMIN', 'HEAD'),
+})
+
+const adminCreatePlanRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/plans/new',
   component: PlanManagementPage,
   beforeLoad: requireRole('ADMIN', 'HEAD'),
 })
@@ -1082,6 +1099,7 @@ const routeTree = rootRoute.addChildren([
     manageLeadsRoute,
     adminLeadsRoute,
     adminServicesRoute,
+    adminCreateServiceRoute,
     adminTimelinesRoute,
     adminServiceFlowRoute,
     adminApprovalsRoute,
@@ -1114,6 +1132,7 @@ const routeTree = rootRoute.addChildren([
     adminBulkEmailRoute,
     salesSummaryAliasRoute,
     adminPlansRoute,
+    adminCreatePlanRoute,
     adminCouponsRoute,
     plansAliasRoute,
     forbiddenRoute,
