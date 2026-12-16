@@ -74,6 +74,9 @@ const AdminVoiceCampaignPage = lazy(() =>
 const AdminFeedbackCallsPage = lazy(() =>
   import('../features/departments/pages/AdminFeedbackCallsPage').then((module) => ({ default: module.AdminFeedbackCallsPage })),
 )
+const AdminAuditLogsPage = lazy(() =>
+  import('../features/departments/pages/AdminAuditLogsPage').then((module) => ({ default: module.AdminAuditLogsPage })),
+)
 const CreateDepartmentPage = lazy(() =>
   import('../features/departments/pages/CreateDepartmentPage').then((module) => ({ default: module.CreateDepartmentPage })),
 )
@@ -491,6 +494,13 @@ const adminFeedbackCallsRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/feedback-calls',
   component: AdminFeedbackCallsPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminAuditLogsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/audit-logs',
+  component: AdminAuditLogsPage,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -1158,6 +1168,7 @@ const routeTree = rootRoute.addChildren([
     adminAirtelCampaignRoute,
     adminAirtelObdSettingsRoute,
   adminFeedbackCallsRoute,
+  adminAuditLogsRoute,
     adminCampaignsAliasRoute,
     adminSalaryManagementRoute,
     salaryManagementAliasRoute,
