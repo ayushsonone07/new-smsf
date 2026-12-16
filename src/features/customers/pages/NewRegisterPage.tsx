@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Check,
+  ChevronDown,
   FileText,
   Printer,
   ShieldCheck,
@@ -43,7 +44,8 @@ const STATES = [
 ].sort()
 
 const LABEL = 'block text-xs font-medium text-slate-600 mb-1'
-const INPUT = 'w-full h-9 rounded-lg border border-slate-300 px-3 text-xs'
+const FIELD = 'w-full rounded-lg border border-slate-300 px-3 text-xs'
+const INPUT = `h-9 ${FIELD}`
 
 const monthsText = (count: number) => `${count} ${count === 1 ? 'month' : 'months'}`
 
@@ -121,6 +123,169 @@ function ChoiceField<T extends string>({
             {text}
           </button>
         ))}
+      </div>
+    </div>
+  )
+}
+
+const STATE_MENU_MAX_HEIGHT = 224
+const STATE_OPTIONS = ['', ...STATES]
+
+function getStateMenuPlacement(trigger: HTMLButtonElement) {
+  const { top, bottom } = trigger.getBoundingClientRect()
+  const spaceAbove = top - 8
+  const spaceBelow = window.innerHeight - bottom - 8
+  const above = spaceBelow < STATE_MENU_MAX_HEIGHT && spaceAbove > spaceBelow
+  return { above, maxHeight: Math.max(0, Math.min(STATE_MENU_MAX_HEIGHT, above ? spaceAbove : spaceBelow)) }
+}
+
+function StateField({ value, onChange }: { value: string; onChange: (state: string) => void }) {
+  const id = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  const typed = useRef({ text: '', time: 0 })
+  const [menu, setMenu] = useState<ReturnType<typeof getStateMenuPlacement> | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const open = menu !== null
+  const options = value && !STATES.includes(value) ? ['', value, ...STATES] : STATE_OPTIONS
+  const listId = `${id}-options`
+
+  function openMenu() {
+    if (!triggerRef.current) return
+    typed.current = { text: '', time: 0 }
+    setActiveIndex(options.indexOf(value))
+    setMenu(getStateMenuPlacement(triggerRef.current))
+  }
+
+  function selectState(option: string) {
+    onChange(option)
+    setMenu(null)
+    triggerRef.current?.focus()
+  }
+
+  useEffect(() => {
+    if (!open) return
+
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setMenu(null)
+    }
+    const updatePlacement = () => {
+      if (triggerRef.current) setMenu(getStateMenuPlacement(triggerRef.current))
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    window.addEventListener('resize', updatePlacement)
+    window.addEventListener('scroll', updatePlacement)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer)
+      window.removeEventListener('resize', updatePlacement)
+      window.removeEventListener('scroll', updatePlacement)
+    }
+  }, [open])
+
+  useEffect(() => {
+    const list = listRef.current
+    const option = list?.children[activeIndex] as HTMLLIElement | undefined
+    if (!list || !option) return
+    const end = option.offsetTop + option.offsetHeight
+    if (option.offsetTop < list.scrollTop) {
+      list.scrollTop = option.offsetTop
+    } else if (end > list.scrollTop + list.clientHeight) {
+      list.scrollTop = end - list.clientHeight
+    }
+  }, [open, activeIndex])
+
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp':
+        event.preventDefault()
+        if (!open) {
+          openMenu()
+        } else {
+          const step = event.key === 'ArrowDown' ? 1 : -1
+          setActiveIndex((index) => Math.min(options.length - 1, Math.max(0, index + step)))
+        }
+        return
+      case 'Home':
+      case 'End':
+        if (!open) return
+        event.preventDefault()
+        setActiveIndex(event.key === 'Home' ? 0 : options.length - 1)
+        return
+      case 'Enter':
+      case ' ':
+        if (!open) return
+        event.preventDefault()
+        selectState(options[activeIndex] ?? value)
+        return
+      case 'Escape':
+        if (!open) return
+        event.preventDefault()
+        setMenu(null)
+        return
+    }
+
+    if (event.key.length !== 1 || event.altKey || event.ctrlKey || event.metaKey) return
+    const time = Date.now()
+    const key = event.key.toLowerCase()
+    const text = time - typed.current.time < 650 ? typed.current.text + key : key
+    typed.current = { time, text }
+    const index = options.findIndex((option) => option.toLowerCase().startsWith(text))
+    if (index < 0) return
+    event.preventDefault()
+    if (open) setActiveIndex(index)
+    else onChange(options[index])
+  }
+
+  return (
+    <div ref={rootRef} className="min-w-0">
+      <label id={`${id}-label`} htmlFor={id} className={LABEL}>State *</label>
+      <div className="relative">
+        <button
+          ref={triggerRef}
+          id={id}
+          type="button"
+          role="combobox"
+          aria-labelledby={`${id}-label`}
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open ? `${listId}-${activeIndex}` : undefined}
+          aria-required="true"
+          onClick={() => open ? setMenu(null) : openMenu()}
+          onKeyDown={handleKeyDown}
+          onBlur={() => setMenu(null)}
+          className={`${FIELD} flex min-h-9 items-center justify-between gap-2 bg-white py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600`}
+        >
+          <span className="min-w-0 [overflow-wrap:anywhere]">{value || 'Select state'}</span>
+          <ChevronDown className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+        </button>
+
+        {menu && (
+          <ul
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            aria-labelledby={`${id}-label`}
+            className={`absolute inset-x-0 z-20 min-w-0 overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white py-1 text-xs shadow-lg ${menu.above ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+            style={{ maxHeight: menu.maxHeight }}
+          >
+            {options.map((option, index) => (
+              <li
+                key={option}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={value === option}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => selectState(option)}
+                className={`flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-blue-50 ${activeIndex === index ? 'bg-blue-50' : ''} ${value === option ? 'font-semibold text-blue-700' : 'text-slate-700'}`}
+              >
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{option || 'Select state'}</span>
+                {value === option && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )
@@ -661,19 +826,7 @@ export function NewRegisterPage() {
                     />
                   </div>
                   <TextField label="City *" value={city} onChange={setCity} placeholder="City" />
-                  <div>
-                    <label htmlFor="nr-state" className={LABEL}>State *</label>
-                    <select
-                      id="nr-state"
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
-                      className={`${INPUT} bg-white`}
-                    >
-                      <option value="">Select state</option>
-                      {state && !STATES.includes(state) && <option value={state}>{state}</option>}
-                      {STATES.map((name) => <option key={name} value={name}>{name}</option>)}
-                    </select>
-                  </div>
+                  <StateField value={state} onChange={setState} />
                   <TextField
                     label="PIN code"
                     inputMode="numeric"
