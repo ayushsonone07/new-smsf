@@ -16,6 +16,11 @@ export interface PlanTypeEntity {
   amount?: number | null
   additionalAmount?: number | null
   durationMonths?: number | null
+  baseAmount?: number | null
+  cgstAmount?: number | null
+  sgstAmount?: number | null
+  totalGst?: number | null
+  finalPrice?: number | null
 }
 
 export interface PlanTypeRequest {
@@ -25,6 +30,11 @@ export interface PlanTypeRequest {
   amount?: number | null
   additionalAmount?: number | null
   durationMonths?: number | null
+  baseAmount?: number | null
+  cgstAmount?: number | null
+  sgstAmount?: number | null
+  totalGst?: number | null
+  finalPrice?: number | null
 }
 
 export interface PlanAmount {
@@ -35,6 +45,11 @@ export interface PlanAmount {
   durationMonths: number | null
   enabled: boolean
   featureList?: string[]
+  baseAmount?: number | null
+  cgstAmount?: number | null
+  sgstAmount?: number | null
+  totalGst?: number | null
+  finalPrice?: number | null
 }
 
 export interface PlanPageResponse {

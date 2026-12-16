@@ -436,6 +436,15 @@ nahi karta — vo sirf admin/legacy `CustomerTable` par lagta hai.
 
 ### Latest completed (23 Oct 2026)
 
+- [x] **Customer Feedback Airtel trigger card (14 Dec 2026)** — corrected the built-in
+      Voice Campaign purpose from `FEEDBACK_CALLS` to the backend-supported
+      `CUSTOMER_FEEDBACK` key. The card now exposes Test Call, Active, Edit, Delete,
+      DTMF/cooldown, audio URL and Airtel retention details; legacy saved rules retain audio.
+
+- [x] **Admin Customer Details forms page (14 Dec 2026)** — added a Customer Details
+      item to the Admin main menu. Admins can search customer accounts, open the existing
+      encrypted `/customer-details` onboarding form, or copy a customer-specific share link.
+
 - [x] **Help & Support settings menu (12 Dec 2026)** — added a dedicated Settings submenu
       and route under Help & Support, moved the Customer OBD Acknowledgement & Retry Policy
       card from Status into that page, and kept Status limited to ticket-status configuration.

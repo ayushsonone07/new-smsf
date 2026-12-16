@@ -119,6 +119,9 @@ const CustomerLoginPage = lazy(() =>
 const RegisterBusinessPage = lazy(() =>
   import('../features/customers/pages/RegisterBusinessPage').then((module) => ({ default: module.RegisterBusinessPage })),
 )
+const NewRegisterPage = lazy(() =>
+  import('../features/customers/pages/NewRegisterPage').then((module) => ({ default: module.NewRegisterPage })),
+)
 const SalesProposalPage = lazy(() =>
   import('../features/sales/pages/SalesProposalPage').then((module) => ({ default: module.SalesProposalPage })),
 )
@@ -157,6 +160,9 @@ const CustomerHelpSupportPage = lazy(() =>
 )
 const AdminCustomersPage = lazy(() =>
   import('../features/customers/pages/AdminCustomersPage').then((module) => ({ default: module.AdminCustomersPage })),
+)
+const AdminCustomerDetailsPage = lazy(() =>
+  import('../features/customers/pages/AdminCustomerDetailsPage').then((module) => ({ default: module.AdminCustomerDetailsPage })),
 )
 const DepartmentPerformancePage = lazy(() =>
   import('../features/departments/pages/DepartmentPerformancePage').then((module) => ({ default: module.DepartmentPerformancePage })),
@@ -262,6 +268,12 @@ const registerBusinessRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/register-business',
   component: RegisterBusinessPage,
+})
+
+const newRegisterRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/new-register',
+  component: NewRegisterPage,
 })
 
 const salesProposalRoute = createRoute({
@@ -549,6 +561,13 @@ const adminCustomersRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/customers',
   component: AdminCustomersPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminCustomerDetailsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/customer-details',
+  component: AdminCustomerDetailsPage,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -1057,6 +1076,7 @@ const dynamicDepartmentScreenRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   registerBusinessRoute,
+  newRegisterRoute,
   salesProposalRoute,
   paymentSuccessRoute,
   paymentFailureRoute,
@@ -1093,6 +1113,7 @@ const routeTree = rootRoute.addChildren([
     adminCreateDepartmentRoute,
     adminCreateDepartmentNestedRoute,
     adminCustomersRoute,
+    adminCustomerDetailsRoute,
     adminDepartmentImportRoute,
     adminNotificationHistoryRoute,
     adminFieldSalesRoute,

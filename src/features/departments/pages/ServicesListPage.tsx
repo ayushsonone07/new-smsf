@@ -50,7 +50,6 @@ export function NewServicePage() {
             open
             embedded
             onClose={goToServices}
-            onCreated={goToServices}
           />
         </div>
       </div>

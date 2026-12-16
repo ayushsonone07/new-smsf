@@ -28,11 +28,11 @@ import {
   type AirtelPurposeAudioRule,
 } from '../../../api/voice-campaign.api'
 import { prepareAirtelWavFile } from '../../../utils/wavConverter'
+import { AirtelCampaignLaunchForm } from './AirtelCampaignLaunchForm'
 import { CustomerFeedbackTestForm } from './CustomerFeedbackTestForm'
 
 interface AirtelSettingsTabProps {
   onNotify?: (msg: string, type?: 'success' | 'error') => void
-  onSaved?: (config: AirtelObdConfig) => void
   onBack?: () => void
 }
 
@@ -82,17 +82,36 @@ const DEFAULT_PURPOSE_RULES: AirtelPurposeAudioRule[] = [
     audioUrl: '',
   },
   {
-    id: 'rule-feedback-calls',
-    eventKey: 'FEEDBACK_CALLS',
-    label: 'Feedback Calls',
+    id: 'rule-customer-feedback',
+    eventKey: 'CUSTOMER_FEEDBACK',
+    label: 'Customer Feedback',
     source: 'CUSTOM',
     enabled: false,
     mode: 'DTMF',
     allowedInput: '1,2',
-    cooldownMinutes: 60,
+    cooldownMinutes: 10,
     audioUrl: '',
   },
 ]
+
+function normalizePurposeRules(rules: AirtelPurposeAudioRule[]): AirtelPurposeAudioRule[] {
+  const hasCustomerFeedback = rules.some(
+    (rule) => rule.eventKey.trim().toUpperCase() === 'CUSTOMER_FEEDBACK',
+  )
+  if (hasCustomerFeedback) return rules
+
+  return rules.map((rule) => (
+    rule.eventKey.trim().toUpperCase() === 'FEEDBACK_CALLS'
+      ? {
+          ...rule,
+          id: 'rule-customer-feedback',
+          eventKey: 'CUSTOMER_FEEDBACK',
+          label: 'Customer Feedback',
+          cooldownMinutes: rule.cooldownMinutes || 10,
+        }
+      : rule
+  ))
+}
 
 const RETENTION_DAYS = 60
 
@@ -146,7 +165,7 @@ function getRetentionStatus(audioUploadedAt?: string, audioUrl?: string) {
   }
 }
 
-export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsTabProps) {
+export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -154,6 +173,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
   const [enabled, setEnabled] = useState(true)
   const [dtmfEnabled, setDtmfEnabled] = useState(true)
   const [defaultAudioUrl, setDefaultAudioUrl] = useState('')
+  const [configuredAudioUrl, setConfiguredAudioUrl] = useState('')
   const [defaultAudioFileName, setDefaultAudioFileName] = useState('')
   const [audioUploadedAt, setAudioUploadedAt] = useState<string | undefined>(undefined)
   const [allowedInput, setAllowedInput] = useState('1,2')
@@ -359,12 +379,13 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
     setEnabled(cfg.enabled ?? true)
     setDtmfEnabled(cfg.dtmfEnabled ?? true)
     setDefaultAudioUrl(cfg.defaultAudioUrl || '')
+    setConfiguredAudioUrl(cfg.defaultAudioUrl || '')
     setDefaultAudioFileName(cfg.defaultAudioFileName || '')
     setAudioUploadedAt(cfg.audioUploadedAt)
     setAllowedInput(cfg.allowedInput || '1,2')
     setCooldownMinutes(cfg.cooldownMinutes ?? 2)
     if (Array.isArray(cfg.purposeRules)) {
-      setPurposeRules(cfg.purposeRules)
+      setPurposeRules(normalizePurposeRules(cfg.purposeRules))
     }
     setUpdatedBy(cfg.updatedBy)
     setUpdatedAt(cfg.updatedAt)
@@ -419,21 +440,13 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
       const uploadedAt = res.uploadedAt || new Date().toISOString()
       const fileName = res.fileName || selectedFile.name
       setDefaultAudioUrl(uploadedUrl)
+      setConfiguredAudioUrl(uploadedUrl)
       setDefaultAudioFileName(fileName)
       setAudioUploadedAt(uploadedAt)
       handleClearSelectedFile()
       const msg = `Uploaded "${fileName}" to Airtel uploadPrompts and updated the active Audio URL!`
       setSaveMsg(msg)
       onNotify?.(msg, 'success')
-      onSaved?.({
-        enabled,
-        dtmfEnabled,
-        defaultAudioUrl: uploadedUrl,
-        defaultAudioFileName: fileName,
-        audioUploadedAt: uploadedAt,
-        allowedInput,
-        cooldownMinutes,
-      })
     } catch (err: any) {
       const msg = err?.message || 'Failed to upload audio prompt to Airtel'
       setErrorMsg(msg)
@@ -466,7 +479,6 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
       const msg = 'Airtel OBD settings saved successfully!'
       setSaveMsg(msg)
       onNotify?.(msg, 'success')
-      onSaved?.(updated)
     } catch (err: any) {
       const msg = err?.message || 'Failed to save Airtel OBD configuration'
       setErrorMsg(msg)
@@ -521,6 +533,8 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
           <span>Reload Settings</span>
         </button>
       </div>
+
+      <AirtelCampaignLaunchForm configuredAudioUrl={configuredAudioUrl} onNotify={onNotify} />
 
       {/* Main Settings Form */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
@@ -799,7 +813,7 @@ export function AirtelSettingsTab({ onNotify, onSaved, onBack }: AirtelSettingsT
                     <span>Purpose-wise Audio Triggers ({purposeRules.length})</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5 m-0">
-                    Assign different Airtel .wav audios for Ticket Creation, Ticket Status Update, SOP Update, Main Status Update &amp; Feedback Calls.
+                    Assign different Airtel .wav audios for Ticket Creation, Ticket Status Update, SOP Update, Main Status Update &amp; Customer Feedback.
                   </p>
                 </div>
 

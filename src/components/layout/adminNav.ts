@@ -7,6 +7,7 @@ import {
   CreditCard,
   Workflow,
   UsersRound,
+  FileSpreadsheet,
   Target,
   Bell,
   LifeBuoy,
@@ -22,6 +23,8 @@ import {
   Banknote,
   PhoneCall,
   Settings,
+  Route,
+  ClipboardList,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -30,6 +33,7 @@ export type NavPath =
   | '/admin/overview'
   | '/admin/create-department'
   | '/admin/customers'
+  | '/admin/customer-details'
   | '/admin/department-import'
   | '/admin/services'
   | '/admin/services/new'
@@ -146,6 +150,21 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['ADMIN'],
     isActive: (pathname) =>
       pathname.startsWith('/admin/customers'),
+  },
+  {
+    to: '/admin/customer-details',
+    label: 'Customer Details',
+    icon: ClipboardList,
+    roles: ['ADMIN'],
+    isActive: (pathname) => pathname.startsWith('/admin/customer-details'),
+  },
+  {
+    to: '/admin/department-import',
+    label: 'Department Excel Import',
+    icon: FileSpreadsheet,
+    roles: ['ADMIN'],
+    group: 'Management',
+    isActive: (pathname) => pathname.startsWith('/admin/department-import'),
   },
   {
     to: '/manage-leads',
