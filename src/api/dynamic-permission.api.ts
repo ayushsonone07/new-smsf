@@ -25,11 +25,21 @@ export const FALLBACK_DEPARTMENT_TYPES = [
 export type DepartmentType = (typeof FALLBACK_DEPARTMENT_TYPES)[number] | (string & {})
 
 export function normalizeDepartmentTypeName(raw: string): string {
-  const cleaned = raw
+  let cleaned = raw
     .trim()
     .toUpperCase()
     .replace(/[^A-Z0-9_]+/g, '_')
     .replace(/^_+|_+$/g, '')
+  if (!cleaned) return ''
+  if (cleaned.endsWith('_HEAD_DEPARTMENT')) {
+    cleaned = cleaned.slice(0, -'_HEAD_DEPARTMENT'.length)
+  } else if (cleaned.endsWith('_USER_DEPARTMENT')) {
+    cleaned = cleaned.slice(0, -'_USER_DEPARTMENT'.length)
+  } else if (cleaned.endsWith('_HEAD')) {
+    cleaned = cleaned.slice(0, -'_HEAD'.length)
+  } else if (cleaned.endsWith('_USER')) {
+    cleaned = cleaned.slice(0, -'_USER'.length)
+  }
   if (!cleaned) return ''
   if (cleaned === 'ADS' || cleaned === 'ADS_DEPARTMENT' || cleaned === 'ADVERTISEMENT') {
     return 'ADVERTISEMENT_DEPARTMENT'

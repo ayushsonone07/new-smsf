@@ -19,15 +19,17 @@ import { Button } from '../../ui/Button'
 import { RefreshButton } from '../../ui/RefreshButton'
 import {
   bulkTransferCustomers,
-  getDepartmentCustomerRows,
   getDepartmentUsers,
+  getBulkTransferPreview,
+  BULK_TRANSFER_STATUSES,
   type DepartmentCustomerRowItem,
+  type BulkTransferFilters,
+  type BulkTransferStatus,
 } from '../../../api/department-users.api'
-import {
-  fetchLightAutowebisionCustomers,
-  fetchUsersByDepartmentType,
-} from '../../../api/autowebsion.api'
+import { fetchUsersByDepartmentType } from '../../../api/autowebsion.api'
+import { ApiError } from '../../../api/client'
 import { getSession } from '../../../app/auth/session'
+import { formatApiDate } from '../../../utils/displayDate'
 import { notifyCustomerTransferred } from '../../../api/notification-factory'
 
 interface BulkAssignModalProps {
@@ -35,6 +37,10 @@ interface BulkAssignModalProps {
   onClose: () => void
   onTransferred?: () => void | Promise<void>
 }
+
+const BULK_TRANSFER_FILTER_INPUT =
+  'h-9 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20'
+const BULK_TRANSFER_FILTER_SELECT = `${BULK_TRANSFER_FILTER_INPUT} py-0!`
 
 function formatDeptName(dept?: string): string {
   if (!dept) return 'Current Department'
@@ -243,26 +249,33 @@ export function BulkAssignModal({
   const session = getSession()
   const rawDepartmentType = session?.user.departmentType || 'Current department'
   const departmentTypeFormatted = formatDeptName(rawDepartmentType)
-  const isAutowebsionDepartment = /^(AUTOMATION|WEBSITE|AUTOWEBSION)_DEPARTMENT$/i.test(
-    rawDepartmentType,
-  )
+  const department = rawDepartmentType.toUpperCase()
+  const isOnboardingDepartment = department === 'ONBOARDING_DEPARTMENT'
+  const isCombinedDepartment = department === 'AUTOWEBSION_DEPARTMENT'
+  const isAutomationOrWebsite = department === 'AUTOMATION_DEPARTMENT' || department === 'WEBSITE_DEPARTMENT'
+  const isAutowebsionDepartment = isCombinedDepartment || isAutomationOrWebsite
+  const canChoosePartnerDepartment = isAutomationOrWebsite && session?.user.role === 'HEAD'
+  const canChooseDepartment = isCombinedDepartment || canChoosePartnerDepartment
+  const countNoun = isCombinedDepartment ? 'assignment' : 'customer'
 
   const [fromEmail, setFromEmail] = useState('')
   const [toEmail, setToEmail] = useState('')
   const [phaseName, setPhaseName] = useState('Default')
   const [showConfirm, setShowConfirm] = useState(false)
-  const [successMessage, setSuccessMessage] = useState('')
+  const [filters, setFilters] = useState<BulkTransferFilters>({})
+  const [transferredCount, setTransferredCount] = useState<number | null>(null)
+
+  const { startDate, endDate } = filters
+  const transferDepartment = canChoosePartnerDepartment ? filters.department ?? department : department
+  const transferDepartmentName = formatDeptName(transferDepartment)
+  const selectedDepartment = canChoosePartnerDepartment ? transferDepartment : filters.department ?? ''
+  const invalidDateRange = Boolean(startDate && endDate && endDate < startDate)
 
   const usersQuery = useQuery({
-    queryKey: ['bulk-assign-department-users', rawDepartmentType],
+    queryKey: ['bulk-assign-department-users', transferDepartment],
     queryFn: async () => {
-      const normalizedDepartment = rawDepartmentType.toUpperCase()
-      if (
-        normalizedDepartment.includes('AUTOMATION') ||
-        normalizedDepartment.includes('WEBSITE') ||
-        normalizedDepartment.includes('AUTOWEB')
-      ) {
-        const response = await fetchUsersByDepartmentType(rawDepartmentType, 0, 500)
+      if (isAutowebsionDepartment) {
+        const response = await fetchUsersByDepartmentType(transferDepartment, 0, 500)
         const data = Array.isArray(response?.data)
           ? response.data
           : Array.isArray(response?.content)
@@ -271,7 +284,7 @@ export function BulkAssignModal({
         return {
           data: data.map((user: any) => ({
             ...user,
-            departmentType: user.departmentType || rawDepartmentType,
+            departmentType: user.departmentType || transferDepartment,
           })),
         }
       }
@@ -282,31 +295,9 @@ export function BulkAssignModal({
   })
 
   const customersQuery = useQuery({
-    queryKey: ['bulk-assign-customers', rawDepartmentType, fromEmail],
-    queryFn: async () => {
-      if (isAutowebsionDepartment) {
-        const response = await fetchLightAutowebisionCustomers({
-          page: 0,
-          size: 12,
-          assignedUserEmail: fromEmail,
-          departmentType:
-            rawDepartmentType === 'AUTOWEBSION_DEPARTMENT' ? undefined : rawDepartmentType,
-        })
-        return {
-          customers: response.data,
-          totalElements: response.totalElements,
-          totalPage: response.totalPage,
-          pageNumber: response.pageNumber,
-        }
-      }
-
-      return getDepartmentCustomerRows({
-        page: 0,
-        size: 12,
-        userFilter: fromEmail,
-      })
-    },
-    enabled: open && Boolean(fromEmail),
+    queryKey: ['bulk-assign-customers', rawDepartmentType, fromEmail, filters],
+    queryFn: () => getBulkTransferPreview(fromEmail, filters),
+    enabled: open && Boolean(fromEmail) && !invalidDateRange,
   })
 
   const users = useMemo(() => {
@@ -317,7 +308,7 @@ export function BulkAssignModal({
       if (
         user.departmentType &&
         session?.user.departmentType &&
-        user.departmentType !== session.user.departmentType &&
+        user.departmentType !== transferDepartment &&
         !(isAutowebsionDepartment && user.departmentType === 'AUTOWEBSION_DEPARTMENT')
       ) {
         return false
@@ -325,7 +316,7 @@ export function BulkAssignModal({
       seen.add(email)
       return true
     })
-  }, [isAutowebsionDepartment, session?.user.departmentType, usersQuery.data?.data])
+  }, [isAutowebsionDepartment, session?.user.departmentType, transferDepartment, usersQuery.data?.data])
 
   const destinationUsers = useMemo(
     () => users.filter((u) => u.email.toLowerCase() !== fromEmail.toLowerCase()),
@@ -342,24 +333,24 @@ export function BulkAssignModal({
     [users, toEmail],
   )
 
-  const totalCustomers = customersQuery.data?.totalElements ?? 0
+  const matchCount = customersQuery.data?.totalElements ?? 0
 
   const transferMutation = useMutation({
-    mutationFn: () =>
-      bulkTransferCustomers({
-        fromUserEmail: fromEmail,
-        toUserEmail: toEmail,
-        phaseName: phaseName.trim() || 'Default',
-      }),
-    onSuccess: async (result) => {
-      notifyCustomerTransferred(fromEmail, toEmail, totalCustomers)
-      setSuccessMessage(result.message || 'Customers transferred successfully.')
+    mutationFn: bulkTransferCustomers,
+    onSuccess: async (count, request) => {
+      notifyCustomerTransferred(request.fromUserEmail, request.toUserEmail, count, countNoun)
+      setTransferredCount(count)
       setShowConfirm(false)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['bulk-assign-customers'] }),
         queryClient.invalidateQueries({ queryKey: ['department-users'] }),
       ])
       await onTransferred?.()
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ['bulk-assign-customers'] })
+      }
     },
   })
 
@@ -395,8 +386,9 @@ export function BulkAssignModal({
     setFromEmail('')
     setToEmail('')
     setPhaseName('Default')
+    setFilters({})
     setShowConfirm(false)
-    setSuccessMessage('')
+    setTransferredCount(null)
     transferMutation.reset()
     onClose()
   }
@@ -405,15 +397,45 @@ export function BulkAssignModal({
     setFromEmail(email)
     setToEmail('')
     setShowConfirm(false)
-    setSuccessMessage('')
+    setTransferredCount(null)
     transferMutation.reset()
   }
 
+  function handleFiltersChange(filters: BulkTransferFilters) {
+    setFilters(filters)
+    setShowConfirm(false)
+    transferMutation.reset()
+  }
+
+  function handleDepartmentChange(value: string) {
+    if (canChoosePartnerDepartment) {
+      setFromEmail('')
+      setToEmail('')
+    }
+    handleFiltersChange({ ...filters, department: value || undefined })
+  }
+
   const canSubmit =
-    Boolean(fromEmail && toEmail) &&
+    Boolean(sourceUser && destUser) &&
+    !usersQuery.isFetching &&
     fromEmail.toLowerCase() !== toEmail.toLowerCase() &&
-    totalCustomers > 0 &&
+    matchCount > 0 &&
+    !invalidDateRange &&
+    !customersQuery.isFetching &&
+    !customersQuery.isError &&
     !transferMutation.isPending
+
+  function handleTransfer() {
+    if (!canSubmit) return
+    setShowConfirm(false)
+    transferMutation.mutate({
+      fromUserEmail: fromEmail,
+      toUserEmail: toEmail,
+      phaseName: phaseName.trim() || 'Default',
+      filters: filters,
+      expectedCount: matchCount,
+    })
+  }
 
   return (
     <Modal
@@ -442,7 +464,7 @@ export function BulkAssignModal({
               />
             </div>
             <p className="text-xs font-normal text-slate-500">
-              Transfer accounts between members in <span className="font-semibold text-slate-700">{departmentTypeFormatted}</span>
+              Transfer accounts between members in <span className="font-semibold text-slate-700">{transferDepartmentName}</span>
             </p>
           </div>
         </div>
@@ -450,8 +472,7 @@ export function BulkAssignModal({
     >
       <div
         className={`space-y-4 pt-1 transition-opacity ${
-          (usersQuery.isFetching && !usersQuery.isPending) ||
-          (customersQuery.isFetching && !customersQuery.isPending)
+          usersQuery.isFetching && !usersQuery.isPending
             ? 'pointer-events-none opacity-60'
             : ''
         }`}
@@ -469,7 +490,7 @@ export function BulkAssignModal({
             </h3>
 
             <p className="mt-1.5 max-w-sm text-xs text-slate-600 leading-relaxed font-medium">
-              Reassigning <strong className="text-slate-800">{totalCustomers}</strong> customer{totalCustomers === 1 ? '' : 's'} from{' '}
+              Reassigning <strong className="text-slate-800">{matchCount}</strong> {countNoun}{matchCount === 1 ? '' : 's'} from{' '}
               <strong className="text-slate-800">{sourceUser?.username || fromEmail}</strong> to{' '}
               <strong className="text-slate-800">{destUser?.username || toEmail}</strong>.
             </p>
@@ -484,14 +505,14 @@ export function BulkAssignModal({
               Processing customer reassignments and assignment audit logs. Please wait...
             </p>
           </div>
-        ) : successMessage ? (
+        ) : transferredCount !== null ? (
           <div className="flex flex-col items-center justify-center py-6 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/50 mb-3.5">
               <CheckCircle2 className="h-7 w-7" />
             </div>
             <h3 className="text-base font-bold text-slate-900">Transfer Completed Successfully</h3>
             <p className="mt-1 max-w-sm text-xs text-slate-600 leading-relaxed">
-              {totalCustomers} customer{totalCustomers === 1 ? '' : 's'} successfully reassigned from{' '}
+              {transferredCount} {countNoun}{transferredCount === 1 ? '' : 's'} successfully reassigned from{' '}
               <strong className="font-semibold text-slate-800">{sourceUser?.username || fromEmail}</strong> to{' '}
               <strong className="font-semibold text-slate-800">{destUser?.username || toEmail}</strong>.
             </p>
@@ -509,10 +530,94 @@ export function BulkAssignModal({
                 <Info className="h-3.5 w-3.5" />
               </div>
               <div className="leading-relaxed">
-                Both users must belong to <strong className="font-semibold text-blue-900">{departmentTypeFormatted}</strong>.
-                All reassigned customers will immediately show under the new owner and will be recorded in assignment audit logs.
+                Choose users from <strong className="font-semibold text-blue-900">{transferDepartmentName}</strong>
+                {isAutomationOrWebsite ? ' or the shared Autowebsion team' : ''}.
+                Reassignments are recorded in the assignment audit logs.
               </div>
             </div>
+
+            <fieldset className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 pb-3">
+              <legend className="px-1 text-xs font-bold text-slate-800">Transfer filters</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="space-y-1 text-xs font-semibold text-slate-700">
+                  Department
+                  {canChooseDepartment ? (
+                    <select
+                      className={BULK_TRANSFER_FILTER_SELECT}
+                      value={selectedDepartment}
+                      onChange={(event) => handleDepartmentChange(event.target.value)}
+                    >
+                      {isCombinedDepartment && <option value="">Automation and Website</option>}
+                      <option value="AUTOMATION_DEPARTMENT">Automation</option>
+                      <option value="WEBSITE_DEPARTMENT">Website</option>
+                    </select>
+                  ) : (
+                    <input
+                      className={`${BULK_TRANSFER_FILTER_INPUT} bg-slate-100`}
+                      value={departmentTypeFormatted.replace(/ Department$/, '')}
+                      readOnly
+                    />
+                  )}
+                </label>
+                <label className="space-y-1 text-xs font-semibold text-slate-700">
+                  {isOnboardingDepartment ? 'Onboarding Status' : 'Status'}
+                  <select
+                    className={BULK_TRANSFER_FILTER_SELECT}
+                    value={filters.status ?? ''}
+                    onChange={(event) => handleFiltersChange({
+                      ...filters,
+                      status: (event.target.value || undefined) as BulkTransferStatus | undefined,
+                    })}
+                  >
+                    <option value="">All statuses</option>
+                    {Object.entries(BULK_TRANSFER_STATUSES)
+                      .filter(([value]) => !isOnboardingDepartment || value !== 'PENDING_CUSTOMER_ACK')
+                      .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <fieldset className="grid grid-cols-2 gap-2">
+                <legend className="mb-1 text-xs font-semibold text-slate-700">{isOnboardingDepartment ? 'Onboarding Created Date' : 'Service Created Date'}</legend>
+                <label className="min-w-0 space-y-1 text-xs text-slate-600">
+                  From
+                  <input
+                    className={BULK_TRANSFER_FILTER_INPUT}
+                    type="date"
+                    max={endDate}
+                    value={startDate ?? ''}
+                    aria-invalid={invalidDateRange}
+                    onChange={(event) => handleFiltersChange({
+                      ...filters, startDate: event.target.value || undefined,
+                    })}
+                  />
+                </label>
+                <label className="min-w-0 space-y-1 text-xs text-slate-600">
+                  To
+                  <input
+                    className={BULK_TRANSFER_FILTER_INPUT}
+                    type="date"
+                    min={startDate}
+                    value={endDate ?? ''}
+                    aria-invalid={invalidDateRange}
+                    onChange={(event) => handleFiltersChange({
+                      ...filters, endDate: event.target.value || undefined,
+                    })}
+                  />
+                </label>
+              </fieldset>
+              {invalidDateRange && (
+                <p role="alert" className="text-xs text-red-700">The end date must be on or after the start date.</p>
+              )}
+              {((isCombinedDepartment && filters.department) || filters.status || startDate || endDate) && (
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-blue-700 hover:underline"
+                  onClick={() => handleFiltersChange(canChoosePartnerDepartment ? { department: filters.department } : {})}
+                >
+                  Clear filters
+                </button>
+              )}
+            </fieldset>
 
             {usersQuery.isLoading ? (
               <div className="flex flex-col items-center justify-center gap-2.5 py-12 text-center text-xs text-slate-500">
@@ -608,15 +713,19 @@ export function BulkAssignModal({
                 </div>
 
                 {/* Assigned Customers Preview Box */}
-                {fromEmail ? (
+                {fromEmail && !invalidDateRange ? (
                   <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
                     <div className="flex items-center justify-between border-b border-slate-150 bg-slate-50/80 px-3.5 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
                         <UsersRound className="h-4 w-4 text-blue-600" />
-                        <span>Customers to Reassign</span>
+                        <span>Matching {isCombinedDepartment ? 'Assignments' : 'Customers'}</span>
                       </div>
-                      <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                        {customersQuery.isLoading ? 'Checking…' : `${totalCustomers} total`}
+                      <span aria-live="polite" className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-700">
+                        {customersQuery.isFetching
+                          ? 'Checking…'
+                          : customersQuery.isError
+                            ? 'Count unavailable'
+                            : `${matchCount} matching`}
                       </span>
                     </div>
 
@@ -631,39 +740,48 @@ export function BulkAssignModal({
                           ? customersQuery.error.message
                           : 'Unable to load assigned customers.'}
                       </div>
-                    ) : totalCustomers === 0 ? (
+                    ) : matchCount === 0 ? (
                       <div className="py-7 text-center text-xs text-slate-500">
-                        No active customers are assigned to this user.
+                        No {countNoun}s match these filters for the selected user.
                       </div>
                     ) : (
                       <div className="max-h-52 divide-y divide-slate-100 overflow-y-auto">
-                        {customersQuery.data?.customers.map((customer, index) => (
-                          <div
-                            key={String(customer.customerId ?? customer.id ?? index)}
-                            className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-slate-50/70 transition-colors"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                                <Building2 className="h-3.5 w-3.5" />
+                        {customersQuery.data?.customers.map((customer, index) => {
+                          const status = isOnboardingDepartment ? customer.onboardingStatus : customer.status
+                          return (
+                            <div
+                              key={`${customer.customerId ?? customer.id ?? index}:${customer.serviceType ?? ''}`}
+                              className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-slate-50/70 transition-colors"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                                  <Building2 className="h-3.5 w-3.5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-semibold text-slate-800">
+                                    {customerLabel(customer)}
+                                  </p>
+                                  <p className="truncate text-[11px] text-slate-500">
+                                    {customerMeta(customer)}
+                                    {isCombinedDepartment && customer.serviceType && (
+                                      <> · {formatDeptName(customer.serviceType)}</>
+                                    )}
+                                    {customer.createdAt && (
+                                      <> · Created {formatApiDate(customer.createdAt)}</>
+                                    )}
+                                  </p>
+                                </div>
                               </div>
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-semibold text-slate-800">
-                                  {customerLabel(customer)}
-                                </p>
-                                <p className="truncate text-[11px] text-slate-500">
-                                  {customerMeta(customer)}
-                                </p>
-                              </div>
+                              <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-650">
+                                {BULK_TRANSFER_STATUSES[status as BulkTransferStatus] ?? status ?? 'Assigned'}
+                              </span>
                             </div>
-                            <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-650">
-                              {customer.status || customer.onboardingStatus || 'Assigned'}
-                            </span>
-                          </div>
-                        ))}
+                          )
+                        })}
 
-                        {totalCustomers > (customersQuery.data?.customers.length ?? 0) ? (
+                        {matchCount > (customersQuery.data?.customers.length ?? 0) ? (
                           <div className="bg-slate-50 px-3.5 py-2 text-center text-[11px] font-medium text-slate-500 border-t border-slate-150">
-                            + {totalCustomers - (customersQuery.data?.customers.length ?? 0)} more customers will also be transferred
+                            + {matchCount - (customersQuery.data?.customers.length ?? 0)} more {countNoun}s will also be transferred
                           </div>
                         ) : null}
                       </div>
@@ -712,13 +830,15 @@ export function BulkAssignModal({
 
                           {/* Warning Title */}
                           <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-                            Confirm Reassignment of {totalCustomers} Customer{totalCustomers === 1 ? '' : 's'}
+                            Confirm transfer of {matchCount} {countNoun}{matchCount === 1 ? '' : 's'}
                           </h3>
 
                           {/* Warning Description */}
                           <p className="mt-2.5 text-xs text-slate-600 sm:text-[13px] leading-relaxed">
-                            Are you sure you want to transfer all{' '}
-                            <strong className="font-semibold text-slate-900">{totalCustomers}</strong> customer{totalCustomers === 1 ? '' : 's'} from{' '}
+                            Transfer{' '}
+                            <strong className="font-semibold text-slate-900">{matchCount}</strong> matching{' '}
+                            {canChoosePartnerDepartment ? `${transferDepartmentName.replace(/ Department$/, '')} ` : ''}
+                            {countNoun}{matchCount === 1 ? '' : 's'} from{' '}
                             <strong className="font-semibold text-slate-900">{sourceUser?.username || fromEmail}</strong> to{' '}
                             <strong className="font-semibold text-slate-900">{destUser?.username || toEmail}</strong>?
                             This will update their active assignment immediately.
@@ -735,11 +855,8 @@ export function BulkAssignModal({
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
-                                setShowConfirm(false)
-                                transferMutation.mutate()
-                              }}
-                              disabled={transferMutation.isPending}
+                              onClick={handleTransfer}
+                              disabled={!canSubmit}
                               className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 transition-colors disabled:opacity-50"
                             >
                               {transferMutation.isPending ? (
@@ -782,7 +899,7 @@ export function BulkAssignModal({
               >
                 <UsersRound className="h-4 w-4" />
                 <span>
-                  Transfer {totalCustomers > 0 ? `${totalCustomers} Customers` : 'Customers'}
+                  Transfer {matchCount > 0 ? `${matchCount} ${countNoun}${matchCount === 1 ? '' : 's'}` : `${countNoun}s`}
                 </span>
               </Button>
             </div>
