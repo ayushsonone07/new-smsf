@@ -114,7 +114,7 @@ export function CouponsPage() {
 
   return (
     <PageLayout>
-      <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
+      <div className="flex h-[calc(100dvh-86px)] min-h-[480px] w-full flex-col gap-5 rounded-[1.15rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-2 text-xs text-slate-500">Admin / Management / Coupons</p>
@@ -130,7 +130,7 @@ export function CouponsPage() {
         {notice && <div role="status" className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm ${notice.error ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}><span>{notice.message}</span><button type="button" aria-label="Dismiss" onClick={() => setNotice(null)}><X className="h-4 w-4" /></button></div>}
         {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Coupon name</th><th className="px-4 py-3">Coupon code</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">Valid until</th><th className="px-4 py-3">Used</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Created</th><th className="px-4 py-3">Actions</th></tr></thead>

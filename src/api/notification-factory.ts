@@ -99,8 +99,9 @@ export function notifyCustomerTransferred(
   fromUserEmail: string,
   toUserEmail: string,
   count?: number,
+  countNoun: 'customer' | 'assignment' = 'customer',
 ): void {
-  const scope = count != null ? ` (${count} customer${count === 1 ? '' : 's'})` : ''
+  const scope = count != null ? ` (${count} ${countNoun}${count === 1 ? '' : 's'})` : ''
   return emitScoped({
     kind: 'customer-transferred',
     title: 'Customers transferred',

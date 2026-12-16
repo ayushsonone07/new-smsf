@@ -1,4 +1,48 @@
 /* Modern Plan Management Styles matching Department & Service List */
+.plan-modal-backdrop {
+  /* Keep the persistent desktop sidebar outside the dimmed modal layer. */
+  left: 0;
+}
+
+.plan-create-page {
+  width: 100%;
+  height: calc(100dvh - 86px);
+  min-height: 480px;
+  display: flex;
+  justify-content: stretch;
+  align-items: stretch;
+}
+
+.plan-create-card {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid #e3e9f2;
+  border-radius: 1.15rem;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+@media (max-width: 640px) {
+  .plan-create-page {
+    height: auto;
+    min-height: calc(100dvh - 86px);
+  }
+
+  .plan-create-card {
+    height: auto;
+    min-height: calc(100dvh - 86px);
+    padding: 1.1rem;
+  }
+}
+
+@media (min-width: 1025px) {
+  .plan-modal-backdrop {
+    left: 200px;
+  }
+}
+
 .plan-main-card {
   background: #ffffff;
   border: 1px solid #e3e9f2;

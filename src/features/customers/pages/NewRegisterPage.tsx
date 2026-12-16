@@ -28,6 +28,7 @@ import {
   type NewRegisterCouponResult,
   type NewRegisterVerifyResponse,
 } from '../../../api/new-update-register.api'
+import { StateSelect } from '../components/StateSelect'
 import '@fontsource-variable/hanken-grotesk'
 import './NewRegisterPage.css'
 
@@ -651,17 +652,12 @@ export function NewRegisterPage() {
                   placeholder="City"
                 />
                 <Field name="state" label="State" required error={errors.state}>
-                  <select
+                  <StateSelect
                     {...controlProps('state', errors.state)}
-                    required
-                    autoComplete="address-level1"
+                    states={STATES}
                     value={state}
-                    onChange={(e) => setState(e.target.value)}
-                  >
-                    <option value="">Select state</option>
-                    {state && !STATES.includes(state) && <option value={state}>{state}</option>}
-                    {STATES.map((option) => <option key={option} value={option}>{option}</option>)}
-                  </select>
+                    onChange={setState}
+                  />
                 </Field>
                 <TextField
                   name="zipCode"

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import {
   Megaphone,
@@ -16,7 +17,6 @@ import {
   Tag,
   Building2,
   FileAudio,
-  Settings,
 } from 'lucide-react'
 import {
   getVoiceCampaigns,
@@ -96,7 +96,14 @@ const CampaignStatusBadge = ({ status }: { status?: string | null }) => {
 }
 
 export function AdminVoiceCampaignPage() {
-  const [activeTab, setActiveTab] = useState<'cloudshope' | 'airtel' | 'airtel-settings'>('airtel')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const activeTab = location.pathname.endsWith('/airtel-campaign')
+    ? 'airtel'
+    : location.pathname.endsWith('/airtel-settings')
+      ? 'airtel-settings'
+      : 'cloudshope'
+  const isCloudSettingsPage = location.pathname.endsWith('/cloud-settings')
   const [banner, setBanner] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
   const [page, setPage] = useState(0)
   const pageSize = 15
@@ -105,7 +112,6 @@ export function AdminVoiceCampaignPage() {
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [selectedCall, setSelectedCall] = useState<VoiceCampaignItem | null>(null)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [airtelRefreshSignal, setAirtelRefreshSignal] = useState(0)
 
   const queryParams: VoiceCampaignQuery = {
@@ -181,6 +187,17 @@ export function AdminVoiceCampaignPage() {
       : analyticsData || {}
   ) as Partial<VoiceCampaignAnalytics>
 
+  if (isCloudSettingsPage) {
+    return (
+      <VoiceSettingsModal
+        isOpen
+        asPage
+        onClose={() => navigate({ to: '/admin/voice-campaigns' })}
+        onSaved={handleRefresh}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-slate-50/50 p-6 space-y-6">
       {/* Header */}
@@ -190,7 +207,13 @@ export function AdminVoiceCampaignPage() {
             <Megaphone className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight">Voice Campaigns (OBD)</h1>
+            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+              {activeTab === 'airtel'
+                ? 'Airtel Campaign'
+                : activeTab === 'airtel-settings'
+                  ? 'Airtel OBD Settings'
+                  : 'Cloud Shop OBD'}
+            </h1>
             <p className="text-xs text-slate-500 mt-0.5">
               {activeTab === 'airtel'
                 ? 'Airtel OBD webhook responses and callback analytics'
@@ -202,56 +225,8 @@ export function AdminVoiceCampaignPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          {activeTab === 'cloudshope' && (
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition shadow-sm cursor-pointer"
-            >
-              <Settings className="h-4 w-4 text-slate-500" />
-              <span>Voice OBD Settings</span>
-            </button>
-          )}
           {activeTab !== 'airtel-settings' && <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />}
         </div>
-      </div>
-
-      {/* Provider Tabs */}
-      <div className="flex flex-wrap items-center gap-2 bg-white rounded-2xl p-1.5 border border-slate-200/80 shadow-sm w-fit">
-        <button
-          type="button"
-          onClick={() => setActiveTab('cloudshope')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-            activeTab === 'cloudshope'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          Cloudshope OBD
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('airtel')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-            activeTab === 'airtel'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          Airtel Campaign
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('airtel-settings')}
-          className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
-            activeTab === 'airtel-settings'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Settings className="h-3.5 w-3.5" />
-          <span>Airtel OBD Settings</span>
-        </button>
       </div>
 
       {banner && (
@@ -268,7 +243,7 @@ export function AdminVoiceCampaignPage() {
 
       {activeTab === 'airtel-settings' ? (
         <AirtelSettingsTab
-          onBack={() => setActiveTab('airtel')}
+          onBack={() => navigate({ to: '/admin/voice-campaigns/airtel-campaign' })}
           onNotify={(msg, type = 'success') => {
             setBanner({ msg, type })
             setTimeout(() => setBanner((c) => (c?.msg === msg ? null : c)), 4000)
@@ -650,12 +625,6 @@ export function AdminVoiceCampaignPage() {
         </>
       )}
 
-      {/* Voice OBD Settings Modal (Cloudshope) */}
-      <VoiceSettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        onSaved={handleRefresh}
-      />
     </div>
   )
 }

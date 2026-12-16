@@ -1,4 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
@@ -89,9 +96,19 @@ it('opens Voice Campaigns on Airtel without requesting Cloudshope records or ana
     averageDurationSeconds: 8,
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const rootRoute = createRootRoute()
+  const airtelCampaignRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/admin/voice-campaigns/airtel-campaign',
+    component: AdminVoiceCampaignPage,
+  })
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([airtelCampaignRoute]),
+    history: createMemoryHistory({ initialEntries: ['/admin/voice-campaigns/airtel-campaign'] }),
+  })
   render(
     <QueryClientProvider client={queryClient}>
-      <AdminVoiceCampaignPage />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 

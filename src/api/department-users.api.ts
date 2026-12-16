@@ -864,63 +864,71 @@ export async function assignCustomerUser(params: AssignCustomerRequest): Promise
   })
 }
 
+export const BULK_TRANSFER_STATUSES = {
+  PENDING: 'Pending',
+  IN_PROGRESS: 'In Progress',
+  PENDING_CUSTOMER_ACK: 'Pending Customer Acknowledgement',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+} as const
+
+export type BulkTransferStatus = keyof typeof BULK_TRANSFER_STATUSES
+
+export interface BulkTransferFilters {
+  department?: string
+  status?: BulkTransferStatus
+  startDate?: string
+  endDate?: string
+}
+
+interface BulkTransferPreview {
+  customers: DepartmentCustomerRowItem[]
+  totalElements: number
+}
+
+const BULK_TRANSFER_ENDPOINT = '/api/auth/customer-service/bulk-transfer'
+
+export async function getBulkTransferPreview(
+  fromUserEmail: string,
+  filters: BulkTransferFilters,
+): Promise<BulkTransferPreview> {
+  const search = new URLSearchParams({ fromUserEmail })
+  if (filters.department) search.set('department', filters.department)
+  if (filters.status) search.set('status', filters.status)
+  if (filters.startDate) search.set('startDate', filters.startDate)
+  if (filters.endDate) search.set('endDate', filters.endDate)
+
+  const response = await authedApiRequest<CustomApiResponseRaw<BulkTransferPreview>>(
+    `${BULK_TRANSFER_ENDPOINT}?${search.toString()}`,
+  )
+  if (!response.data || response.success === false) {
+    throw new Error(response.message || 'Unable to load matching customers.')
+  }
+  return response.data
+}
+
 export interface BulkTransferCustomersRequest {
   fromUserEmail: string
   toUserEmail: string
   phaseName?: string
+  filters: BulkTransferFilters
+  expectedCount: number
 }
 
-export interface BulkTransferCustomersResult {
-  message: string
-  data?: unknown
-}
-
-/**
- * Transfers every customer-service assignment in the signed-in user's
- * department from one department user to another.
- *
- * SMSB resolves the department from the authenticated/requesting user. The UI
- * deliberately does not send a department override, so both dropdowns remain
- * scoped by `GET /api/auth/department/users`.
- */
-export async function bulkTransferCustomers(
-  params: BulkTransferCustomersRequest,
-): Promise<BulkTransferCustomersResult> {
-  const session = getSession()
-  const username = session?.user?.email || session?.user?.username || ''
-  const fromUserEmail = params.fromUserEmail.trim()
-  const toUserEmail = params.toUserEmail.trim()
-
-  if (!fromUserEmail || !toUserEmail) {
-    throw new Error('Select both source and destination users.')
-  }
-  if (fromUserEmail.toLowerCase() === toUserEmail.toLowerCase()) {
-    throw new Error('Source and destination users must be different.')
-  }
-
-  const res = await authedApiRequest<CustomApiResponseRaw<unknown>>(
-    '/api/auth/customer-service/assign-user',
+export async function bulkTransferCustomers(params: BulkTransferCustomersRequest): Promise<number> {
+  const response = await authedApiRequest<CustomApiResponseRaw<{ transferredCount: number }>>(
+    BULK_TRANSFER_ENDPOINT,
     {
       method: 'POST',
-      headers: { username },
-      body: JSON.stringify({
-        assignedFrom: fromUserEmail,
-        assignedUserEmail: toUserEmail,
-        isSelectAll: true,
-        isRoundRobin: false,
-        phaseName: params.phaseName?.trim() || 'Default',
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
     },
   )
-
-  if (res?.success === false) {
-    throw new Error(res.message || 'Bulk transfer failed.')
+  const count = response.data?.transferredCount
+  if (response.success === false || count == null) {
+    throw new Error(response.message || 'Bulk transfer failed.')
   }
-
-  return {
-    message: res?.message || 'Customers transferred successfully.',
-    data: res?.data,
-  }
+  return count
 }
 
 /**

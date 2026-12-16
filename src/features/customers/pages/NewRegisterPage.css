@@ -242,14 +242,6 @@ textarea.nr-control {
   line-height: 1.35;
   resize: vertical;
 }
-select.nr-control {
-  appearance: none;
-  padding-right: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235a6580' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  cursor: pointer;
-}
 .nr-control::placeholder { color: #8d97ae; }
 .nr-control:hover { border-color: #c3cbdd; }
 .nr-control:focus {
@@ -298,6 +290,40 @@ select.nr-control {
 .nr-err, .nr-note { display: block; margin-top: 3px; font-size: 12px; }
 .nr-note { color: var(--nr-ok); }
 .nr-err, .nr-note--failed { color: var(--nr-danger); }
+
+/* State dropdown */
+.nr-select { position: relative; }
+.nr-select .nr-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.nr-select .nr-control span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nr-select svg { flex: none; width: 16px; height: 16px; color: var(--nr-muted); }
+.nr-select ul {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  z-index: 10;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--nr-line);
+  border-radius: 9px;
+  box-shadow: 0 10px 24px rgba(15, 29, 69, 0.16);
+}
+.nr-select ul.nr-select-above { inset: auto 0 calc(100% + 4px); }
+.nr-select li { display: flex; align-items: center; gap: 8px; padding: 8px 11px; cursor: pointer; }
+.nr-select li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nr-select li:hover, .nr-select li[data-active] { background: #eaf0ff; }
+.nr-select li[aria-selected="true"] { font-weight: 600; color: var(--nr-blue); }
+.nr-select li[aria-selected="true"] svg { color: var(--nr-blue); }
 
 /* Segmented choice */
 .nr-seg {
