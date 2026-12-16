@@ -44,6 +44,9 @@ export type NavPath =
   | '/admin/notification-history'
   | '/admin/bulk-email'
   | '/admin/voice-campaigns'
+  | '/admin/voice-campaigns/cloud-settings'
+  | '/admin/voice-campaigns/airtel-campaign'
+  | '/admin/voice-campaigns/airtel-settings'
   | '/admin/feedback-calls'
   | '/admin/field-sales'
   | '/admin/help-support'
@@ -235,7 +238,7 @@ export const NAV_ITEMS: NavItem[] = [
     children: [
       { to: '/admin/voice-campaigns', label: 'Cloud Shop OBD', icon: Megaphone },
       {
-        to: '/admin/airtel-service', label: 'Airtel OBD', icon: PhoneCall,
+        to: '/admin/voice-campaigns/airtel-campaign', label: 'Airtel Campaign', icon: PhoneCall,
         children: [
           { to: '/admin/feedback-calls', label: 'Feedback Calls', icon: PhoneCall },
         ],
@@ -243,8 +246,8 @@ export const NAV_ITEMS: NavItem[] = [
       {
         to: '/admin/voice-campaigns', label: 'Setting', icon: Settings,
         children: [
-          { to: '/admin/voice-campaigns', label: 'Cloud OBD Setting', icon: Settings },
-          { to: '/admin/voice-campaigns', label: 'Airtel OBD Setting', icon: Settings },
+          { to: '/admin/voice-campaigns/cloud-settings', label: 'Cloud OBD Setting', icon: Settings },
+          { to: '/admin/voice-campaigns/airtel-settings', label: 'Airtel OBD Setting', icon: Settings },
         ],
       },
     ],

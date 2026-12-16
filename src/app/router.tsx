@@ -466,6 +466,27 @@ const adminVoiceCampaignRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminCloudObdSettingsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/voice-campaigns/cloud-settings',
+  component: AdminVoiceCampaignPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminAirtelCampaignRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/voice-campaigns/airtel-campaign',
+  component: AdminVoiceCampaignPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminAirtelObdSettingsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/voice-campaigns/airtel-settings',
+  component: AdminVoiceCampaignPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const adminFeedbackCallsRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/feedback-calls',
@@ -1133,6 +1154,9 @@ const routeTree = rootRoute.addChildren([
     adminAirtelServiceRoute,
     airtelServiceAliasRoute,
     adminVoiceCampaignRoute,
+    adminCloudObdSettingsRoute,
+    adminAirtelCampaignRoute,
+    adminAirtelObdSettingsRoute,
   adminFeedbackCallsRoute,
     adminCampaignsAliasRoute,
     adminSalaryManagementRoute,
