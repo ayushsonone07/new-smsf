@@ -1918,42 +1918,6 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
         className="mb-4"
       />
 
-      {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#e3e9f2] mb-6">
-        <button
-          onClick={() => {
-            setTab('departments')
-          }}
-          className={`py-3 px-4 text-xs font-bold relative transition-colors ${
-            tab === 'departments'
-              ? 'text-[#2563eb]'
-              : 'text-[#687a96] hover:text-[#0f1b2d]'
-          }`}
-        >
-          All Departments
-          {tab === 'departments' && (
-            <span className="absolute bottom-[-1px] left-3 right-3 h-[3px] bg-[#2563eb] rounded-t-full" />
-          )}
-        </button>
-        <button
-          onClick={() => {
-            setTab('tickets')
-            setSelectedDeptId(null)
-            setSelectedMember(null)
-          }}
-          className={`py-3 px-4 text-xs font-bold relative transition-colors ${
-            tab === 'tickets'
-              ? 'text-[#2563eb]'
-              : 'text-[#687a96] hover:text-[#0f1b2d]'
-          }`}
-        >
-          All Tickets
-          {tab === 'tickets' && (
-            <span className="absolute bottom-[-1px] left-3 right-3 h-[3px] bg-[#2563eb] rounded-t-full" />
-          )}
-        </button>
-      </div>
-
       {analyticsQuery.isLoading ? (
         <div className="py-12">
           <LoadingState message="Loading Help & Support data..." />

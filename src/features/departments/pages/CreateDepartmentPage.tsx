@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { AlertTriangle } from 'lucide-react'
 import type { AdminServiceItem } from '../../../api/admin-services.api'
 import { useCreateDepartment } from '../hooks/useCreateDepartment'
 import { useDepartments } from '../hooks/useDepartments'
@@ -38,6 +39,27 @@ export function CreateDepartmentPage() {
   return (
     <PageLayout>
       <div style={{ maxWidth: '900px', margin: '0 auto', width: '100%', paddingBottom: '3rem', paddingTop: '0.75rem' }}>
+        <div
+          role="note"
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '10px',
+            marginBottom: '1rem',
+            padding: '12px 16px',
+            border: '1px solid #f5d58a',
+            borderRadius: '10px',
+            backgroundColor: '#fffbeb',
+            color: '#854d0e',
+            fontSize: '13px',
+            lineHeight: 1.5,
+          }}
+        >
+          <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: '1px' }} aria-hidden="true" />
+          <span>
+            <strong>Important:</strong> First create or select a Service and link it to a Department Type. Once saved, continue to Step 2 to create the Department Head login.
+          </span>
+        </div>
         {/* Step Navigation Tabs */}
         <div
           style={{

@@ -17,7 +17,6 @@ import {
   Tag,
   Building2,
   FileAudio,
-  Settings,
 } from 'lucide-react'
 import {
   getVoiceCampaigns,
@@ -226,16 +225,6 @@ export function AdminVoiceCampaignPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          {activeTab === 'cloudshope' && (
-            <button
-              type="button"
-              onClick={() => navigate({ to: '/admin/voice-campaigns/cloud-settings' })}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition shadow-sm cursor-pointer"
-            >
-              <Settings className="h-4 w-4 text-slate-500" />
-              <span>Voice OBD Settings</span>
-            </button>
-          )}
           {activeTab !== 'airtel-settings' && <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />}
         </div>
       </div>
