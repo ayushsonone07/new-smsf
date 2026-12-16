@@ -1,0 +1,33 @@
+.service-create-page {
+  width: 100%;
+  height: calc(100dvh - 86px);
+  min-height: 480px;
+}
+
+.service-create-card {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid #e3e9f2;
+  border-radius: 1.15rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.service-create-card .add-admin-service-embedded {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .service-create-page {
+    height: auto;
+    min-height: calc(100dvh - 86px);
+  }
+
+  .service-create-card {
+    height: auto;
+    min-height: calc(100dvh - 86px);
+    padding: 1.1rem;
+  }
+}

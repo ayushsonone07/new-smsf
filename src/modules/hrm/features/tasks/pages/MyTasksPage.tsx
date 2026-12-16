@@ -84,7 +84,7 @@ export function MyTasksPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Task lists">
           {role !== "ADMIN" && (          <button type="button" role="tab" aria-selected={view === "mine"} onClick={() => setView("mine")} className={`rounded-xl border px-4 py-2 text-sm font-semibold ${view === "mine" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}>
-            My tasks <span className="ml-1 opacity-75">({tasksQuery.data?.filter((task) => task.status !== "COMPLETED").length ?? 0})</span>
+            My tasks <span className="ml-1 opacity-75">({tasks.length})</span>
           </button>) }
           {canAssign && <button type="button" role="tab" aria-selected={view === "assigned"} onClick={() => setView("assigned")} className={`rounded-xl border px-4 py-2 text-sm font-semibold ${view === "assigned" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}>
             Assigned by me

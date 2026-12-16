@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { PageTabs } from '../../../components/ui/PageTabs'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -147,20 +146,7 @@ export function AdminTimelinesPage() {
           {/* Top Sticky Toolbar */}
           <div className="sop-toolbar">
             <div className="sop-toolbar-left">
-              <h1 className="sop-page-title">Services &amp; SOP</h1>
-
-              {/* Service List vs SOP & timeline tabs (shared design tab row) */}
-              <PageTabs
-                ariaLabel="Services sections"
-                value="sop"
-                onChange={(tab) => {
-                  if (tab === 'list') navigate({ to: '/admin/services' as any })
-                }}
-                tabs={[
-                  { value: 'list', label: 'Service List' },
-                  { value: 'sop', label: 'SOP & timeline' },
-                ]}
-              />
+              <h1 className="sop-page-title">SOP &amp; timeline</h1>
 
               {/* Search Input */}
               <div className="sop-search-wrap">

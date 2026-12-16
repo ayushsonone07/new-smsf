@@ -1,0 +1,102 @@
+.voice-settings-backdrop {
+  position: fixed;
+  inset: 0 0 0 244px;
+  overflow: hidden;
+}
+
+.voice-settings-page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 88px);
+  padding: 24px;
+  gap: 20px;
+  background: #f4f7fb;
+}
+
+.voice-settings-page > div {
+  min-height: 620px;
+}
+
+.voice-settings-intro,
+.voice-settings-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid #e0e7f1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+}
+
+.voice-settings-intro-icon,
+.voice-settings-toolbar-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #5145ff, #7774ff);
+  color: #fff;
+}
+
+.voice-settings-intro h1 {
+  margin: 0;
+  color: #142033;
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.voice-settings-intro p,
+.voice-settings-toolbar-copy p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.voice-settings-toolbar {
+  padding: 16px 20px;
+}
+
+.voice-settings-toolbar-icon {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  background: #eef2ff;
+  color: #5548f5;
+}
+
+.voice-settings-toolbar-copy { flex: 1; }
+.voice-settings-toolbar-title { display: flex; align-items: center; gap: 10px; color: #142033; font-size: 16px; }
+.voice-settings-toolbar-title span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: #e8f7fa; color: #08718b; font-size: 12px; font-weight: 700; }
+.voice-settings-back,
+.voice-settings-reload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #dbe4f0;
+  border-radius: 11px;
+  background: #fff;
+  color: #43536a;
+  font: inherit;
+  cursor: pointer;
+}
+.voice-settings-back { width: 42px; padding: 0; }
+.voice-settings-reload:disabled { opacity: .55; cursor: wait; }
+.voice-settings-tabs-page { border-radius: 0; }
+
+@media (max-width: 900px) {
+  .voice-settings-backdrop {
+    left: 0;
+  }
+
+  .voice-settings-page {
+    padding: 16px;
+  }
+  .voice-settings-toolbar { flex-wrap: wrap; }
+  .voice-settings-reload { margin-left: auto; }
+}

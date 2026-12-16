@@ -1,5 +1,5 @@
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { revokeServerSession } from '../../api/auth.api'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 
@@ -13,7 +13,7 @@ import { Icon } from '../head/shared/Icon'
 
 
 import { ChevronDown, CalendarCheck } from 'lucide-react'
-import { NAV_ITEMS, type NavItem, type NavPath } from './adminNav'
+import { NAV_ITEMS, type NavChild, type NavItem, type NavPath } from './adminNav'
 
 import './AdminSidebar.css'
 
@@ -30,10 +30,12 @@ export function AdminSidebar({
   const navigate = useNavigate()
 
   const [panelOpen, setPanelOpen] = useState(false)
-  const [helpSupportOpen, setHelpSupportOpen] = useState(
-    location.pathname.startsWith('/admin/help-support'),
-  )
+  const [navExpansion, setNavExpansion] = useState<Record<string, boolean>>({})
   const footerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setNavExpansion({})
+  }, [location.pathname])
 
   useEffect(() => {
     if (!panelOpen) return
@@ -84,19 +86,77 @@ export function AdminSidebar({
     navigate({ to })
   }
 
+  function toggleNavGroup(key: string, currentlyExpanded: boolean) {
+    setNavExpansion((current) => ({
+      ...current,
+      [key]: !currentlyExpanded,
+    }))
+  }
+
+  function childContainsPath(children: NavChild[], pathname: string): boolean {
+    return children.some((child) =>
+      child.to === pathname || (child.children ? childContainsPath(child.children, pathname) : false),
+    )
+  }
+
+  function renderChildren(children: NavChild[], parentKey: string): ReactNode {
+    return children.map((child, index) => {
+      const ChildIcon = child.icon
+      const key = `${parentKey}/${child.label}-${index}`
+      const childActive = location.pathname === child.to
+      const autoExpanded = Boolean(child.children && childContainsPath(child.children, location.pathname))
+      const expanded = navExpansion[key] ?? autoExpanded
+
+      if (child.children?.length) {
+        return (
+          <div className="nav-nested-group" key={key}>
+            <button
+              type="button"
+              className={`nav-subitem nav-subitem--parent ${childActive ? 'active' : ''}`}
+              aria-expanded={expanded}
+              onClick={() => toggleNavGroup(key, expanded)}
+            >
+              <ChildIcon size={13} strokeWidth={2} aria-hidden="true" />
+              <span>{child.label}</span>
+              <ChevronDown className={`nav-item-chevron ${expanded ? 'is-open' : ''}`} size={13} aria-hidden="true" />
+            </button>
+            {expanded && <div className="nav-submenu nav-submenu--nested">{renderChildren(child.children, key)}</div>}
+          </div>
+        )
+      }
+
+      return (
+        <a
+          key={key}
+          href={child.to}
+          className={`nav-subitem ${childActive ? 'active' : ''}`}
+          aria-current={childActive ? 'page' : undefined}
+          onClick={(event) => {
+            event.preventDefault()
+            handleNavigation(child.to)
+          }}
+        >
+          <ChildIcon size={13} strokeWidth={2} aria-hidden="true" />
+          <span>{child.label}</span>
+        </a>
+      )
+    })
+  }
+
   function renderItem(item: NavItem) {
     const NavIcon = item.icon
     const active = item.isActive(location.pathname)
 
     if (item.children) {
-      const expanded = helpSupportOpen || active
+      const autoExpanded = active || childContainsPath(item.children, location.pathname)
+      const expanded = navExpansion[item.label] ?? autoExpanded
       return (
         <div className="nav-group" key={item.label}>
           <button
             type="button"
             className={`nav-item nav-item--parent ${active ? 'active' : ''}`}
             aria-expanded={expanded}
-            onClick={() => setHelpSupportOpen((value) => !value)}
+            onClick={() => toggleNavGroup(item.label, expanded)}
           >
             <span className="nav-item-tile"><NavIcon className="nav-item-icon" size={15} strokeWidth={1.9} aria-hidden="true" /></span>
             <span className="nav-item-label">{item.label}</span>
@@ -104,25 +164,7 @@ export function AdminSidebar({
           </button>
           {expanded && (
             <div className="nav-submenu">
-              {item.children.map((child) => {
-                const ChildIcon = child.icon
-                const childActive = location.pathname === child.to
-                return (
-                  <a
-                    key={child.to}
-                    href={child.to}
-                    className={`nav-subitem ${childActive ? 'active' : ''}`}
-                    aria-current={childActive ? 'page' : undefined}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      handleNavigation(child.to)
-                    }}
-                  >
-                    <ChildIcon size={13} strokeWidth={2} aria-hidden="true" />
-                    <span>{child.label}</span>
-                  </a>
-                )
-              })}
+              {renderChildren(item.children, item.label)}
             </div>
           )}
         </div>
