@@ -113,6 +113,8 @@ export function ServiceFlowsDirectoryPage() {
     { key: 'WEBSITE_DEPARTMENT', label: 'Website' },
     { key: 'AUTOMATION_DEPARTMENT', label: 'Automation' },
     { key: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
+    { key: 'SMO_DEPARTMENT', label: 'SMO' },
+    { key: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement' },
     { key: 'SUPPORT_DEPARTMENT', label: 'Support' },
     { key: 'SEO_DEPARTMENT', label: 'SEO' },
     { key: 'SALES_DEPARTMENT', label: 'Sales' },
@@ -125,8 +127,8 @@ export function ServiceFlowsDirectoryPage() {
     return Object.entries(flow)
       .map(([k, v]) => ({ key: k, step: v }))
       .sort((a, b) => {
-        const numA = Number(a.step?.stepNumber ?? a.key.replace(/\D/g, '')) || 0
-        const numB = Number(b.step?.stepNumber ?? b.key.replace(/\D/g, '')) || 0
+        const numA = Number(a.step?.order ?? a.step?.stepNumber ?? a.key.replace(/\D/g, '')) || 0
+        const numB = Number(b.step?.order ?? b.step?.stepNumber ?? b.key.replace(/\D/g, '')) || 0
         return numA - numB
       })
   }
