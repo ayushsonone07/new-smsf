@@ -7,7 +7,6 @@ import {
   CreditCard,
   Workflow,
   UsersRound,
-  FileSpreadsheet,
   Target,
   Bell,
   LifeBuoy,
@@ -128,11 +127,10 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
-    to: '/admin/timelines',
+    to: '/admin/services',
     label: 'Services & SOP',
     icon: Workflow,
     roles: ['ADMIN'],
-    // Service List is the first tab of this page, so it has no menu item of its own.
     // '/admin/service-flow' is matched exactly: a prefix match also lit this item on
     // '/admin/service-flows' (Service Flows).
     isActive: (pathname) =>
@@ -143,6 +141,7 @@ export const NAV_ITEMS: NavItem[] = [
       pathname.startsWith('/admin/service-flow/'),
     children: [
       { to: '/admin/services', label: 'Service List', icon: Workflow },
+      { to: '/admin/timelines', label: 'SOP & timeline', icon: Route },
       { to: '/admin/approvals', label: 'SOP Approvals', icon: BadgeCheck },
       { to: '/admin/services/new', label: 'New Service', icon: Building2 },
     ],
@@ -161,14 +160,6 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ClipboardList,
     roles: ['ADMIN'],
     isActive: (pathname) => pathname.startsWith('/admin/customer-details'),
-  },
-  {
-    to: '/admin/department-import',
-    label: 'Department Excel Import',
-    icon: FileSpreadsheet,
-    roles: ['ADMIN'],
-    group: 'Management',
-    isActive: (pathname) => pathname.startsWith('/admin/department-import'),
   },
   {
     to: '/manage-leads',
@@ -231,26 +222,15 @@ export const NAV_ITEMS: NavItem[] = [
       pathname.startsWith('/admin/notification-history'),
   },
   {
-    to: '/admin/bulk-email',
-    label: 'Bulk Email',
-    icon: Mail,
-    roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/bulk-email'),
-  },
-  {
     to: '/admin/voice-campaigns',
     label: 'Voice Campaigns',
     icon: Megaphone,
     roles: ['ADMIN'],
-    isActive: (pathname) => pathname.startsWith('/admin/voice-campaigns') || pathname.startsWith('/admin/campaigns'),
+    isActive: (pathname) => pathname.startsWith('/admin/voice-campaigns') || pathname.startsWith('/admin/campaigns') || pathname.startsWith('/admin/feedback-calls'),
     children: [
       { to: '/admin/voice-campaigns', label: 'Cloud Shop OBD', icon: Megaphone },
-      {
-        to: '/admin/voice-campaigns/airtel-campaign', label: 'Airtel Campaign', icon: PhoneCall,
-        children: [
-          { to: '/admin/feedback-calls', label: 'Feedback Calls', icon: PhoneCall },
-        ],
-      },
+      { to: '/admin/voice-campaigns/airtel-campaign', label: 'Airtel Campaign', icon: PhoneCall },
+      { to: '/admin/feedback-calls', label: 'Feedback Calls', icon: PhoneCall },
       {
         to: '/admin/voice-campaigns', label: 'Setting', icon: Settings,
         children: [
@@ -274,7 +254,7 @@ export const NAV_ITEMS: NavItem[] = [
   })),
   {
     to: '/admin/config',
-    label: 'Configuration',
+    label: 'Other',
     icon: Settings,
     roles: ['ADMIN'],
     group: 'Management',

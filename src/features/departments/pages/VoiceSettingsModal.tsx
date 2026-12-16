@@ -43,11 +43,12 @@ function previewCampaignName(rule: { eventKey?: string; source?: string; campaig
 
 interface VoiceSettingsModalProps {
   isOpen: boolean
+  asPage?: boolean
   onClose: () => void
   onSaved?: () => void
 }
 
-export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsModalProps) {
+export function VoiceSettingsModal({ isOpen, asPage = false, onClose, onSaved }: VoiceSettingsModalProps) {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [testCalling, setTestCalling] = useState(false)
@@ -243,37 +244,68 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
 
   return (
     <div
-      className="voice-settings-backdrop"
+      className={asPage ? 'voice-settings-page' : 'voice-settings-backdrop'}
       style={{
-        zIndex: 9999,
+        zIndex: asPage ? 'auto' : 40,
         backgroundColor: '#f4f7fb',
-        backdropFilter: 'none',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
+        alignItems: 'stretch',
+        justifyContent: 'stretch',
+        flexDirection: asPage ? 'column' : 'row',
+        gap: asPage ? '20px' : 0,
+        padding: asPage ? '24px 28px' : 0,
       }}
     >
+      {asPage && (
+        <section className="voice-settings-intro">
+          <div className="voice-settings-intro-icon"><PhoneCall size={22} /></div>
+          <div>
+            <h1>Voice OBD Settings</h1>
+            <p>Configure Cloudshope voice campaigns, event triggers, API credentials, and test calls.</p>
+          </div>
+        </section>
+      )}
       <div
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '16px',
           width: '100%',
-          maxWidth: '720px',
-          maxHeight: '90vh',
+          maxWidth: 'none',
+          height: asPage ? 'auto' : '100%',
+          maxHeight: 'none',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          flex: asPage ? 1 : undefined,
+          minHeight: asPage ? '620px' : undefined,
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.08)',
           border: '1px solid #e3e9f2',
           overflow: 'hidden',
         }}
       >
+        {asPage && (
+          <div className="voice-settings-toolbar">
+            <button type="button" onClick={onClose} aria-label="Back to voice campaigns" className="voice-settings-back">
+              <X size={18} />
+            </button>
+            <div className="voice-settings-toolbar-icon"><PhoneCall size={19} /></div>
+            <div className="voice-settings-toolbar-copy">
+              <div className="voice-settings-toolbar-title">
+                <strong>Cloudshope Voice Configuration</strong>
+                <span><ShieldCheck size={13} /> SuperAdmin Only</span>
+              </div>
+              <p>Manage event triggers, global credentials, and test calls</p>
+            </div>
+            <button type="button" onClick={loadConfig} disabled={loading} className="voice-settings-reload">
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Reload Settings
+            </button>
+          </div>
+        )}
         {/* Header */}
         <div
           style={{
+            display: asPage ? 'none' : 'flex',
             padding: '18px 24px',
             borderBottom: '1px solid #eff3f8',
-            display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             background: 'linear-gradient(135deg, #1b2738 0%, #0f1b2d 100%)',
@@ -340,6 +372,7 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
 
         {/* Section Tabs */}
         <div
+          className={asPage ? 'voice-settings-tabs voice-settings-tabs-page' : ''}
           style={{
             display: 'flex',
             gap: '8px',
