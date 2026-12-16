@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Check,
-  ChevronDown,
-  ChevronUp,
   FileText,
   Printer,
   ShieldCheck,
@@ -11,7 +9,16 @@ import {
   Tag,
 } from 'lucide-react'
 import { fetchGstinDetails, fetchPlanAmounts } from '../../../api/register-business.api'
-import type { GstAddressDetails, PlanAmount } from '../types/register-business.types'
+import { INDIAN_STATE_CITIES } from '../../../constants/indianStateCities'
+import { formatApiDate } from '../../../utils/displayDate'
+import type { PlanAmount } from '../types/register-business.types'
+import {
+  EMPTY_GST_AUTOFILL,
+  fullAddress,
+  gstAutofillFrom,
+  isValidGstin,
+  mergeAutofill,
+} from '../gstAutofill'
 import {
   createNewRegisterCheckout,
   validateNewRegisterCoupon,
@@ -26,7 +33,21 @@ declare global {
   }
 }
 
-const STEPS = ['Package & details', 'Purchase', 'Confirmation'] as const
+/* The shared list has no cities for the smaller union territories, but they can be billed too. */
+const STATES = [
+  ...Object.keys(INDIAN_STATE_CITIES),
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Lakshadweep',
+].sort()
+
+const LABEL = 'block text-xs font-medium text-slate-600 mb-1'
+const INPUT = 'w-full h-9 rounded-lg border border-slate-300 px-3 text-xs'
+
+const monthsText = (count: number) => `${count} ${count === 1 ? 'month' : 'months'}`
+
+const digitsOnly = (value: string, max: number) => value.replace(/\D/g, '').slice(0, max)
 
 const inr = (n: number) =>
   '₹' +
@@ -53,6 +74,58 @@ function resolvePlanBaseAmount(plan: PlanAmount | undefined): number {
   return (Number(plan.amount) || 0) + (Number(plan.additionalAmount) || 0)
 }
 
+function TextField({
+  label,
+  onChange,
+  ...input
+}: {
+  label: string
+  onChange: (value: string) => void
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'>) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL}>{label}</label>
+      <input {...input} id={id} onChange={(e) => onChange(e.target.value)} className={INPUT} />
+    </div>
+  )
+}
+
+function ChoiceField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: ReadonlyArray<readonly [NoInfer<T>, string]>
+  onChange: (value: NoInfer<T>) => void
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <span className={LABEL}>{label}</span>
+      <div className="flex gap-2">
+        {options.map(([option, text]) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={value === option}
+            onClick={() => onChange(option)}
+            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
+              value === option
+                ? 'border-blue-600 bg-blue-50 text-blue-700'
+                : 'border-slate-300 bg-white text-slate-600'
+            }`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function NewRegisterPage() {
   const plansQuery = useQuery({
     queryKey: ['new-register', 'plan-amounts'],
@@ -66,15 +139,12 @@ export function NewRegisterPage() {
 
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [selectedPlanId, setSelectedPlanId] = useState('')
+  const [plansOpen, setPlansOpen] = useState(false)
   const [exploreOpen, setExploreOpen] = useState(false)
 
   // Billing / GST
   const [billUsing, setBillUsing] = useState<'gstin' | 'address'>('gstin')
   const [gstin, setGstin] = useState('')
-  const [gstMsg, setGstMsg] = useState('')
-  const [gstError, setGstError] = useState('')
-  const [gstState, setGstState] = useState('')
-  const [gstAddress, setGstAddress] = useState<GstAddressDetails | null>(null)
   const [completeAddress, setCompleteAddress] = useState('')
 
   // Customer & business
@@ -83,23 +153,22 @@ export function NewRegisterPage() {
   const [email, setEmail] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [city, setCity] = useState('')
+  const [state, setState] = useState('')
   const [zipCode, setZipCode] = useState('')
   const [onboardingCity, setOnboardingCity] = useState<'Jabalpur' | 'Delhi'>('Jabalpur')
   const [websiteRequired, setWebsiteRequired] = useState<'yes' | 'no'>('yes')
   const [isWebinarClient, setIsWebinarClient] = useState<'YES' | 'NO'>('NO')
-  const [serviceMonth, setServiceMonth] = useState('12')
   const [remark, setRemark] = useState('')
 
-  // Sales & lead
+  // Sales person, optional
   const [salesPersonName, setSalesPersonName] = useState('')
-  const [leadType, setLeadType] = useState('')
-  const [source, setSource] = useState('')
-  const [groupLink, setGroupLink] = useState('')
+  const [salesPersonPhone, setSalesPersonPhone] = useState('')
+  const [salesEmployeeId, setSalesEmployeeId] = useState('')
 
-  // Step 2 coupon & payment
+  // Coupon (shared by the step 1 and step 2 summaries) & payment
+  const [couponOpen, setCouponOpen] = useState(false)
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<NewRegisterCouponResult | null>(null)
-  const [couponMsg, setCouponMsg] = useState('')
   const [couponError, setCouponError] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
   const [formError, setFormError] = useState('')
@@ -110,81 +179,68 @@ export function NewRegisterPage() {
   const [docTab, setDocTab] = useState<'proposal' | 'invoice'>('proposal')
   const [invoiceGenerated, setInvoiceGenerated] = useState(false)
 
-  useEffect(() => {
-    if (!selectedPlanId && availablePlans.length > 0) {
-      setSelectedPlanId(availablePlans[0].planTypeId)
-      if (availablePlans[0].durationMonths) {
-        setServiceMonth(String(availablePlans[0].durationMonths))
-      }
-    }
-  }, [availablePlans, selectedPlanId])
-
   const selectedPlan = useMemo(
     () => availablePlans.find((p) => p.planTypeId === selectedPlanId) ?? availablePlans[0],
     [availablePlans, selectedPlanId],
   )
 
-  const handlePlanChange = (id: string) => {
-    setSelectedPlanId(id)
-    const found = availablePlans.find((p) => p.planTypeId === id)
-    if (found?.durationMonths) setServiceMonth(String(found.durationMonths))
-  }
+  const durationMonths = selectedPlan?.durationMonths || 12
 
   // GSTIN lookup via SMSB GET /api/gstin/{gstin}
+  const normalizedGstin = gstin.trim().toUpperCase()
+  const gstinQuery = useQuery({
+    queryKey: ['register-business', 'gstin', normalizedGstin],
+    queryFn: () => fetchGstinDetails(normalizedGstin),
+    enabled: billUsing === 'gstin' && isValidGstin(normalizedGstin),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const gstDetails = gstinQuery.data
+
+  /* GSTIN the form was last filled for, and the values it put there. */
+  const gstFilledFor = useRef('')
+  const gstAutofill = useRef(EMPTY_GST_AUTOFILL)
+
   useEffect(() => {
-    const clean = gstin.trim().toUpperCase()
-    if (billUsing !== 'gstin' || clean.length !== 15) {
-      setGstMsg('')
-      setGstError('')
-      setGstAddress(null)
-      return
-    }
-    let active = true
-    setGstMsg('Fetching GST details...')
-    setGstError('')
-    fetchGstinDetails(clean)
-      .then((res) => {
-        if (!active) return
-        if (res.legal_name) setOwnerName((prev) => prev || res.legal_name || '')
-        if (res.trade_name) setBusinessName((prev) => prev || res.trade_name || '')
-        if (res.address_details?.city) setCity((prev) => prev || res.address_details?.city || '')
-        const pin = res.pincode || res.address_details?.pincode
-        if (pin) setZipCode((prev) => prev || pin || '')
-        if (res.address_details?.state) setGstState(res.address_details.state)
-        if (res.address) setCompleteAddress(res.address)
-        if (res.address_details) {
-          setGstAddress({
-            buildingNumber: res.address_details.building_number || '',
-            buildingName: res.address_details.building_name || '',
-            floor: res.address_details.floor || '',
-            street: res.address_details.street || '',
-            locality: res.address_details.locality || '',
-            district: res.address_details.district || '',
-            city: res.address_details.city || '',
-            state: res.address_details.state || '',
-            pincode: pin || '',
-            landmark: res.address_details.landmark || '',
-          })
-        }
-        setGstMsg('✓ Filled from GST portal — name, business, address and PIN')
-      })
-      .catch((err) => {
-        if (!active) return
-        setGstMsg('')
-        setGstAddress(null)
-        setGstError(err instanceof Error ? err.message : 'Unable to fetch GSTIN details')
-      })
-    return () => {
-      active = false
-    }
-  }, [gstin, billUsing])
+    if (billUsing !== 'gstin' || gstFilledFor.current === normalizedGstin) return
+    if (!gstDetails && !gstFilledFor.current) return
+
+    // Another GSTIN: its details replace the old ones, or clear them until they arrive.
+    const previous = gstAutofill.current
+    const next = gstDetails ? gstAutofillFrom(gstDetails) : EMPTY_GST_AUTOFILL
+    gstFilledFor.current = gstDetails ? normalizedGstin : ''
+    gstAutofill.current = next
+
+    setOwnerName((current) => mergeAutofill(current, previous.ownerName, next.ownerName))
+    setBusinessName((current) => mergeAutofill(current, previous.businessName, next.businessName))
+    setCity((current) => mergeAutofill(current, previous.city, next.city))
+    setState((current) => mergeAutofill(current, previous.state, next.state))
+    setZipCode((current) => mergeAutofill(current, previous.pincode, next.pincode))
+    setCompleteAddress((current) =>
+      mergeAutofill(current, previous.completeAddress, next.completeAddress),
+    )
+  }, [billUsing, normalizedGstin, gstDetails])
+
+  const gstMsg = gstinQuery.isFetching
+    ? 'Fetching GST details...'
+    : gstDetails
+      ? '✓ Filled from GST portal. Please check the details.'
+      : ''
+  const gstError =
+    normalizedGstin.length === 15 && !isValidGstin(normalizedGstin)
+      ? 'This is not a valid GSTIN. Please check it for a typing mistake.'
+      : gstinQuery.isError && !gstinQuery.isFetching
+        ? gstinQuery.error instanceof Error
+          ? gstinQuery.error.message
+          : 'Unable to fetch GSTIN details'
+        : ''
 
   const isInterState = useMemo(() => {
-    const s = gstState.trim().toLowerCase()
+    const s = state.trim().toLowerCase()
     if (!s) return false
     const home = onboardingCity === 'Delhi' ? 'delhi' : 'madhya pradesh'
     return s !== home
-  }, [gstState, onboardingCity])
+  }, [state, onboardingCity])
 
   const pricing = useMemo(() => {
     const base = resolvePlanBaseAmount(selectedPlan)
@@ -205,15 +261,15 @@ export function NewRegisterPage() {
 
   const expiryText = useMemo(() => {
     const d = new Date()
-    d.setMonth(d.getMonth() + (Number(serviceMonth) || selectedPlan?.durationMonths || 12))
+    d.setMonth(d.getMonth() + durationMonths)
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-  }, [serviceMonth, selectedPlan])
+  }, [durationMonths])
 
   const handleContinueToPurchase = () => {
     setFormError('')
     if (!selectedPlan) return setFormError('Please select a package.')
-    if (!ownerName.trim() || !businessName.trim() || !city.trim()) {
-      return setFormError('Please fill Owner Name, Business Name, and City.')
+    if (!ownerName.trim() || !businessName.trim() || !city.trim() || !state) {
+      return setFormError('Please fill Owner Name, Business Name, City, and State.')
     }
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       return setFormError('Please enter a valid email address.')
@@ -222,6 +278,9 @@ export function NewRegisterPage() {
     if (digits.length !== 10) {
       return setFormError('Please enter a valid 10-digit mobile number.')
     }
+    if (salesPersonPhone && salesPersonPhone.length !== 10) {
+      return setFormError('Sales person number must be 10 digits, or leave it empty.')
+    }
     setStep(2)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -229,7 +288,6 @@ export function NewRegisterPage() {
   const handleApplyCoupon = async () => {
     const code = couponInput.trim().toUpperCase()
     setCouponError('')
-    setCouponMsg('')
     if (!code) {
       setAppliedCoupon(null)
       return
@@ -238,13 +296,19 @@ export function NewRegisterPage() {
     try {
       const coupon = await validateNewRegisterCoupon(code)
       setAppliedCoupon(coupon)
-      setCouponMsg(`✓ ${coupon.code} applied — ${coupon.discountPercent}% off on base price`)
     } catch (err) {
       setAppliedCoupon(null)
       setCouponError(err instanceof Error ? err.message : 'Invalid coupon code.')
     } finally {
       setCouponLoading(false)
     }
+  }
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null)
+    setCouponInput('')
+    setCouponError('')
+    setCouponOpen(false)
   }
 
   const handlePayNow = async () => {
@@ -264,15 +328,14 @@ export function NewRegisterPage() {
         city: city.trim(),
         zipCode: zipCode.trim(),
         gstin: billUsing === 'gstin' ? gstin.trim().toUpperCase() : '',
-        completeAddress: completeAddress.trim(),
+        completeAddress: fullAddress(completeAddress, city, state, zipCode),
+        state,
         onboardingCity,
         websiteRequired,
         isWebinarClient,
-        serviceMonth,
         salesPersonName: salesPersonName.trim(),
-        leadType,
-        source,
-        groupLink: groupLink.trim(),
+        salesPersonPhone,
+        salesEmployeeId: salesEmployeeId.trim(),
         remark: remark.trim(),
       })
 
@@ -334,441 +397,335 @@ export function NewRegisterPage() {
     }
   }
 
+  /* Shown in step 1 and again beside the payment button. */
+  const couponBox = appliedCoupon ? (
+      <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+        <span className="flex items-center gap-1.5 font-semibold">
+          <Tag className="h-3.5 w-3.5" />
+          {appliedCoupon.code} applied ({appliedCoupon.discountPercent}% off)
+        </span>
+        <button
+          type="button"
+          onClick={handleRemoveCoupon}
+          className="font-semibold text-slate-600 underline hover:text-slate-900 cursor-pointer"
+        >
+          Remove
+        </button>
+      </div>
+    ) : couponOpen ? (
+      <form
+        className="space-y-1.5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void handleApplyCoupon()
+        }}
+      >
+        <div className="flex gap-2">
+          <input
+            autoFocus
+            aria-label="Coupon code"
+            value={couponInput}
+            onChange={(e) => {
+              setCouponInput(e.target.value.toUpperCase())
+              setCouponError('')
+            }}
+            placeholder="Enter coupon code"
+            className="min-w-0 flex-1 h-9 rounded-lg border border-slate-300 px-3 text-xs uppercase"
+          />
+          <button
+            type="submit"
+            disabled={couponLoading || !couponInput.trim()}
+            className="rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-black disabled:opacity-50 cursor-pointer"
+          >
+            {couponLoading ? 'Checking...' : 'Apply'}
+          </button>
+        </div>
+        {couponError && (
+          <p role="alert" className="text-xs font-medium text-rose-600">
+            {couponError}
+          </p>
+        )}
+      </form>
+    ) : (
+      <button
+        type="button"
+        onClick={() => setCouponOpen(true)}
+        className="flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+      >
+        <Tag className="h-3.5 w-3.5" />
+        Have a coupon code?
+      </button>
+  )
+
   return (
     <div className="min-h-screen bg-[#f4f6fa] text-slate-900">
-      {/* Top sticky bar */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <img src="/mbg-card-logo.svg" alt="MBG Card" className="h-8 w-8 rounded-lg" />
-            <div>
-              <div className="text-sm font-bold text-slate-900">Client Onboarding</div>
-              <div className="text-[11px] text-slate-500">New customer registration</div>
-            </div>
-          </div>
-
-          <nav className="flex items-center gap-2">
-            {STEPS.map((label, idx) => {
-              const num = idx + 1
-              const active = step === num
-              const done = step > num
-              return (
-                <div key={label} className="flex items-center gap-2 text-xs">
-                  {idx > 0 && <span className="h-px w-5 bg-slate-200" />}
-                  <span
-                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                      done
-                        ? 'bg-emerald-600 text-white'
-                        : active
-                          ? 'bg-slate-900 text-white'
-                          : 'border border-slate-300 bg-white text-slate-500'
-                    }`}
-                  >
-                    {done ? '✓' : num}
-                  </span>
-                  <span className={active ? 'font-semibold text-slate-900' : 'text-slate-500'}>
-                    {label}
-                  </span>
-                </div>
-              )
-            })}
-          </nav>
-        </div>
-      </header>
-
       <main className="mx-auto max-w-6xl px-4 py-6">
+        <img src="/mbg-card-logo.svg" alt="MBG Card" className="mb-4 h-14 w-auto" />
         {/* STEP 1 */}
         {step === 1 && (
-          <>
-            <div className="mb-4">
-              <h1 className="text-xl font-bold text-slate-900">Customer onboarding</h1>
-              <p className="text-xs text-slate-500">
-                Select a package, capture customer and billing details, then proceed to secure checkout.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[340px_minmax(0,1fr)] items-start">
+            <h1 className="sr-only">New customer registration</h1>
 
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
-              <div className="space-y-4">
-                {/* 1. Package */}
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">
-                      1
-                    </span>
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Package</h2>
-                      <p className="text-xs text-slate-500">Select the plan configured by SuperAdmin</p>
-                    </div>
-                  </div>
-
-                  <select
-                    value={selectedPlan?.planTypeId ?? ''}
-                    disabled={plansQuery.isLoading}
-                    onChange={(e) => handlePlanChange(e.target.value)}
-                    className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
-                  >
-                    {availablePlans.map((p) => {
-                      const b = resolvePlanBaseAmount(p)
-                      const g = Math.round(b * 1.18)
-                      return (
-                        <option key={p.planTypeId} value={p.planTypeId}>
-                          {p.planName} — ₹{g.toLocaleString('en-IN')} · {p.durationMonths || 12} mo
-                        </option>
-                      )
-                    })}
-                  </select>
-
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Prices shown are base + 18% GST</span>
-                    <button
-                      type="button"
-                      onClick={() => setExploreOpen((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-200 cursor-pointer"
-                    >
-                      <span>{exploreOpen ? 'Hide' : 'View'}</span>
-                      {exploreOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    </button>
-                  </div>
-
-                  {exploreOpen && selectedPlan && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-2">
-                      <div className="grid grid-cols-[120px_1fr] gap-2">
-                        <span className="text-slate-500">Package name</span>
-                        <span className="font-semibold text-slate-900">{selectedPlan.planName}</span>
-                        <span className="text-slate-500">Price</span>
-                        <span className="font-semibold">{inr(resolvePlanBaseAmount(selectedPlan))} + 18% GST</span>
-                        <span className="text-slate-500">Duration</span>
-                        <span>{selectedPlan.durationMonths || 12} months (Expires {expiryText})</span>
-                        <span className="text-slate-500">Features</span>
-                        <div className="flex flex-wrap gap-1">
-                          {selectedPlan.featureList && selectedPlan.featureList.length > 0 ? (
-                            selectedPlan.featureList.map((f) => (
-                              <span key={f} className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                                {f}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-slate-400">Standard package features</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </section>
-
-                {/* 2. Customer & business */}
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">
-                      2
-                    </span>
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Customer &amp; business</h2>
-                      <p className="text-xs text-slate-500">Enter GSTIN to autofill details from the GST portal</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Bill using</label>
-                      <div className="flex gap-2">
-                        {(['gstin', 'address'] as const).map((mode) => (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setBillUsing(mode)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              billUsing === mode
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {mode === 'gstin' ? 'GSTIN' : 'Address'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {billUsing === 'gstin' ? (
-                      <div>
-                        <label className="block text-xs font-medium text-slate-600 mb-1">GSTIN</label>
-                        <input
-                          maxLength={15}
-                          value={gstin}
-                          onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                          placeholder="15-character GSTIN"
-                          className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs uppercase"
-                        />
-                        {gstMsg && <p className="mt-1 text-[11px] text-emerald-700">{gstMsg}</p>}
-                        {gstError && <p className="mt-1 text-[11px] text-rose-600">{gstError}</p>}
-                      </div>
-                    ) : (
-                      <div>
-                        <label className="block text-xs font-medium text-slate-600 mb-1">Complete address</label>
-                        <input
-                          value={completeAddress}
-                          onChange={(e) => setCompleteAddress(e.target.value)}
-                          placeholder="Full billing address"
-                          className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                        />
-                      </div>
-                    )}
-
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Owner / client name *</label>
-                      <input
-                        value={ownerName}
-                        onChange={(e) => setOwnerName(e.target.value)}
-                        placeholder="Full name"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Business name *</label>
-                      <input
-                        value={businessName}
-                        onChange={(e) => setBusinessName(e.target.value)}
-                        placeholder="Registered business name"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Email address *</label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@company.com"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Mobile number *</label>
-                      <input
-                        maxLength={10}
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        placeholder="10-digit mobile number"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">City *</label>
-                      <input
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder="City"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">PIN / ZIP code</label>
-                      <input
-                        maxLength={6}
-                        value={zipCode}
-                        onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="482001"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Onboarding city</label>
-                      <div className="flex gap-2">
-                        {(['Jabalpur', 'Delhi'] as const).map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setOnboardingCity(c)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              onboardingCity === c
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {c}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Website included</label>
-                      <div className="flex gap-2">
-                        {(['yes', 'no'] as const).map((w) => (
-                          <button
-                            key={w}
-                            type="button"
-                            onClick={() => setWebsiteRequired(w)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              websiteRequired === w
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {w === 'yes' ? 'Yes' : 'No'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Webinar client</label>
-                      <div className="flex gap-2">
-                        {(['YES', 'NO'] as const).map((w) => (
-                          <button
-                            key={w}
-                            type="button"
-                            onClick={() => setIsWebinarClient(w)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              isWebinarClient === w
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {w === 'YES' ? 'Yes' : 'No'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Service duration (months)</label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={serviceMonth}
-                        onChange={(e) => setServiceMonth(e.target.value)}
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    {billUsing === 'gstin' && gstAddress && (
-                      <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                        <div className="text-[11px] font-semibold text-slate-600">GST address (auto-fetched)</div>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                          {(Object.keys(gstAddress) as (keyof GstAddressDetails)[]).map((field) => (
-                            <div key={field}>
-                              <label className="block text-[10px] font-medium text-slate-500 mb-0.5 capitalize">
-                                {field}
-                              </label>
-                              <input
-                                value={gstAddress[field]}
-                                onChange={(e) => {
-                                  const val = e.target.value
-                                  setGstAddress((prev) => (prev ? { ...prev, [field]: val } : prev))
-                                  if (field === 'state') setGstState(val)
-                                }}
-                                className="w-full h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Remark (optional)</label>
-                      <textarea
-                        rows={2}
-                        value={remark}
-                        onChange={(e) => setRemark(e.target.value)}
-                        placeholder="Any additional information"
-                        className="w-full rounded-lg border border-slate-300 p-2.5 text-xs"
-                      />
-                    </div>
-                  </div>
-                </section>
-
-                {/* 3. Sales & lead */}
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">
-                      3
-                    </span>
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Sales &amp; lead</h2>
-                      <p className="text-xs text-slate-500">Internal tracking</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Sales person</label>
-                      <input
-                        value={salesPersonName}
-                        onChange={(e) => setSalesPersonName(e.target.value)}
-                        placeholder="Name"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Lead type</label>
-                      <input
-                        type="text"
-                        value={leadType}
-                        onChange={(e) => setLeadType(e.target.value)}
-                        placeholder="e.g. Hot, Warm, Cold, Inbound"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Source</label>
-                      <input
-                        type="text"
-                        value={source}
-                        onChange={(e) => setSource(e.target.value)}
-                        placeholder="e.g. Website, Referral, Webinar"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">WhatsApp group invite link</label>
-                      <input
-                        value={groupLink}
-                        onChange={(e) => setGroupLink(e.target.value)}
-                        placeholder="https://chat.whatsapp.com/..."
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                  </div>
-                </section>
-              </div>
-
-              {/* Sticky Step 1 summary */}
-              <aside className="sticky top-20 rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Selected plan</div>
-                <div className="text-sm font-bold text-slate-900">
-                  {selectedPlan?.planName || 'Loading plans...'}
-                </div>
-                <div className="space-y-1.5 text-xs border-t border-slate-100 pt-3">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Duration</span>
-                    <span className="font-medium">{serviceMonth || 12} months</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Expires</span>
-                    <span className="font-medium">{expiryText}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Base price</span>
-                    <span className="font-medium">{inr(pricing.base)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">GST (18%)</span>
-                    <span className="font-medium">{inr(pricing.base * 0.18)}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold">
-                    <span>Total</span>
-                    <span>{inr(pricing.base * 1.18)}</span>
-                  </div>
-                </div>
+            <div className="space-y-4 lg:sticky lg:top-6">
+              {/* Package: what is being bought and for how much */}
+              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                <h2 className="text-sm font-semibold text-slate-900">Package</h2>
 
                 <button
                   type="button"
+                  aria-expanded={plansOpen}
+                  disabled={availablePlans.length < 2}
+                  onClick={() => setPlansOpen((open) => !open)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-left enabled:cursor-pointer enabled:hover:border-blue-600"
+                >
+                  <span className="block text-sm font-bold text-slate-900">
+                    {selectedPlan?.planName ?? (plansQuery.isLoading ? 'Loading plans...' : plansQuery.isError ? 'Plans could not be loaded' : 'No plan available')}
+                  </span>
+                  {selectedPlan && (
+                    <span className="block text-xs text-slate-500">
+                      {monthsText(durationMonths)}{availablePlans.length > 1 && ' · Click to change plan'}
+                    </span>
+                  )}
+                </button>
+
+                {plansOpen && (
+                  <ul className="max-h-72 space-y-1.5 overflow-y-auto" aria-label="Available plans">
+                    {availablePlans.map((plan) => {
+                      const selected = plan.planTypeId === selectedPlan?.planTypeId
+                      return (
+                        <li key={plan.planTypeId}>
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setSelectedPlanId(plan.planTypeId)
+                              setPlansOpen(false)
+                            }}
+                            className={`w-full rounded-lg border px-3 py-2 text-left text-xs cursor-pointer ${
+                              selected
+                                ? 'border-blue-600 bg-blue-50'
+                                : 'border-slate-200 bg-white hover:bg-slate-50'
+                            }`}
+                          >
+                            <span className="block font-semibold text-slate-900">{plan.planName}</span>
+                            <span className="text-slate-500">
+                              {inr(resolvePlanBaseAmount(plan))} + GST · {monthsText(plan.durationMonths || 12)}
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+
+                {selectedPlan && (
+                  <button
+                    type="button"
+                    aria-expanded={exploreOpen}
+                    onClick={() => setExploreOpen((open) => !open)}
+                    className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                  >
+                    {exploreOpen ? 'Hide details' : 'View what is included'}
+                  </button>
+                )}
+                {exploreOpen && selectedPlan && (
+                  <ul className="space-y-1.5 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+                    {selectedPlan.featureList && selectedPlan.featureList.length > 0 ? (
+                      selectedPlan.featureList.map((feature) => (
+                        <li key={feature} className="flex gap-2">
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          <span>{feature}</span>
+                        </li>
+                      ))
+                    ) : (
+                      <li className="text-slate-500">No feature list is added to this plan yet.</li>
+                    )}
+                  </ul>
+                )}
+
+                {plansQuery.isError && (
+                  <button
+                    type="button"
+                    onClick={() => void plansQuery.refetch()}
+                    className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                  >
+                    {plansQuery.isFetching ? 'Trying again...' : 'Try again'}
+                  </button>
+                )}
+
+                {selectedPlan && (
+                  <>
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Plan runs until</span>
+                        <span className="font-medium">{expiryText}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Base price</span>
+                        <span className="font-medium">{inr(pricing.base)}</span>
+                      </div>
+                      {pricing.discount > 0 && (
+                        <div className="flex justify-between text-emerald-700">
+                          <span>Coupon ({appliedCoupon?.code})</span>
+                          <span className="font-medium">−{inr(pricing.discount)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">GST (18%)</span>
+                        <span className="font-medium">{inr(pricing.totalGst)}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold">
+                        <span>Total</span>
+                        <span>{inr(pricing.total)}</span>
+                      </div>
+                      {pricing.savings > 0.01 && (
+                        <p className="text-right font-medium text-emerald-700">You save {inr(pricing.savings)}</p>
+                      )}
+                    </div>
+
+                    {couponBox}
+                  </>
+                )}
+              </section>
+
+              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Sales person <span className="font-normal text-slate-500">(optional)</span>
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="col-span-2">
+                    <TextField label="Name" maxLength={120} value={salesPersonName} onChange={setSalesPersonName} placeholder="Sales person name" />
+                  </div>
+                  <TextField
+                    label="Number"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={salesPersonPhone}
+                    onChange={(value) => setSalesPersonPhone(digitsOnly(value, 10))}
+                    placeholder="10-digit number"
+                  />
+                  <TextField label="Employee ID" maxLength={40} value={salesEmployeeId} onChange={setSalesEmployeeId} placeholder="Employee ID" />
+                </div>
+              </section>
+            </div>
+
+            <div className="space-y-4">
+              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+                <h2 className="text-sm font-semibold text-slate-900">Customer &amp; business</h2>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <ChoiceField
+                    label="Bill using"
+                    value={billUsing}
+                    options={[['gstin', 'GSTIN'], ['address', 'Address']]}
+                    onChange={setBillUsing}
+                  />
+                  {billUsing === 'gstin' ? (
+                    <div>
+                      <label htmlFor="nr-gstin" className={LABEL}>GSTIN</label>
+                      <input
+                        id="nr-gstin"
+                        maxLength={15}
+                        value={gstin}
+                        onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                        placeholder="15-character GSTIN"
+                        className={`${INPUT} uppercase`}
+                      />
+                      {gstMsg && <p className="mt-1 text-[11px] text-emerald-700">{gstMsg}</p>}
+                      {gstError && <p className="mt-1 text-[11px] text-rose-600">{gstError}</p>}
+                    </div>
+                  ) : (
+                    <div className="hidden sm:block" />
+                  )}
+
+                  <TextField label="Owner / client name *" value={ownerName} onChange={setOwnerName} placeholder="Full name" />
+                  <TextField label="Business name *" value={businessName} onChange={setBusinessName} placeholder="Registered business name" />
+                  <TextField label="Email address *" type="email" value={email} onChange={setEmail} placeholder="name@company.com" />
+                  <TextField
+                    label="Mobile number *"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={phoneNumber}
+                    onChange={(value) => setPhoneNumber(digitsOnly(value, 10))}
+                    placeholder="10-digit mobile number"
+                  />
+                  <div className="sm:col-span-2">
+                    <label htmlFor="nr-address" className={LABEL}>Complete address</label>
+                    <textarea
+                      id="nr-address"
+                      rows={2}
+                      value={completeAddress}
+                      onChange={(e) => setCompleteAddress(e.target.value)}
+                      placeholder="Building, street, area"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <TextField label="City *" value={city} onChange={setCity} placeholder="City" />
+                  <div>
+                    <label htmlFor="nr-state" className={LABEL}>State *</label>
+                    <select
+                      id="nr-state"
+                      value={state}
+                      onChange={(e) => setState(e.target.value)}
+                      className={`${INPUT} bg-white`}
+                    >
+                      <option value="">Select state</option>
+                      {state && !STATES.includes(state) && <option value={state}>{state}</option>}
+                      {STATES.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </div>
+                  <TextField
+                    label="PIN code"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={zipCode}
+                    onChange={(value) => setZipCode(digitsOnly(value, 6))}
+                    placeholder="482001"
+                  />
+                  <ChoiceField
+                    label="Onboarding city"
+                    value={onboardingCity}
+                    options={[['Jabalpur', 'Jabalpur'], ['Delhi', 'Delhi']]}
+                    onChange={setOnboardingCity}
+                  />
+                  <ChoiceField
+                    label="Website included"
+                    value={websiteRequired}
+                    options={[['yes', 'Yes'], ['no', 'No']]}
+                    onChange={setWebsiteRequired}
+                  />
+                  <ChoiceField
+                    label="Webinar client"
+                    value={isWebinarClient}
+                    options={[['YES', 'Yes'], ['NO', 'No']]}
+                    onChange={setIsWebinarClient}
+                  />
+                  <div className="sm:col-span-2">
+                    <label htmlFor="nr-remark" className={LABEL}>Remark (optional)</label>
+                    <textarea
+                      id="nr-remark"
+                      rows={2}
+                      value={remark}
+                      onChange={(e) => setRemark(e.target.value)}
+                      placeholder="Any additional information"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                {formError && <p role="alert" className="text-xs font-medium text-rose-600">{formError}</p>}
+                <button
+                  type="button"
                   onClick={handleContinueToPurchase}
-                  className="w-full rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-black cursor-pointer"
+                  className="rounded-lg bg-slate-900 px-6 py-2.5 text-xs font-semibold text-white hover:bg-black cursor-pointer"
                 >
                   Continue to purchase →
                 </button>
-                {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
-              </aside>
+              </div>
             </div>
-          </>
+          </div>
         )}
 
         {/* STEP 2 */}
@@ -777,7 +734,7 @@ export function NewRegisterPage() {
             <div className="mb-4">
               <h1 className="text-xl font-bold text-slate-900">Review &amp; secure checkout</h1>
               <p className="text-xs text-slate-500">
-                Verify the order summary, apply a coupon and complete payment via Razorpay. Customer is registered only after payment succeeds.
+                Check the details and complete payment via Razorpay. Customer is registered only after payment succeeds.
               </p>
             </div>
 
@@ -793,8 +750,14 @@ export function NewRegisterPage() {
                     <div><span className="text-slate-500">Business:</span> <strong>{businessName}</strong></div>
                     <div><span className="text-slate-500">Email:</span> {email}</div>
                     <div><span className="text-slate-500">Phone:</span> {phoneNumber}</div>
-                    <div><span className="text-slate-500">City / PIN:</span> {city} {zipCode ? `· ${zipCode}` : ''}</div>
+                    <div><span className="text-slate-500">Address:</span> {fullAddress(completeAddress, city, state, zipCode)}</div>
                     <div><span className="text-slate-500">Onboarding:</span> {onboardingCity}</div>
+                    {(salesPersonName || salesPersonPhone || salesEmployeeId) && (
+                      <div>
+                        <span className="text-slate-500">Sales person:</span>{' '}
+                        {[salesPersonName, salesPersonPhone, salesEmployeeId].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -804,37 +767,12 @@ export function NewRegisterPage() {
                     <span>Package</span>
                   </div>
                   <div className="text-xs space-y-1">
-                    <div><span className="text-slate-500">Plan:</span> <strong>{selectedPlan.planName}</strong> ({serviceMonth} months · Expires {expiryText})</div>
+                    <div><span className="text-slate-500">Plan:</span> <strong>{selectedPlan.planName}</strong> ({monthsText(durationMonths)} · Runs until {expiryText})</div>
                   </div>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <Tag className="h-4 w-4 text-blue-600" />
-                    <span>Coupon code</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      value={couponInput}
-                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Enter coupon code (from SuperAdmin Coupons)"
-                      className="flex-1 h-9 rounded-lg border border-slate-300 px-3 text-xs uppercase"
-                    />
-                    <button
-                      type="button"
-                      disabled={couponLoading}
-                      onClick={handleApplyCoupon}
-                      className="rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-black cursor-pointer"
-                    >
-                      {couponLoading ? 'Checking...' : 'Apply'}
-                    </button>
-                  </div>
-                  {couponMsg && <p className="text-xs font-medium text-emerald-700">{couponMsg}</p>}
-                  {couponError && <p className="text-xs font-medium text-rose-600">{couponError}</p>}
                 </div>
               </div>
 
-              <aside className="sticky top-20 rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+              <aside className="lg:sticky lg:top-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment summary</div>
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between">
@@ -879,6 +817,8 @@ export function NewRegisterPage() {
                     <span>{inr(pricing.total)}</span>
                   </div>
                 </div>
+
+                {couponBox}
 
                 <button
                   type="button"
@@ -932,7 +872,7 @@ export function NewRegisterPage() {
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-3.5">
                 <div className="text-[11px] text-slate-500">Valid till</div>
-                <div className="text-xs font-bold text-slate-900">{verifiedResult.expirationDate || expiryText}</div>
+                <div className="text-xs font-bold text-slate-900">{formatApiDate(verifiedResult.expirationDate) || expiryText}</div>
               </div>
             </div>
 
@@ -982,10 +922,17 @@ export function NewRegisterPage() {
                       <div><span className="text-slate-500">Email:</span> {email}</div>
                       <div><span className="text-slate-500">Phone:</span> {phoneNumber}</div>
                       <div><span className="text-slate-500">Package:</span> {selectedPlan.planName}</div>
+                      <div><span className="text-slate-500">Runs until:</span> {formatApiDate(verifiedResult.expirationDate) || expiryText} ({monthsText(durationMonths)})</div>
                       <div><span className="text-slate-500">Payment Ref:</span> {verifiedResult.paymentId}</div>
                     </div>
 
                     <div className="rounded-lg bg-slate-50 p-3 space-y-1">
+                      {Number(verifiedResult.pricing.discountAmount) > 0 && (
+                        <>
+                          <div className="flex justify-between"><span>Base Price</span><span>{inr(Number(verifiedResult.pricing.baseAmount))}</span></div>
+                          <div className="flex justify-between"><span>Coupon ({verifiedResult.pricing.couponCode})</span><span>−{inr(Number(verifiedResult.pricing.discountAmount))}</span></div>
+                        </>
+                      )}
                       <div className="flex justify-between"><span>Taxable Base</span><span>{inr(Number(verifiedResult.pricing.taxableBase))}</span></div>
                       <div className="flex justify-between"><span>Total GST (18%)</span><span>{inr(Number(verifiedResult.pricing.totalGst))}</span></div>
                       <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold text-sm">
