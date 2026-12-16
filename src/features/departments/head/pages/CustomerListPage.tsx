@@ -645,7 +645,7 @@ export function CustomerListPage() {
     }
 
     const apiCustomers = onboardingApiQuery.data?.customers
-    if (apiCustomers && apiCustomers.length > 0) {
+    if (Array.isArray(apiCustomers)) {
       return apiCustomers.map((c, index) => {
         const id = String(c.id ?? c.customerId ?? `c-${index}`)
         const hasDuplicates =
@@ -728,6 +728,8 @@ export function CustomerListPage() {
       })
     }
 
+    if (dateFrom || dateTo || completedFrom || completedTo) return []
+
     return (customersQuery.data ?? []).map((customer, index) => ({
       id: customer.id,
       rowIndex: page * size + index + 1,
@@ -776,6 +778,10 @@ export function CustomerListPage() {
     localSubServiceMap,
     page,
     size,
+    dateFrom,
+    dateTo,
+    completedFrom,
+    completedTo,
   ])
 
   const [lastInlineSummary, setLastInlineSummary] = useState<OnboardedCustomersSummary | null>(null)
