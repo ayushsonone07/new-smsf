@@ -27,7 +27,7 @@ const STATIC_TOP_LEVEL_PATHS = new Set([
  * {dept} is the department slug (ONBOARDING_DEPARTMENT -> onboarding).
  * The DB route name stays `{dept}/{screen}` — the role only lives in the URL.
  */
-const PORTAL_SEGMENT = /^([a-z0-9_]+)-(head|user)$/i
+const PORTAL_SEGMENT = /^([a-z0-9_]+)[-_](head|user)$/i
 
 export function parsePortalSegment(
   segment: string,

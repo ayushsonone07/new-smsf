@@ -46,6 +46,9 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
   const { departmentName } = useParams({ strict: false }) as { departmentName?: string }
   const deptFromUrl = typeof window !== 'undefined' ? resolveDeptFromPath(window.location.pathname) : null
   const defaultDept = useMemo(() => {
+    if (!isSuperAdmin && session?.user.departmentType) {
+      return normalizeDepartmentTypeName(session.user.departmentType)
+    }
     if (departmentName) return normalizeDepartmentTypeName(departmentName)
     if (deptFromUrl) return normalizeDepartmentTypeName(deptFromUrl)
     if (session?.user.departmentType) return normalizeDepartmentTypeName(session.user.departmentType)
