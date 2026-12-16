@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import {
   CreditCard,
   Plus,
@@ -81,6 +82,9 @@ const emptyPlanForm = (): PlanFormData => ({
 })
 
 export function PlanManagementPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const isCreatePage = location.pathname === '/admin/plans/new'
   const session = getSession()
   const user = session?.user
   const username = user?.email || user?.username || ''
@@ -105,7 +109,7 @@ export function PlanManagementPage() {
   const [expandedPlanIds, setExpandedPlanIds] = useState<Set<string>>(new Set())
 
   // Dialogs
-  const [isAddOpen, setIsAddOpen] = useState(false)
+  const [isAddOpen, setIsAddOpen] = useState(isCreatePage)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [isStatusToggleOpen, setIsStatusToggleOpen] = useState(false)
@@ -129,6 +133,17 @@ export function PlanManagementPage() {
 
   // Toast message
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' | 'warning' } | null>(null)
+
+  // TanStack can reuse this page component between /admin/plans and /admin/plans/new.
+  // Keep the create form in sync with the active route so All Plans never retains it.
+  useEffect(() => {
+    setIsAddOpen(isCreatePage)
+  }, [isCreatePage])
+
+  const closeAddPlan = () => {
+    setIsAddOpen(false)
+    if (isCreatePage) navigate({ to: '/admin/plans' })
+  }
 
   const showToast = (msg: string, type: 'success' | 'error' | 'warning' = 'success') => {
     setToast({ msg, type })
@@ -275,6 +290,7 @@ export function PlanManagementPage() {
       showToast(`Plan "${formData.name.trim()}" created successfully!`, 'success')
       setIsAddOpen(false)
       loadPlans()
+      if (isCreatePage) navigate({ to: '/admin/plans' })
     } catch (err: any) {
       showToast(err?.message || 'Failed to create plan.', 'error')
     } finally {
@@ -645,7 +661,7 @@ export function PlanManagementPage() {
       )}
 
       {/* MAIN WHITE CARD */}
-      <div className="plan-main-card">
+      {!isCreatePage && <div className="plan-main-card">
         {/* Single-Line Sticky Toolbar: Plans Title + Search + Filter Pills + Dept Select + Add New Plan + Refresh */}
         <div className="plan-toolbar">
           {/* Left: Title + Search */}
@@ -987,14 +1003,14 @@ export function PlanManagementPage() {
             }}
           />
         </div>
-      </div>
+      </div>}
 
       {/* ========================================================================= */}
-      {/* ADD PLAN MODAL                                                            */}
+      {/* ADD PLAN FORM / QUICK CREATE DIALOG                                       */}
       {/* ========================================================================= */}
       {isAddOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+        <div className={isCreatePage ? 'plan-create-page' : 'plan-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs'}>
+          <div className={isCreatePage ? 'plan-create-card' : 'w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto'}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
@@ -1004,7 +1020,7 @@ export function PlanManagementPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setIsAddOpen(false)}
+                onClick={closeAddPlan}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               >
                 <X className="h-4 w-4" />
@@ -1174,7 +1190,7 @@ export function PlanManagementPage() {
               <div className="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
-                  onClick={() => setIsAddOpen(false)}
+                  onClick={closeAddPlan}
                   className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
                 >
                   Cancel

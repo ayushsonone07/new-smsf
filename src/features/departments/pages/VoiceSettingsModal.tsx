@@ -23,6 +23,7 @@ import {
   type VoiceConfig,
   type VoiceEventRule,
 } from '../../../api/voice-campaign.api'
+import './VoiceSettingsModal.css'
 
 const DEFAULT_EVENT_RULES: VoiceEventRule[] = [
   { eventKey: 'TICKET_CREATED', label: 'Ticket Creation', source: 'HELP_CENTER', enabled: true, campaignPrefix: 'TKT_CREATE_', voiceFileId: '', callingNumber: '', builtIn: true, cooldownMinutes: 10 },
@@ -242,12 +243,11 @@ export function VoiceSettingsModal({ isOpen, onClose, onSaved }: VoiceSettingsMo
 
   return (
     <div
+      className="voice-settings-backdrop"
       style={{
-        position: 'fixed',
-        inset: 0,
         zIndex: 9999,
-        backgroundColor: 'rgba(15, 27, 45, 0.65)',
-        backdropFilter: 'blur(4px)',
+        backgroundColor: '#f4f7fb',
+        backdropFilter: 'none',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
