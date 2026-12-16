@@ -47,6 +47,7 @@ export type NavPath =
   | '/admin/voice-campaigns/airtel-campaign'
   | '/admin/voice-campaigns/airtel-settings'
   | '/admin/feedback-calls'
+  | '/admin/audit-logs'
   | '/admin/field-sales'
   | '/admin/help-support'
   | '/admin/help-support/analytics'
@@ -189,6 +190,13 @@ export const NAV_ITEMS: NavItem[] = [
     icon: PhoneCall,
     roles: ['ADMIN'],
     isActive: (pathname) => pathname.startsWith('/admin/airtel-service'),
+  },
+  {
+    to: '/admin/audit-logs',
+    label: 'Audit Logs',
+    icon: BadgeCheck,
+    roles: ['ADMIN'],
+    isActive: (pathname) => pathname.startsWith('/admin/audit-logs'),
   },
   {
     to: '/admin/help-support',
