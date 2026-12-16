@@ -539,7 +539,7 @@ const adminApprovalsRoute = createRoute({
 const adminHelpSupportRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/help-support',
-  component: () => <AdminHelpSupportPage initialTab="departments" />,
+  component: () => <AdminHelpSupportPage initialTab="tickets" />,
   beforeLoad: requireRole('ADMIN'),
 })
 
