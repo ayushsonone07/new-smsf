@@ -113,12 +113,7 @@ export function AdminVoiceCampaignPage() {
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [selectedCall, setSelectedCall] = useState<VoiceCampaignItem | null>(null)
-  const [isSettingsOpen, setIsSettingsOpen] = useState(isCloudSettingsPage)
   const [airtelRefreshSignal, setAirtelRefreshSignal] = useState(0)
-
-  useEffect(() => {
-    setIsSettingsOpen(isCloudSettingsPage)
-  }, [isCloudSettingsPage])
 
   const queryParams: VoiceCampaignQuery = {
     page,
@@ -193,6 +188,17 @@ export function AdminVoiceCampaignPage() {
       : analyticsData || {}
   ) as Partial<VoiceCampaignAnalytics>
 
+  if (isCloudSettingsPage) {
+    return (
+      <VoiceSettingsModal
+        isOpen
+        asPage
+        onClose={() => navigate({ to: '/admin/voice-campaigns' })}
+        onSaved={handleRefresh}
+      />
+    )
+  }
+
   return (
     <div className="min-h-screen bg-slate-50/50 p-6 space-y-6">
       {/* Header */}
@@ -223,7 +229,7 @@ export function AdminVoiceCampaignPage() {
           {activeTab === 'cloudshope' && (
             <button
               type="button"
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() => navigate({ to: '/admin/voice-campaigns/cloud-settings' })}
               className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition shadow-sm cursor-pointer"
             >
               <Settings className="h-4 w-4 text-slate-500" />
@@ -630,15 +636,6 @@ export function AdminVoiceCampaignPage() {
         </>
       )}
 
-      {/* Voice OBD Settings Modal (Cloudshope) */}
-      <VoiceSettingsModal
-        isOpen={isCloudSettingsPage || isSettingsOpen}
-        onClose={() => {
-          setIsSettingsOpen(false)
-          if (isCloudSettingsPage) navigate({ to: '/admin/voice-campaigns' })
-        }}
-        onSaved={handleRefresh}
-      />
     </div>
   )
 }
