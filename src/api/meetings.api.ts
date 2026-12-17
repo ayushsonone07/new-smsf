@@ -3,6 +3,7 @@ import { authedApiRequest } from './client'
 export interface AssigningUser {
   username: string
   email: string
+  customerCount?: number | null
 }
 
 export interface CustomerFollowUpDepartmentDetail {
@@ -51,8 +52,11 @@ interface ApiResponseWrapper<T> {
  */
 export async function getAssigningUsers(
   departmentType = 'ONBOARDING_DEPARTMENT',
+  params?: { startDate?: string; endDate?: string },
 ): Promise<AssigningUser[]> {
   const search = new URLSearchParams({ departmentType })
+  if (params?.startDate) search.set('startDate', params.startDate)
+  if (params?.endDate) search.set('endDate', params.endDate)
   const response = await authedApiRequest<
     ApiResponseWrapper<AssigningUser[]> | AssigningUser[]
   >(`/api/meetings/users/assigning-list?${search.toString()}`)

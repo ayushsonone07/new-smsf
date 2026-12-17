@@ -1,5 +1,5 @@
 import { RouterProvider } from '@tanstack/react-router'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { router } from './app/router'
 import { getSession } from './app/auth/session'
 import { isAccessTokenExpiringSoon, refreshAuthSession } from './api/client'
@@ -9,26 +9,14 @@ import {
 } from './components/ui/GlobalPreloader'
 import { QueryPreloader } from './components/ui/QueryPreloader'
 import { AppToaster } from './components/ui/Toaster'
+import { getHealthCheckUrl, publishServiceDown, subscribeServiceDown } from './api/client'
+import { queryClient } from './app/queryClient'
+import { ServiceDownPage } from './features/system/ServiceDownPage'
 
 function App() {
-  useEffect(() => {
-    const refreshIfNeeded = () => {
-      const session = getSession()
-      if (session?.refreshToken && isAccessTokenExpiringSoon(session.token)) {
-        void refreshAuthSession()
-      }
-    }
-    refreshIfNeeded()
-    const interval = window.setInterval(refreshIfNeeded, 15 * 60 * 1000)
-    const onVisibilityChange = () => {
-      if (!document.hidden) refreshIfNeeded()
-    }
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => {
-      window.clearInterval(interval)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
-  }, [])
+  const [serviceDown, setServiceDown] = useState(false)
+
+  useEffect(() => subscribeServiceDown(setServiceDown), [])
 
   return (
     <>
@@ -39,6 +27,15 @@ function App() {
       <QueryPreloader />
       {/* UI standard: single toast host for the whole app (see components/ui/Toaster.tsx). */}
       <AppToaster />
+      {serviceDown && (
+        <ServiceDownPage
+          healthUrl={getHealthCheckUrl()}
+          onRecovered={() => {
+            publishServiceDown(false)
+            void queryClient.invalidateQueries()
+          }}
+        />
+      )}
     </>
   )
 }

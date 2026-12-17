@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
+import './MbgLoader.css'
 
 export function QueryPreloader() {
   const initialFetches = useIsFetching({
@@ -23,12 +24,13 @@ export function QueryPreloader() {
 
   return (
     <div
-      className="query-preloader"
+      className="mbg-query-pill"
       role="progressbar"
       aria-label="Loading data"
       aria-valuetext="Loading"
     >
-      <span />
+      <span className="mbg-query-pill__dot" aria-hidden="true" />
+      <span>Syncing MBG…</span>
     </div>
   )
 }

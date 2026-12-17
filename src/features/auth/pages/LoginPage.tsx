@@ -1,9 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Eye, EyeOff, Lock, Mail, ShieldCheck, Smartphone, Sparkles, Store } from 'lucide-react'
 import { useLoginWithCredentials } from '../hooks/useLoginWithCredentials'
 import { homeForRole, setSession } from '../../../app/auth/session'
+import { ApiError } from '../../../api/client'
+import { LoginLockedPage } from '../../system/LoginLockedPage'
 import { setCustomerSessionFromAuth } from '../../customers/hooks/useCustomerSession'
 import type { AuthSession } from '../types/auth.types'
 import {
@@ -36,7 +38,44 @@ export function LoginPage() {
   const [magicSent, setMagicSent] = useState(false)
   const [alternativeError, setAlternativeError] = useState('')
   const [alternativeNotice, setAlternativeNotice] = useState('')
+  const [lockedSeconds, setLockedSeconds] = useState<number | null>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('mbg-lock-end') || 'null')
+      if (saved && saved.end > Date.now()) {
+        return Math.max(10, Math.ceil((saved.end - Date.now()) / 1000))
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null
+  })
   const credentialsMutation = useLoginWithCredentials()
+
+  function parseLockoutSeconds(err: unknown): number | null {
+    const status = err instanceof ApiError ? err.status : undefined
+    const msg = err instanceof Error ? err.message : ''
+    const isLocked =
+      status === 429 ||
+      /too many|locked|lockout|try again in|rate limit/i.test(msg)
+    if (!isLocked) return null
+    const minMatch = msg.match(/(\d+)\s*(?:minute|min)/i)
+    if (minMatch) return Number(minMatch[1]) * 60
+    const secMatch = msg.match(/(\d+)\s*(?:second|sec)/i)
+    if (secMatch) return Number(secMatch[1])
+    return 60
+  }
+
+  useEffect(() => {
+    if (lockedSeconds == null) return
+    try {
+      sessionStorage.setItem(
+        'mbg-lock-end',
+        JSON.stringify({ end: Date.now() + lockedSeconds * 1000, total: lockedSeconds }),
+      )
+    } catch {
+      // ignore
+    }
+  }, [lockedSeconds])
 
   const handleSessionCreated = useCallback((session: AuthSession) => {
     setSession(session)
@@ -131,7 +170,12 @@ export function LoginPage() {
       {
         onSuccess: handleSessionCreated,
         // The mascot shakes its head once for each failed attempt.
-        onError: () => {
+        onError: (err) => {
+          const lockSec = parseLockoutSeconds(err)
+          if (lockSec != null) {
+            setLockedSeconds(lockSec)
+            return
+          }
           setShake(true)
           window.setTimeout(() => setShake(false), 600)
         },
@@ -147,6 +191,39 @@ export function LoginPage() {
     : focused === 'password'
       ? showPassword ? 'peeking' : 'hiding'
       : focused === 'email' ? 'typing' : 'idle'
+
+  function clearLockout() {
+    setLockedSeconds(null)
+    try {
+      sessionStorage.removeItem('mbg-lock-end')
+    } catch {
+      // ignore
+    }
+  }
+
+  if (lockedSeconds != null) {
+    return (
+      <LoginLockedPage
+        seconds={lockedSeconds}
+        onRetry={() => {
+          clearLockout()
+          credentialsMutation.reset()
+        }}
+        onUseOtp={() => {
+          clearLockout()
+          changeLoginMode('otp')
+        }}
+        onUseMagicLink={() => {
+          clearLockout()
+          changeLoginMode('magic')
+        }}
+        onResetPassword={() => {
+          clearLockout()
+          setShowForgotPassword(true)
+        }}
+      />
+    )
+  }
 
   return (
     <main className="login-sky">

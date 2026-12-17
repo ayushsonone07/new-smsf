@@ -121,6 +121,43 @@ export function subscribeToApiActivity(listener: ApiActivityListener) {
   }
 }
 
+type ServiceDownListener = (isDown: boolean) => void
+let isServiceDown = false
+const serviceDownListeners = new Set<ServiceDownListener>()
+let healthProbePromise: Promise<void> | null = null
+
+export function publishServiceDown(down: boolean) {
+  if (isServiceDown === down) return
+  isServiceDown = down
+  serviceDownListeners.forEach((listener) => listener(isServiceDown))
+}
+
+export function subscribeServiceDown(listener: ServiceDownListener) {
+  serviceDownListeners.add(listener)
+  listener(isServiceDown)
+  return () => {
+    serviceDownListeners.delete(listener)
+  }
+}
+
+export function getHealthCheckUrl(): string {
+  return `${API_BASE_URL}/api/health`
+}
+
+function probeServiceHealth() {
+  if (isServiceDown || healthProbePromise || typeof window === 'undefined') return
+  healthProbePromise = fetch(getHealthCheckUrl(), { cache: 'no-store' })
+    .then((res) => {
+      if (!res.ok) publishServiceDown(true)
+    })
+    .catch(() => {
+      publishServiceDown(true)
+    })
+    .finally(() => {
+      healthProbePromise = null
+    })
+}
+
 let latestPermissionVersion = 0
 
 /** SMSB raises this number on every permission change; refetch permissions only when it does. */
@@ -275,6 +312,11 @@ async function apiRequestInternal<T>(
         ...options.headers,
       },
     })
+  } catch (err) {
+    if ((err as { name?: string })?.name !== 'AbortError') {
+      probeServiceHealth()
+    }
+    throw err
   } finally {
     publishApiActivity(-1)
   }
@@ -282,6 +324,9 @@ async function apiRequestInternal<T>(
   trackPermissionVersion(response)
 
   if (!response.ok) {
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      probeServiceHealth()
+    }
     let message = `Request failed with status ${response.status}`
     let errorData: ApiErrorResponse = {}
 
