@@ -120,7 +120,7 @@ export function AdminAuditLogsPage() {
   })
 
   const exportCsvMutation = useMutation({
-    mutationFn: ({ tab, params }: { tab: AuditServiceTab; params: Parameters<typeof exportAuditLogsCsv>[0] }) =>
+    mutationFn: ({ tab, params }: { tab: AuditServiceTab; params: Parameters<typeof exportAuditLogsCsv>[1] }) =>
       exportAuditLogsCsv(tab, params),
     onSuccess: ({ blob, fileName }) => {
       const url = URL.createObjectURL(blob)
