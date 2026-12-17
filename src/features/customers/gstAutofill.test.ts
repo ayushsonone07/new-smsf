@@ -6,6 +6,7 @@ import {
   gstAutofillFrom,
   isValidGstin,
   mergeAutofill,
+  stateFromGstin,
 } from './gstAutofill'
 
 /* Shape of a real provider reply: city and district are null, the top-level city is "Locality, City". */
@@ -73,5 +74,12 @@ describe('gstAutofill', () => {
     expect(mergeAutofill('Old GST', 'Old GST', 'New')).toBe('New')
     expect(mergeAutofill('Old GST', 'Old GST', '')).toBe('')
     expect(mergeAutofill('Typed by user', 'Old GST', 'New')).toBe('Typed by user')
+  })
+})
+
+describe('stateFromGstin', () => {
+  it('reads the state from the first two digits', () => {
+    expect(stateFromGstin('23AAAAA0000A1Z5')).toBe('Madhya Pradesh')
+    expect(stateFromGstin('99AAAAA0000A1Z5')).toBe('')
   })
 })
