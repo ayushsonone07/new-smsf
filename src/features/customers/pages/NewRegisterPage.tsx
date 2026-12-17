@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
+  ArrowLeft,
   Check,
   FileText,
+  LogIn,
   Printer,
   ShieldCheck,
   Sparkles,
@@ -337,6 +339,13 @@ export function NewRegisterPage() {
   // Nothing is marked red until the first try to continue.
   const errors: NewRegisterErrors = submitted ? formErrors : {}
   const gstinError = gstInvalid ? formErrors.gstin : errors.gstin
+  const completedCount = [
+    Boolean(ownerName.trim() && businessName.trim()),
+    Boolean(/^\S+@\S+\.\S+$/.test(email.trim()) && phoneNumber.replace(/\D/g, '').length === 10),
+    Boolean(city.trim() && state && (billUsing !== 'address' || completeAddress.trim())),
+    step >= 2,
+  ].filter(Boolean).length
+  const progressPct = (completedCount / 4) * 100
 
   const handleContinueToPurchase = (event: FormEvent) => {
     event.preventDefault()
@@ -520,10 +529,55 @@ export function NewRegisterPage() {
 
   return (
     <div className="nr">
+      <header className="nr-topbar">
+        <div className="nr-topbar__inner">
+          <button
+            type="button"
+            className="nr-topbar__back"
+            aria-label="Back"
+            onClick={() => {
+              if (window.history.length > 1) {
+                window.history.back()
+              } else {
+                window.location.href = '/login'
+              }
+            }}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </button>
+          <img src="/mbg-card-logo.svg" alt="MBG Card" className="nr-topbar__logo" />
+          <span className="nr-topbar__divider" aria-hidden="true" />
+          <div className="nr-topbar__title">
+            <h1>Register your business</h1>
+            <p>New customer · no login needed</p>
+          </div>
+          <div
+            className="nr-topbar__progress"
+            role="progressbar"
+            aria-label="Registration progress"
+            aria-valuemin={0}
+            aria-valuemax={4}
+            aria-valuenow={completedCount}
+          >
+            <span className="nr-topbar__track">
+              <span style={{ width: `${progressPct}%` }} />
+            </span>
+            <span className="nr-topbar__count">{completedCount}/4 done</span>
+          </div>
+          <a className="nr-topbar__hrm" href="/hrm/login">HRM Login</a>
+          <a className="nr-topbar__signin" href="/login">
+            <LogIn aria-hidden="true" />
+            <span>Sign in</span>
+          </a>
+        </div>
+        <div className="nr-topbar__mobile-track" aria-hidden="true">
+          <span style={{ width: `${progressPct}%` }} />
+        </div>
+      </header>
       <main className="nr-page">
         {step === 1 && (
           <header className="nr-head">
-            <h1>Complete the order</h1>
+            <h1>Register your business</h1>
             <p>Fields marked <span className="nr-req">*</span> are required.</p>
           </header>
         )}
