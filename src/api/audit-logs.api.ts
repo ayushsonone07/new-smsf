@@ -114,11 +114,11 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   fromDate?: string
   toDate?: string
 }): Promise<{ blob: Blob; fileName?: string }> {
-  const { data: logsPage } = await fetchAuditLogs(tab, params)
+  const logsPage = await fetchAuditLogs(tab, params)
   const logs = logsPage?.content ?? []
 
   // Build CSV columns based on AuditLogEntry fields
-  const columns = [
+  const columns: Array<[string, (log: (typeof logs)[number]) => string | number | null | undefined]> = [
     ["Time (IST)", (log) => formatDateTimeISO(log.createdAt)],
     ["Actor & Role", (log) => `${log.actorEmail || 'system'} ${log.actorRole || ''}`.trim()],
     ["Action", (log) => log.actionType],
