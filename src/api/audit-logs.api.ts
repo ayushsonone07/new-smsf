@@ -96,8 +96,38 @@ export async function clearTabAuditLogs(tab: AuditServiceTab): Promise<void> {
   await authedApiRequest(`${BASE}/${tab}/clear`, { method: 'DELETE' })
 }
 
-export async function clearAllAuditLogs(): Promise<void> {
-  await authedApiRequest(`${BASE}/clear-all`, { method: 'DELETE' })
+/** Returns the names of the services whose logs could not be cleared. */
+export async function clearAllAuditLogs(): Promise<string[]> {
+  const res = await authedApiRequest(`${BASE}/clear-all`, { method: 'DELETE' })
+  const result = unwrap<{ notificationCleared?: boolean; helpCenterCleared?: boolean } | null>(res)
+  const failed: string[] = []
+  if (result?.helpCenterCleared === false) failed.push('Help Center')
+  if (result?.notificationCleared === false) failed.push('Notification')
+  return failed
+}
+
+// The services return at most 100 rows per request.
+const EXPORT_PAGE_SIZE = 100
+export const EXPORT_MAX_ROWS = 10_000
+
+/** Reads every page for the filter, newest first, up to EXPORT_MAX_ROWS. */
+async function fetchAllAuditLogs(
+  tab: AuditServiceTab,
+  params: Parameters<typeof exportAuditLogsCsv>[1],
+): Promise<{ logs: AuditLogEntry[]; truncated: boolean }> {
+  // New logs can arrive during the export and move rows to the next page, so keep each id once.
+  const byId = new Map<string, AuditLogEntry>()
+  for (let page = 0; ; page += 1) {
+    const result = await fetchAuditLogs(tab, { ...params, page, size: EXPORT_PAGE_SIZE })
+    for (const log of result.content) byId.set(String(log.id), log)
+    const isLast = result.content.length === 0 || page + 1 >= result.totalPages
+    if (isLast || byId.size >= EXPORT_MAX_ROWS) {
+      return {
+        logs: [...byId.values()].slice(0, EXPORT_MAX_ROWS),
+        truncated: !isLast || byId.size > EXPORT_MAX_ROWS,
+      }
+    }
+  }
 }
 
 function formatDateTimeISO(iso?: string | null): string {
@@ -124,9 +154,8 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   actionType?: string
   fromDate?: string
   toDate?: string
-}): Promise<{ blob: Blob; fileName?: string }> {
-  const logsPage = await fetchAuditLogs(tab, params)
-  const logs = logsPage.content
+}): Promise<{ blob: Blob; fileName?: string; rowCount: number; truncated: boolean }> {
+  const { logs, truncated } = await fetchAllAuditLogs(tab, params)
 
   // Build CSV columns based on AuditLogEntry fields
   const columns: Array<{
@@ -158,8 +187,9 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   )
 
   const csvContent = [headerRow, ...dataRows].join("\n")
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" })
+  // The first character tells Excel that the file is UTF-8.
+  const blob = new Blob(['\uFEFF', csvContent], { type: "text/csv;charset=utf-8" })
 
   const fileName = `audit-logs-${tab}-${new Date().toISOString().slice(0, 10)}.csv`
-  return { blob, fileName }
+  return { blob, fileName, rowCount: logs.length, truncated }
 }
