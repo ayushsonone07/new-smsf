@@ -1,6 +1,8 @@
 import { RouterProvider } from '@tanstack/react-router'
 import { Suspense, useEffect, useState } from 'react'
 import { router } from './app/router'
+import { getSession } from './app/auth/session'
+import { isAccessTokenExpiringSoon, refreshAuthSession } from './api/client'
 import {
   GlobalPreloader,
   RouteLoadingSkeleton,
