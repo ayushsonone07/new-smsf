@@ -18,6 +18,7 @@ import {
 } from '../../../api/billing.api'
 import { Button } from '../../ui/Button'
 import { Icon } from '../shared/Icon'
+import { CustomerPurchaseCard } from './CustomerPurchaseCard'
 import { RefreshButton } from '../../ui/RefreshButton'
 import { getDuplicateCustomerSummaries } from '../../../api/department-users.api'
 import { getCustomerFormUrl } from '../../../utils/urlEncryption'
@@ -1900,9 +1901,9 @@ export function CustomersListModal({
                   <Field
                     label="Sales person"
                     value={
+                      customer.salesPerson ||
                       serviceRow?.assignedUserName ||
-                      serviceRow?.assignedUserEmail ||
-                      customer.salesPerson
+                      serviceRow?.assignedUserEmail
                     }
                   />
                   <Field
@@ -1911,6 +1912,8 @@ export function CustomersListModal({
                   />
                 </div>
               </div>
+
+              {isSuperAdmin && <CustomerPurchaseCard customerId={current.id} />}
 
               {allBusinesses.length > 1 && (
                 <div

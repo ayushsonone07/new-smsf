@@ -1,17 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Check,
-  ChevronDown,
-  ChevronUp,
   FileText,
   Printer,
   ShieldCheck,
   Sparkles,
-  Tag,
 } from 'lucide-react'
 import { fetchGstinDetails, fetchPlanAmounts } from '../../../api/register-business.api'
-import type { GstAddressDetails, PlanAmount } from '../types/register-business.types'
+import { INDIAN_STATE_CITIES } from '../../../constants/indianStateCities'
+import { formatApiDate } from '../../../utils/displayDate'
+import type { PlanAmount } from '../types/register-business.types'
+import {
+  EMPTY_GST_AUTOFILL,
+  fullAddress,
+  gstAutofillFrom,
+  isValidGstin,
+  mergeAutofill,
+  stateFromGstin,
+  type GstAutofill,
+} from '../gstAutofill'
+import { findFormErrors, type NewRegisterErrors } from '../newRegisterForm'
 import {
   createNewRegisterCheckout,
   validateNewRegisterCoupon,
@@ -19,6 +28,9 @@ import {
   type NewRegisterCouponResult,
   type NewRegisterVerifyResponse,
 } from '../../../api/new-update-register.api'
+import { StateSelect } from '../components/StateSelect'
+import '@fontsource-variable/hanken-grotesk'
+import './NewRegisterPage.css'
 
 declare global {
   interface Window {
@@ -26,7 +38,18 @@ declare global {
   }
 }
 
-const STEPS = ['Package & details', 'Purchase', 'Confirmation'] as const
+/* The shared list has no cities for the smaller union territories, but they can be billed too. */
+const STATES = [
+  ...Object.keys(INDIAN_STATE_CITIES),
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Lakshadweep',
+].sort()
+
+const monthsText = (count: number) => `${count} ${count === 1 ? 'month' : 'months'}`
+
+const digitsOnly = (value: string, max: number) => value.replace(/\D/g, '').slice(0, max)
 
 const inr = (n: number) =>
   '₹' +
@@ -53,6 +76,112 @@ function resolvePlanBaseAmount(plan: PlanAmount | undefined): number {
   return (Number(plan.amount) || 0) + (Number(plan.additionalAmount) || 0)
 }
 
+/* The name is also the key in the form errors. */
+const controlId = (name: string) => `nr-${name}`
+
+const controlProps = (name: string, error?: string) => ({
+  id: controlId(name),
+  className: 'nr-control',
+  'aria-invalid': error ? true : undefined,
+  'aria-describedby': error ? `${controlId(name)}-error` : undefined,
+})
+
+function Field({
+  name,
+  label,
+  required,
+  optional,
+  error,
+  span,
+  children,
+}: {
+  name: string
+  label: string
+  required?: boolean
+  optional?: boolean
+  error?: string
+  span?: 'two' | 'full'
+  children: ReactNode
+}) {
+  return (
+    <div className={`nr-field ${span ? `nr-span-${span}` : ''}`}>
+      <label htmlFor={controlId(name)} className="nr-label">
+        {label}
+        {required && <span className="nr-req" aria-hidden="true"> *</span>}
+        {optional && <span className="nr-opt"> (optional)</span>}
+      </label>
+      {children}
+      {error && <small id={`${controlId(name)}-error`} className="nr-err">{error}</small>}
+    </div>
+  )
+}
+
+function TextField({
+  name,
+  label,
+  error,
+  prefix,
+  onChange,
+  ...input
+}: {
+  name: string
+  label: string
+  error?: string
+  prefix?: string
+  onChange: (value: string) => void
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'prefix'>) {
+  const control = <input {...input} {...controlProps(name, error)} onChange={(e) => onChange(e.target.value)} />
+  return (
+    <Field name={name} label={label} required={input.required} error={error}>
+      {prefix ? (
+        <div className="nr-prefixed">
+          <span className="nr-prefix" aria-hidden="true">{prefix}</span>
+          {control}
+        </div>
+      ) : (
+        control
+      )}
+    </Field>
+  )
+}
+
+function ChoiceField<T extends string>({
+  name,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  name: string
+  label: string
+  value: T
+  options: ReadonlyArray<readonly [NoInfer<T>, string]>
+  onChange: (value: NoInfer<T>) => void
+}) {
+  return (
+    <div className="nr-field">
+      <span className="nr-label" id={controlId(name)}>{label}</span>
+      <div className="nr-seg" role="radiogroup" aria-labelledby={controlId(name)}>
+        {options.map(([option, text]) => (
+          <label key={option}>
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
+            <span>{text}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ReviewItem({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
 export function NewRegisterPage() {
   const plansQuery = useQuery({
     queryKey: ['new-register', 'plan-amounts'],
@@ -66,15 +195,12 @@ export function NewRegisterPage() {
 
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [selectedPlanId, setSelectedPlanId] = useState('')
+  const [plansOpen, setPlansOpen] = useState(false)
   const [exploreOpen, setExploreOpen] = useState(false)
 
   // Billing / GST
   const [billUsing, setBillUsing] = useState<'gstin' | 'address'>('gstin')
   const [gstin, setGstin] = useState('')
-  const [gstMsg, setGstMsg] = useState('')
-  const [gstError, setGstError] = useState('')
-  const [gstState, setGstState] = useState('')
-  const [gstAddress, setGstAddress] = useState<GstAddressDetails | null>(null)
   const [completeAddress, setCompleteAddress] = useState('')
 
   // Customer & business
@@ -83,26 +209,24 @@ export function NewRegisterPage() {
   const [email, setEmail] = useState('')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [city, setCity] = useState('')
+  const [state, setState] = useState('')
   const [zipCode, setZipCode] = useState('')
   const [onboardingCity, setOnboardingCity] = useState<'Jabalpur' | 'Delhi'>('Jabalpur')
-  const [websiteRequired, setWebsiteRequired] = useState<'yes' | 'no'>('yes')
-  const [isWebinarClient, setIsWebinarClient] = useState<'YES' | 'NO'>('NO')
-  const [serviceMonth, setServiceMonth] = useState('12')
   const [remark, setRemark] = useState('')
 
-  // Sales & lead
+  // Sales person, optional
   const [salesPersonName, setSalesPersonName] = useState('')
-  const [leadType, setLeadType] = useState('')
-  const [source, setSource] = useState('')
-  const [groupLink, setGroupLink] = useState('')
+  const [salesPersonPhone, setSalesPersonPhone] = useState('')
+  const [salesEmployeeId, setSalesEmployeeId] = useState('')
 
-  // Step 2 coupon & payment
+  // Coupon (shared by the step 1 and step 2 summaries) & payment
+  const [couponOpen, setCouponOpen] = useState(false)
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<NewRegisterCouponResult | null>(null)
-  const [couponMsg, setCouponMsg] = useState('')
   const [couponError, setCouponError] = useState('')
   const [couponLoading, setCouponLoading] = useState(false)
   const [formError, setFormError] = useState('')
+  const [submitted, setSubmitted] = useState(false)
   const [paying, setPaying] = useState(false)
 
   // Step 3 confirmation
@@ -110,81 +234,69 @@ export function NewRegisterPage() {
   const [docTab, setDocTab] = useState<'proposal' | 'invoice'>('proposal')
   const [invoiceGenerated, setInvoiceGenerated] = useState(false)
 
-  useEffect(() => {
-    if (!selectedPlanId && availablePlans.length > 0) {
-      setSelectedPlanId(availablePlans[0].planTypeId)
-      if (availablePlans[0].durationMonths) {
-        setServiceMonth(String(availablePlans[0].durationMonths))
-      }
-    }
-  }, [availablePlans, selectedPlanId])
-
   const selectedPlan = useMemo(
     () => availablePlans.find((p) => p.planTypeId === selectedPlanId) ?? availablePlans[0],
     [availablePlans, selectedPlanId],
   )
 
-  const handlePlanChange = (id: string) => {
-    setSelectedPlanId(id)
-    const found = availablePlans.find((p) => p.planTypeId === id)
-    if (found?.durationMonths) setServiceMonth(String(found.durationMonths))
-  }
+  const durationMonths = selectedPlan?.durationMonths || 12
 
   // GSTIN lookup via SMSB GET /api/gstin/{gstin}
-  useEffect(() => {
-    const clean = gstin.trim().toUpperCase()
-    if (billUsing !== 'gstin' || clean.length !== 15) {
-      setGstMsg('')
-      setGstError('')
-      setGstAddress(null)
+  const normalizedGstin = gstin.trim().toUpperCase()
+  const [gstLoading, setGstLoading] = useState(false)
+  const [gstNote, setGstNote] = useState<{ text: string; failed: boolean } | null>(null)
+  const [gstInvalid, setGstInvalid] = useState(false)
+  /* The values the last lookup put in the form. */
+  const gstAutofill = useRef(EMPTY_GST_AUTOFILL)
+
+  const applyGstAutofill = (next: GstAutofill) => {
+    const previous = gstAutofill.current
+    gstAutofill.current = next
+    setOwnerName((current) => mergeAutofill(current, previous.ownerName, next.ownerName))
+    setBusinessName((current) => mergeAutofill(current, previous.businessName, next.businessName))
+    setCity((current) => mergeAutofill(current, previous.city, next.city))
+    setState((current) => mergeAutofill(current, previous.state, next.state))
+    setZipCode((current) => mergeAutofill(current, previous.pincode, next.pincode))
+    setCompleteAddress((current) =>
+      mergeAutofill(current, previous.completeAddress, next.completeAddress),
+    )
+  }
+
+  const handleGstinChange = (value: string) => {
+    setGstin(value.toUpperCase())
+    setGstNote(null)
+    setGstInvalid(false)
+    // Details of the previous GSTIN must not stay with a new one.
+    applyGstAutofill(EMPTY_GST_AUTOFILL)
+  }
+
+  const handleFetchGst = async () => {
+    if (gstLoading) return
+    setGstNote(null)
+    if (!isValidGstin(normalizedGstin)) {
+      setGstInvalid(true)
+      document.getElementById(controlId('gstin'))?.focus()
       return
     }
-    let active = true
-    setGstMsg('Fetching GST details...')
-    setGstError('')
-    fetchGstinDetails(clean)
-      .then((res) => {
-        if (!active) return
-        if (res.legal_name) setOwnerName((prev) => prev || res.legal_name || '')
-        if (res.trade_name) setBusinessName((prev) => prev || res.trade_name || '')
-        if (res.address_details?.city) setCity((prev) => prev || res.address_details?.city || '')
-        const pin = res.pincode || res.address_details?.pincode
-        if (pin) setZipCode((prev) => prev || pin || '')
-        if (res.address_details?.state) setGstState(res.address_details.state)
-        if (res.address) setCompleteAddress(res.address)
-        if (res.address_details) {
-          setGstAddress({
-            buildingNumber: res.address_details.building_number || '',
-            buildingName: res.address_details.building_name || '',
-            floor: res.address_details.floor || '',
-            street: res.address_details.street || '',
-            locality: res.address_details.locality || '',
-            district: res.address_details.district || '',
-            city: res.address_details.city || '',
-            state: res.address_details.state || '',
-            pincode: pin || '',
-            landmark: res.address_details.landmark || '',
-          })
-        }
-        setGstMsg('✓ Filled from GST portal — name, business, address and PIN')
-      })
-      .catch((err) => {
-        if (!active) return
-        setGstMsg('')
-        setGstAddress(null)
-        setGstError(err instanceof Error ? err.message : 'Unable to fetch GSTIN details')
-      })
-    return () => {
-      active = false
+    setGstLoading(true)
+    try {
+      applyGstAutofill(gstAutofillFrom(await fetchGstinDetails(normalizedGstin)))
+      setGstNote({ text: 'Details fetched. Check them before you continue.', failed: false })
+    } catch (err) {
+      applyGstAutofill({ ...EMPTY_GST_AUTOFILL, state: stateFromGstin(normalizedGstin) })
+      const reason = err instanceof Error ? err.message : 'Could not fetch the details.'
+      setGstNote({ text: `${reason} You can also fill in the details yourself.`, failed: true })
+    } finally {
+      setGstLoading(false)
     }
-  }, [gstin, billUsing])
+  }
 
   const isInterState = useMemo(() => {
-    const s = gstState.trim().toLowerCase()
+    const s = state.trim().toLowerCase()
     if (!s) return false
     const home = onboardingCity === 'Delhi' ? 'delhi' : 'madhya pradesh'
     return s !== home
-  }, [gstState, onboardingCity])
+  }, [state, onboardingCity])
 
   const pricing = useMemo(() => {
     const base = resolvePlanBaseAmount(selectedPlan)
@@ -205,23 +317,39 @@ export function NewRegisterPage() {
 
   const expiryText = useMemo(() => {
     const d = new Date()
-    d.setMonth(d.getMonth() + (Number(serviceMonth) || selectedPlan?.durationMonths || 12))
+    d.setMonth(d.getMonth() + durationMonths)
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-  }, [serviceMonth, selectedPlan])
+  }, [durationMonths])
 
-  const handleContinueToPurchase = () => {
+  const formErrors = findFormErrors({
+    billUsing,
+    gstin,
+    ownerName,
+    businessName,
+    email,
+    phoneNumber,
+    completeAddress,
+    city,
+    state,
+    zipCode,
+    salesPersonPhone,
+  })
+  // Nothing is marked red until the first try to continue.
+  const errors: NewRegisterErrors = submitted ? formErrors : {}
+  const gstinError = gstInvalid ? formErrors.gstin : errors.gstin
+
+  const handleContinueToPurchase = (event: FormEvent) => {
+    event.preventDefault()
     setFormError('')
-    if (!selectedPlan) return setFormError('Please select a package.')
-    if (!ownerName.trim() || !businessName.trim() || !city.trim()) {
-      return setFormError('Please fill Owner Name, Business Name, and City.')
+    setSubmitted(true)
+    const [firstInvalid] = Object.keys(formErrors)
+    if (firstInvalid) {
+      const control = document.getElementById(controlId(firstInvalid))
+      control?.focus({ preventScroll: true })
+      control?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      return
     }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      return setFormError('Please enter a valid email address.')
-    }
-    const digits = phoneNumber.replace(/\D/g, '')
-    if (digits.length !== 10) {
-      return setFormError('Please enter a valid 10-digit mobile number.')
-    }
+    if (!selectedPlan) return
     setStep(2)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -229,7 +357,6 @@ export function NewRegisterPage() {
   const handleApplyCoupon = async () => {
     const code = couponInput.trim().toUpperCase()
     setCouponError('')
-    setCouponMsg('')
     if (!code) {
       setAppliedCoupon(null)
       return
@@ -238,13 +365,19 @@ export function NewRegisterPage() {
     try {
       const coupon = await validateNewRegisterCoupon(code)
       setAppliedCoupon(coupon)
-      setCouponMsg(`✓ ${coupon.code} applied — ${coupon.discountPercent}% off on base price`)
     } catch (err) {
       setAppliedCoupon(null)
       setCouponError(err instanceof Error ? err.message : 'Invalid coupon code.')
     } finally {
       setCouponLoading(false)
     }
+  }
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null)
+    setCouponInput('')
+    setCouponError('')
+    setCouponOpen(false)
   }
 
   const handlePayNow = async () => {
@@ -264,15 +397,15 @@ export function NewRegisterPage() {
         city: city.trim(),
         zipCode: zipCode.trim(),
         gstin: billUsing === 'gstin' ? gstin.trim().toUpperCase() : '',
-        completeAddress: completeAddress.trim(),
+        completeAddress: fullAddress(completeAddress, city, state, zipCode),
+        state,
         onboardingCity,
-        websiteRequired,
-        isWebinarClient,
-        serviceMonth,
+        // The plan decides the website work; 'yes' here would add it to every plan.
+        websiteRequired: 'no',
+        isWebinarClient: 'NO',
         salesPersonName: salesPersonName.trim(),
-        leadType,
-        source,
-        groupLink: groupLink.trim(),
+        salesPersonPhone,
+        salesEmployeeId: salesEmployeeId.trim(),
         remark: remark.trim(),
       })
 
@@ -292,7 +425,7 @@ export function NewRegisterPage() {
           email: email.trim(),
           contact: phoneNumber.replace(/\D/g, ''),
         },
-        theme: { color: '#18181b' },
+        theme: { color: '#0f1d45' },
         modal: {
           ondismiss: () => {
             setPaying(false)
@@ -334,572 +467,452 @@ export function NewRegisterPage() {
     }
   }
 
+  /* Shown in step 1 and again beside the payment button. */
+  const couponBox = appliedCoupon ? (
+    <div className="nr-coupon-on">
+      <span>{appliedCoupon.code} applied ({appliedCoupon.discountPercent}% off)</span>
+      <button type="button" onClick={handleRemoveCoupon} className="nr-link">Remove</button>
+    </div>
+  ) : couponOpen ? (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void handleApplyCoupon()
+      }}
+    >
+      <div className="nr-coupon">
+        <input
+          autoFocus
+          autoComplete="off"
+          aria-label="Coupon code"
+          value={couponInput}
+          onChange={(e) => {
+            setCouponInput(e.target.value.toUpperCase())
+            setCouponError('')
+          }}
+          placeholder="Coupon code"
+        />
+        <button type="submit" disabled={couponLoading || !couponInput.trim()} className="nr-ghost">
+          {couponLoading ? 'Checking...' : 'Apply'}
+        </button>
+      </div>
+      {couponError && <p role="alert" className="nr-alert">{couponError}</p>}
+    </form>
+  ) : (
+    <button type="button" onClick={() => setCouponOpen(true)} className="nr-link">
+      Have a coupon code?
+    </button>
+  )
+
+  const discountRow = pricing.discount > 0 && (
+    <div className="nr-good">
+      <dt>Coupon ({appliedCoupon?.code})</dt>
+      <dd>−{inr(pricing.discount)}</dd>
+    </div>
+  )
+
+  const savingsRow = pricing.savings > 0.01 && (
+    <div className="nr-good">
+      <dt>You save</dt>
+      <dd>{inr(pricing.savings)}</dd>
+    </div>
+  )
+
   return (
-    <div className="min-h-screen bg-[#f4f6fa] text-slate-900">
-      {/* Top sticky bar */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <img src="/mbg-card-logo.svg" alt="MBG Card" className="h-8 w-8 rounded-lg" />
-            <div>
-              <div className="text-sm font-bold text-slate-900">Client Onboarding</div>
-              <div className="text-[11px] text-slate-500">New customer registration</div>
-            </div>
-          </div>
+    <div className="nr">
+      <main className="nr-page">
+        {step === 1 && (
+          <header className="nr-head">
+            <h1>Complete the order</h1>
+            <p>Fields marked <span className="nr-req">*</span> are required.</p>
+          </header>
+        )}
+        {step === 2 && (
+          <header className="nr-head">
+            <h1>Review and pay</h1>
+            <p>The customer is registered only after the payment succeeds.</p>
+          </header>
+        )}
 
-          <nav className="flex items-center gap-2">
-            {STEPS.map((label, idx) => {
-              const num = idx + 1
-              const active = step === num
-              const done = step > num
-              return (
-                <div key={label} className="flex items-center gap-2 text-xs">
-                  {idx > 0 && <span className="h-px w-5 bg-slate-200" />}
-                  <span
-                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                      done
-                        ? 'bg-emerald-600 text-white'
-                        : active
-                          ? 'bg-slate-900 text-white'
-                          : 'border border-slate-300 bg-white text-slate-500'
-                    }`}
-                  >
-                    {done ? '✓' : num}
-                  </span>
-                  <span className={active ? 'font-semibold text-slate-900' : 'text-slate-500'}>
-                    {label}
-                  </span>
-                </div>
-              )
-            })}
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-6">
         {/* STEP 1 */}
         {step === 1 && (
-          <>
-            <div className="mb-4">
-              <h1 className="text-xl font-bold text-slate-900">Customer onboarding</h1>
-              <p className="text-xs text-slate-500">
-                Select a package, capture customer and billing details, then proceed to secure checkout.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
-              <div className="space-y-4">
-                {/* 1. Package */}
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">
-                      1
-                    </span>
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Package</h2>
-                      <p className="text-xs text-slate-500">Select the plan configured by SuperAdmin</p>
+          <div className="nr-layout nr-layout--form">
+            <form id="nr-order" className="nr-card" noValidate onSubmit={handleContinueToPurchase}>
+              <h2>Customer &amp; business</h2>
+              <div className="nr-grid">
+                <ChoiceField
+                  name="billUsing"
+                  label="Do you have a GST number?"
+                  value={billUsing}
+                  options={[['gstin', 'Yes'], ['address', 'No']]}
+                  onChange={setBillUsing}
+                />
+                {billUsing === 'gstin' && (
+                  <Field name="gstin" label="GST number (GSTIN)" required error={gstinError} span="two">
+                    <div className="nr-with-action">
+                      <input
+                        {...controlProps('gstin', gstinError)}
+                        className="nr-control nr-control--upper"
+                        required
+                        readOnly={gstLoading}
+                        maxLength={15}
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={gstin}
+                        onChange={(e) => handleGstinChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return
+                          e.preventDefault()
+                          void handleFetchGst()
+                        }}
+                        placeholder="15-character GSTIN"
+                      />
+                      <button type="button" disabled={gstLoading} onClick={() => void handleFetchGst()} className="nr-inline">
+                        {gstLoading ? 'Fetching...' : 'Fetch details'}
+                      </button>
                     </div>
+                    {gstNote && (
+                      <small role="status" className={`nr-note ${gstNote.failed ? 'nr-note--failed' : ''}`}>
+                        {gstNote.text}
+                      </small>
+                    )}
+                  </Field>
+                )}
+                <TextField
+                  name="ownerName"
+                  label="Owner / client name"
+                  required
+                  autoComplete="name"
+                  value={ownerName}
+                  onChange={setOwnerName}
+                  error={errors.ownerName}
+                  placeholder="Full name"
+                />
+                <TextField
+                  name="businessName"
+                  label="Business name"
+                  required
+                  autoComplete="organization"
+                  value={businessName}
+                  onChange={setBusinessName}
+                  error={errors.businessName}
+                  placeholder="Registered business name"
+                />
+                <TextField
+                  name="email"
+                  label="Email address"
+                  required
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={setEmail}
+                  error={errors.email}
+                  placeholder="name@company.com"
+                />
+                <TextField
+                  name="phoneNumber"
+                  label="Mobile number"
+                  prefix="+91"
+                  required
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  maxLength={10}
+                  value={phoneNumber}
+                  onChange={(value) => setPhoneNumber(digitsOnly(value, 10))}
+                  error={errors.phoneNumber}
+                  placeholder="10-digit mobile number"
+                />
+                <Field
+                  name="completeAddress"
+                  label="Complete address"
+                  required={billUsing === 'address'}
+                  error={errors.completeAddress}
+                  span="two"
+                >
+                  <textarea
+                    {...controlProps('completeAddress', errors.completeAddress)}
+                    rows={1}
+                    required={billUsing === 'address'}
+                    autoComplete="street-address"
+                    value={completeAddress}
+                    onChange={(e) => setCompleteAddress(e.target.value)}
+                    placeholder="Building, street, area"
+                  />
+                </Field>
+                <TextField
+                  name="city"
+                  label="City"
+                  required
+                  autoComplete="address-level2"
+                  value={city}
+                  onChange={setCity}
+                  error={errors.city}
+                  placeholder="City"
+                />
+                <Field name="state" label="State" required error={errors.state}>
+                  <StateSelect
+                    {...controlProps('state', errors.state)}
+                    states={STATES}
+                    value={state}
+                    onChange={setState}
+                  />
+                </Field>
+                <TextField
+                  name="zipCode"
+                  label="PIN code"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  maxLength={6}
+                  value={zipCode}
+                  onChange={(value) => setZipCode(digitsOnly(value, 6))}
+                  error={errors.zipCode}
+                  placeholder="482001"
+                />
+                <Field name="remark" label="Remark" optional span="full">
+                  <textarea
+                    {...controlProps('remark')}
+                    rows={2}
+                    value={remark}
+                    onChange={(e) => setRemark(e.target.value)}
+                    placeholder="Any additional information"
+                  />
+                </Field>
+              </div>
+            </form>
+
+            <aside className="nr-side">
+              <section className="nr-package" aria-labelledby="nr-package-title">
+                <h2 id="nr-package-title">Package</h2>
+                <div className="nr-plan">
+                  <div>
+                    <div className="nr-plan-name">
+                      {selectedPlan?.planName ??
+                        (plansQuery.isLoading
+                          ? 'Loading plans...'
+                          : plansQuery.isError
+                            ? 'Plans could not be loaded'
+                            : 'No plan available')}
+                    </div>
+                    {selectedPlan && <div className="nr-plan-term">{monthsText(durationMonths)}</div>}
                   </div>
+                  {plansQuery.isError ? (
+                    <button type="button" onClick={() => void plansQuery.refetch()} className="nr-ghost">
+                      {plansQuery.isFetching ? 'Trying...' : 'Try again'}
+                    </button>
+                  ) : (
+                    availablePlans.length > 1 && (
+                      <button
+                        type="button"
+                        aria-expanded={plansOpen}
+                        onClick={() => setPlansOpen((open) => !open)}
+                        className="nr-ghost"
+                      >
+                        {plansOpen ? 'Close' : 'Change plan'}
+                      </button>
+                    )
+                  )}
+                </div>
 
-                  <select
-                    value={selectedPlan?.planTypeId ?? ''}
-                    disabled={plansQuery.isLoading}
-                    onChange={(e) => handlePlanChange(e.target.value)}
-                    className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900"
-                  >
-                    {availablePlans.map((p) => {
-                      const b = resolvePlanBaseAmount(p)
-                      const g = Math.round(b * 1.18)
-                      return (
-                        <option key={p.planTypeId} value={p.planTypeId}>
-                          {p.planName} — ₹{g.toLocaleString('en-IN')} · {p.durationMonths || 12} mo
-                        </option>
-                      )
-                    })}
-                  </select>
+                {plansOpen && (
+                  <ul className="nr-plans" aria-label="Available plans">
+                    {availablePlans.map((plan) => (
+                      <li key={plan.planTypeId}>
+                        <button
+                          type="button"
+                          aria-pressed={plan.planTypeId === selectedPlan?.planTypeId}
+                          onClick={() => {
+                            setSelectedPlanId(plan.planTypeId)
+                            setPlansOpen(false)
+                          }}
+                        >
+                          <strong>{plan.planName}</strong>
+                          <span>
+                            {inr(resolvePlanBaseAmount(plan))} + GST · {monthsText(plan.durationMonths || 12)}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Prices shown are base + 18% GST</span>
+                {selectedPlan && (
+                  <>
                     <button
                       type="button"
-                      onClick={() => setExploreOpen((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-200 cursor-pointer"
+                      aria-expanded={exploreOpen}
+                      onClick={() => setExploreOpen((open) => !open)}
+                      className="nr-link"
                     >
-                      <span>{exploreOpen ? 'Hide' : 'View'}</span>
-                      {exploreOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      {exploreOpen ? 'Hide what is included' : 'View what is included'}
                     </button>
-                  </div>
-
-                  {exploreOpen && selectedPlan && (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-2">
-                      <div className="grid grid-cols-[120px_1fr] gap-2">
-                        <span className="text-slate-500">Package name</span>
-                        <span className="font-semibold text-slate-900">{selectedPlan.planName}</span>
-                        <span className="text-slate-500">Price</span>
-                        <span className="font-semibold">{inr(resolvePlanBaseAmount(selectedPlan))} + 18% GST</span>
-                        <span className="text-slate-500">Duration</span>
-                        <span>{selectedPlan.durationMonths || 12} months (Expires {expiryText})</span>
-                        <span className="text-slate-500">Features</span>
-                        <div className="flex flex-wrap gap-1">
-                          {selectedPlan.featureList && selectedPlan.featureList.length > 0 ? (
-                            selectedPlan.featureList.map((f) => (
-                              <span key={f} className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                                {f}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-slate-400">Standard package features</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </section>
-
-                {/* 2. Customer & business */}
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">
-                      2
-                    </span>
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Customer &amp; business</h2>
-                      <p className="text-xs text-slate-500">Enter GSTIN to autofill details from the GST portal</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Bill using</label>
-                      <div className="flex gap-2">
-                        {(['gstin', 'address'] as const).map((mode) => (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setBillUsing(mode)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              billUsing === mode
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {mode === 'gstin' ? 'GSTIN' : 'Address'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {billUsing === 'gstin' ? (
-                      <div>
-                        <label className="block text-xs font-medium text-slate-600 mb-1">GSTIN</label>
-                        <input
-                          maxLength={15}
-                          value={gstin}
-                          onChange={(e) => setGstin(e.target.value.toUpperCase())}
-                          placeholder="15-character GSTIN"
-                          className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs uppercase"
-                        />
-                        {gstMsg && <p className="mt-1 text-[11px] text-emerald-700">{gstMsg}</p>}
-                        {gstError && <p className="mt-1 text-[11px] text-rose-600">{gstError}</p>}
-                      </div>
-                    ) : (
-                      <div>
-                        <label className="block text-xs font-medium text-slate-600 mb-1">Complete address</label>
-                        <input
-                          value={completeAddress}
-                          onChange={(e) => setCompleteAddress(e.target.value)}
-                          placeholder="Full billing address"
-                          className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                        />
-                      </div>
+                    {exploreOpen && (
+                      <ul className="nr-included">
+                        {selectedPlan.featureList && selectedPlan.featureList.length > 0 ? (
+                          selectedPlan.featureList.map((feature) => (
+                            <li key={feature}>
+                              <Check />
+                              <span>{feature}</span>
+                            </li>
+                          ))
+                        ) : (
+                          <li>No feature list is added to this plan yet.</li>
+                        )}
+                      </ul>
                     )}
 
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Owner / client name *</label>
-                      <input
-                        value={ownerName}
-                        onChange={(e) => setOwnerName(e.target.value)}
-                        placeholder="Full name"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Business name *</label>
-                      <input
-                        value={businessName}
-                        onChange={(e) => setBusinessName(e.target.value)}
-                        placeholder="Registered business name"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Email address *</label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@company.com"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Mobile number *</label>
-                      <input
-                        maxLength={10}
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        placeholder="10-digit mobile number"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">City *</label>
-                      <input
-                        value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder="City"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">PIN / ZIP code</label>
-                      <input
-                        maxLength={6}
-                        value={zipCode}
-                        onChange={(e) => setZipCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="482001"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Onboarding city</label>
-                      <div className="flex gap-2">
-                        {(['Jabalpur', 'Delhi'] as const).map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setOnboardingCity(c)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              onboardingCity === c
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {c}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Website included</label>
-                      <div className="flex gap-2">
-                        {(['yes', 'no'] as const).map((w) => (
-                          <button
-                            key={w}
-                            type="button"
-                            onClick={() => setWebsiteRequired(w)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              websiteRequired === w
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {w === 'yes' ? 'Yes' : 'No'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Webinar client</label>
-                      <div className="flex gap-2">
-                        {(['YES', 'NO'] as const).map((w) => (
-                          <button
-                            key={w}
-                            type="button"
-                            onClick={() => setIsWebinarClient(w)}
-                            className={`flex-1 rounded-full border py-1.5 text-xs font-semibold cursor-pointer ${
-                              isWebinarClient === w
-                                ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                : 'border-slate-300 bg-white text-slate-600'
-                            }`}
-                          >
-                            {w === 'YES' ? 'Yes' : 'No'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Service duration (months)</label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={serviceMonth}
-                        onChange={(e) => setServiceMonth(e.target.value)}
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    {billUsing === 'gstin' && gstAddress && (
-                      <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                        <div className="text-[11px] font-semibold text-slate-600">GST address (auto-fetched)</div>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                          {(Object.keys(gstAddress) as (keyof GstAddressDetails)[]).map((field) => (
-                            <div key={field}>
-                              <label className="block text-[10px] font-medium text-slate-500 mb-0.5 capitalize">
-                                {field}
-                              </label>
-                              <input
-                                value={gstAddress[field]}
-                                onChange={(e) => {
-                                  const val = e.target.value
-                                  setGstAddress((prev) => (prev ? { ...prev, [field]: val } : prev))
-                                  if (field === 'state') setGstState(val)
-                                }}
-                                className="w-full h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Remark (optional)</label>
-                      <textarea
-                        rows={2}
-                        value={remark}
-                        onChange={(e) => setRemark(e.target.value)}
-                        placeholder="Any additional information"
-                        className="w-full rounded-lg border border-slate-300 p-2.5 text-xs"
-                      />
-                    </div>
-                  </div>
-                </section>
+                    <dl className="nr-price">
+                      <div><dt>Plan runs until</dt><dd>{expiryText}</dd></div>
+                      <div><dt>Base price</dt><dd>{inr(pricing.base)}</dd></div>
+                      {discountRow}
+                      <div><dt>GST (18%)</dt><dd>{inr(pricing.totalGst)}</dd></div>
+                      {savingsRow}
+                    </dl>
 
-                {/* 3. Sales & lead */}
-                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">
-                      3
-                    </span>
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900">Sales &amp; lead</h2>
-                      <p className="text-xs text-slate-500">Internal tracking</p>
+                    <div className="nr-total">
+                      <div className="nr-total-label">Total <small>including GST</small></div>
+                      <div className="nr-total-value">{inr(pricing.total)}</div>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Sales person</label>
-                      <input
-                        value={salesPersonName}
-                        onChange={(e) => setSalesPersonName(e.target.value)}
-                        placeholder="Name"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Lead type</label>
-                      <input
-                        type="text"
-                        value={leadType}
-                        onChange={(e) => setLeadType(e.target.value)}
-                        placeholder="e.g. Hot, Warm, Cold, Inbound"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">Source</label>
-                      <input
-                        type="text"
-                        value={source}
-                        onChange={(e) => setSource(e.target.value)}
-                        placeholder="e.g. Website, Referral, Webinar"
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">WhatsApp group invite link</label>
-                      <input
-                        value={groupLink}
-                        onChange={(e) => setGroupLink(e.target.value)}
-                        placeholder="https://chat.whatsapp.com/..."
-                        className="w-full h-9 rounded-lg border border-slate-300 px-3 text-xs"
-                      />
-                    </div>
-                  </div>
-                </section>
+                    {couponBox}
+
+                    <button type="submit" form="nr-order" className="nr-primary nr-primary--desktop">
+                      Continue to purchase
+                    </button>
+                  </>
+                )}
+              </section>
+
+              <section className="nr-card nr-sales" aria-labelledby="nr-sales-title">
+                <h2 id="nr-sales-title">Sales information <span className="nr-opt">(optional)</span></h2>
+                <div className="nr-grid">
+                  <TextField
+                    name="salesPersonName"
+                    label="Sales person name"
+                    maxLength={120}
+                    value={salesPersonName}
+                    onChange={setSalesPersonName}
+                    form="nr-order"
+                    placeholder="Name"
+                  />
+                  <TextField
+                    name="salesEmployeeId"
+                    label="Employee ID"
+                    maxLength={40}
+                    value={salesEmployeeId}
+                    onChange={setSalesEmployeeId}
+                    form="nr-order"
+                    placeholder="Employee ID"
+                  />
+                  <TextField
+                    name="salesPersonPhone"
+                    label="Sales person number"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={salesPersonPhone}
+                    onChange={(value) => setSalesPersonPhone(digitsOnly(value, 10))}
+                    error={errors.salesPersonPhone}
+                    form="nr-order"
+                    placeholder="10-digit number"
+                  />
+                  <ChoiceField
+                    name="onboardingCity"
+                    label="Onboarding city"
+                    value={onboardingCity}
+                    options={[['Jabalpur', 'Jabalpur'], ['Delhi', 'Delhi']]}
+                    onChange={setOnboardingCity}
+                  />
+                </div>
+              </section>
+            </aside>
+
+            {selectedPlan && (
+              <div className="nr-paybar">
+                <div>
+                  <small>Total including GST</small>
+                  <strong>{inr(pricing.total)}</strong>
+                </div>
+                <button type="submit" form="nr-order" className="nr-primary">Continue to purchase</button>
               </div>
-
-              {/* Sticky Step 1 summary */}
-              <aside className="sticky top-20 rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Selected plan</div>
-                <div className="text-sm font-bold text-slate-900">
-                  {selectedPlan?.planName || 'Loading plans...'}
-                </div>
-                <div className="space-y-1.5 text-xs border-t border-slate-100 pt-3">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Duration</span>
-                    <span className="font-medium">{serviceMonth || 12} months</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Expires</span>
-                    <span className="font-medium">{expiryText}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Base price</span>
-                    <span className="font-medium">{inr(pricing.base)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">GST (18%)</span>
-                    <span className="font-medium">{inr(pricing.base * 0.18)}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold">
-                    <span>Total</span>
-                    <span>{inr(pricing.base * 1.18)}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleContinueToPurchase}
-                  className="w-full rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-black cursor-pointer"
-                >
-                  Continue to purchase →
-                </button>
-                {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
-              </aside>
-            </div>
-          </>
+            )}
+          </div>
         )}
 
         {/* STEP 2 */}
         {step === 2 && selectedPlan && (
-          <>
-            <div className="mb-4">
-              <h1 className="text-xl font-bold text-slate-900">Review &amp; secure checkout</h1>
-              <p className="text-xs text-slate-500">
-                Verify the order summary, apply a coupon and complete payment via Razorpay. Customer is registered only after payment succeeds.
-              </p>
+          <div className="nr-layout">
+            <div className="nr-card">
+              <section className="nr-section" aria-labelledby="nr-review-customer">
+                <h2 id="nr-review-customer">Customer</h2>
+                <dl className="nr-review">
+                  <ReviewItem label="Client">{ownerName}</ReviewItem>
+                  <ReviewItem label="Business">{businessName}</ReviewItem>
+                  <ReviewItem label="Email">{email}</ReviewItem>
+                  <ReviewItem label="Mobile">{phoneNumber}</ReviewItem>
+                  {billUsing === 'gstin' && <ReviewItem label="GSTIN">{normalizedGstin}</ReviewItem>}
+                  <ReviewItem label="Address">{fullAddress(completeAddress, city, state, zipCode)}</ReviewItem>
+                  <ReviewItem label="Onboarding city">{onboardingCity}</ReviewItem>
+                  {(salesPersonName || salesPersonPhone || salesEmployeeId) && (
+                    <ReviewItem label="Sales person">
+                      {[salesPersonName, salesPersonPhone, salesEmployeeId].filter(Boolean).join(' · ')}
+                    </ReviewItem>
+                  )}
+                </dl>
+              </section>
+              <section className="nr-section" aria-labelledby="nr-review-package">
+                <h2 id="nr-review-package">Package</h2>
+                <dl className="nr-review">
+                  <ReviewItem label="Plan">{selectedPlan.planName}</ReviewItem>
+                  <ReviewItem label="Duration">{monthsText(durationMonths)}, runs until {expiryText}</ReviewItem>
+                </dl>
+              </section>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
-              <div className="space-y-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                    <Check className="h-4 w-4 text-emerald-600" />
-                    <span>Customer</span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                    <div><span className="text-slate-500">Client:</span> <strong>{ownerName}</strong></div>
-                    <div><span className="text-slate-500">Business:</span> <strong>{businessName}</strong></div>
-                    <div><span className="text-slate-500">Email:</span> {email}</div>
-                    <div><span className="text-slate-500">Phone:</span> {phoneNumber}</div>
-                    <div><span className="text-slate-500">City / PIN:</span> {city} {zipCode ? `· ${zipCode}` : ''}</div>
-                    <div><span className="text-slate-500">Onboarding:</span> {onboardingCity}</div>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                    <Check className="h-4 w-4 text-emerald-600" />
-                    <span>Package</span>
-                  </div>
-                  <div className="text-xs space-y-1">
-                    <div><span className="text-slate-500">Plan:</span> <strong>{selectedPlan.planName}</strong> ({serviceMonth} months · Expires {expiryText})</div>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <Tag className="h-4 w-4 text-blue-600" />
-                    <span>Coupon code</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      value={couponInput}
-                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      placeholder="Enter coupon code (from SuperAdmin Coupons)"
-                      className="flex-1 h-9 rounded-lg border border-slate-300 px-3 text-xs uppercase"
-                    />
-                    <button
-                      type="button"
-                      disabled={couponLoading}
-                      onClick={handleApplyCoupon}
-                      className="rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-black cursor-pointer"
-                    >
-                      {couponLoading ? 'Checking...' : 'Apply'}
-                    </button>
-                  </div>
-                  {couponMsg && <p className="text-xs font-medium text-emerald-700">{couponMsg}</p>}
-                  {couponError && <p className="text-xs font-medium text-rose-600">{couponError}</p>}
-                </div>
-              </div>
-
-              <aside className="sticky top-20 rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment summary</div>
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Base price</span>
-                    <span>{inr(pricing.base)}</span>
-                  </div>
-                  {pricing.discount > 0 && (
-                    <div className="flex justify-between text-emerald-700">
-                      <span>Coupon ({appliedCoupon?.code})</span>
-                      <span>−{inr(pricing.discount)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Taxable base</span>
-                    <span>{inr(pricing.taxable)}</span>
-                  </div>
+            <aside className="nr-side">
+              <section className="nr-package" aria-labelledby="nr-payment-title">
+                <h2 id="nr-payment-title">Payment summary</h2>
+                <dl className="nr-price">
+                  <div><dt>Base price</dt><dd>{inr(pricing.base)}</dd></div>
+                  {discountRow}
+                  <div><dt>Taxable amount</dt><dd>{inr(pricing.taxable)}</dd></div>
                   {isInterState ? (
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">IGST (18%)</span>
-                      <span>{inr(pricing.igst)}</span>
-                    </div>
+                    <div><dt>IGST (18%)</dt><dd>{inr(pricing.igst)}</dd></div>
                   ) : (
                     <>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">CGST (9%)</span>
-                        <span>{inr(pricing.cgst)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">SGST (9%)</span>
-                        <span>{inr(pricing.sgst)}</span>
-                      </div>
+                      <div><dt>CGST (9%)</dt><dd>{inr(pricing.cgst)}</dd></div>
+                      <div><dt>SGST (9%)</dt><dd>{inr(pricing.sgst)}</dd></div>
                     </>
                   )}
-                  {pricing.savings > 0.01 && (
-                    <div className="flex justify-between text-emerald-700">
-                      <span>You save</span>
-                      <span>{inr(pricing.savings)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold">
-                    <span>Total payable</span>
-                    <span>{inr(pricing.total)}</span>
-                  </div>
+                  {savingsRow}
+                </dl>
+
+                <div className="nr-total">
+                  <div className="nr-total-label">Total <small>including GST</small></div>
+                  <div className="nr-total-value">{inr(pricing.total)}</div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={paying}
-                  onClick={handlePayNow}
-                  className="w-full rounded-lg bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-black disabled:opacity-50 cursor-pointer"
-                >
+                {couponBox}
+
+                <button type="button" disabled={paying} onClick={handlePayNow} className="nr-primary">
                   {paying ? 'Processing payment...' : `Pay ${inr(pricing.total)}`}
                 </button>
                 <button
                   type="button"
                   disabled={paying}
-                  onClick={() => setStep(1)}
-                  className="w-full rounded-lg bg-slate-100 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                  onClick={() => {
+                    setFormError('')
+                    setStep(1)
+                  }}
+                  className="nr-ghost nr-ghost--wide"
                 >
-                  ← Edit details
+                  Edit details
                 </button>
-                {formError && <p className="text-xs font-medium text-rose-600">{formError}</p>}
-              </aside>
-            </div>
-          </>
+                {formError && <p role="alert" className="nr-alert">{formError}</p>}
+              </section>
+            </aside>
+          </div>
         )}
 
         {/* STEP 3 */}
@@ -932,7 +945,7 @@ export function NewRegisterPage() {
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-3.5">
                 <div className="text-[11px] text-slate-500">Valid till</div>
-                <div className="text-xs font-bold text-slate-900">{verifiedResult.expirationDate || expiryText}</div>
+                <div className="text-xs font-bold text-slate-900">{formatApiDate(verifiedResult.expirationDate) || expiryText}</div>
               </div>
             </div>
 
@@ -982,10 +995,17 @@ export function NewRegisterPage() {
                       <div><span className="text-slate-500">Email:</span> {email}</div>
                       <div><span className="text-slate-500">Phone:</span> {phoneNumber}</div>
                       <div><span className="text-slate-500">Package:</span> {selectedPlan.planName}</div>
+                      <div><span className="text-slate-500">Runs until:</span> {formatApiDate(verifiedResult.expirationDate) || expiryText} ({monthsText(durationMonths)})</div>
                       <div><span className="text-slate-500">Payment Ref:</span> {verifiedResult.paymentId}</div>
                     </div>
 
                     <div className="rounded-lg bg-slate-50 p-3 space-y-1">
+                      {Number(verifiedResult.pricing.discountAmount) > 0 && (
+                        <>
+                          <div className="flex justify-between"><span>Base Price</span><span>{inr(Number(verifiedResult.pricing.baseAmount))}</span></div>
+                          <div className="flex justify-between"><span>Coupon ({verifiedResult.pricing.couponCode})</span><span>−{inr(Number(verifiedResult.pricing.discountAmount))}</span></div>
+                        </>
+                      )}
                       <div className="flex justify-between"><span>Taxable Base</span><span>{inr(Number(verifiedResult.pricing.taxableBase))}</span></div>
                       <div className="flex justify-between"><span>Total GST (18%)</span><span>{inr(Number(verifiedResult.pricing.totalGst))}</span></div>
                       <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold text-sm">

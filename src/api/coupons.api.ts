@@ -7,12 +7,20 @@ export interface CouponCode {
   discountPercent: number
   createdAt: string
   createdBy: string | null
+  /** Last day it works, YYYY-MM-DD. Null on coupons made before validity existed. */
+  validUntil: string | null
+  /** Null means no limit. */
+  maxUses: number | null
+  usedCount: number
+  status: 'ACTIVE' | 'EXPIRED' | 'LIMIT_REACHED'
 }
 
 export interface CreateCouponPayload {
   name: string
   code: string
   discountPercent: number
+  validUntil: string
+  maxUses: number | null
 }
 
 function unwrap<T>(response: any): T {

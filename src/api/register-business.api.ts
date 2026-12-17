@@ -77,6 +77,8 @@ export interface GstinDetails {
   state_code?: string | null
   state_jurisdiction?: string | null
   address?: string | null
+  /** Often "Locality, City", and the only place the city is given. */
+  city?: string | null
   address_details?: GstinAddressDetails | null
   pincode?: string | null
   nature_of_business?: string[] | null
