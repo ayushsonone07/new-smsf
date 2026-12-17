@@ -15,10 +15,12 @@ import {
   Database,
   LifeBuoy,
   Bell,
+  Download,
 } from 'lucide-react'
 import {
   clearAllAuditLogs,
   clearTabAuditLogs,
+  exportAuditLogsCsv,
   fetchAuditAnalytics,
   fetchAuditLogs,
   type AuditLogEntry,
@@ -59,6 +61,7 @@ export function AdminAuditLogsPage() {
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null)
   const [confirmClear, setConfirmClear] = useState<'TAB' | 'ALL' | null>(null)
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
 
   const showToast = (type: 'ok' | 'err', text: string) => {
     setNotice({ type, text })
@@ -116,6 +119,25 @@ export function AdminAuditLogsPage() {
     },
   })
 
+  const exportCsvMutation = useMutation({
+    mutationFn: ({ tab, params }: { tab: AuditServiceTab; params: Parameters<typeof exportAuditLogsCsv>[0] }) =>
+      exportAuditLogsCsv(tab, params),
+    onSuccess: ({ blob, fileName }) => {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = fileName ?? `audit-logs-${activeTab}-${new Date().toISOString().slice(0, 10)}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      setIsExporting(false)
+      showToast('ok', 'Audit logs exported successfully.')
+    },
+    onError: (err: unknown) => {
+      setIsExporting(false)
+      showToast('err', err instanceof Error ? err.message : 'Failed to export audit logs.')
+    },
+  })
+
   const logs = logsPage?.content ?? []
   const totalPages = logsPage?.totalPages ?? 1
 
@@ -158,6 +180,15 @@ export function AdminAuditLogsPage() {
           >
             <Trash2 className="h-3.5 w-3.5" />
             Clear All (3 Services)
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCsvMutation.mutate({ tab: activeTab, params: { search, status: statusFilter, actionType: actionFilter, fromDate, toDate } })}
+            disabled={isExporting}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
           </button>
           <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
         </div>

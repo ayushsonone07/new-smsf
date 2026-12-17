@@ -157,11 +157,11 @@ export function DepartmentManagementPage() {
     }
   }
 
-  // Map departmentType -> user count
+  // Map departmentType -> user count (normalized uppercase)
   const userCountByDept = useMemo(() => {
     const map = new Map<string, number>()
     for (const item of userCountsQuery.data ?? []) {
-      if (item.departmentType) map.set(item.departmentType, item.userCount)
+      if (item.departmentType) map.set(item.departmentType.toUpperCase(), item.userCount)
     }
     return map
   }, [userCountsQuery.data])
@@ -219,17 +219,14 @@ export function DepartmentManagementPage() {
   // Deduplicate: only show department heads, grouped by department type
   const uniqueHeads = useMemo(() => uniqueDepartmentHeads(allDepartments), [allDepartments])
 
-  // 2. Fetch 30-day summaries for each department
+  // 2. Fetch all-time summaries for each department (pass explicit startDate so backend does not default to 1 month)
   const range = useMemo(() => {
     const end = new Date()
-    const start = new Date(end)
-    start.setDate(start.getDate() - 30)
-    start.setHours(0, 0, 0, 0)
-    return { startDate: toLocalDateTimeParam(start), endDate: toLocalDateTimeParam(end) }
+    return { startDate: '2020-01-01T00:00:00', endDate: toLocalDateTimeParam(end) }
   }, [])
 
   const summaryAllQuery = useQuery({
-    queryKey: ['admin-summary-all', '30d'],
+    queryKey: ['admin-summary-all', 'all-time'],
     queryFn: () => getAdminAllDepartmentsSummary(range),
     staleTime: 60_000,
   })
@@ -240,6 +237,26 @@ export function DepartmentManagementPage() {
     for (const item of list) {
       if (item.departmentType) {
         map.set(item.departmentType.toUpperCase(), item)
+      }
+    }
+    // Include AUTOWEBSION_DEPARTMENT counts under AUTOMATION_DEPARTMENT and WEBSITE_DEPARTMENT
+    const autowebsion = map.get('AUTOWEBSION_DEPARTMENT')
+    if (autowebsion) {
+      for (const targetKey of ['AUTOMATION_DEPARTMENT', 'WEBSITE_DEPARTMENT']) {
+        const existing = map.get(targetKey)
+        if (existing) {
+          map.set(targetKey, {
+            ...existing,
+            totalCustomers: existing.totalCustomers + autowebsion.totalCustomers,
+            pendingServices: existing.pendingServices + autowebsion.pendingServices,
+            inProgressServices: existing.inProgressServices + autowebsion.inProgressServices,
+            completedServices: existing.completedServices + autowebsion.completedServices,
+            cancelledServices: existing.cancelledServices + autowebsion.cancelledServices,
+            delayedServices: existing.delayedServices + autowebsion.delayedServices,
+          })
+        } else {
+          map.set(targetKey, { ...autowebsion, departmentType: targetKey })
+        }
       }
     }
     return map
@@ -254,14 +271,15 @@ export function DepartmentManagementPage() {
       const label = departmentLabel(type)
       const headName = dept.name || dept.username || `${label} Head`
       const headEmail = dept.email || ''
-      const userCount = userCountByDept.get(type) || 1
+      const userCount = userCountByDept.get(type.toUpperCase()) ?? 0
 
       const customers = summary?.totalCustomers ?? 0
-      const delayed = summary?.delayedServices ?? 0
       const completed = summary?.completedServices ?? 0
       const inProgress = summary?.inProgressServices ?? 0
       const pending = summary?.pendingServices ?? 0
       const cancelled = summary?.cancelledServices ?? 0
+      // "Delayed" on this overview = all not-completed services (pending + in-progress)
+      const delayed = pending + inProgress
 
       const totalServices =
         completed + inProgress + pending + cancelled || customers
