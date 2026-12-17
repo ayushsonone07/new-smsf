@@ -67,12 +67,23 @@ export async function fetchAuditLogs(
   q.set('size', String(params.size ?? 20))
 
   const res = await authedApiRequest<Record<string, unknown>>(`${BASE}/${tab}?${q.toString()}`)
-  const payload = unwrap<Record<string, unknown>>(res)
+  const unwrapped = unwrap<unknown>(res)
+  // Notification service returns CustomPageResponse { data: [...], pageNumber, elementSize, totalElements, totalPage }
+  // SMSB and Help Center return CustomApiResponse<Page> { data: { content: [...], totalElements, totalPages, number, size } }
+  if (Array.isArray(unwrapped)) {
+    const content = unwrapped as AuditLogEntry[]
+    const totalElements = Number(res?.totalElements ?? content.length)
+    const size = Number(res?.elementSize ?? res?.size ?? params.size ?? 20)
+    const totalPages = Number(res?.totalPage ?? res?.totalPages ?? Math.max(1, Math.ceil(totalElements / size)))
+    const number = Number(res?.pageNumber ?? res?.number ?? params.page ?? 0)
+    return { content, totalElements, totalPages, number, size }
+  }
+  const payload = (unwrapped && typeof unwrapped === 'object' ? unwrapped : res) as Record<string, unknown>
   const content = (payload?.content ?? payload?.data ?? []) as AuditLogEntry[]
-  const totalElements = Number(payload?.totalElements ?? content.length)
-  const size = Number(payload?.size ?? payload?.elementSize ?? params.size ?? 20)
-  const totalPages = Number(payload?.totalPages ?? payload?.totalPage ?? Math.max(1, Math.ceil(totalElements / size)))
-  const number = Number(payload?.number ?? payload?.pageNumber ?? params.page ?? 0)
+  const totalElements = Number(payload?.totalElements ?? res?.totalElements ?? content.length)
+  const size = Number(payload?.size ?? payload?.elementSize ?? res?.elementSize ?? params.size ?? 20)
+  const totalPages = Number(payload?.totalPages ?? payload?.totalPage ?? res?.totalPage ?? Math.max(1, Math.ceil(totalElements / size)))
+  const number = Number(payload?.number ?? payload?.pageNumber ?? res?.pageNumber ?? params.page ?? 0)
   return { content, totalElements, totalPages, number, size }
 }
 
@@ -132,7 +143,7 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   ]
 
   // CSV helper: properly escape values
-  function csvCell(value: string | number | null): string {
+  function csvCell(value: string | number | null | undefined): string {
     const text = value == null ? "" : String(value)
     return `"${text.replace(/"/g, '""')}"`
   }

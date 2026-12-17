@@ -1,5 +1,5 @@
 import { RouterProvider } from '@tanstack/react-router'
-import { Suspense } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { router } from './app/router'
 import {
   GlobalPreloader,
@@ -7,8 +7,15 @@ import {
 } from './components/ui/GlobalPreloader'
 import { QueryPreloader } from './components/ui/QueryPreloader'
 import { AppToaster } from './components/ui/Toaster'
+import { getHealthCheckUrl, publishServiceDown, subscribeServiceDown } from './api/client'
+import { queryClient } from './app/queryClient'
+import { ServiceDownPage } from './features/system/ServiceDownPage'
 
 function App() {
+  const [serviceDown, setServiceDown] = useState(false)
+
+  useEffect(() => subscribeServiceDown(setServiceDown), [])
+
   return (
     <>
       <Suspense fallback={<RouteLoadingSkeleton />}>
@@ -18,6 +25,15 @@ function App() {
       <QueryPreloader />
       {/* UI standard: single toast host for the whole app (see components/ui/Toaster.tsx). */}
       <AppToaster />
+      {serviceDown && (
+        <ServiceDownPage
+          healthUrl={getHealthCheckUrl()}
+          onRecovered={() => {
+            publishServiceDown(false)
+            void queryClient.invalidateQueries()
+          }}
+        />
+      )}
     </>
   )
 }
