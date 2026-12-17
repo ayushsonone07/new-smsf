@@ -177,7 +177,9 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   // CSV helper: properly escape values
   function csvCell(value: string | number | null | undefined): string {
     const text = value == null ? "" : String(value)
-    return `"${text.replace(/"/g, '""')}"`
+    const formulaLike = typeof value === 'string' && /^[=+\-@\t\r]/.test(text.trimStart())
+    const safeText = formulaLike ? `'${text}` : text
+    return `"${safeText.replace(/"/g, '""')}"`
   }
 
   // Build rows: header + data
