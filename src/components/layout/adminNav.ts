@@ -195,7 +195,7 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/admin/audit-logs',
     label: 'Audit Logs',
     icon: BadgeCheck,
-    roles: ['ADMIN'],
+    roles: ['ADMIN', 'SUPERADMIN'],
     isActive: (pathname) => pathname.startsWith('/admin/audit-logs'),
   },
   {

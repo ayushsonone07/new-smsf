@@ -88,3 +88,64 @@ export async function clearTabAuditLogs(tab: AuditServiceTab): Promise<void> {
 export async function clearAllAuditLogs(): Promise<void> {
   await authedApiRequest(`${BASE}/clear-all`, { method: 'DELETE' })
 }
+
+function formatDateTimeISO(iso?: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  // Indian Standard Time (IST) offset +5:30
+  const IST_OFFSET = 5.5 * 60
+  const utc = d.getTime() + (d.getTimezoneOffset() * 60000)
+  const ist = new Date(utc + (3600000 * IST_OFFSET))
+  return ist.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
+  search?: string
+  status?: string
+  actionType?: string
+  fromDate?: string
+  toDate?: string
+}): Promise<{ blob: Blob; fileName?: string }> {
+  const { data: logsPage } = await fetchAuditLogs(tab, params)
+  const logs = logsPage?.content ?? []
+
+  // Build CSV columns based on AuditLogEntry fields
+  const columns = [
+    ["Time (IST)", (log) => formatDateTimeISO(log.createdAt)],
+    ["Actor & Role", (log) => `${log.actorEmail || 'system'} ${log.actorRole || ''}`.trim()],
+    ["Action", (log) => log.actionType],
+    ["Entity Type", (log) => log.entityType || '—'],
+    ["Entity ID", (log) => log.entityId || '—'],
+    ["Summary", (log) => log.summary || '—'],
+    ["Status", (log) => log.status],
+    ["HTTP Status", (log) => log.httpStatus || '—'],
+    ["Duration (ms)", (log) => log.durationMs || '—'],
+    ["IP Address", (log) => log.ipAddress || '—'],
+  ]
+
+  // CSV helper: properly escape values
+  function csvCell(value: string | number | null): string {
+    const text = value == null ? "" : String(value)
+    return `"${text.replace(/"/g, '""')}"`
+  }
+
+  // Build rows: header + data
+  const headerRow = columns.map(([heading]) => csvCell(heading)).join(",")
+  const dataRows = logs.map((log) =>
+    columns.map(([, valueFn]) => csvCell(valueFn(log))).join(",")
+  )
+
+  const csvContent = [headerRow, ...dataRows].join("\n")
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" })
+
+  const fileName = `audit-logs-${tab}-${new Date().toISOString().slice(0, 10)}.csv`
+  return { blob, fileName }
+}
