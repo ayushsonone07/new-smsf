@@ -115,20 +115,23 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   toDate?: string
 }): Promise<{ blob: Blob; fileName?: string }> {
   const logsPage = await fetchAuditLogs(tab, params)
-  const logs = logsPage?.content ?? []
+  const logs = logsPage.content
 
   // Build CSV columns based on AuditLogEntry fields
-  const columns: Array<[string, (log: (typeof logs)[number]) => string | number | null | undefined]> = [
-    ["Time (IST)", (log) => formatDateTimeISO(log.createdAt)],
-    ["Actor & Role", (log) => `${log.actorEmail || 'system'} ${log.actorRole || ''}`.trim()],
-    ["Action", (log) => log.actionType],
-    ["Entity Type", (log) => log.entityType || '—'],
-    ["Entity ID", (log) => log.entityId || '—'],
-    ["Summary", (log) => log.summary || '—'],
-    ["Status", (log) => log.status],
-    ["HTTP Status", (log) => log.httpStatus || '—'],
-    ["Duration (ms)", (log) => log.durationMs || '—'],
-    ["IP Address", (log) => log.ipAddress || '—'],
+  const columns: Array<{
+    heading: string
+    value: (log: AuditLogEntry) => string | number | null
+  }> = [
+    { heading: 'Time (IST)', value: (log) => formatDateTimeISO(log.createdAt) },
+    { heading: 'Actor & Role', value: (log) => `${log.actorEmail || 'system'} ${log.actorRole || ''}`.trim() },
+    { heading: 'Action', value: (log) => log.actionType },
+    { heading: 'Entity Type', value: (log) => log.entityType || '—' },
+    { heading: 'Entity ID', value: (log) => log.entityId || '—' },
+    { heading: 'Summary', value: (log) => log.summary || '—' },
+    { heading: 'Status', value: (log) => log.status },
+    { heading: 'HTTP Status', value: (log) => log.httpStatus ?? null },
+    { heading: 'Duration (ms)', value: (log) => log.durationMs ?? null },
+    { heading: 'IP Address', value: (log) => log.ipAddress || '—' },
   ]
 
   // CSV helper: properly escape values
@@ -138,9 +141,9 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   }
 
   // Build rows: header + data
-  const headerRow = columns.map(([heading]) => csvCell(heading)).join(",")
+  const headerRow = columns.map(({ heading }) => csvCell(heading)).join(",")
   const dataRows = logs.map((log) =>
-    columns.map(([, valueFn]) => csvCell(valueFn(log))).join(",")
+    columns.map(({ value }) => csvCell(value(log))).join(",")
   )
 
   const csvContent = [headerRow, ...dataRows].join("\n")
