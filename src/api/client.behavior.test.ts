@@ -208,6 +208,44 @@ describe('apiRequest error handling', () => {
     expect(getSession()).toBeNull()
     expect(fakeWindow.location.href).toBe('/login?expired=true')
   })
+
+  it('refreshes the token on a JWT failure and retries the request once', async () => {
+    setSession({
+      token: 'expired',
+      refreshToken: 'refresh-1',
+      issuedAt: '2026-01-01T00:00:00.000Z',
+      user: { id: '1', name: 'Test', email: 't@example.com', role: 'HEAD' },
+    })
+    const fakeWindow = { location: { pathname: '/dashboard', href: '' } }
+    vi.stubGlobal('window', fakeWindow)
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { status: 401, error: 'Unauthorized', message: 'Invalid or expired JWT token' },
+          { status: 401 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ data: { accessToken: 'fresh', refreshToken: 'refresh-2' } }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ ok: true }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      apiRequest('/api/secure', { headers: { Authorization: 'Bearer expired' } }),
+    ).resolves.toEqual({ ok: true })
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/auth/refresh')
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+      refreshToken: 'refresh-1',
+    })
+    expect(fetchMock.mock.calls[2][1]?.headers).toMatchObject({
+      authorization: 'Bearer fresh',
+    })
+    expect(getSession()).toMatchObject({ token: 'fresh', refreshToken: 'refresh-2' })
+    expect(fakeWindow.location.href).toBe('')
+  })
 })
 
 describe('authedApiRequest', () => {

@@ -117,6 +117,9 @@ function toSessionFromBackend(data: BackendLoginData): AuthSession {
 
   return {
     token,
+    refreshToken: typeof data.refreshToken === 'string' && data.refreshToken.trim()
+      ? data.refreshToken
+      : undefined,
     user,
     issuedAt: new Date().toISOString(),
   }
@@ -411,6 +414,19 @@ export async function resetForgotPassword(
 export function revokeServerSession(): void {
   const session = getSession()
   if (!session?.token || getAdminBackup()) return
+  if (session.refreshToken) {
+    void apiRequest(
+      '/api/auth/revoke-refresh',
+      {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: session.refreshToken }),
+      },
+      true,
+    ).catch(() => undefined)
+    return
+  }
   void apiRequest(
     '/api/auth/logout',
     { method: 'POST', keepalive: true, headers: { Authorization: `Bearer ${session.token}` } },

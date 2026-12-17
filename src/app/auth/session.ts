@@ -4,6 +4,7 @@ import type {
 } from '../../features/auth/types/auth.types'
 
 const SESSION_KEY = 'smsf.auth.session'
+const EPHEMERAL_KEY = 'smsf.auth.ephemeral'
 
 // Keep session routing independent from the API layer. Importing the API helper
 // here created a client -> session -> dynamic API -> client cycle and also pulled
@@ -22,7 +23,10 @@ const ADMIN_BACKUP_KEY = 'smsf.auth.admin-backup'
 
 export function getSession(): AuthSession | null {
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY)
+    const ephemeral = sessionStorage.getItem(EPHEMERAL_KEY) === '1'
+    const raw = ephemeral
+      ? sessionStorage.getItem(SESSION_KEY)
+      : (localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY))
 
     if (!raw) {
       return null
@@ -34,7 +38,14 @@ export function getSession(): AuthSession | null {
     if (!parsed || typeof parsed.token !== 'string' || !parsed.user) {
       return null
     }
-    return parsed as AuthSession
+    const session = parsed as AuthSession
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    sessionStorage.setItem('token', session.token)
+    sessionStorage.setItem('role', session.user.role)
+    if (session.user.departmentType) {
+      sessionStorage.setItem('departmentType', session.user.departmentType)
+    }
+    return session
   } catch {
     return null
   }
@@ -86,7 +97,7 @@ export function updateSessionPhoneNumber(phone: string): void {
   const session = getSession()
   if (session) {
     session.user.phoneNumber = trimmed
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    setSession(session)
   }
 }
 
@@ -136,11 +147,16 @@ export function setSession(
     sessionStorage.removeItem('departmentType')
   }
 
-  // Clear any legacy localStorage session to avoid cross-tab bleeding
   try {
-    localStorage.removeItem(SESSION_KEY)
+    const ephemeral = sessionStorage.getItem(EPHEMERAL_KEY) === '1'
+    if (!ephemeral) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    }
     localStorage.removeItem(ADMIN_BACKUP_KEY)
     localStorage.removeItem('token')
+    localStorage.removeItem('role')
+    localStorage.removeItem('departmentType')
+    localStorage.removeItem('phoneNumber')
   } catch {
     // Ignore storage errors
   }
@@ -149,6 +165,7 @@ export function setSession(
 export function clearSession(): void {
   sessionStorage.removeItem(SESSION_KEY)
   sessionStorage.removeItem(ADMIN_BACKUP_KEY)
+  sessionStorage.removeItem(EPHEMERAL_KEY)
   sessionStorage.removeItem('token')
   sessionStorage.removeItem('role')
   sessionStorage.removeItem('departmentType')
@@ -157,7 +174,11 @@ export function clearSession(): void {
   try {
     localStorage.removeItem(SESSION_KEY)
     localStorage.removeItem(ADMIN_BACKUP_KEY)
+    localStorage.removeItem(EPHEMERAL_KEY)
     localStorage.removeItem('token')
+    localStorage.removeItem('role')
+    localStorage.removeItem('departmentType')
+    localStorage.removeItem('phoneNumber')
   } catch {
     // Ignore storage errors
   }
@@ -274,6 +295,7 @@ export function openSessionInNewTab(
 
   if (!targetWin) {
     // Popup was blocked by browser or unavailable, fallback to same tab
+    sessionStorage.setItem(EPHEMERAL_KEY, '1')
     setSession(session)
     window.location.href = targetRoute
     return
@@ -333,6 +355,7 @@ export function openSessionInNewTab(
         // A tab opened from the admin tab starts with a copy of the admin's storage
         // (phone number, department, parked session); start clean so nothing leaks over.
         sessionStorage.clear();
+        sessionStorage.setItem('smsf.auth.ephemeral', '1');
         sessionStorage.setItem('smsf.auth.session', ${JSON.stringify(sessionJson)});
         sessionStorage.setItem('token', ${JSON.stringify(tokenVal)});
         sessionStorage.setItem('role', ${JSON.stringify(roleVal)});
@@ -340,7 +363,6 @@ export function openSessionInNewTab(
         ${phoneVal ? `sessionStorage.setItem('phoneNumber', ${JSON.stringify(phoneVal)});`: ''}
         ${backupJson ? `sessionStorage.setItem('smsf.auth.admin-backup', ${JSON.stringify(backupJson)});`: ''}
         try {
-          localStorage.removeItem('smsf.auth.session');
           localStorage.removeItem('smsf.auth.admin-backup');
           localStorage.removeItem('token');
         } catch (_) {}

@@ -54,6 +54,15 @@ describe('getSession', () => {
     setSession(session)
     expect(getSession()).toEqual(session)
   })
+
+  it('restores the persisted session after the tab session is gone', () => {
+    const session = makeSession({ refreshToken: 'refresh-token' })
+    setSession(session)
+    sessionStorage.clear()
+
+    expect(getSession()).toEqual(session)
+    expect(sessionStorage.getItem('token')).toBe('test-token')
+  })
 })
 
 describe('setSession', () => {
@@ -64,16 +73,24 @@ describe('setSession', () => {
     expect(sessionStorage.getItem('departmentType')).toBe('ONBOARDING_DEPARTMENT')
   })
 
-  it('clears legacy localStorage entries so tabs do not bleed into each other', () => {
-    localStorage.setItem('smsf.auth.session', 'legacy')
+  it('persists the session for restarts while clearing legacy mirror keys', () => {
     localStorage.setItem('smsf.auth.admin-backup', 'legacy')
     localStorage.setItem('token', 'legacy')
 
     setSession(makeSession())
 
-    expect(localStorage.getItem('smsf.auth.session')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('smsf.auth.session') || '{}').token).toBe('test-token')
     expect(localStorage.getItem('smsf.auth.admin-backup')).toBeNull()
     expect(localStorage.getItem('token')).toBeNull()
+  })
+
+  it('does not persist a login-as tab session over the main browser session', () => {
+    localStorage.setItem('smsf.auth.session', JSON.stringify(makeSession({ token: 'admin-token' })))
+    sessionStorage.setItem('smsf.auth.ephemeral', '1')
+
+    setSession(makeSession({ token: 'department-token' }))
+
+    expect(JSON.parse(localStorage.getItem('smsf.auth.session') || '{}').token).toBe('admin-token')
   })
 
   it('derives the phone number from the JWT when the user has none', () => {
