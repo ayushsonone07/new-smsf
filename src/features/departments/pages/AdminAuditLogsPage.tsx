@@ -61,7 +61,6 @@ export function AdminAuditLogsPage() {
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null)
   const [confirmClear, setConfirmClear] = useState<'TAB' | 'ALL' | null>(null)
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-  const [isExporting, setIsExporting] = useState(false)
 
   const showToast = (type: 'ok' | 'err', text: string) => {
     setNotice({ type, text })
@@ -75,6 +74,7 @@ export function AdminAuditLogsPage() {
 
   const {
     data: logsPage,
+    error: logsError,
     isLoading,
     isFetching,
     refetch,
@@ -108,11 +108,15 @@ export function AdminAuditLogsPage() {
 
   const clearAllMutation = useMutation({
     mutationFn: clearAllAuditLogs,
-    onSuccess: () => {
+    onSuccess: (failed) => {
       queryClient.invalidateQueries({ queryKey: ['audit-logs'] })
       queryClient.invalidateQueries({ queryKey: ['audit-logs-analytics'] })
       setConfirmClear(null)
-      showToast('ok', 'Cleared all audit logs across SMSB, Help Center, and Notification.')
+      if (failed.length > 0) {
+        showToast('err', `Some logs were not cleared: ${failed.join(' and ')}. The others are cleared.`)
+      } else {
+        showToast('ok', 'Cleared all audit logs across SMSB, Help Center, and Notification.')
+      }
     },
     onError: (err: unknown) => {
       showToast('err', err instanceof Error ? err.message : 'Failed to clear all logs.')
@@ -122,18 +126,22 @@ export function AdminAuditLogsPage() {
   const exportCsvMutation = useMutation({
     mutationFn: ({ tab, params }: { tab: AuditServiceTab; params: Parameters<typeof exportAuditLogsCsv>[1] }) =>
       exportAuditLogsCsv(tab, params),
-    onSuccess: ({ blob, fileName }) => {
+    onSuccess: ({ blob, fileName, rowCount, truncated }) => {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
       a.download = fileName ?? `audit-logs-${activeTab}-${new Date().toISOString().slice(0, 10)}.csv`
       a.click()
       URL.revokeObjectURL(url)
-      setIsExporting(false)
-      showToast('ok', 'Audit logs exported successfully.')
+      const rows = rowCount.toLocaleString('en-IN')
+      showToast(
+        'ok',
+        truncated
+          ? `Exported the newest ${rows} logs. Choose a shorter date range to get the older ones.`
+          : `Exported ${rows} audit logs.`,
+      )
     },
     onError: (err: unknown) => {
-      setIsExporting(false)
       showToast('err', err instanceof Error ? err.message : 'Failed to export audit logs.')
     },
   })
@@ -184,11 +192,11 @@ export function AdminAuditLogsPage() {
           <button
             type="button"
             onClick={() => exportCsvMutation.mutate({ tab: activeTab, params: { search, status: statusFilter, actionType: actionFilter, fromDate, toDate } })}
-            disabled={isExporting}
+            disabled={exportCsvMutation.isPending}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
+            {exportCsvMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+            {exportCsvMutation.isPending ? 'Exporting…' : 'Export CSV'}
           </button>
           <RefreshButton onRefresh={() => refetch()} isRefreshing={isFetching} />
         </div>
@@ -344,6 +352,12 @@ export function AdminAuditLogsPage() {
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center">
                     <Loader2 className="mx-auto h-5 w-5 animate-spin text-indigo-600" />
+                  </td>
+                </tr>
+              ) : logsError ? (
+                <tr>
+                  <td colSpan={6} role="alert" className="px-4 py-10 text-center text-rose-700">
+                    Could not load the audit logs. {logsError.message}
                   </td>
                 </tr>
               ) : logs.length === 0 ? (
