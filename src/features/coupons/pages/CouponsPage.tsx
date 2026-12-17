@@ -131,9 +131,9 @@ export function CouponsPage() {
         {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
 
         <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
+          <div className="h-full overflow-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Coupon name</th><th className="px-4 py-3">Coupon code</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">Valid until</th><th className="px-4 py-3">Used</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Created</th><th className="px-4 py-3">Actions</th></tr></thead>
+              <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Coupon name</th><th className="px-4 py-3">Coupon code</th><th className="px-4 py-3">Discount</th><th className="px-4 py-3">Valid until</th><th className="px-4 py-3">Used</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Created</th><th className="px-4 py-3">Actions</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? <tr><td colSpan={8} className="px-4 py-12 text-center text-slate-500"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Loading coupons…</td></tr>
                   : coupons.length === 0 ? <tr><td colSpan={8} className="px-4 py-12 text-center text-slate-500">No coupons generated yet.</td></tr>

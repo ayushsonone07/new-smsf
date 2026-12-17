@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, useEffect, useRef, useCallback } from 'react'
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   InternalRemarkBadge,
@@ -538,14 +538,31 @@ export function AutowebisionCustomersPage({
     staleTime: 60_000,
   })
 
-  const assigningUsersQuery = useAssigningUsers('AUTOWEBSION_DEPARTMENT', {
+  const assigningUsersQuery = useAssigningUsers(departmentTypeParam || 'AUTOWEBSION_DEPARTMENT', {
     enabled: !isDepartmentUser,
+    startDate: dateFrom || undefined,
+    endDate: dateTo || undefined,
   })
 
   const assignees = useMemo(() => {
     if (isDepartmentUser) return []
-    const list: Array<{ id: string; name: string }> = []
+    const list: Array<{ id: string; name: string; count?: number }> = []
     const seen = new Set<string>()
+    const hasDateFilter = Boolean(dateFrom || dateTo)
+
+    if (hasDateFilter && assigningUsersQuery.data) {
+      for (const u of assigningUsersQuery.data) {
+        if (u.email && !seen.has(u.email)) {
+          seen.add(u.email)
+          list.push({
+            id: u.email,
+            name: u.username ? `${u.username} (${u.email})` : u.email,
+            count: typeof u.customerCount === 'number' ? u.customerCount : undefined,
+          })
+        }
+      }
+      return list
+    }
 
     const raw2 = Array.isArray(meetingsAssignQuery.data)
       ? meetingsAssignQuery.data
@@ -568,13 +585,14 @@ export function AutowebisionCustomersPage({
           list.push({
             id: u.email,
             name: u.username ? `${u.username} (${u.email})` : u.email,
+            count: typeof u.customerCount === 'number' ? u.customerCount : undefined,
           })
         }
       }
     }
 
     return list
-  }, [isDepartmentUser, meetingsAssignQuery.data, assigningUsersQuery.data])
+  }, [isDepartmentUser, dateFrom, dateTo, meetingsAssignQuery.data, assigningUsersQuery.data])
 
   const filteredAssignees = useMemo(() => {
     if (!assignSearchQuery.trim()) return assignees

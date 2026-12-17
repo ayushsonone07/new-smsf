@@ -1,4 +1,4 @@
-﻿import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { LoadingState } from '../../../../components/ui/LoadingState'
@@ -343,6 +343,8 @@ export function CustomerListPage() {
   // 1. Assigning users API - for Onboarding: ONBOARDING_DEPARTMENT, for Google: GOOGLE_DEPARTMENT
   const assigningUsersQuery = useAssigningUsers(currentDepartment, {
     enabled: !isUser,
+    startDate: dateFrom || undefined,
+    endDate: dateTo || undefined,
   })
 
   const assignees: OnboardingAssignee[] = useMemo(() => {
@@ -359,6 +361,7 @@ export function CustomerListPage() {
       return list.map((u) => ({
         id: u.email,
         name: u.username ? `${u.username} (${u.email})` : u.email,
+        count: typeof u.customerCount === 'number' ? u.customerCount : undefined,
       }))
     }
     return []

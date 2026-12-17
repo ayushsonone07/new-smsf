@@ -7,7 +7,7 @@ import { getSession } from '../../../app/auth/session'
 
 export function useAssigningUsers(
   departmentType = 'ONBOARDING_DEPARTMENT',
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; startDate?: string; endDate?: string },
 ) {
   const session = getSession()
   const userRole = (session?.user as any)?.role
@@ -23,8 +23,12 @@ export function useAssigningUsers(
   const isEnabled = (options?.enabled !== undefined ? options.enabled : true) && !isDepartmentUser
 
   return useQuery<AssigningUser[]>({
-    queryKey: ['assigning-users', departmentType],
-    queryFn: () => getAssigningUsers(departmentType),
+    queryKey: ['assigning-users', departmentType, options?.startDate ?? '', options?.endDate ?? ''],
+    queryFn: () =>
+      getAssigningUsers(departmentType, {
+        startDate: options?.startDate,
+        endDate: options?.endDate,
+      }),
     enabled: isEnabled,
     staleTime: 30_000,
   })

@@ -21,6 +21,7 @@ export interface AuthUser {
 
 export interface AuthSession {
   token: string
+  refreshToken?: string
   user: AuthUser
   issuedAt: string
 }

@@ -15,6 +15,7 @@ export interface TabCounts {
 export interface AssigneeOption {
   id: string
   name: string
+  count?: number
 }
 
 export interface CustomersListFiltersProps {
@@ -612,6 +613,21 @@ function AssigneeFilterDropdown({
                             </div>
                           )}
                         </div>
+                        {typeof user.count === 'number' && (
+                          <span
+                            style={{
+                              fontSize: '10.5px',
+                              fontWeight: 700,
+                              padding: '1px 6px',
+                              borderRadius: '999px',
+                              background: isSelected ? '#dbeafe' : '#eef2f7',
+                              color: isSelected ? '#1d4ed8' : '#475569',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {user.count}
+                          </span>
+                        )}
                         {isSelected && <span style={{ color: '#1d4ed8', fontWeight: 700, fontSize: '11px' }}>✓</span>}
                       </button>
                     )

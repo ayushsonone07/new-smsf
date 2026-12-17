@@ -1,4 +1,4 @@
-import { getSession, clearSession } from '../app/auth/session'
+import { getSession, setSession, clearSession } from '../app/auth/session'
 import { ACTIVE_API_BASE_URL } from '../config/api.config'
 import { queryClient } from '../app/queryClient'
 
@@ -7,6 +7,102 @@ const API_BASE_URL = (
     ? ''
     : import.meta.env.VITE_API_BASE_URL || ACTIVE_API_BASE_URL
 ).replace(/\/$/, '')
+
+function tokenExpiryMs(token: string): number | null {
+  try {
+    const payload = token.split('.')[1]
+    if (!payload) return null
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+      .padEnd(Math.ceil(payload.length / 4) * 4, '=')
+    const claims = JSON.parse(atob(base64)) as { exp?: unknown }
+    return typeof claims.exp === 'number' ? claims.exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
+export function isAccessTokenExpiringSoon(
+  token: string,
+  thresholdMs = 24 * 60 * 60 * 1000,
+): boolean {
+  const expiry = tokenExpiryMs(token)
+  return expiry !== null && expiry - Date.now() <= thresholdMs
+}
+
+let refreshInFlight: Promise<string | null> | null = null
+
+function latestSessionTokenIfRotated(previousRefreshToken: string): string | null {
+  const latest = getSession()
+  return latest?.refreshToken && latest.refreshToken !== previousRefreshToken
+    ? latest.token
+    : null
+}
+
+export async function refreshAuthSession(): Promise<string | null> {
+  const session = getSession()
+  if (!session?.refreshToken) return null
+  if (refreshInFlight) return refreshInFlight
+
+  const refreshToken = session.refreshToken
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      })
+      if (!response.ok) return latestSessionTokenIfRotated(refreshToken)
+      const payload = await response.json() as {
+        data?: { accessToken?: unknown; refreshToken?: unknown }
+      }
+      const accessToken = payload?.data?.accessToken
+      if (typeof accessToken !== 'string' || !accessToken) {
+        return latestSessionTokenIfRotated(refreshToken)
+      }
+      const nextRefreshToken = typeof payload.data?.refreshToken === 'string'
+        ? payload.data.refreshToken
+        : refreshToken
+      const current = getSession()
+      if (!current) return null
+      if (current.refreshToken !== refreshToken) return current.token
+      setSession({
+        ...current,
+        token: accessToken,
+        refreshToken: nextRefreshToken,
+        issuedAt: new Date().toISOString(),
+      })
+      return accessToken
+    } catch {
+      return latestSessionTokenIfRotated(refreshToken)
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+function hasAuthorizationHeader(options: RequestInit): boolean {
+  try {
+    return new Headers(options.headers).has('Authorization')
+  } catch {
+    return false
+  }
+}
+
+function withRefreshedAuth(options: RequestInit, token: string): RequestInit {
+  const headers = new Headers(options.headers)
+  if (headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  const identity = getSession()?.user.email || getSession()?.user.username || ''
+  if (headers.has('username')) headers.set('username', identity)
+  if (headers.has('adminUsername')) headers.set('adminUsername', identity)
+  const plainHeaders: Record<string, string> = {}
+  headers.forEach((value, key) => {
+    plainHeaders[key] = value
+  })
+  return { ...options, headers: plainHeaders }
+}
 
 type ApiActivityListener = (activeRequests: number) => void
 let activeApiRequests = 0
@@ -23,6 +119,43 @@ export function subscribeToApiActivity(listener: ApiActivityListener) {
   return () => {
     apiActivityListeners.delete(listener)
   }
+}
+
+type ServiceDownListener = (isDown: boolean) => void
+let isServiceDown = false
+const serviceDownListeners = new Set<ServiceDownListener>()
+let healthProbePromise: Promise<void> | null = null
+
+export function publishServiceDown(down: boolean) {
+  if (isServiceDown === down) return
+  isServiceDown = down
+  serviceDownListeners.forEach((listener) => listener(isServiceDown))
+}
+
+export function subscribeServiceDown(listener: ServiceDownListener) {
+  serviceDownListeners.add(listener)
+  listener(isServiceDown)
+  return () => {
+    serviceDownListeners.delete(listener)
+  }
+}
+
+export function getHealthCheckUrl(): string {
+  return `${API_BASE_URL}/api/health`
+}
+
+function probeServiceHealth() {
+  if (isServiceDown || healthProbePromise || typeof window === 'undefined') return
+  healthProbePromise = fetch(getHealthCheckUrl(), { cache: 'no-store' })
+    .then((res) => {
+      if (!res.ok) publishServiceDown(true)
+    })
+    .catch(() => {
+      publishServiceDown(true)
+    })
+    .finally(() => {
+      healthProbePromise = null
+    })
 }
 
 let latestPermissionVersion = 0
@@ -146,6 +279,15 @@ export async function apiRequest<T>(
   /** Optional lookups pass true so a 401 just fails the call instead of signing the user out. */
   skipAuthRedirect = false,
 ): Promise<T> {
+  return apiRequestInternal(endpoint, options, skipAuthRedirect, false)
+}
+
+async function apiRequestInternal<T>(
+  endpoint: string,
+  options: RequestInit,
+  skipAuthRedirect: boolean,
+  didRefresh: boolean,
+): Promise<T> {
   const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
   // Route /help-center or /api/help-center through Vite's local dev proxy directly
   const isHelpCenter = normalizedEndpoint.startsWith('/help-center') || normalizedEndpoint.startsWith('/api/help-center')
@@ -170,6 +312,11 @@ export async function apiRequest<T>(
         ...options.headers,
       },
     })
+  } catch (err) {
+    if ((err as { name?: string })?.name !== 'AbortError') {
+      probeServiceHealth()
+    }
+    throw err
   } finally {
     publishApiActivity(-1)
   }
@@ -177,6 +324,9 @@ export async function apiRequest<T>(
   trackPermissionVersion(response)
 
   if (!response.ok) {
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      probeServiceHealth()
+    }
     let message = `Request failed with status ${response.status}`
     let errorData: ApiErrorResponse = {}
 
@@ -195,6 +345,17 @@ export async function apiRequest<T>(
       !window.location.pathname.startsWith('/login') &&
       !isPublicAuthExemptPath(window.location.pathname)
     ) {
+      if (!didRefresh && hasAuthorizationHeader(options)) {
+        const refreshedToken = await refreshAuthSession()
+        if (refreshedToken) {
+          return apiRequestInternal(
+            endpoint,
+            withRefreshedAuth(options, refreshedToken),
+            skipAuthRedirect,
+            true,
+          )
+        }
+      }
       clearSession()
       window.location.href = '/login?expired=true'
     }
