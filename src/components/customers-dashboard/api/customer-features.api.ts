@@ -1,6 +1,5 @@
 import { apiRequest, authedApiRequest } from '../../../api/client'
 import { fetchTicketStatuses, fetchTicketPriorities } from '../../../api/help-center-config.api'
-import { getSession } from '../../../app/auth/session'
 import { getCustomerSession } from '../../../features/customers/hooks/useCustomerSession'
 
 export interface ServiceDetailsDTO {
@@ -452,192 +451,9 @@ export async function generateMetaAdsScriptAi(payload: {
 // 4. HELP CENTER (CUSTOMER SUPPORT & NGROK INTEGRATION)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const HELP_CENTER_ACCESS_KEY = 'help_center_access_token'
-const HELP_CENTER_REFRESH_KEY = 'help_center_refresh_token'
-
-export function getHelpCenterToken(email?: string): string | null {
-  const k = email ? `${HELP_CENTER_ACCESS_KEY}_${btoa(email)}` : HELP_CENTER_ACCESS_KEY
-  return localStorage.getItem(k) || localStorage.getItem(HELP_CENTER_ACCESS_KEY)
-}
-
-export function getHelpCenterRefreshToken(email?: string): string | null {
-  const k = email ? `${HELP_CENTER_REFRESH_KEY}_${btoa(email)}` : HELP_CENTER_REFRESH_KEY
-  return localStorage.getItem(k) || localStorage.getItem(HELP_CENTER_REFRESH_KEY)
-}
-
-export function setHelpCenterTokens(accessToken: string, refreshToken?: string, email?: string) {
-  const ak = email ? `${HELP_CENTER_ACCESS_KEY}_${btoa(email)}` : HELP_CENTER_ACCESS_KEY
-  const rk = email ? `${HELP_CENTER_REFRESH_KEY}_${btoa(email)}` : HELP_CENTER_REFRESH_KEY
-  localStorage.setItem(ak, accessToken)
-  localStorage.setItem(HELP_CENTER_ACCESS_KEY, accessToken)
-  if (refreshToken) {
-    localStorage.setItem(rk, refreshToken)
-    localStorage.setItem(HELP_CENTER_REFRESH_KEY, refreshToken)
-  }
-}
-
-export function clearHelpCenterTokens(email?: string) {
-  if (email) {
-    localStorage.removeItem(`${HELP_CENTER_ACCESS_KEY}_${btoa(email)}`)
-    localStorage.removeItem(`${HELP_CENTER_REFRESH_KEY}_${btoa(email)}`)
-  }
-  localStorage.removeItem(HELP_CENTER_ACCESS_KEY)
-  localStorage.removeItem(HELP_CENTER_REFRESH_KEY)
-}
-
-export const HELP_CENTER_OAUTH_KEY = 'mbgcard-helpcenter-oauth-secret-key-2026'
-
-async function requestHelpCenter<T>(
-  path: string,
-  options: RequestInit = {},
-  email?: string
-): Promise<T> {
-  let token = getHelpCenterToken(email)
-  let refreshToken = getHelpCenterRefreshToken(email)
-
-  // Auto-connect if token is missing and an email is present (skip for auth calls to prevent recursion)
-  if (!token && email && !path.includes('/auth/')) {
-    try {
-      token = await connectCustomerHelpCenter({ email })
-      refreshToken = getHelpCenterRefreshToken(email)
-    } catch {
-      // proceed with OAuth key fallback
-    }
-  }
-
-  const cleanPath = path.startsWith('/') ? path : `/${path}`
-  const envUrl = (
-    import.meta.env.VITE_HELP_CENTER_URL ||
-    import.meta.env.HELP_CENTER_URL ||
-    ''
-  ).trim().replace(/\/$/, '')
-
-  // Candidate 1: Local Vite dev proxy (/help-center)
-  // Calling same-origin (/help-center/...) prevents browser CORS preflight (OPTIONS)
-  // and Vite forwards it directly to the ngrok tunnel.
-  if (typeof window !== 'undefined') {
-    try {
-      const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
-      const localHeaders: Record<string, string> = {
-        'ngrok-skip-browser-warning': '1',
-        'X-OAuth-Key': HELP_CENTER_OAUTH_KEY,
-        Accept: 'application/json',
-        ...(options.headers as Record<string, string> || {}),
-      }
-      if (token) localHeaders['Authorization'] = `Bearer ${token}`
-      if (refreshToken) localHeaders['X-Refresh-Token'] = refreshToken
-      if (email) localHeaders['username'] = email
-
-      const localRes = await fetch(`/help-center${cleanPath}`, {
-        ...options,
-        headers: {
-          ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-          ...localHeaders,
-        },
-      })
-      if (localRes.ok) {
-        const text = await localRes.text()
-        try {
-          return JSON.parse(text) as T
-        } catch {
-          return text as unknown as T
-        }
-      }
-
-      if (localRes.status >= 400 && localRes.status < 500 && localRes.status !== 404) {
-        let errorMsg = `Request failed with status ${localRes.status}`
-        try {
-          const errJson = await localRes.json()
-          if (errJson?.message) {
-            errorMsg = errJson.message
-          } else if (typeof errJson?.data === 'string') {
-            errorMsg = errJson.data
-          }
-        } catch {
-          try {
-            const errText = await localRes.text()
-            if (errText) errorMsg = errText
-          } catch {}
-        }
-        const err: any = new Error(errorMsg)
-        err.status = localRes.status
-        throw err
-      }
-    } catch (err: any) {
-      if (err?.status && err.status >= 400 && err.status < 500 && err.status !== 404) {
-        throw err
-      }
-      // Local proxy failed or not in dev server mode, proceed to fallback candidates
-    }
-  }
-
-  // Candidate 2: CRM backend proxy (/api/help-center/...)
-  // SMSB HelpCenterController routes requests directly through HelpCenterProxyService.
-  // IMPORTANT: For SMSB, the Help Center token MUST be sent as `X-Help-Center-Token`!
-  // `Authorization` is reserved ONLY for the CRM user's login session token.
-  try {
-    const session = getSession()
-    const crmHeaders: Record<string, string> = {
-      'ngrok-skip-browser-warning': '1',
-      'X-OAuth-Key': HELP_CENTER_OAUTH_KEY,
-      Accept: 'application/json',
-      ...(options.headers as Record<string, string> || {}),
-    }
-    if (token) {
-      crmHeaders['X-Help-Center-Token'] = `Bearer ${token}`
-    }
-    if (refreshToken) {
-      crmHeaders['X-Help-Center-Refresh-Token'] = `Bearer ${refreshToken}`
-    }
-    if (session?.token) {
-      crmHeaders['Authorization'] = `Bearer ${session.token}`
-      crmHeaders['username'] = session.user?.email || session.user?.username || email || ''
-    } else {
-      delete crmHeaders['Authorization']
-      delete crmHeaders['username']
-    }
-
-    const crmRes = await apiRequest<T>(`/api/help-center${cleanPath}`, {
-      ...options,
-      headers: crmHeaders,
-    })
-    if (crmRes !== undefined && crmRes !== null) return crmRes
-  } catch (err: any) {
-    if (err?.status && err?.status !== 404 && err?.status !== 502 && err?.status !== 503) {
-      throw err
-    }
-  }
-
-  // Candidate 3: Direct external / ngrok URL if configured
-  if (envUrl) {
-    const directHeaders: Record<string, string> = {
-      'ngrok-skip-browser-warning': '1',
-      'X-OAuth-Key': HELP_CENTER_OAUTH_KEY,
-      Accept: 'application/json',
-      ...(options.headers as Record<string, string> || {}),
-    }
-    if (token) directHeaders['Authorization'] = `Bearer ${token}`
-    if (refreshToken) directHeaders['X-Refresh-Token'] = refreshToken
-    if (email) directHeaders['username'] = email
-
-    const directTargets = [`${envUrl}/api/v1${cleanPath}`, `${envUrl}/api${cleanPath}`, `${envUrl}${cleanPath}`]
-    for (const target of directTargets) {
-      try {
-        const res = await apiRequest<T>(target, {
-          ...options,
-          headers: directHeaders,
-        })
-        if (res !== undefined && res !== null) return res
-      } catch (err: any) {
-        if (err?.status && err?.status !== 404 && err?.status !== 502 && err?.status !== 503) {
-          throw err
-        }
-      }
-    }
-  }
-
-  throw new Error(`Failed to reach Help Center at ${path}`)
-}
+// Customer pages reach Help Center only through the CRM backend (/api/help-center/...).
+// The backend adds the Help Center service key and names the signed-in customer, so no
+// Help Center key, password or token is kept in the browser.
 
 /**
  * Ticket reads must go through SMSB.  Calling `/help-center/...` in the
@@ -646,13 +462,8 @@ async function requestHelpCenter<T>(
  * securely forwards the call to Help Center.
  */
 async function requestCustomerTicketProxy<T>(path: string, email = ''): Promise<T> {
-  const helpCenterToken = getHelpCenterToken(email)
   return apiRequest<T>(`/api/help-center${path}`, {
-    headers: {
-      ...getAuthHeaders(email),
-      'X-OAuth-Key': HELP_CENTER_OAUTH_KEY,
-      ...(helpCenterToken ? { 'X-Help-Center-Token': `Bearer ${helpCenterToken}` } : {}),
-    },
+    headers: getAuthHeaders(email),
   })
 }
 
@@ -731,85 +542,6 @@ export interface TicketHistoryEntry {
 export interface HelpCenterDepartment {
   id: string | number
   name: string
-}
-
-export const HELP_CENTER_STATIC_PASSWORD = 'MBG@12345'
-
-export async function connectCustomerHelpCenter(customer: {
-  email: string
-  name?: string
-  phone?: string
-}): Promise<string> {
-  const email = customer.email
-  const existing = getHelpCenterToken(email)
-  if (existing) return existing
-
-  const password = HELP_CENTER_STATIC_PASSWORD
-
-  // Step 1: Try login with email and static password
-  try {
-    const loginRes = await requestHelpCenter<{ success?: boolean; data?: { accessToken?: string; refreshToken?: string } }>(
-      `/auth/login`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      },
-      email
-    )
-    const token = loginRes?.data?.accessToken || (loginRes as any)?.accessToken
-    const refresh = loginRes?.data?.refreshToken || (loginRes as any)?.refreshToken
-    if (token) {
-      setHelpCenterTokens(token, refresh, email)
-      return token
-    }
-  } catch {
-    // If login fails, attempt register
-  }
-
-  // Step 2: Try register if login failed (new user)
-  try {
-    const cleanPhone = (customer.phone || '9999999999').replace(/[^0-9]/g, '').slice(-10).padStart(10, '9')
-    await requestHelpCenter(
-      `/auth/register`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: customer.name || email.split('@')[0],
-          email,
-          password,
-          phone: cleanPhone,
-        }),
-      },
-      email
-    )
-  } catch {
-    // Register might fail if already exists (400) - that's okay, proceed to retry login
-  }
-
-  // Step 3: Retry login after register attempt
-  try {
-    const retryRes = await requestHelpCenter<{ success?: boolean; data?: { accessToken?: string; refreshToken?: string } }>(
-      `/auth/login`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      },
-      email
-    )
-    const token = retryRes?.data?.accessToken || (retryRes as any)?.accessToken
-    const refresh = retryRes?.data?.refreshToken || (retryRes as any)?.refreshToken
-    if (token) {
-      setHelpCenterTokens(token, refresh, email)
-      return token
-    }
-  } catch (e) {
-    console.warn('Final login attempt to help center caught error:', e)
-  }
-
-  return ''
 }
 
 export async function fetchCustomerStatusSummary(email: string): Promise<HelpCenterStatusSummary | null> {
@@ -912,14 +644,13 @@ export async function createCustomerTicket(payload: {
     body.phone = phoneVal
   }
 
-  const res = await requestHelpCenter<{ success?: boolean; data?: { ticketNumber: string } | string; message?: string }>(
-    `/tickets/create_ticket`,
+  const res = await apiRequest<{ success?: boolean; data?: { ticketNumber: string } | string; message?: string }>(
+    `/api/help-center/tickets/create_ticket`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(emailVal),
       body: JSON.stringify(body),
     },
-    emailVal
   )
 
   if (res && (res as any).success === false && (res as any).message) {
@@ -1026,18 +757,11 @@ export async function createCustomerTicketWithAttachments(payload: {
   ;(payload.files || []).forEach((f) => fd.append('files', f, f.name))
 
   // No Content-Type header: the browser sets multipart/form-data with the boundary
-  // Help Center asks for a captcha unless the caller is signed in, so send the same
-  // credentials the other Help Center calls in this file use.
-  const ticketHeaders: Record<string, string> = {
-    Accept: 'application/json',
-    'ngrok-skip-browser-warning': '1',
-    'X-OAuth-Key': HELP_CENTER_OAUTH_KEY,
-  }
-  const helpCenterToken = getHelpCenterToken(payload.email?.trim() || undefined)
-  if (helpCenterToken) ticketHeaders.Authorization = `Bearer ${helpCenterToken}`
-  const res = await fetch(`${HELP_CENTER_DIRECT_BASE}/tickets/create_ticket`, {
+  // Through the CRM backend: it checks the customer login and adds the Help Center service key.
+  // No Content-Type header: the browser sets multipart/form-data with the boundary.
+  const res = await fetch(`/api/help-center/tickets/create_ticket`, {
     method: 'POST',
-    headers: ticketHeaders,
+    headers: { Accept: 'application/json', ...getAuthHeaders(payload.email?.trim() || undefined) },
     body: fd,
   })
 
