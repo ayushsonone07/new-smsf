@@ -195,8 +195,6 @@ const GST_ADDRESS_FIELDS: {
   { key: 'pincode', label: 'Pincode', placeholder: '6-digit pincode' },
 ]
 
-const REGISTRATION_PASSKEY =
-  import.meta.env.VITE_REGISTRATION_PASSKEY || 'MBG@1234'
 
 type SectionId = 'business' | 'packages' | 'financial' | 'final'
 type ToastVariant = 'default' | 'success' | 'destructive'
@@ -1942,15 +1940,6 @@ export function RegisterBusinessPage() {
       })
       return
     }
-    if (passkey !== REGISTRATION_PASSKEY) {
-      showToast({
-        title: 'Invalid Passkey',
-        description:
-          'The passkey you entered is incorrect. Please try again.',
-        variant: 'destructive',
-      })
-      return
-    }
     if (!paymentVerified) {
       showToast({
         title: 'Payment Not Verified',
@@ -2044,7 +2033,7 @@ export function RegisterBusinessPage() {
             : formData.remark,
       }
 
-      await registerCustomer(customerData)
+      await registerCustomer(customerData, passkey.trim())
       // What is left on this number's payments has changed.
       void queryClient.invalidateQueries({
         queryKey: ['earlier-payments', formData.phoneNumber.trim()],
