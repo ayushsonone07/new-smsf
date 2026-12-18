@@ -1026,9 +1026,18 @@ export async function createCustomerTicketWithAttachments(payload: {
   ;(payload.files || []).forEach((f) => fd.append('files', f, f.name))
 
   // No Content-Type header: the browser sets multipart/form-data with the boundary
+  // Help Center asks for a captcha unless the caller is signed in, so send the same
+  // credentials the other Help Center calls in this file use.
+  const ticketHeaders: Record<string, string> = {
+    Accept: 'application/json',
+    'ngrok-skip-browser-warning': '1',
+    'X-OAuth-Key': HELP_CENTER_OAUTH_KEY,
+  }
+  const helpCenterToken = getHelpCenterToken(payload.email?.trim() || undefined)
+  if (helpCenterToken) ticketHeaders.Authorization = `Bearer ${helpCenterToken}`
   const res = await fetch(`${HELP_CENTER_DIRECT_BASE}/tickets/create_ticket`, {
     method: 'POST',
-    headers: { Accept: 'application/json', 'ngrok-skip-browser-warning': '1' },
+    headers: ticketHeaders,
     body: fd,
   })
 

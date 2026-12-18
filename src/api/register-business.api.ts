@@ -309,9 +309,11 @@ export async function fetchEarlierPayments(
  */
 export async function registerCustomer(
   payload: CustomerRegistrationRequest,
+  passkey: string,
 ): Promise<void> {
   const session = getSession()
-  const headers: Record<string, string> = { ...paymentAccessHeaders() }
+  // The server checks the passkey; the browser never knows the right value.
+  const headers: Record<string, string> = { ...paymentAccessHeaders(), 'X-Registration-Passkey': passkey }
 
   const username = session?.user.email || session?.user.username
   if (username) headers.username = username
