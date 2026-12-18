@@ -73,15 +73,6 @@ export async function fetchDepartmentSalaries(
   return res?.success && res.data ? res.data : []
 }
 
-export async function searchUserSalaries(
-  query: string,
-): Promise<UserSalaryResponse[]> {
-  const res = await authedApiRequest<SalaryApiResponse<UserSalaryResponse[]>>(
-    `/api/salary/search?query=${encodeURIComponent(query)}`,
-  )
-  return res?.success && res.data ? res.data : []
-}
-
 export async function updateUserSalary(
   updatedBy: string,
   request: UserSalaryUpdateRequest,

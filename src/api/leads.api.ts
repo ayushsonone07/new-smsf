@@ -329,25 +329,8 @@ export async function fetchFunnels(): Promise<FunnelItem[]> {
  * Fetch assignable sales & department members
  */
 export async function fetchAssignableUsers(departmentType?: string): Promise<AssignableUser[]> {
-  // 1. Dedicated leads assignable-users endpoint
-  try {
-    const res = await authedApiRequest<any>('/api/leads/assignable-users')
-    const data = unwrapPayload<any>(res)
-    if (Array.isArray(data) && data.length > 0) {
-      return data.map((u: any) => ({
-        id: u.id,
-        username: u.username || u.name || u.email,
-        email: u.email,
-        departmentType: u.departmentType,
-        role: u.role,
-      }))
-    }
-  } catch {
-    // fallback
-  }
-
-  // 2. Query the sales-user departments (SALES + FIELD_SALES) and merge them,
-  //    or only the requested department when one is passed.
+  // Query the sales-user departments (SALES + FIELD_SALES) and merge them,
+  // or only the requested department when one is passed.
   try {
     const depts: string[] = departmentType
       ? [departmentType]
