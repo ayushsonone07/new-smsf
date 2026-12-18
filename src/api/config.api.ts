@@ -374,12 +374,12 @@ export async function getTutorials(): Promise<TutorialDTO[]> {
 }
 
 export async function createTutorial(dto: TutorialDTO): Promise<TutorialDTO> {
-  const res = await apiClient.post<CustomApiResponse<TutorialDTO>>('/api/tutorials', dto)
+  const res = await apiClient.post<CustomApiResponse<TutorialDTO>>('/api/tutorials/admin', dto)
   return res.data?.data || dto
 }
 
 export async function deleteTutorial(id: string | number): Promise<void> {
-  await apiClient.delete(`/api/tutorials/${id}`)
+  await apiClient.delete(`/api/tutorials/admin/${id}`)
 }
 
 // ── Security ────────────────────────────────────────────────────────────────────
