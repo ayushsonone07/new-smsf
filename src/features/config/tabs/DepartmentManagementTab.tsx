@@ -44,7 +44,7 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
 
       DEPARTMENTS.forEach((dept) => {
         // default true for completion email if present
-        compMap[dept] = data[dept] ? String(data[dept]).toLowerCase() === 'true' : true
+        compMap[dept] = data[dept]?.iSendEmail ?? true
         visMap[dept] = true
       })
 
