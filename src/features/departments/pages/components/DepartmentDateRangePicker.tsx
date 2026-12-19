@@ -11,6 +11,7 @@ export interface DepartmentDateRangePickerProps {
   containerClassName?: string
   triggerClassName?: string
   labelClassName?: string
+  align?: 'left' | 'right'
 }
 
 interface QuickPreset {
@@ -51,6 +52,7 @@ export function DepartmentDateRangePicker({
   containerClassName = 'relative inline-block',
   triggerClassName = '',
   labelClassName = 'whitespace-nowrap',
+  align = 'right',
 }: DepartmentDateRangePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [leftMonth, setLeftMonth] = useState<Date>(() => startOfDay(startDate || new Date()))
@@ -286,7 +288,7 @@ export function DepartmentDateRangePicker({
 
       {/* Popover Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 flex flex-col sm:flex-row rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+        <div className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} z-50 mt-2 flex flex-col sm:flex-row rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100`}>
           {/* Presets Sidebar */}
           <div className="w-full sm:w-36 border-b sm:border-b-0 sm:border-r border-slate-100 bg-slate-50/70 p-3 flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 py-0.5">

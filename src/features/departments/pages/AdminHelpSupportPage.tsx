@@ -27,6 +27,7 @@ import {
   exportAllTickets,
   fetchAllTickets,
   fetchAssignedTickets,
+  fetchCustomerTicketHistory,
   fetchHelpCenterAnalytics,
   fetchTicketDetails,
   fetchTicketHistory,
@@ -38,6 +39,7 @@ import { triggerManualObdAckCall } from '../../../api/help-center-config.api'
 import { TimeRangeFilter, TimeRangeFilterValue } from '../../../components/head/helpCenter/TimeRangeFilter'
 import { getSession } from '../../../app/auth/session'
 import type {
+  CustomerHistoryTicket,
   HelpCenterDashboardUserAnalytics,
   TicketHistoryEntry,
   TicketHistoryPageResponse,
@@ -1705,8 +1707,9 @@ function TicketDetailsModal({
   ticketNumber: string | null
   onClose: () => void
 }) {
-  const [modalTab, setModalTab] = useState<'details' | 'history'>('details')
+  const [modalTab, setModalTab] = useState<'details' | 'history' | 'all'>('details')
   const [copied, setCopied] = useState(false)
+  const [customerHistoryPage, setCustomerHistoryPage] = useState(0)
 
   const detailsQuery = useQuery({
     queryKey: ['admin-help-ticket', ticketNumber],
@@ -1714,10 +1717,32 @@ function TicketDetailsModal({
     enabled: !!ticketNumber,
   })
 
+  const rawDetails = detailsQuery.data as {
+    creatorId?: number
+    createdById?: number
+    userDto?: { id?: number; name?: string; email?: string }
+  } | undefined
+  const creatorId: number | null =
+    rawDetails?.userDto?.id ??
+    rawDetails?.creatorId ??
+    rawDetails?.createdById ??
+    null
+
   const historyQuery = useQuery({
     queryKey: ['admin-help-ticket-history', ticketNumber],
     queryFn: () => fetchTicketHistory(ticketNumber as string, 0, 50),
     enabled: !!ticketNumber && modalTab === 'history',
+  })
+
+  const customerHistoryQuery = useQuery({
+    queryKey: ['admin-help-customer-history', creatorId, ticketNumber, customerHistoryPage],
+    queryFn: () =>
+      fetchCustomerTicketHistory(creatorId as number, {
+        excludeTicket: ticketNumber || undefined,
+        page: customerHistoryPage,
+        size: 10,
+      }),
+    enabled: !!ticketNumber && modalTab === 'all' && typeof creatorId === 'number',
   })
 
   const details = detailsQuery.data
@@ -1825,6 +1850,19 @@ function TicketDetailsModal({
               <span className="absolute bottom-0 left-3 right-3 h-[3px] bg-[#315ff4] rounded-t-full" />
             )}
           </button>
+          <button
+            onClick={() => setModalTab('all')}
+            className={`py-3.5 px-4 text-xs font-bold relative transition-colors ${
+              modalTab === 'all'
+                ? 'text-[#315ff4]'
+                : 'text-[#8290a5] hover:text-[#0f1b2d]'
+            }`}
+          >
+            View All
+            {modalTab === 'all' && (
+              <span className="absolute bottom-0 left-3 right-3 h-[3px] bg-[#315ff4] rounded-t-full" />
+            )}
+          </button>
         </div>
 
         {/* Modal Scroll Content */}
@@ -1838,7 +1876,7 @@ function TicketDetailsModal({
               Could not load ticket details.
             </div>
           ) : modalTab === 'details' ? (
-            <div>
+            <div key="details">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xs font-extrabold text-[#0f1b2d]">Ticket Information</h3>
                 <span className="text-[11px] font-medium text-[#7c8ba4]">General details</span>
@@ -1943,8 +1981,8 @@ function TicketDetailsModal({
                   </div>
                 </div>
               )}            </div>
-          ) : (
-            <div>
+          ) : modalTab === 'history' ? (
+            <div key="history">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-xs font-extrabold text-[#0f1b2d]">Status History</h3>
@@ -2015,6 +2053,110 @@ function TicketDetailsModal({
                     )
                   })}
                 </div>
+              )}
+            </div>
+          ) : (
+            <div key="all" className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xs font-extrabold text-[#0f1b2d]">Customer Previous Tickets</h3>
+                  <p className="text-[11px] font-medium text-[#7c8ba4] mt-0.5">
+                    {customerHistoryQuery.data?.totalRecords != null
+                      ? `${customerHistoryQuery.data.totalRecords} other ticket(s) raised by ${customerHistoryQuery.data.creatorName || details.userDto?.name || 'this customer'}`
+                      : 'Previous tickets raised by this customer'}
+                  </p>
+                </div>
+              </div>
+
+              {!creatorId ? (
+                <div className="py-10 text-center text-xs font-medium text-[#7c8ba4]">
+                  Customer ID not available for this ticket.
+                </div>
+              ) : customerHistoryQuery.isLoading ? (
+                <div className="py-10">
+                  <LoadingState message="Loading customer ticket history..." />
+                </div>
+              ) : customerHistoryQuery.isError ? (
+                <div className="py-8 text-center text-xs font-semibold text-red-600">
+                  Could not load customer previous tickets.
+                </div>
+              ) : !customerHistoryQuery.data?.content || customerHistoryQuery.data.content.length === 0 ? (
+                <div className="py-10 text-center">
+                  <HistoryIcon className="w-8 h-8 text-[#9aa6b9] mx-auto mb-2 opacity-50" />
+                  <p className="text-xs font-medium text-[#7c8ba4]">
+                    No previous tickets found for this customer.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-3">
+                    {customerHistoryQuery.data.content.map((t: CustomerHistoryTicket) => (
+                      <div key={t.ticketId || t.ticketNumber} className="border border-[#e3e9f2] rounded-xl p-4 bg-white shadow-sm">
+                        <div className="flex items-start justify-between gap-2 flex-wrap mb-2">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono text-xs font-bold text-[#0f1b2d]">{t.ticketNumber}</span>
+                              <StatusBadge status={t.status} />
+                              {t.priority && (
+                                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                  {humanize(t.priority)}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-xs font-semibold text-[#0f1b2d] mt-1">{t.subject}</div>
+                          </div>
+                          <span className="text-[11px] font-medium text-[#7c8ba4]">
+                            {formatDate(t.createdAt)}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#5c6b85]">
+                          <span><strong className="text-[#0f1b2d]">Department:</strong> {t.departmentName || '—'}</span>
+                          <span><strong className="text-[#0f1b2d]">Assigned To:</strong> {t.assignedToName || t.assignedTo || 'Unassigned'}</span>
+                          {t.businessName && <span><strong className="text-[#0f1b2d]">Business:</strong> {t.businessName}</span>}
+                        </div>
+
+                        {t.description && (
+                          <p className="mt-2 p-2.5 rounded-lg bg-[#f8faff] border border-[#e9edf5] text-xs text-[#475873] whitespace-pre-wrap">
+                            {t.description}
+                          </p>
+                        )}
+
+                        {t.attachments && t.attachments.length > 0 && (
+                          <div className="mt-2.5">
+                            <TicketAttachmentsView attachments={t.attachments} />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {customerHistoryQuery.data.totalPages > 1 && (
+                    <div className="flex items-center justify-between pt-2 text-xs text-[#5c6b85]">
+                      <span>
+                        Page {customerHistoryQuery.data.currentPage + 1} of {customerHistoryQuery.data.totalPages}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={!customerHistoryQuery.data.hasPrevious}
+                          onClick={() => setCustomerHistoryPage((p) => Math.max(0, p - 1))}
+                          className="rounded-lg border border-[#e3e9f2] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f1b2d] hover:bg-[#f2f5fb] disabled:opacity-50"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!customerHistoryQuery.data.hasNext}
+                          onClick={() => setCustomerHistoryPage((p) => p + 1)}
+                          className="rounded-lg border border-[#e3e9f2] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f1b2d] hover:bg-[#f2f5fb] disabled:opacity-50"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
