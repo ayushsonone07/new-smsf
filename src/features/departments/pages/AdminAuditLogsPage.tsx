@@ -27,6 +27,14 @@ import {
   type AuditServiceTab,
 } from '../../../api/audit-logs.api'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
+import { DepartmentDateRangePicker } from './components/DepartmentDateRangePicker'
+
+const toYmd = (date?: Date): string => {
+  if (!date) return ''
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+const fromYmd = (value: string): Date | undefined => (value ? new Date(`${value}T00:00:00`) : undefined)
 
 const formatDateTime = (iso?: string | null): string => {
   if (!iso) return '—'
@@ -312,23 +320,20 @@ export function AdminAuditLogsPage() {
             <option value="WEBHOOK">Webhook</option>
           </select>
 
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => {
-              setFromDate(e.target.value)
+          <DepartmentDateRangePicker
+            startDate={fromYmd(fromDate)}
+            endDate={fromYmd(toDate)}
+            onDateChange={(start, end) => {
+              setFromDate(toYmd(start))
+              setToDate(toYmd(end))
               setPage(0)
             }}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700"
-          />
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => {
-              setToDate(e.target.value)
+            onReset={() => {
+              setFromDate('')
+              setToDate('')
               setPage(0)
             }}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700"
+            placeholder="Filter by date range"
           />
         </div>
       </div>
