@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../hooks/useDebounce'
 import { ArrowLeft, ChevronRight, PhoneCall } from 'lucide-react'
 import {
@@ -23,6 +23,7 @@ import {
   AirtelOutcome,
 } from './airtel/AirtelCalls'
 import { dateRangeLabel, toYmd } from './airtel/airtelFormat'
+import { useLiveTopic } from '../../../app/realtime/useLiveTopic'
 
 const PAGE_SIZE_DEFAULT = 10
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
@@ -68,6 +69,13 @@ const getDepartmentInfo = (departmentType: string) =>
 
 export function AdminAirtelServicePage() {
   const [selectedScope, setSelectedScope] = useState<string | null>(null)
+
+  // Live: reload when any call starts or its record (status, recording) arrives.
+  const queryClient = useQueryClient()
+  useLiveTopic('/topic/calls/all', () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin-airtel-calls'] })
+    void queryClient.invalidateQueries({ queryKey: ['admin-airtel-analytics'] })
+  })
 
   // Filters
   const [search, setSearch] = useState('')

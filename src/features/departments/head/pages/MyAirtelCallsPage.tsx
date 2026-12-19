@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { getSession } from '../../../../app/auth/session'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
@@ -24,6 +24,7 @@ import {
 } from '../../pages/airtel/AirtelCalls'
 import { dateRangeLabel, toYmd } from '../../pages/airtel/airtelFormat'
 import { isUserGoogle } from '../utils/routeUtils'
+import { useLiveTopic } from '../../../../app/realtime/useLiveTopic'
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50]
 
@@ -49,6 +50,19 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
   const departmentType = isUserGoogle(user?.departmentType)
     ? 'GOOGLE_DEPARTMENT'
     : user?.departmentType || 'ONBOARDING_DEPARTMENT'
+
+  // Live: reload when a call of this team starts or its record (status, recording) arrives.
+  const queryClient = useQueryClient()
+  const liveTeam = (user?.departmentType ?? '').trim().toUpperCase()
+  useLiveTopic(
+    user?.role === 'ADMIN'
+      ? '/topic/calls/all'
+      : /^[A-Z0-9_]+$/.test(liveTeam) ? `/topic/calls/department/${liveTeam}` : null,
+    () => {
+      void queryClient.invalidateQueries({ queryKey: ['my-airtel-calls'] })
+      void queryClient.invalidateQueries({ queryKey: ['my-airtel-analytics'] })
+    },
+  )
 
   // Filters
   const [search, setSearch] = useState('')
