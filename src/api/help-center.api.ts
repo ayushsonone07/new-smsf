@@ -442,6 +442,267 @@ export async function fetchAllTickets(params: {
   }
 }
 
+export type TicketsExportFormat = 'csv' | 'xls' | 'pdf' | 'json'
+
+const TICKETS_EXPORT_PAGE_SIZE = 100
+export const TICKETS_EXPORT_MAX_ROWS = 10_000
+
+function formatExportDate(value?: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+interface TicketExportColumn {
+  heading: string
+  width: number
+  value: (row: AllTicketsRow) => string
+}
+
+const TICKET_EXPORT_COLUMNS: TicketExportColumn[] = [
+  { heading: 'Ticket Number', width: 82, value: (row) => row.ticketNumber },
+  { heading: 'Subject', width: 168, value: (row) => row.subject || '—' },
+  { heading: 'Department', width: 96, value: (row) => row.department || '—' },
+  { heading: 'Business Name', width: 118, value: (row) => row.businessName || '—' },
+  { heading: 'Customer Name', width: 110, value: (row) => row.customerName || '—' },
+  { heading: 'Status', width: 82, value: (row) => row.status || '—' },
+  { heading: 'Priority', width: 50, value: (row) => row.priority || '—' },
+  { heading: 'Created At', width: 80, value: (row) => formatExportDate(row.createdAt) || '—' },
+]
+
+function csvSafeText(value: string): string {
+  return /^[=+\-@\t\r]/.test(value.trimStart()) ? `'${value}` : value
+}
+
+function csvCell(value: string): string {
+  return `"${csvSafeText(value).replace(/"/g, '""')}"`
+}
+
+function htmlCell(value: string): string {
+  return csvSafeText(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function pdfSafeText(value: string): string {
+  const normalized = value
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+  let out = ''
+  for (const ch of normalized) {
+    const code = ch.charCodeAt(0)
+    if (ch === '\n' || ch === '\r' || ch === '\t') out += ' '
+    else if (code >= 32 && code <= 126) out += ch
+    else out += '?'
+  }
+  return out
+}
+
+function escapePdfText(value: string): string {
+  return pdfSafeText(value).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
+}
+
+function truncateToWidth(text: string, width: number, charWidth: number): string {
+  const maxChars = Math.max(1, Math.floor((width - 6) / charWidth))
+  if (text.length <= maxChars) return text
+  return maxChars <= 1 ? text.slice(0, 1) : `${text.slice(0, maxChars - 1)}.`
+}
+
+/** Builds a simple, dependency-free multi-page landscape PDF table. */
+function buildTicketsPdf(rows: AllTicketsRow[], generatedAt: string): Blob {
+  const pageWidth = 842
+  const pageHeight = 595
+  const margin = 28
+  const tableFontSize = 7
+  const charWidth = tableFontSize * 0.6
+  const rowHeight = 12
+  const usableWidth = pageWidth - margin * 2
+  const totalColumnWidth = TICKET_EXPORT_COLUMNS.reduce((sum, c) => sum + c.width, 0)
+  const widths = TICKET_EXPORT_COLUMNS.map((c) => (c.width / totalColumnWidth) * usableWidth)
+
+  const titleBaseline = pageHeight - margin
+  const metaBaseline = titleBaseline - 16
+  const headerBaseline = metaBaseline - 22
+  const bottomLimit = margin + 8
+  const rowsPerPage = Math.max(1, Math.floor((headerBaseline - rowHeight - bottomLimit) / rowHeight))
+
+  const pageChunks: AllTicketsRow[][] = []
+  for (let i = 0; i < rows.length; i += rowsPerPage) {
+    pageChunks.push(rows.slice(i, i + rowsPerPage))
+  }
+  if (pageChunks.length === 0) pageChunks.push([])
+
+  const contents = pageChunks.map((chunk, pageIndex) => {
+    const parts: string[] = []
+    parts.push(
+      `BT\n/F2 13 Tf\n${margin} ${titleBaseline} Td\n(${escapePdfText('Help & Support - All Tickets')}) Tj\nET`,
+    )
+    const meta = `Generated: ${generatedAt}  |  ${rows.length} ticket${rows.length === 1 ? '' : 's'}  |  Page ${pageIndex + 1} of ${pageChunks.length}`
+    parts.push(`BT\n/F1 8 Tf\n${margin} ${metaBaseline} Td\n(${escapePdfText(meta)}) Tj\nET`)
+    parts.push(
+      `0.93 0.95 0.99 rg\n${margin} ${headerBaseline - 2} ${usableWidth} ${rowHeight + 2} re f\n0 0 0 rg`,
+    )
+
+    let x = margin
+    TICKET_EXPORT_COLUMNS.forEach((column, idx) => {
+      parts.push(
+        `BT\n/F2 ${tableFontSize} Tf\n${(x + 3).toFixed(2)} ${headerBaseline} Td\n(${escapePdfText(column.heading)}) Tj\nET`,
+      )
+      x += widths[idx]
+    })
+
+    let y = headerBaseline - rowHeight
+    for (const row of chunk) {
+      x = margin
+      TICKET_EXPORT_COLUMNS.forEach((column, idx) => {
+        const text = truncateToWidth(pdfSafeText(column.value(row)), widths[idx], charWidth)
+        parts.push(
+          `BT\n/F3 ${tableFontSize} Tf\n${(x + 3).toFixed(2)} ${y} Td\n(${escapePdfText(text)}) Tj\nET`,
+        )
+        x += widths[idx]
+      })
+      y -= rowHeight
+    }
+
+    return parts.join('\n')
+  })
+
+  const objects: string[] = []
+  const pageObjectNumbers = contents.map((_, idx) => 6 + idx * 2)
+  objects.push('<< /Type /Catalog /Pages 2 0 R >>')
+  objects.push(
+    `<< /Type /Pages /Kids [${pageObjectNumbers.map((n) => `${n} 0 R`).join(' ')}] /Count ${contents.length} >>`,
+  )
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>')
+
+  contents.forEach((stream, idx) => {
+    const contentObjNum = 7 + idx * 2
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents ${contentObjNum} 0 R >>`,
+    )
+    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`)
+  })
+
+  let pdf = '%PDF-1.4\n'
+  const offsets: number[] = []
+  objects.forEach((body, idx) => {
+    offsets.push(pdf.length)
+    pdf += `${idx + 1} 0 obj\n${body}\nendobj\n`
+  })
+  const xrefOffset = pdf.length
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  for (const offset of offsets) {
+    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
+
+  return new Blob([pdf], { type: 'application/pdf' })
+}
+
+/**
+ * Exports every ticket matching the selected filters as CSV, XLS, PDF or JSON (SUPERADMIN only).
+ * The backend does not support date filtering, so date range is applied client-side
+ * after paging through all matching tickets.
+ */
+export async function exportAllTickets(params: {
+  departmentId?: number
+  status?: string
+  priority?: string
+  search?: string
+  fromDate?: string
+  toDate?: string
+  format?: TicketsExportFormat
+}): Promise<{ blob: Blob; fileName: string; rowCount: number; truncated: boolean }> {
+  const format = params.format ?? 'csv'
+  const byTicket = new Map<string, AllTicketsRow>()
+  let truncated = false
+
+  for (let page = 0; page < 500; page += 1) {
+    const result = await fetchAllTickets({
+      page,
+      size: TICKETS_EXPORT_PAGE_SIZE,
+      departmentId: params.departmentId,
+      status: params.status || undefined,
+      priority: params.priority || undefined,
+      search: params.search || undefined,
+    })
+    for (const row of result.rows) byTicket.set(row.ticketNumber, row)
+
+    const isLast = result.rows.length === 0 || page + 1 >= result.totalPages
+    if (isLast) break
+    if (byTicket.size >= TICKETS_EXPORT_MAX_ROWS) {
+      truncated = true
+      break
+    }
+  }
+
+  const from = params.fromDate ? new Date(`${params.fromDate}T00:00:00`) : undefined
+  const to = params.toDate ? new Date(`${params.toDate}T23:59:59.999`) : undefined
+
+  const rows = [...byTicket.values()]
+    .filter((row) => {
+      if (!from && !to) return true
+      if (!row.createdAt) return false
+      const created = new Date(row.createdAt)
+      if (Number.isNaN(created.getTime())) return false
+      if (from && created < from) return false
+      if (to && created > to) return false
+      return true
+    })
+    .slice(0, TICKETS_EXPORT_MAX_ROWS)
+
+  const generatedAt = formatExportDate(new Date().toISOString())
+  const baseName = `tickets-export-${new Date().toISOString().slice(0, 10)}`
+  let blob: Blob
+
+  if (format === 'json') {
+    const payload = rows.map((row) => ({
+      ticketNumber: row.ticketNumber,
+      subject: row.subject || '',
+      department: row.department || '',
+      businessName: row.businessName || '',
+      customerName: row.customerName || '',
+      status: row.status || '',
+      priority: row.priority || '',
+      createdAt: row.createdAt || '',
+    }))
+    blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' })
+  } else if (format === 'xls') {
+    const headerHtml = TICKET_EXPORT_COLUMNS.map((c) => `<th>${htmlCell(c.heading)}</th>`).join('')
+    const bodyHtml = rows
+      .map(
+        (row) =>
+          `<tr>${TICKET_EXPORT_COLUMNS.map((c) => `<td>${htmlCell(c.value(row))}</td>`).join('')}</tr>`,
+      )
+      .join('')
+    const xlsHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Tickets</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head><body><table border="1"><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></body></html>`
+    blob = new Blob(['\uFEFF', xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8' })
+  } else if (format === 'pdf') {
+    blob = buildTicketsPdf(rows, generatedAt)
+  } else {
+    const headerRow = TICKET_EXPORT_COLUMNS.map((c) => csvCell(c.heading)).join(',')
+    const dataRows = rows.map((row) =>
+      TICKET_EXPORT_COLUMNS.map((c) => csvCell(c.value(row))).join(','),
+    )
+    const csvContent = [headerRow, ...dataRows].join('\n')
+    blob = new Blob(['\uFEFF', csvContent], { type: 'text/csv;charset=utf-8' })
+  }
+
+  return { blob, fileName: `${baseName}.${format}`, rowCount: rows.length, truncated }
+}
+
 import type { TicketAttachment } from '../components/customers-dashboard/TicketAttachmentsView'
 
 export interface HelpCenterTicketDetails {

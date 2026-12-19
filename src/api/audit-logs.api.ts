@@ -1,4 +1,4 @@
-import { authedApiRequest } from './client'
+import { authedApiRequest, authedFileRequest } from './client'
 
 const BASE = '/api/v1/admin/audit-logs'
 
@@ -155,6 +155,25 @@ export async function exportAuditLogsCsv(tab: AuditServiceTab, params: {
   fromDate?: string
   toDate?: string
 }): Promise<{ blob: Blob; fileName?: string; rowCount: number; truncated: boolean }> {
+  if (tab === 'smsb') {
+    const qs = new URLSearchParams()
+    if (params.search?.trim()) qs.set('search', params.search.trim())
+    if (params.status && params.status !== 'ALL') qs.set('status', params.status)
+    if (params.actionType && params.actionType !== 'ALL') qs.set('actionType', params.actionType)
+    if (params.fromDate) qs.set('fromDate', params.fromDate)
+    if (params.toDate) qs.set('toDate', params.toDate)
+    const query = qs.toString()
+    const { blob, fileName } = await authedFileRequest(`${BASE}/smsb/export${query ? `?${query}` : ''}`)
+    const text = await blob.text()
+    const rowCount = Math.max(0, text.split('\n').filter(Boolean).length - 1)
+    return {
+      blob,
+      fileName: fileName ?? 'smsb-audit-logs.csv',
+      rowCount,
+      truncated: rowCount >= 100_000,
+    }
+  }
+
   const { logs, truncated } = await fetchAllAuditLogs(tab, params)
 
   // Build CSV columns based on AuditLogEntry fields
