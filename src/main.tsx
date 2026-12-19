@@ -10,6 +10,7 @@ import './styles/ui-standards.css'
 import './styles/design-shell.css'
 import { installStaleChunkReload } from './app/staleChunkReload'
 import { getHealthCheckUrl, publishServiceDown } from './api/client'
+import { LiveUpdates } from './app/realtime/LiveUpdates'
 
 installStaleChunkReload()
 
@@ -42,6 +43,7 @@ window.setInterval(() => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryProvider>
+      <LiveUpdates />
       <App />
     </QueryProvider>
   </StrictMode>,

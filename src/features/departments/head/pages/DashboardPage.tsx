@@ -1,30 +1,29 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { motion, type Variants } from 'framer-motion'
 import { DashboardHeader } from '../../../../components/head/dashboard/DashboardHeader'
-import {
-  DashboardStatCards,
-  type DashboardStatsData,
-} from '../../../../components/head/dashboard/DashboardStatCards'
 import { OnboardingTrend } from '../../../../components/head/dashboard/OnboardingTrend'
-import { TeamTargetAchievement } from '../../../../components/head/dashboard/TeamTargetAchievement'
-import { StatusBreakdown } from '../../../../components/head/dashboard/StatusBreakdown'
-import { MostActiveDay } from '../../../../components/head/dashboard/MostActiveDay'
-import { DelayWhoseSide } from '../../../../components/head/dashboard/DelayWhoseSide'
 import {
   TeamTargetPerformance,
   type TeamMemberPerformance,
 } from '../../../../components/head/dashboard/TeamTargetPerformance'
-import { PerformanceOverview } from '../../../../components/head/dashboard/PerformanceOverview'
-import {
-  TopPerformers,
-  type TopPerformerItem,
-} from '../../../../components/head/dashboard/TopPerformers'
 import {
   MemberDetailsModal,
   type MemberWorkItem,
 } from '../../../../components/head/dashboard/MemberDetailsModal'
 import '../../../../components/head/dashboard/Dashboard.css'
+import '../../../../components/head/dashboard/HeadDash.css'
+import {
+  BarList,
+  Columns,
+  DashCard,
+  Kpi,
+  KpiRow,
+  Ring,
+  Segmented,
+  SplitBar,
+  type SplitPart,
+} from '../../../../components/dash/Dash'
+import { fmt, pct } from '../../../../components/dash/format'
 import { LoadingState } from '../../../../components/ui/LoadingState'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDepartmentColumnPermissions'
@@ -39,23 +38,6 @@ import {
   type OnboardingSummaryParams,
 } from '../../../../api/onboarding-dashboard.api'
 import { fetchLightAutowebisionCustomers } from '../../../../api/autowebsion.api'
-import {
-  Globe,
-  Bot,
-  Layers,
-} from 'lucide-react'
-
-const containerVariants: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-}
-
-const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
-}
-
-
 
 function toIsoDate(date: Date): string {
   const year = date.getFullYear()
@@ -107,10 +89,6 @@ function rangeFor(period: string, customRange?: { from: string; to: string }): {
   }
 }
 
-function num(value: number | undefined): string {
-  return (value ?? 0).toLocaleString('en-US')
-}
-
 function departmentLabel(departmentType: string): string {
   return departmentType
     .replace(/_DEPARTMENT$/i, '')
@@ -120,9 +98,9 @@ function departmentLabel(departmentType: string): string {
 }
 
 const AUTOWEBSION_HEAD_TABS = [
-  { key: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion', icon: Layers },
-  { key: 'AUTOMATION_DEPARTMENT', label: 'Automation', icon: Bot },
-  { key: 'WEBSITE_DEPARTMENT', label: 'Website', icon: Globe },
+  { key: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
+  { key: 'AUTOMATION_DEPARTMENT', label: 'Automation' },
+  { key: 'WEBSITE_DEPARTMENT', label: 'Website' },
 ] as const
 
 function AutowebsionMergedHeadDashboard({ rawDepartment }: { rawDepartment: string }) {
@@ -135,33 +113,18 @@ function AutowebsionMergedHeadDashboard({ rawDepartment }: { rawDepartment: stri
   const [selectedDept, setSelectedDept] = useState<string>(ownDept)
 
   return (
-    <div className="w-full min-h-full">
-      {/* Scope Switcher Tabs: Autowebsion | Automation | Website */}
-      <div className="px-6 pt-5 pb-0 max-w-7xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200/80 shadow-xs">
-          {AUTOWEBSION_HEAD_TABS.map((tab) => {
-            const isSelected = selectedDept === tab.key
-            const Icon = tab.icon
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setSelectedDept(tab.key)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                <Icon size={14} />
-                <span>{tab.label}</span>
-              </button>
-            )
-          })}
-        </div>
+    <div className="dash-page">
+      {/* Scope switcher: Autowebsion | Automation | Website */}
+      <div className="hd-switcher">
+        <Segmented<string>
+          label="Department"
+          value={selectedDept}
+          onChange={setSelectedDept}
+          options={AUTOWEBSION_HEAD_TABS.map((tab) => ({ value: tab.key, label: tab.label }))}
+        />
       </div>
 
-      {/* Render HeadDashboard with key to force fresh API fetch per department */}
+      {/* key forces a fresh API fetch per department */}
       <HeadDashboard key={selectedDept} overrideDepartment={selectedDept} />
     </div>
   )
@@ -215,7 +178,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     useState<TeamMemberPerformance | null>(null)
   const [datePeriod, setDatePeriod] = useState('Today')
   const [customRange, setCustomRange] = useState({ from: '', to: '' })
-  const [refreshKey, setRefreshKey] = useState(0)
+  const [rankBy, setRankBy] = useState<'done' | 'assigned'>('done')
   const department = currentDepartment
   const memberReportRange = useMemo(() => rangeFor('Last 7 days'), [])
   const selectedMemberQuery = useInfiniteMemberDetails({
@@ -337,7 +300,6 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   }, [membersHasNextPage, membersIsFetchingNextPage, fetchMoreMembers])
 
   function handleRefresh() {
-    setRefreshKey((k) => k + 1)
     summaryQuery.refetch()
     if (isAutowebsionScope) completedCountQuery.refetch()
     infiniteMembersQuery.refetch()
@@ -350,11 +312,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   }
 
   // Light "refreshing" state for sections fed by each query (initial load shows LoadingState).
-  const summaryRefreshClass = summaryQuery.isFetching ? 'transition-opacity opacity-60 pointer-events-none' : 'transition-opacity'
-  const membersRefreshClass =
+  const summaryRefreshClass = summaryQuery.isFetching ? 'hd-busy' : 'hd-idle'
+  const membersRefreshing =
     infiniteMembersQuery.isFetching && !infiniteMembersQuery.isFetchingNextPage
-      ? 'transition-opacity opacity-60 pointer-events-none'
-      : 'transition-opacity'
+  const membersRefreshClass = membersRefreshing ? 'hd-busy' : 'hd-idle'
 
   // All dashboard totals and chart data come from the shared summary endpoint.
   const mergedKpis = {
@@ -369,50 +330,6 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     presentUsers: summaryQuery.data?.kpis?.presentUsers ?? 0,
     absentUsers: summaryQuery.data?.kpis?.absentUsers ?? 0,
   }
-
-  const statsData: Partial<DashboardStatsData> | undefined = mergedKpis
-    ? {
-        totalCustomers: {
-          value: num(mergedKpis.totalCustomers),
-          // UI fix (data): growth and "+45 this period" were hard-coded text shown on every
-          // dashboard, even with 0 customers. No trend is shown until the API returns one.
-          growth: '',
-          sub: 'All customers in scope',
-        },
-        onboarded: {
-          value: num(mergedKpis.totalOnboarded),
-          sub: `${Math.round(
-            (mergedKpis.totalOnboarded / (mergedKpis.totalCustomers || 1)) * 100,
-          )}% of all customers`,
-        },
-        completed: {
-          value: num(mergedKpis.totalCompleted),
-          growth: '',
-          sub: `${Math.round((mergedKpis.totalCompleted / (mergedKpis.totalCustomers || 1)) * 100)}% of all customers`,
-        },
-        inProgress: {
-          value: num(mergedKpis.totalInProgress),
-          sub: 'Currently processing',
-        },
-        pending: {
-          value: num(mergedKpis.totalPending),
-          sub: 'Awaiting processing',
-        },
-        delayed: {
-          value: num(mergedKpis.totalDelayed),
-          growth: '',
-          sub: 'Past their TAT',
-        },
-        presentUsers: {
-          value: num(mergedKpis.presentUsers),
-          sub: 'Active today',
-        },
-        absentUsers: {
-          value: num(mergedKpis.absentUsers),
-          sub: 'Not active today',
-        },
-      }
-    : undefined
 
   const teamMembers = useMemo<TeamMemberPerformance[]>(() => {
     const rawPages = infiniteMembersQuery.data?.pages ?? []
@@ -450,9 +367,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
           completed,
           delayed: m.delayed ?? 0,
           target,
+          // With no target the old fallback showed 100%; the table now shows "No target".
           achievedPercent: Math.round(
             m.achievedPercentage ??
-              (target > 0 ? (completed / target) * 100 : 100),
+              (target > 0 ? (completed / target) * 100 : 0),
           ),
         }
       })
@@ -462,23 +380,19 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
 
   const totalMembers = infiniteMembersQuery.data?.pages?.[0]?.totalMembers
 
-  // UI fix (data): real numbers for the Performance Overview widget (it used to show demo people).
-  const performanceUsers = useMemo(() => {
-    const sorted = [...teamMembers].sort((a, b) => b.assigned - a.assigned).slice(0, 5)
-    return sorted.map((m, idx) => ({ id: m.id || m.name, name: m.name, updates: m.assigned, isTop: idx === 0 && m.assigned > 0 }))
-  }, [teamMembers])
-  const performanceTotal = useMemo(() => teamMembers.reduce((sum, m) => sum + (m.assigned || 0), 0), [teamMembers])
-
-  const topPerformers = useMemo<TopPerformerItem[]>(() => {
-    const sorted = [...teamMembers].sort(
-      (a, b) => b.completed - a.completed,
-    )
-    return sorted.slice(0, 3).map((item, idx) => ({
-      rank: (idx + 1) as 1 | 2 | 3,
-      name: item.name,
-      score: item.completed,
-    }))
-  }, [teamMembers])
+  // Top performers: top 5 by done (or by assigned), share of the loaded team's total.
+  const rankedMembers = useMemo(() => {
+    const valueOf = (m: TeamMemberPerformance) => (rankBy === 'done' ? m.completed : m.assigned)
+    const teamTotal = teamMembers.reduce((total, m) => total + (valueOf(m) || 0), 0)
+    return {
+      teamTotal,
+      rows: [...teamMembers]
+        .filter((m) => valueOf(m) > 0)
+        .sort((a, b) => valueOf(b) - valueOf(a))
+        .slice(0, 5),
+      valueOf,
+    }
+  }, [teamMembers, rankBy])
 
   if (summaryQuery.isPending || infiniteMembersQuery.isPending) {
     return <LoadingState message="Loading dashboard..." />
@@ -496,146 +410,236 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
 
 
 
-  const activeDays = summaryQuery.data?.mostActiveDay?.map((d) => ({
-    day: d.day,
+  const summary = summaryQuery.data
+  const activeDays = (summary?.mostActiveDay ?? []).map((d) => ({
+    key: d.day,
+    label: d.day,
     value: d.count,
-    isActive: d.count > 0,
   }))
+  const busiestDay = activeDays.reduce<{ label: string; value: number } | null>(
+    (best, d) => (d.value > 0 && (!best || d.value > best.value) ? d : best),
+    null,
+  )
 
-  const delayBreakdown = summaryQuery.data?.delayBreakdown
-  const totalDelayed =
-    summaryQuery.data?.totalDelayed ??
-    mergedKpis?.totalDelayed
-
-  const teamTarget = summaryQuery.data?.teamTarget
+  const delayBreakdown = summary?.delayBreakdown
+  const teamTarget = summary?.teamTarget
   const hasDelayBreakdown =
     delayBreakdown?.available !== false &&
     Boolean(
-      delayBreakdown?.clientSide ||
-      delayBreakdown?.ourSide ||
-      delayBreakdown?.techOtherDepartment,
+      delayBreakdown?.clientSide?.count ||
+      delayBreakdown?.ourSide?.count ||
+      delayBreakdown?.techOtherDepartment?.count,
     )
 
-  return (
-    <motion.div
-      className="hdb-container"
-      key={refreshKey}
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
-    >
-      {/* 1. Top Blue Welcome Header */}
-      <motion.div variants={sectionVariants}>
-        <DashboardHeader
-          greetingName={departmentLabel(currentDepartment)}
-          datePeriod={datePeriod}
-          onDatePeriodChange={setDatePeriod}
-          customDateFrom={customRange.from}
-          customDateTo={customRange.to}
-          onCustomDateRangeChange={(from, to) => setCustomRange({ from, to })}
-          onRefresh={handleRefresh}
+  // Status parts of one whole. Every customer has one status (done / in progress /
+  // not started / other), so the parts add up to the customer count. Late is NOT a
+  // separate part: a late customer is also in one of the statuses above.
+  const done = mergedKpis.totalCompleted
+  const inProgress = mergedKpis.totalInProgress
+  const notStarted = mergedKpis.totalPending
+  const statusSum = done + inProgress + notStarted
+  const whole = Math.max(mergedKpis.totalCustomers, statusSum)
+  const other = whole - statusSum
+  const late = summary?.totalDelayed ?? mergedKpis.totalDelayed
+  const donePct = pct(done, whole)
+  const latePct = pct(late, whole)
+  // The summary sometimes sends 0 present and 0 absent while the team list below has people.
+  // Then count from the loaded team list, so the tile and the "present / absent" badges agree.
+  const summaryTeam = mergedKpis.presentUsers + mergedKpis.absentUsers
+  const listPresent = teamMembers.filter((m) => m.attendance === 'Present').length
+  const presentUsers = summaryTeam > 0 ? mergedKpis.presentUsers : listPresent
+  const absentUsers = summaryTeam > 0 ? mergedKpis.absentUsers : teamMembers.length - listPresent
+  const teamSize = presentUsers + absentUsers
+  const presentPct = pct(presentUsers, teamSize)
+
+  const statusParts: SplitPart[] = [
+    { key: 'done', label: 'Done', value: done, tone: 'done' },
+    { key: 'active', label: 'In progress', value: inProgress, tone: 'active' },
+    { key: 'waiting', label: 'Not started', value: notStarted, tone: 'waiting' },
+    ...(other > 0 ? [{ key: 'other', label: 'Other', value: other, tone: 'muted' as const }] : []),
+  ]
+
+  const periodCaption = summary?.period?.caption
+  const headerMeta = periodCaption
+    ? `${datePeriod === 'Custom range' ? 'Custom' : datePeriod} · ${periodCaption}`
+    : undefined
+
+  const targetValue = teamTarget?.target ?? 0
+  const targetAchieved = teamTarget?.achieved ?? 0
+  const targetRemaining = teamTarget?.remaining ?? Math.max(0, targetValue - targetAchieved)
+  const targetPct = Math.round(
+    teamTarget?.percentage ?? (targetValue > 0 ? (targetAchieved / targetValue) * 100 : 0),
+  )
+
+  const topCard = (
+    <DashCard
+      title="Top performers"
+      aside={
+        <Segmented<'done' | 'assigned'>
+          label="Rank by"
+          value={rankBy}
+          onChange={setRankBy}
+          options={[
+            { value: 'done', label: 'Done' },
+            { value: 'assigned', label: 'Assigned' },
+          ]}
         />
-      </motion.div>
+      }
+    >
+      <BarList
+        empty="No work in this range"
+        rows={rankedMembers.rows.map((m) => ({
+          key: m.id,
+          label: m.name,
+          value: rankedMembers.valueOf(m),
+          // Done: the member's own done rate (done of assigned). Assigned: share of the team's work.
+          hint:
+            rankBy === 'done'
+              ? `${pct(m.completed, m.assigned)}% done`
+              : `${pct(rankedMembers.valueOf(m), rankedMembers.teamTotal)}% of team`,
+          tone: rankBy === 'done' ? 'done' : 'brand',
+          onClick: () => setSelectedMember(m),
+        }))}
+      />
+    </DashCard>
+  )
 
-      {/* 2. Top Stats Grid (8 Cards + 3D Hero Illustration) */}
-      <motion.div variants={sectionVariants} className={summaryRefreshClass} aria-busy={summaryQuery.isFetching}>
-        <DashboardStatCards stats={statsData} />
-      </motion.div>
+  return (
+    <div className="dash-page hd-page">
+      <DashboardHeader
+        title={departmentLabel(currentDepartment)}
+        subtitle={headerMeta}
+        datePeriod={datePeriod}
+        onDatePeriodChange={setDatePeriod}
+        customDateFrom={customRange.from}
+        customDateTo={customRange.to}
+        onCustomDateRangeChange={(from, to) => setCustomRange({ from, to })}
+        onRefresh={handleRefresh}
+        refreshing={summaryQuery.isFetching && !summaryQuery.isPending}
+      />
 
-      {/* 3. Middle Row 1: Onboarding Trend & Team Target Achievement */}
-      <motion.div variants={sectionVariants} className={summaryRefreshClass} aria-busy={summaryQuery.isFetching}>
-        <div className="hdb-row-two-col">
-          <OnboardingTrend
-            total={
-              mergedKpis?.totalCustomers ??
-              summaryQuery.data?.trend?.newCustomers?.reduce(
-                (a, b) => a + b,
-                0,
-              )
-            }
-            labels={summaryQuery.data?.trend?.labels}
-            newCustomers={summaryQuery.data?.trend?.newCustomers}
-            completed={summaryQuery.data?.trend?.completed}
-            previousPeriod={summaryQuery.data?.trend?.previousPeriod}
+      <div className={summaryRefreshClass} aria-busy={summaryQuery.isFetching}>
+        <KpiRow min={150}>
+          <Kpi label="Customers" value={fmt(whole)} />
+          <Kpi
+            label="Done"
+            value={`${donePct}%`}
+            percent={donePct}
+            tone="done"
+            note={<><b>{fmt(done)}</b> customers</>}
           />
-          <TeamTargetAchievement
-            percentage={teamTarget?.percentage}
-            target={teamTarget?.target}
-            achieved={teamTarget?.achieved}
-            remaining={teamTarget?.remaining}
+          <Kpi
+            label="In progress"
+            value={fmt(inProgress)}
+            percent={pct(inProgress, whole)}
+            tone="active"
+            note={<><b>{pct(inProgress, whole)}%</b> of customers</>}
           />
-        </div>
-      </motion.div>
+          <Kpi
+            label="Not started"
+            value={fmt(notStarted)}
+            percent={pct(notStarted, whole)}
+            tone="waiting"
+            note={<><b>{pct(notStarted, whole)}%</b> of customers</>}
+          />
+          <Kpi
+            label="Late"
+            value={`${latePct}%`}
+            percent={latePct}
+            tone="late"
+            note={<><b>{fmt(late)}</b> customers</>}
+          />
+          <Kpi
+            label="Team present"
+            value={`${presentPct}%`}
+            percent={presentPct}
+            tone="done"
+            note={<><b>{fmt(presentUsers)}</b> of {fmt(teamSize)} · <b>{fmt(absentUsers)}</b> absent</>}
+          />
+        </KpiRow>
+      </div>
 
-      {/* 4. Middle Row 2: Status Breakdown, Most Active Day & Delay Donut */}
-      <motion.div variants={sectionVariants} className={summaryRefreshClass} aria-busy={summaryQuery.isFetching}>
-        <div className="hdb-row-three-col">
-          <StatusBreakdown
-            pendingCount={
-              summaryQuery.data?.statusBreakdown?.pending?.count ??
-              mergedKpis?.totalPending
-            }
-            pendingPercent={
-              summaryQuery.data?.statusBreakdown?.pending?.percentage
-            }
-            inProgressCount={
-              summaryQuery.data?.statusBreakdown?.inProgress?.count ??
-              mergedKpis?.totalInProgress
-            }
-            inProgressPercent={
-              summaryQuery.data?.statusBreakdown?.inProgress?.percentage
-            }
-            completedCount={
-              summaryQuery.data?.statusBreakdown?.completed?.count ??
-              mergedKpis?.totalCompleted
-            }
-            completedPercent={
-              summaryQuery.data?.statusBreakdown?.completed?.percentage
-            }
-            delayedCount={
-              summaryQuery.data?.statusBreakdown?.delayed?.count ??
-              mergedKpis?.totalDelayed
-            }
-            delayedPercent={
-              summaryQuery.data?.statusBreakdown?.delayed?.percentage
-            }
-          />
-          <MostActiveDay days={activeDays ?? []} />
-          <DelayWhoseSide
-            totalDelayed={totalDelayed}
-            available={hasDelayBreakdown}
-            clientCount={delayBreakdown?.clientSide?.count}
-            clientPercent={delayBreakdown?.clientSide?.percentage}
-            ourSideCount={delayBreakdown?.ourSide?.count}
-            ourSidePercent={delayBreakdown?.ourSide?.percentage}
-            techCount={delayBreakdown?.techOtherDepartment?.count}
-            techPercent={delayBreakdown?.techOtherDepartment?.percentage}
-          />
-        </div>
-      </motion.div>
+      <div className={`dash-grid-2 ${summaryRefreshClass}`} aria-busy={summaryQuery.isFetching}>
+        <DashCard title="Work status">
+          <div className="hd-ring-row">
+            <Ring percent={donePct} tone="done" caption="done" />
+            <div className="hd-ring-row__side">
+              <SplitBar parts={statusParts} size="lg" />
+            </div>
+          </div>
+        </DashCard>
 
-      {/* 5. Team Target & Performance Full Table */}
-      <motion.div variants={sectionVariants} className={membersRefreshClass} aria-busy={infiniteMembersQuery.isFetching}>
+        <DashCard title="Team target">
+          {targetValue > 0 ? (
+            <div className="hd-ring-row">
+              <Ring percent={targetPct} tone={targetPct >= 100 ? 'done' : 'active'} caption="achieved" />
+              <ul className="hd-figures hd-ring-row__side">
+                <li><span>Target</span><b>{fmt(targetValue)}</b></li>
+                <li><span>Achieved</span><b>{fmt(targetAchieved)}</b></li>
+                <li><span>Remaining</span><b>{fmt(targetRemaining)}</b></li>
+              </ul>
+            </div>
+          ) : (
+            <p className="hd-note">
+              No target set · <b>{fmt(targetAchieved)}</b> achieved
+            </p>
+          )}
+        </DashCard>
+      </div>
+
+      <div className={`dash-grid-2 dash-grid-2--wide-left ${summaryRefreshClass}`} aria-busy={summaryQuery.isFetching}>
+        <OnboardingTrend
+          labels={summary?.trend?.labels}
+          newCustomers={summary?.trend?.newCustomers}
+          completed={summary?.trend?.completed}
+          previousPeriod={summary?.trend?.previousPeriod}
+        />
+        <DashCard
+          title="Most active day"
+          aside={busiestDay ? <span><b>{busiestDay.label}</b> · {fmt(busiestDay.value)} done</span> : null}
+        >
+          {activeDays.length > 0 ? (
+            <Columns items={activeDays} tone="done" />
+          ) : (
+            <p className="dash-empty">No activity in this range</p>
+          )}
+        </DashCard>
+      </div>
+
+      <div className={membersRefreshClass} aria-busy={membersRefreshing}>
         <TeamTargetPerformance
           members={teamMembers}
           onSelectMember={setSelectedMember}
           onRefresh={handleRefreshMembers}
+          refreshing={membersRefreshing}
           hasNextPage={Boolean(infiniteMembersQuery.hasNextPage)}
           isFetchingNextPage={Boolean(infiniteMembersQuery.isFetchingNextPage)}
           onLoadMore={handleLoadMoreMembers}
           totalMembers={totalMembers}
         />
-      </motion.div>
+      </div>
 
-      {/* 6. Bottom Row: Performance Overview & Top Performers */}
-      <motion.div variants={sectionVariants}>
-        <div className="hdb-row-bottom">
-          <PerformanceOverview users={performanceUsers} totalUpdates={performanceTotal} metricLabel="customers assigned" />
-          <TopPerformers performers={topPerformers} />
+      {hasDelayBreakdown ? (
+        <div className="dash-grid-2">
+          {topCard}
+          <DashCard title="Late: whose side" aside={<span><b>{fmt(late)}</b> late</span>}>
+            <BarList
+              rows={[
+                { key: 'client', label: 'Client', value: delayBreakdown?.clientSide?.count ?? 0 },
+                { key: 'ours', label: 'Our side', value: delayBreakdown?.ourSide?.count ?? 0 },
+                { key: 'tech', label: 'Tech / other team', value: delayBreakdown?.techOtherDepartment?.count ?? 0 },
+              ].map((row) => ({
+                ...row,
+                tone: 'late' as const,
+                hint: `${pct(row.value, (delayBreakdown?.clientSide?.count ?? 0) + (delayBreakdown?.ourSide?.count ?? 0) + (delayBreakdown?.techOtherDepartment?.count ?? 0))}%`,
+              }))}
+            />
+          </DashCard>
         </div>
-      </motion.div>
+      ) : (
+        topCard
+      )}
 
-      {/* 7. Member Details Modal */}
       <MemberDetailsModal
         member={selectedMember}
         workItems={selectedMemberWorkItems}
@@ -648,6 +652,6 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         totalItems={selectedMemberQuery.data?.pages[0]?.totalCustomers}
         onClose={() => setSelectedMember(null)}
       />
-    </motion.div>
+    </div>
   )
 }
