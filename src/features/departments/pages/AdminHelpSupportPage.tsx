@@ -828,18 +828,11 @@ function TicketsListSection({
           <span className="text-xs font-semibold text-[#5c6d88] bg-[#f5f7fb] px-2.5 py-1 rounded-full border border-[#e3e9f2]">
             {totalRecords.toLocaleString()} total
           </span>
-          <button
-            onClick={() => ticketsQuery.refetch()}
-            className="w-8 h-8 rounded-lg border border-[#e3e9f2] bg-white flex items-center justify-center text-[#5c6d88] hover:text-[#2563eb] hover:bg-[#f8fafe] transition-colors shadow-2xs"
-            title="Refresh tickets"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${ticketsQuery.isFetching ? 'animate-spin' : ''}`} />
-          </button>
           {departmentId === undefined && (
             <button
               type="button"
               onClick={() => setIsExportOpen(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#2563eb] text-white text-xs font-bold hover:bg-[#1d4ed8] transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#2563eb] text-white text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#1d4ed8] transition-colors shadow-sm"
             >
               <Download className="w-3.5 h-3.5" />
               Export Tickets
@@ -940,11 +933,11 @@ function TicketsListSection({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-dashed border-[#cfd9e6] text-xs font-semibold text-[#4a5a6f] hover:text-[#0f1b2d] hover:border-[#8a99ae] hover:bg-[#f5f8fc] transition-colors"
+              className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-lg border border-dashed border-[#cfd9e6] text-[#8a99ae] hover:text-[#0f1b2d] hover:border-[#8a99ae] hover:bg-[#f5f8fc] transition-colors"
               title="Reset all filters"
+              aria-label="Reset all filters"
             >
-              <X className="w-3.5 h-3.5 text-[#8a99ae]" />
-              <span>Reset</span>
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
