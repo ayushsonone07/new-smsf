@@ -40,6 +40,8 @@ export interface ServiceFlowModalProps {
   isEditable?: boolean
   onStepsUpdated?: (updatedSteps: Phase1Step[], subServiceName?: string) => void
   onSubServiceStatusUpdated?: (newStatus: string, subServiceName?: string) => void
+  onAllAutomationSopsCompleted?: (customer: OnboardingCustomer) => void
+  onOpenAutomationDetails?: (customer: OnboardingCustomer) => void
   departmentType?: string
   serviceType?: string
   initialSubServiceName?: string
@@ -449,6 +451,8 @@ export function ServiceFlowModal({
   isEditable = true,
   onStepsUpdated,
   onSubServiceStatusUpdated,
+  onAllAutomationSopsCompleted,
+  onOpenAutomationDetails,
   departmentType = 'GOOGLE_DEPARTMENT',
   serviceType,
   initialSubServiceName,
@@ -709,11 +713,23 @@ export function ServiceFlowModal({
       const updatedSubSteps = markCompleted(
         subServices.find((sub) => sub.name === targetSubName)?.steps ?? [],
       )
-      setSubServices((prev) =>
-        prev.map((sub) => (sub.name === targetSubName ? { ...sub, steps: markCompleted(sub.steps) } : sub)),
+      const updatedAllSubServices = subServices.map((sub) =>
+        sub.name === targetSubName ? { ...sub, steps: markCompleted(sub.steps) } : sub,
       )
+      setSubServices(updatedAllSubServices)
 
       onStepsUpdated?.(updatedSubSteps, targetSubName)
+      const isAutomationFlow =
+        String(serviceType || '').toUpperCase().includes('AUTO') ||
+        String(effectiveDept || '').toUpperCase().includes('AUTOMATION')
+      const allCompletedAfterUpdate =
+        updatedAllSubServices.length > 0 &&
+        updatedAllSubServices.every(
+          (sub) => sub.steps.length > 0 && sub.steps.every((s) => s.status.toUpperCase() === 'COMPLETED'),
+        )
+      if (isAutomationFlow && allCompletedAfterUpdate) {
+        onAllAutomationSopsCompleted?.(customer)
+      }
       setMessage({
         type: 'success',
         text: `"${confirmingStep.step.stepName}" has been marked as completed!`,
@@ -1091,6 +1107,26 @@ export function ServiceFlowModal({
 
           {/* Footer Stacked Buttons */}
           <div className="ssd-footer-stacked">
+            {(String(serviceType || '').toUpperCase().includes('AUTO') ||
+              String(effectiveDept || '').toUpperCase().includes('AUTOMATION')) &&
+            allFlowsCompleted &&
+            customer &&
+            onOpenAutomationDetails ? (
+              <button
+                type="button"
+                className="ssd-btn-stacked"
+                style={{
+                  backgroundColor: '#f59e0b',
+                  borderColor: '#d97706',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                }}
+                onClick={() => onOpenAutomationDetails(customer)}
+              >
+                <Icon name="edit" size={15} strokeWidth={2} />
+                <span>Fill Automation Details</span>
+              </button>
+            ) : null}
             <button type="button" className="ssd-btn-stacked" onClick={onClose}>
               Close
             </button>
