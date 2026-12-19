@@ -13,6 +13,14 @@ import {
   X,
 } from 'lucide-react'
 import { getCallsHistory, type AirtelCallSummary, type CallContextType } from '../../../api/airtel.api'
+import { DepartmentDateRangePicker } from '../../../features/departments/pages/components/DepartmentDateRangePicker'
+
+const toYmd = (date?: Date): string => {
+  if (!date) return ''
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+const fromYmd = (value: string): Date | undefined => (value ? new Date(`${value}T00:00:00`) : undefined)
 
 type SourceFilter = 'ALL' | CallContextType
 
@@ -147,11 +155,11 @@ export function CallsHistoryModal({
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-900/60 p-3 sm:p-6" onClick={onClose}>
       <div
-        className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+        className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-visible rounded-2xl bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center justify-between gap-3 rounded-t-2xl border-b border-slate-100 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
               <PhoneCall className="h-4 w-4" />
@@ -179,7 +187,7 @@ export function CallsHistoryModal({
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-5 py-3">
+        <div className="relative z-20 flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-5 py-3">
           <div className="relative min-w-[200px] flex-1">
             <User className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
@@ -216,25 +224,20 @@ export function CallsHistoryModal({
               <option value="DEPARTMENT">Department calls</option>
             </select>
           )}
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => {
-              setFromDate(e.target.value)
+          <DepartmentDateRangePicker
+            startDate={fromYmd(fromDate)}
+            endDate={fromYmd(toDate)}
+            onDateChange={(start, end) => {
+              setFromDate(toYmd(start))
+              setToDate(toYmd(end))
               setPage(0)
             }}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs"
-            title="From date"
-          />
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => {
-              setToDate(e.target.value)
+            onReset={() => {
+              setFromDate('')
+              setToDate('')
               setPage(0)
             }}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs"
-            title="To date"
+            placeholder="Filter by date range"
           />
           {(customerInput || ticketInput || fromDate || toDate || source !== defaultSource) && (
             <button
