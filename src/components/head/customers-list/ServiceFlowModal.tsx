@@ -1123,7 +1123,7 @@ export function ServiceFlowModal({
                 }}
                 onClick={() => onOpenAutomationDetails(customer)}
               >
-                <Icon name="edit" size={15} strokeWidth={2} />
+                <Icon name="list" size={15} strokeWidth={2} />
                 <span>Fill Automation Details</span>
               </button>
             ) : null}
