@@ -34,6 +34,7 @@ import { TablePagination } from '../../../../components/ui/TablePagination'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { CustomersListModal } from '../../../../components/head/customers-list/CustomersListModal'
 import { ServiceFlowModal } from '../../../../components/head/customers-list/ServiceFlowModal'
+import { AutomationDetailsModal } from '../../../../components/head/customers-list/AutomationDetailsModal'
 import { ServiceTagsModal } from '../../../../components/head/customers-list/ServiceTagsModal'
 import { SendDraftModal } from '../../../../components/head/customers-list/SendDraftModal'
 import { DraftHistoryModal } from '../../../../components/head/customers-list/DraftHistoryModal'
@@ -61,6 +62,7 @@ import {
   updateWebsiteExistsStatus,
   fetchMeetingsAssigningList,
   type AutowebsionCustomerLightDTO,
+  type AutomationDetailsData,
 } from '../../../../api/autowebsion.api'
 import { getSession } from '../../../../app/auth/session'
 import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDepartmentColumnPermissions'
@@ -383,6 +385,14 @@ export function AutowebisionCustomersPage({
   // Messages go to the app-wide toaster (components/ui/Toaster).
   const setToast = showToast
   const [localStatusMap, setLocalStatusMap] = useState<Record<string, string>>({})
+  const [localAutomationDetailsMap, setLocalAutomationDetailsMap] = useState<Record<number, AutomationDetailsData>>({})
+  const [waitingDetailsOnly, setWaitingDetailsOnly] = useState(false)
+  const [automationDetailsTarget, setAutomationDetailsTarget] = useState<{
+    customerId: number
+    businessName?: string
+    mode: 'submit' | 'view'
+    initialData?: AutomationDetailsData | null
+  } | null>(null)
   const [validationModal, setValidationModal] = useState<{
     open: boolean
     type: 'incomplete' | 'acknowledgment'
@@ -1287,6 +1297,26 @@ export function AutowebisionCustomersPage({
     setPage(0)
   }
 
+  const isRowWaitingForAutomationDetails = (c: AutowebsionCustomerLightDTO) => {
+    const cid = c.customerId
+    const localDetails = cid ? localAutomationDetailsMap[cid] : undefined
+    const autoService = Array.isArray(c.services)
+      ? c.services.find((item: any) => String(item?.serviceType || '').toUpperCase().includes('AUTO'))
+      : undefined
+    const details = localDetails ?? (autoService as any)?.automationDetails
+    return details?.detailsSubmitted === false || details?.status === 'WAITING_FOR_DETAILS'
+  }
+
+  const waitingDetailsCount = useMemo(
+    () => rawRows.filter(isRowWaitingForAutomationDetails).length,
+    [rawRows, localAutomationDetailsMap],
+  )
+
+  const displayedRows = useMemo(
+    () => (waitingDetailsOnly ? rawRows.filter(isRowWaitingForAutomationDetails) : rawRows),
+    [rawRows, waitingDetailsOnly, localAutomationDetailsMap],
+  )
+
   const tabCounts = {
     all: statusCounts.total,
     pending: statusCounts.pending,
@@ -1391,17 +1421,45 @@ export function AutowebisionCustomersPage({
           />
         }
         actionsSlot={
-          <RefreshButton
-            onRefresh={async () => {
-              const [customersResult] = await Promise.all([
-                customersQuery.refetch(),
-                countsQuery.refetch(),
-              ])
-              if (customersResult.isSuccess) setLocalStatusMap({})
-            }}
-            isRefreshing={customersQuery.isFetching}
-            label="customers"
-          />
+          <div className="flex items-center gap-2">
+            {activeSubTab !== 'WEBSITE' ? (
+              <button
+                type="button"
+                onClick={() => setWaitingDetailsOnly((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  waitingDetailsOnly
+                    ? 'border-amber-500 bg-amber-500 text-white'
+                    : waitingDetailsCount > 0
+                      ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+                title="Filter customers waiting for Automation details submission"
+              >
+                <Info size={13} />
+                <span>Waiting Details</span>
+                {waitingDetailsCount > 0 ? (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                      waitingDetailsOnly ? 'bg-white/20 text-white' : 'bg-amber-200/80 text-amber-900'
+                    }`}
+                  >
+                    {waitingDetailsCount}
+                  </span>
+                ) : null}
+              </button>
+            ) : null}
+            <RefreshButton
+              onRefresh={async () => {
+                const [customersResult] = await Promise.all([
+                  customersQuery.refetch(),
+                  countsQuery.refetch(),
+                ])
+                if (customersResult.isSuccess) setLocalStatusMap({})
+              }}
+              isRefreshing={customersQuery.isFetching}
+              label="customers"
+            />
+          </div>
         }
         assignees={isAssigneeVisible ? assignees : undefined}
         selectedAssigneeId={selectedAssignee}
@@ -1429,6 +1487,7 @@ export function AutowebisionCustomersPage({
           setSelectedAssignee('all')
           setSearch('')
           setActiveStatus('ALL')
+          setWaitingDetailsOnly(false)
           setPage(0)
         }}
       />
@@ -1448,7 +1507,7 @@ export function AutowebisionCustomersPage({
             message={customersQuery.error?.message || 'Failed to fetch'}
             onRetry={() => customersQuery.refetch()}
           />
-        ) : rawRows.length === 0 ? (
+        ) : displayedRows.length === 0 ? (
           <div className="cl-empty" style={{ padding: '48px 16px', textAlign: 'center' }}>
             <Building size={36} style={{ color: '#8a99ae', margin: '0 auto 12px' }} />
             <p style={{ color: '#5f6f84', fontSize: '14px', fontWeight: 500 }}>
@@ -1470,7 +1529,7 @@ export function AutowebisionCustomersPage({
               </tr>
             </thead>
             <tbody>
-              {rawRows.map((customer, index) => {
+              {displayedRows.map((customer, index) => {
                 const customerId = customer.customerId
                 const customerCreatedDateLabel = formatCustomerCreatedDate(customer.createdAt)
 
@@ -1484,7 +1543,19 @@ export function AutowebisionCustomersPage({
                   getAutomationServiceStatus(customer)
 
                 const webPill = getServicePillStyle(getServicePillStatus(customer, 'WEBSITE'))
-                const autoPill = getServicePillStyle(getServicePillStatus(customer, 'AUTOMATION'))
+                const isAutoWaitingDetails = isRowWaitingForAutomationDetails(customer)
+                const baseAutoPill = getServicePillStyle(getServicePillStatus(customer, 'AUTOMATION'))
+                const autoPill = isAutoWaitingDetails
+                  ? {
+                      ...baseAutoPill,
+                      label: 'Waiting for details submission',
+                      inlineStyle: {
+                        backgroundColor: '#fef3c7',
+                        borderColor: '#f59e0b',
+                        color: '#92400e',
+                      },
+                    }
+                  : baseAutoPill
 
                 const serviceTypes = Array.isArray(customer.serviceTypes) ? customer.serviceTypes : []
                 const services = Array.isArray(customer.services) ? customer.services : []
@@ -1508,6 +1579,16 @@ export function AutowebisionCustomersPage({
                     return serviceType === 'WEBSITE' ? type.includes('WEB') : type.includes('AUTO')
                   })
                   const isCompleted = String(status).toUpperCase().includes('COMPLETE')
+                  const autoDetails: AutomationDetailsData | null =
+                    serviceType === 'AUTOMATION'
+                      ? (localAutomationDetailsMap[customerId] ?? (service as any)?.automationDetails ?? null)
+                      : null
+                  const isWaitingForAutomationDetails =
+                    serviceType === 'AUTOMATION' &&
+                    !isCompleted &&
+                    (autoDetails?.detailsSubmitted === false || autoDetails?.status === 'WAITING_FOR_DETAILS')
+                  const hasSubmittedAutomationDetails =
+                    serviceType === 'AUTOMATION' && autoDetails?.detailsSubmitted === true
                   const completedBy = service?.completedBy || service?.assignedUserName || customer.assignedUserName
                   const completedAt = service?.completedAt || service?.updatedAt
                   const completionTooltip = [
@@ -1517,7 +1598,24 @@ export function AutowebisionCustomersPage({
 
                   return (
                     <div className="flex flex-col items-start gap-1">
-                      {canEditStatus && !isCompleted ? (
+                      {isWaitingForAutomationDetails ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAutomationDetailsTarget({
+                              customerId,
+                              businessName: customer.businessName,
+                              mode: canEditStatus ? 'submit' : 'view',
+                              initialData: autoDetails,
+                            })
+                          }
+                          className="cl-status-btn border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer"
+                          title="Automation SOPs completed. Waiting for details submission."
+                        >
+                          <Icon size={11} className="text-amber-600" />
+                          <span>Waiting for details submission</span>
+                        </button>
+                      ) : canEditStatus && !isCompleted ? (
                         <div className="relative inline-flex items-center">
                           <Icon size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(status)}`} />
                           <select
@@ -1542,14 +1640,35 @@ export function AutowebisionCustomersPage({
                           {isCompleted ? (
                             <>
                               <LockKeyhole size={12} aria-label="Status locked" />
-                              <button
-                                type="button"
-                                className="pointer-events-auto inline-flex items-center border-0 bg-transparent p-0 text-emerald-700 cursor-help"
-                                aria-label="Completion details"
-                                title={completionTooltip || 'Completion details unavailable'}
-                              >
-                                <Info size={13} />
-                              </button>
+                              {serviceType === 'AUTOMATION' ? (
+                                hasSubmittedAutomationDetails ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAutomationDetailsTarget({
+                                        customerId,
+                                        businessName: customer.businessName,
+                                        mode: 'view',
+                                        initialData: autoDetails,
+                                      })
+                                    }
+                                    className="pointer-events-auto inline-flex items-center border-0 bg-transparent p-0 text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                                    aria-label="View submitted automation details"
+                                    title="Click to view submitted Automation details"
+                                  >
+                                    <Info size={13} />
+                                  </button>
+                                ) : null
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="pointer-events-auto inline-flex items-center border-0 bg-transparent p-0 text-emerald-700 cursor-help"
+                                  aria-label="Completion details"
+                                  title={completionTooltip || 'Completion details unavailable'}
+                                >
+                                  <Info size={13} />
+                                </button>
+                              )}
                             </>
                           ) : null}
                         </div>
@@ -1784,7 +1903,7 @@ export function AutowebisionCustomersPage({
                               </button>
                             </div>
                           ) : activeSubTab === 'AUTOMATION' ? (
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                            <div className="flex flex-col items-start gap-1">
                               <button
                                 type="button"
                                 className={`cl-service-type-badge ${autoPill.btnClass}`}
@@ -1812,66 +1931,78 @@ export function AutowebisionCustomersPage({
                                 <Bot size={11} className={`${autoPill.iconClass} flex-shrink-0`} style={{ color: autoPill.inlineStyle.color }} />
                                 <span>Automation</span>
                               </button>
+                              {isAutoWaitingDetails ? (
+                                <span className="text-[10.5px] font-medium text-amber-700 leading-tight">
+                                  ⚠ Waiting for details submission
+                                </span>
+                              ) : null}
                             </div>
                           ) : hasWebsite && hasAutomation ? (
-                            <div className="flex flex-wrap gap-1.5 items-center">
-                              <button
-                                type="button"
-                                className={`cl-service-type-badge ${webPill.btnClass}`}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  padding: '3px 8px',
-                                  borderRadius: '8px',
-                                  fontSize: '11.5px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  backgroundColor: webPill.inlineStyle.backgroundColor,
-                                  borderColor: webPill.inlineStyle.borderColor,
-                                  color: webPill.inlineStyle.color,
-                                }}
-                                onClick={() =>
-                                  setServiceFlowTarget({
-                                    customer: toOnboardingCustomer(customer, index, 'WEBSITE'),
-                                    serviceType: 'WEBSITE',
-                                  })
-                                }
-                                title={`Website (${webPill.label}) - Click to view Website service flow`}
-                              >
-                                <Globe size={11} className={`${webPill.iconClass} flex-shrink-0`} style={{ color: webPill.inlineStyle.color }} />
-                                <span>Website</span>
-                              </button>
-                              <button
-                                type="button"
-                                className={`cl-service-type-badge ${autoPill.btnClass}`}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  padding: '3px 8px',
-                                  borderRadius: '8px',
-                                  fontSize: '11.5px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  backgroundColor: autoPill.inlineStyle.backgroundColor,
-                                  borderColor: autoPill.inlineStyle.borderColor,
-                                  color: autoPill.inlineStyle.color,
-                                }}
-                                onClick={() =>
-                                  setServiceFlowTarget({
-                                    customer: toOnboardingCustomer(customer, index, 'AUTOMATION'),
-                                    serviceType: 'AUTOMATION',
-                                  })
-                                }
-                                title={`Automation (${autoPill.label}) - Click to view Automation service flow`}
-                              >
-                                <Bot size={11} className={`${autoPill.iconClass} flex-shrink-0`} style={{ color: autoPill.inlineStyle.color }} />
-                                <span>Automation</span>
-                              </button>
+                            <div className="flex flex-col items-start gap-1">
+                              <div className="flex flex-wrap gap-1.5 items-center">
+                                <button
+                                  type="button"
+                                  className={`cl-service-type-badge ${webPill.btnClass}`}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    padding: '3px 8px',
+                                    borderRadius: '8px',
+                                    fontSize: '11.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    backgroundColor: webPill.inlineStyle.backgroundColor,
+                                    borderColor: webPill.inlineStyle.borderColor,
+                                    color: webPill.inlineStyle.color,
+                                  }}
+                                  onClick={() =>
+                                    setServiceFlowTarget({
+                                      customer: toOnboardingCustomer(customer, index, 'WEBSITE'),
+                                      serviceType: 'WEBSITE',
+                                    })
+                                  }
+                                  title={`Website (${webPill.label}) - Click to view Website service flow`}
+                                >
+                                  <Globe size={11} className={`${webPill.iconClass} flex-shrink-0`} style={{ color: webPill.inlineStyle.color }} />
+                                  <span>Website</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`cl-service-type-badge ${autoPill.btnClass}`}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    padding: '3px 8px',
+                                    borderRadius: '8px',
+                                    fontSize: '11.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    backgroundColor: autoPill.inlineStyle.backgroundColor,
+                                    borderColor: autoPill.inlineStyle.borderColor,
+                                    color: autoPill.inlineStyle.color,
+                                  }}
+                                  onClick={() =>
+                                    setServiceFlowTarget({
+                                      customer: toOnboardingCustomer(customer, index, 'AUTOMATION'),
+                                      serviceType: 'AUTOMATION',
+                                    })
+                                  }
+                                  title={`Automation (${autoPill.label}) - Click to view Automation service flow`}
+                                >
+                                  <Bot size={11} className={`${autoPill.iconClass} flex-shrink-0`} style={{ color: autoPill.inlineStyle.color }} />
+                                  <span>Automation</span>
+                                </button>
+                              </div>
+                              {isAutoWaitingDetails ? (
+                                <span className="text-[10.5px] font-medium text-amber-700 leading-tight">
+                                  ⚠ Waiting for details submission
+                                </span>
+                              ) : null}
                             </div>
                           ) : hasAutomation ? (
-                            <div className="flex items-center gap-1.5 flex-wrap">
+                            <div className="flex flex-col items-start gap-1">
                               <button
                                 type="button"
                                 className={`cl-service-type-badge ${autoPill.btnClass}`}
@@ -1899,6 +2030,11 @@ export function AutowebisionCustomersPage({
                                 <Bot size={11} className={`${autoPill.iconClass} flex-shrink-0`} style={{ color: autoPill.inlineStyle.color }} />
                                 <span>Automation</span>
                               </button>
+                              {isAutoWaitingDetails ? (
+                                <span className="text-[10.5px] font-medium text-amber-700 leading-tight">
+                                  ⚠ Waiting for details submission
+                                </span>
+                              ) : null}
                             </div>
                           ) : (
                             <div className="flex items-center gap-1.5 flex-wrap">
@@ -2385,6 +2521,49 @@ export function AutowebisionCustomersPage({
         onSubServiceStatusUpdated={(newStatus, subServiceName) => {
           // Do NOT refetch customersQuery or countsQuery!
           updateCachedSubServiceStatus(newStatus, subServiceName)
+        }}
+        onAllAutomationSopsCompleted={(completedCustomer) => {
+          const cid = Number(completedCustomer.id)
+          if (!Number.isFinite(cid) || cid <= 0) return
+          setLocalStatusMap((prev) => ({ ...prev, [`${cid}_AUTOMATION`]: 'IN_PROGRESS' }))
+          setLocalAutomationDetailsMap((prev) => {
+            if (prev[cid]?.detailsSubmitted === true || prev[cid]?.status === 'SUBMITTED') return prev
+            return { ...prev, [cid]: { status: 'WAITING_FOR_DETAILS', detailsSubmitted: false } }
+          })
+        }}
+        onOpenAutomationDetails={(completedCustomer) => {
+          const cid = Number(completedCustomer.id)
+          if (!Number.isFinite(cid) || cid <= 0) return
+          setServiceFlowTarget(null)
+          setAutomationDetailsTarget({
+            customerId: cid,
+            businessName: completedCustomer.businessName,
+            mode: 'submit',
+            initialData: localAutomationDetailsMap[cid] ?? null,
+          })
+        }}
+      />
+
+      <AutomationDetailsModal
+        isOpen={Boolean(automationDetailsTarget)}
+        mode={automationDetailsTarget?.mode ?? 'view'}
+        customerId={automationDetailsTarget?.customerId ?? null}
+        businessName={automationDetailsTarget?.businessName}
+        initialData={automationDetailsTarget?.initialData}
+        onClose={() => setAutomationDetailsTarget(null)}
+        onSwitchToEdit={
+          canEditStatus
+            ? () =>
+                setAutomationDetailsTarget((prev) =>
+                  prev ? { ...prev, mode: 'submit' } : null,
+                )
+            : undefined
+        }
+        onSaved={(saved) => {
+          if (!automationDetailsTarget?.customerId) return
+          const cid = automationDetailsTarget.customerId
+          setLocalAutomationDetailsMap((prev) => ({ ...prev, [cid]: saved }))
+          setLocalStatusMap((prev) => ({ ...prev, [`${cid}_AUTOMATION`]: 'COMPLETED' }))
         }}
       />
 

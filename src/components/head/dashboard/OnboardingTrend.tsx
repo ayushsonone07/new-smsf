@@ -1,251 +1,177 @@
 import { useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Chip, DashCard } from '../../dash/Dash'
+import { fmt } from '../../dash/format'
+import './HeadDash.css'
 
 export interface OnboardingTrendProps {
+  /** Kept for older callers; the legend shows the totals of each line instead. */
   total?: number
+  /** e.g. "▲ 12.5%" (new vs previous period). Hidden when empty or "—". */
   growth?: string
   labels?: string[]
   newCustomers?: number[]
   completed?: number[]
   previousPeriod?: number[]
+  title?: string
 }
 
-const chartLeft = 40
-const chartRight = 520
-const chartTop = 16
-const chartBottom = 125
-const chartHeight = chartBottom - chartTop
+type Tone = 'brand' | 'done' | 'waiting'
 
-function makeLinePath(values: number[], maxValue: number) {
-  const points = values.map((value, index) => ({
-    x: chartLeft + (values.length <= 1 ? 0 : (index / (values.length - 1)) * (chartRight - chartLeft)),
-    y: chartBottom - (Math.max(0, value) / maxValue) * chartHeight,
-  }))
-  if (points.length === 0) return ''
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`
-
-  return points.reduce((path, point, index) => {
-    if (index === 0) return `M ${point.x} ${point.y}`
-    const previous = points[index - 1]
-    const middleX = (previous.x + point.x) / 2
-    return `${path} Q ${middleX} ${previous.y}, ${middleX} ${(previous.y + point.y) / 2} T ${point.x} ${point.y}`
-  }, '')
+interface Series {
+  key: string
+  name: string
+  values: number[]
+  tone: Tone
+  dashed?: boolean
 }
 
-function formatValue(value: number) {
-  return Number.isFinite(value) ? Math.round(value) : 0
+function niceMax(value: number): number {
+  // Round the top of the axis up so the 4 grid labels are whole, distinct numbers.
+  return Math.max(4, Math.ceil(value / 4) * 4)
 }
 
 /**
- * Onboarding trend chart with a hover tooltip for the selected time point.
+ * Line chart: new customers and completed per time slot, previous period dashed.
+ * Lines are drawn in a 0..100 SVG box stretched to the card; labels are HTML so they
+ * stay readable on phones.
  */
 export function OnboardingTrend({
-  total = 0,
-  growth = '—',
+  growth,
   labels = [],
   newCustomers = [],
   completed = [],
   previousPeriod = [],
+  title = 'Trend',
 }: OnboardingTrendProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
-  const series = [
-    { name: 'New', values: newCustomers, color: '#2563eb' },
-    { name: 'Completed', values: completed, color: '#60a5fa' },
-    { name: 'Prev. period', values: previousPeriod, color: '#8a99ae', dashed: true },
-  ].filter((item) => item.values.length > 0)
-  const pointCount = Math.max(
-    labels.length,
-    ...series.map((item) => item.values.length),
-    0,
-  )
-  // UI fix: the axis has 5 grid lines (0, ¼, ½, ¾, max). With a small max (e.g. 1) the labels were
-  // rounded to "1, 1, 1, 0, 0". The max is now rounded up to a multiple of 4 so every label is a
-  // distinct whole number (0, 1, 2, 3, 4).
-  const rawMax = Math.max(1, ...series.flatMap((item) => item.values.filter(Number.isFinite)))
-  const maxValue = Math.max(4, Math.ceil(rawMax / 4) * 4)
-  const hasData = pointCount > 0 && series.length > 0
-  const activeX =
-    activeIndex === null || pointCount <= 1
-      ? chartLeft
-      : chartLeft + (activeIndex / (pointCount - 1)) * (chartRight - chartLeft)
-  const activeReferenceSeries = series.find((item) => item.name === 'New') ?? series[0]
-  const activeValue =
-    activeIndex === null ? 0 : (activeReferenceSeries?.values[activeIndex] ?? 0)
-  const activeY = chartBottom - (Math.max(0, activeValue) / maxValue) * chartHeight
-  const activeLabel =
-    activeIndex === null
-      ? ''
-      : labels[activeIndex] || `Point ${activeIndex + 1}`
+  const [active, setActive] = useState<number | null>(null)
+
+  const series: Series[] = (
+    [
+      { key: 'new', name: 'New', values: newCustomers, tone: 'brand' },
+      { key: 'done', name: 'Done', values: completed, tone: 'done' },
+      { key: 'prev', name: 'Last period', values: previousPeriod, tone: 'waiting', dashed: true },
+    ] as Series[]
+  ).filter((item) => item.values.length > 0)
+
+  const count = Math.max(labels.length, ...series.map((item) => item.values.length), 0)
+  const hasData = count > 0 && series.some((item) => item.values.some((v) => v > 0))
+  const top = niceMax(Math.max(1, ...series.flatMap((item) => item.values.filter(Number.isFinite))))
+
+  const xAt = (index: number) => (count <= 1 ? 50 : (index / (count - 1)) * 100)
+  const yAt = (value: number) => 100 - (Math.max(0, value) / top) * 100
+
+  const ticks = [top, (top * 3) / 4, top / 2, top / 4, 0]
   const axisIndexes = Array.from(
     new Set(
-      Array.from({ length: Math.min(pointCount, 6) }, (_, index) =>
-        Math.round((index / Math.max(1, Math.min(pointCount, 6) - 1)) * (pointCount - 1)),
+      Array.from({ length: Math.min(count, 6) }, (_, i) =>
+        Math.round((i / Math.max(1, Math.min(count, 6) - 1)) * (count - 1)),
       ),
     ),
   )
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!hasData) return
-    const bounds = event.currentTarget.getBoundingClientRect()
-    const plotX = ((event.clientX - bounds.left) / bounds.width) * 540
-    const relativeX = Math.max(
-      0,
-      Math.min(1, (plotX - chartLeft) / (chartRight - chartLeft)),
-    )
-    setActiveIndex(Math.round(relativeX * (pointCount - 1)))
+    const box = event.currentTarget.getBoundingClientRect()
+    const ratio = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width))
+    setActive(Math.round(ratio * (count - 1)))
   }
 
+  const showGrowth = growth && growth !== '—'
+
   return (
-    <div className="hdb-card">
-      <div className="hdb-card__header">
-        <div className="hdb-card__title-group">
-          <h3 className="hdb-card__title">Onboarding Trend</h3>
-          <span className="hdb-card__subtitle">Hourly · today</span>
-        </div>
-
-        <div className="hdb-trend__legend">
+    <DashCard
+      title={title}
+      aside={
+        <div className="hd-trend__legend">
           {series.map((item) => (
-            <div className="hdb-trend__legend-item" key={item.name}>
-              <span
-                className={`hdb-trend__legend-line${item.dashed ? ' hdb-trend__legend-line--dashed' : ''}`}
-                style={item.dashed ? undefined : { backgroundColor: item.color }}
+            <span key={item.key}>
+              <i
+                className={`hd-trend__key-line hd-tone--${item.tone}${item.dashed ? ' hd-trend__key-line--dashed' : ''}`}
+                aria-hidden="true"
               />
-              <span>{item.name === 'Prev. period' ? 'Previous period' : item.name === 'New' ? 'New customers' : item.name}</span>
-            </div>
+              {item.name} <b>{fmt(item.values.reduce((a, b) => a + (b || 0), 0))}</b>
+            </span>
           ))}
+          {showGrowth ? <Chip tone="muted">{growth}</Chip> : null}
         </div>
-      </div>
-
-      <div className="hdb-trend__metrics">
-        <span className="hdb-trend__number">{formatValue(total)}</span>
-        <span className="hdb-stat-card__pill hdb-stat-card__pill--green">
-          {growth}
-        </span>
-        <span className="hdb-stat-card__sub">
-          new customers vs last period
-        </span>
-      </div>
-
-      <div
-        className="hdb-trend__chart-wrap"
-        onPointerMove={handlePointerMove}
-        onPointerLeave={() => setActiveIndex(null)}
-      >
-        {hasData ? (
-          <>
-            <svg viewBox="0 0 540 160" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="hdbBlueGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-
-              {Array.from({ length: 5 }, (_, index) => {
-                const y = chartTop + (index / 4) * chartHeight
-                const label = Math.round(maxValue * (1 - index / 4))
-                return (
-                  <g key={index}>
-                    <line x1="35" y1={y} x2="520" y2={y} stroke="#e3e9f2" strokeDasharray="2 3" />
-                    <text x="24" y={y + 4} fill="#5f6f84" fontSize="11" textAnchor="end">
-                      {label}
-                    </text>
-                  </g>
-                )
-              })}
-              <line x1="35" y1={chartBottom} x2="520" y2={chartBottom} stroke="#e3e9f2" />
-
-              {series.map((item) => {
-                const path = makeLinePath(item.values, maxValue)
-                const area =
-                  item.name === 'New' && path
-                    ? `${path} L ${chartRight} ${chartBottom} L ${chartLeft} ${chartBottom} Z`
-                    : ''
-                return (
-                  <g key={item.name}>
-                    {area && <path d={area} fill="url(#hdbBlueGrad)" />}
-                    <path
-                      d={path}
-                      fill="none"
-                      stroke={item.color}
-                      strokeWidth={item.name === 'New' ? 2.8 : 2.4}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeDasharray={item.dashed ? '4 4' : undefined}
-                    />
-                  </g>
-                )
-              })}
-
-              {activeIndex !== null && (
-                <g>
-                  <line x1={activeX} y1={chartTop} x2={activeX} y2={chartBottom} stroke="#8a99ae" strokeDasharray="2 3" />
-                  {series.map((item) => {
-                    const value = item.values[activeIndex]
-                    if (!Number.isFinite(value)) return null
-                    const y = chartBottom - (Math.max(0, value) / maxValue) * chartHeight
-                    return (
-                      <circle
-                        key={item.name}
-                        cx={activeX}
-                        cy={y}
-                        r="4"
-                        fill="#fff"
-                        stroke={item.color}
-                        strokeWidth="2"
-                      />
-                    )
-                  })}
-                </g>
-              )}
-
-              {axisIndexes.map((index) => {
-                const x = chartLeft + (pointCount <= 1 ? 0 : (index / (pointCount - 1)) * (chartRight - chartLeft))
-                return (
-                  <text
-                    key={index}
-                    x={x}
-                    y="151"
-                    fill={index === activeIndex ? '#1d4ed8' : '#8a99ae'}
-                    fontSize="10.5"
-                    fontWeight={index === activeIndex ? '700' : '400'}
-                    textAnchor="middle"
-                  >
-                    {labels[index] ?? ''}
-                  </text>
-                )
-              })}
+      }
+    >
+      {!hasData ? (
+        <p className="dash-empty">No activity in this range</p>
+      ) : (
+        <div className="hd-trend__chart">
+          <div className="hd-trend__y" aria-hidden="true">
+            {ticks.map((tick, i) => (
+              <span key={i}>{fmt(tick)}</span>
+            ))}
+          </div>
+          <div
+            className="hd-trend__plot"
+            onPointerMove={onMove}
+            onPointerLeave={() => setActive(null)}
+            role="img"
+            aria-label={series
+              .map((item) => `${item.name}: ${fmt(item.values.reduce((a, b) => a + (b || 0), 0))}`)
+              .join(', ')}
+          >
+            <div className="hd-trend__grid" aria-hidden="true">
+              {ticks.map((_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+            <svg className="hd-trend__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              {series.map((item) => (
+                <polyline
+                  key={item.key}
+                  className={`hd-trend__line dash-stroke--${item.tone}${item.dashed ? ' hd-trend__line--dashed' : ''}`}
+                  points={item.values.map((v, i) => `${xAt(i)},${yAt(v)}`).join(' ')}
+                />
+              ))}
             </svg>
 
-            {activeIndex !== null && (
-              <div
-                className="hdb-trend__tooltip"
-                style={{
-                  left: `${(activeX / 540) * 100}%`,
-                  top: `${Math.max(4, (activeY / 160) * 100 - 10)}%`,
-                  transform: activeX > 300 ? 'translate(-100%, -50%)' : 'translate(12px, -50%)',
-                }}
-              >
-                <strong className="hdb-trend__tooltip-title">{activeLabel}</strong>
-                {series.map((item) => {
-                  const value = item.values[activeIndex]
-                  if (!Number.isFinite(value)) return null
-                  return (
-                    <div className="hdb-trend__tooltip-row" key={item.name}>
-                      <span className="hdb-trend__tooltip-name">
-                        <i style={{ backgroundColor: item.color }} />
-                        {item.name === 'Prev. period' ? 'Prev. period' : item.name}
+            {active !== null && (
+              <>
+                <span className="hd-trend__cursor" style={{ left: `${xAt(active)}%` }} />
+                {series.map((item) =>
+                  item.values[active] != null ? (
+                    <span
+                      key={item.key}
+                      className={`hd-trend__dot dash-fill--${item.tone}`}
+                      style={{ left: `${xAt(active)}%`, top: `${yAt(item.values[active])}%` }}
+                    />
+                  ) : null,
+                )}
+                <div
+                  className="hd-trend__tip"
+                  style={
+                    xAt(active) > 60
+                      ? { right: `${100 - xAt(active) + 2}%` }
+                      : { left: `${xAt(active) + 2}%` }
+                  }
+                >
+                  <span className="hd-trend__tip-title">{labels[active] || `Point ${active + 1}`}</span>
+                  {series.map((item) => (
+                    <span key={item.key} className="hd-trend__tip-row">
+                      <span>
+                        <i className={`dash-dot dash-fill--${item.tone}`} aria-hidden="true" />
+                        {item.name}
                       </span>
-                      <b>{formatValue(value)}</b>
-                    </div>
-                  )
-                })}
-              </div>
+                      <b>{fmt(item.values[active] ?? 0)}</b>
+                    </span>
+                  ))}
+                </div>
+              </>
             )}
-          </>
-        ) : (
-          <div className="hdb-trend__empty">No trend data available</div>
-        )}
-      </div>
-    </div>
+          </div>
+          <div className="hd-trend__x" aria-hidden="true">
+            {axisIndexes.map((index) => (
+              <span key={index} style={{ left: `${xAt(index)}%` }}>
+                {labels[index] || ''}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </DashCard>
   )
 }

@@ -16,6 +16,14 @@ import {
 import { getCallsHistory, type AirtelCallSummary } from '../../../api/airtel.api'
 import { getHelpCenterObdResponses, type AirtelObdResponseItem } from '../../../api/voice-campaign.api'
 import type { TimeRangeFilterValue } from './TimeRangeFilter'
+import { DepartmentDateRangePicker } from '../../../features/departments/pages/components/DepartmentDateRangePicker'
+
+const toYmd = (date?: Date): string => {
+  if (!date) return ''
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+const fromYmd = (value: string): Date | undefined => (value ? new Date(`${value}T00:00:00`) : undefined)
 
 const PAGE_SIZE = 20
 
@@ -418,27 +426,20 @@ export function HelpCenterCallsView({
             />
           </div>
 
-          <input
-            type="date"
-            value={fromDate || dateRangeFromPreset.fromDate || ''}
-            onChange={(e) => {
-              setFromDate(e.target.value)
+          <DepartmentDateRangePicker
+            startDate={fromYmd(fromDate || dateRangeFromPreset.fromDate || '')}
+            endDate={fromYmd(toDate || dateRangeFromPreset.toDate || '')}
+            onDateChange={(start, end) => {
+              setFromDate(toYmd(start))
+              setToDate(toYmd(end))
               setPage(0)
             }}
-            aria-label="From date"
-            title="From date"
-            className={INPUT}
-          />
-          <input
-            type="date"
-            value={toDate || dateRangeFromPreset.toDate || ''}
-            onChange={(e) => {
-              setToDate(e.target.value)
+            onReset={() => {
+              setFromDate('')
+              setToDate('')
               setPage(0)
             }}
-            aria-label="To date"
-            title="To date"
-            className={INPUT}
+            placeholder="Filter by date range"
           />
 
           {hasFilters && (

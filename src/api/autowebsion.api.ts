@@ -350,3 +350,39 @@ export async function fetchAutomationCount(email?: string): Promise<ServiceStatu
   }
 }
 
+export interface AutomationDetailsData {
+  status?: 'WAITING_FOR_DETAILS' | 'SUBMITTED' | string
+  detailsSubmitted?: boolean
+  apiLink?: string
+  email?: string
+  password?: string
+  chatBot?: boolean
+  businessVerified?: boolean
+  commentAutomation?: boolean
+  submittedBy?: string
+  submittedByEmail?: string
+  submittedAt?: string
+}
+
+export async function saveAutomationDetails(
+  customerId: number | string,
+  payload: {
+    apiLink: string
+    email: string
+    password: string
+    chatBot: boolean
+    businessVerified: boolean
+    commentAutomation: boolean
+  },
+): Promise<AutomationDetailsData> {
+  const res = await authedApiRequest<{
+    success?: boolean
+    message?: string
+    data?: AutomationDetailsData
+  }>(`/api/autowebision/customers/${encodeURIComponent(String(customerId))}/automation-details`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return res?.data ?? payload
+}
+

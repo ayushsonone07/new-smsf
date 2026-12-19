@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const request = vi.hoisted(() => vi.fn())
-vi.mock('./client', () => ({ authedApiRequest: request }))
+const fileRequest = vi.hoisted(() => vi.fn())
+vi.mock('./client', () => ({ authedApiRequest: request, authedFileRequest: fileRequest }))
 
 import { EXPORT_MAX_ROWS, clearAllAuditLogs, exportAuditLogsCsv, fetchAuditLogs } from './audit-logs.api'
 
@@ -23,7 +24,10 @@ function serve(total: number, shape: 'page' | 'list') {
   })
 }
 
-beforeEach(() => request.mockReset())
+beforeEach(() => {
+  request.mockReset()
+  fileRequest.mockReset()
+})
 
 describe('fetchAuditLogs', () => {
   it.each(['page', 'list'] as const)('reads rows and page count from a "%s" answer', async (shape) => {
@@ -37,7 +41,7 @@ describe('fetchAuditLogs', () => {
 describe('exportAuditLogsCsv', () => {
   it.each(['page', 'list'] as const)('exports every page from a "%s" answer', async (shape) => {
     serve(250, shape)
-    const { blob, rowCount, truncated } = await exportAuditLogsCsv('smsb', { search: 'raj' })
+    const { blob, rowCount, truncated } = await exportAuditLogsCsv('notifications', { search: 'raj' })
     expect({ rowCount, truncated, calls: request.mock.calls.length }).toEqual({ rowCount: 250, truncated: false, calls: 3 })
     expect((await blob.text()).split('\n')).toHaveLength(251)
     expect(request.mock.calls.every(([url]) => url.includes('search=raj'))).toBe(true)
@@ -45,20 +49,50 @@ describe('exportAuditLogsCsv', () => {
 
   it('stops at the limit and says so', async () => {
     serve(EXPORT_MAX_ROWS + 1, 'page')
-    expect(await exportAuditLogsCsv('smsb', {})).toMatchObject({ rowCount: EXPORT_MAX_ROWS, truncated: true })
+    expect(await exportAuditLogsCsv('notifications', {})).toMatchObject({ rowCount: EXPORT_MAX_ROWS, truncated: true })
   })
 
   it('is complete when the count is exactly the limit, and when there are no logs', async () => {
     serve(EXPORT_MAX_ROWS, 'page')
-    expect(await exportAuditLogsCsv('smsb', {})).toMatchObject({ rowCount: EXPORT_MAX_ROWS, truncated: false })
+    expect(await exportAuditLogsCsv('notifications', {})).toMatchObject({ rowCount: EXPORT_MAX_ROWS, truncated: false })
     serve(0, 'page')
-    expect(await exportAuditLogsCsv('smsb', {})).toMatchObject({ rowCount: 0, truncated: false })
+    expect(await exportAuditLogsCsv('notifications', {})).toMatchObject({ rowCount: 0, truncated: false })
   })
 
   it('does not let a log entry run as an Excel formula', async () => {
     request.mockResolvedValue({ data: { content: [row(1, { summary: '=HYPERLINK("x")' })], totalElements: 1, totalPages: 1 } })
-    const { blob } = await exportAuditLogsCsv('smsb', {})
+    const { blob } = await exportAuditLogsCsv('notifications', {})
     expect(await blob.text()).toContain(`"'=HYPERLINK(""x"")"`)
+  })
+
+  it('downloads the SMSB export from the server with the filters applied', async () => {
+    fileRequest.mockResolvedValue({
+      blob: new Blob(['Time,Actor\n1,2\n3,4']),
+      fileName: 'smsb-audit-logs.csv',
+    })
+
+    const result = await exportAuditLogsCsv('smsb', {
+      search: 'raj',
+      status: 'FAILED',
+      actionType: 'UPDATE',
+      fromDate: '2026-01-01',
+      toDate: '2026-01-02',
+    })
+
+    expect(fileRequest).toHaveBeenCalledWith(
+      '/api/v1/admin/audit-logs/smsb/export?search=raj&status=FAILED&actionType=UPDATE&fromDate=2026-01-01&toDate=2026-01-02',
+    )
+    expect(request).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ fileName: 'smsb-audit-logs.csv', rowCount: 2, truncated: false })
+  })
+
+  it('skips empty and ALL filters for the SMSB export and uses a default file name', async () => {
+    fileRequest.mockResolvedValue({ blob: new Blob(['header\nrow']), fileName: undefined })
+
+    const result = await exportAuditLogsCsv('smsb', { search: '   ', status: 'ALL', actionType: 'ALL' })
+
+    expect(fileRequest).toHaveBeenCalledWith('/api/v1/admin/audit-logs/smsb/export')
+    expect(result).toMatchObject({ fileName: 'smsb-audit-logs.csv', rowCount: 1, truncated: false })
   })
 })
 

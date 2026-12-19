@@ -1,5 +1,13 @@
 import { useState } from 'react'
 import { Calendar, X, Clock, ChevronDown } from 'lucide-react'
+import { DepartmentDateRangePicker } from '../../../features/departments/pages/components/DepartmentDateRangePicker'
+
+const toYmd = (date?: Date): string => {
+  if (!date) return ''
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+const fromYmd = (value: string): Date | undefined => (value ? new Date(`${value}T00:00:00`) : undefined)
 
 export type TimeRangePreset =
   | 'all'
@@ -147,30 +155,26 @@ export function TimeRangeFilter({
 
       {/* Custom date range picker if custom preset is active */}
       {showCustomInputs && (
-        <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 font-medium">From:</span>
-            <input
-              type="date"
-              value={customStart}
-              onChange={(e) => setCustomStart(e.target.value)}
-              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 font-medium">To:</span>
-            <input
-              type="date"
-              value={customEnd}
-              onChange={(e) => setCustomEnd(e.target.value)}
-              className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-            />
-          </div>
+        <div className="relative z-20 mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+          <DepartmentDateRangePicker
+            startDate={fromYmd(customStart)}
+            endDate={fromYmd(customEnd)}
+            onDateChange={(start, end) => {
+              setCustomStart(toYmd(start))
+              setCustomEnd(toYmd(end))
+            }}
+            onReset={() => {
+              setCustomStart('')
+              setCustomEnd('')
+            }}
+            placeholder="Select date range"
+            align="left"
+          />
           <button
             type="button"
             onClick={handleApplyCustom}
             disabled={!customStart && !customEnd}
-            className="px-3 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-lg text-xs transition-colors"
+            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-lg text-xs transition-colors"
           >
             Apply
           </button>
