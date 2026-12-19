@@ -620,6 +620,7 @@ export async function exportAllTickets(params: {
   departmentId?: number
   status?: string
   priority?: string
+  search?: string
   fromDate?: string
   toDate?: string
   format?: TicketsExportFormat
@@ -635,6 +636,7 @@ export async function exportAllTickets(params: {
       departmentId: params.departmentId,
       status: params.status || undefined,
       priority: params.priority || undefined,
+      search: params.search || undefined,
     })
     for (const row of result.rows) byTicket.set(row.ticketNumber, row)
 
