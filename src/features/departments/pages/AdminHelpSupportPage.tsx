@@ -547,43 +547,65 @@ function DepartmentComparisonTable({
   )
 }
 
-/** Modal to pick filters and export all matching tickets as CSV */
+/** Modal to pick an export format; applies the filters already selected on the tickets list. */
 function ExportTicketsModal({
   departments,
+  departmentId,
+  deptFilter,
+  status,
+  priority,
+  search,
   onClose,
   onExported,
 }: {
   departments: DepartmentSummary[]
+  departmentId?: number
+  deptFilter: string
+  status: string
+  priority: string
+  search: string
   onClose: () => void
   onExported: (rowCount: number, truncated: boolean) => void
 }) {
-  const [deptFilter, setDeptFilter] = useState('')
-  const [status, setStatus] = useState('')
-  const [priority, setPriority] = useState('')
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState('')
   const [format, setFormat] = useState<TicketsExportFormat>('csv')
   const [isExporting, setIsExporting] = useState(false)
   const [error, setError] = useState('')
 
+  const effectiveDeptId = departmentId ?? (deptFilter ? Number(deptFilter) : undefined)
+  const deptLabel =
+    effectiveDeptId !== undefined
+      ? (departments
+          .find((d) => d.id === effectiveDeptId)
+          ?.name.replace(/_DEPARTMENT$/i, '')
+          .replace(/_/g, ' ') ?? `Department #${effectiveDeptId}`)
+      : 'All departments'
+  const appliedFilters = [
+    deptLabel,
+    status ? humanize(status) : 'All statuses',
+    priority ? humanize(priority) : 'All priorities',
+    ...(search ? [`Search: "${search}"`] : []),
+  ]
+
+  const formatOptions: Array<{ id: TicketsExportFormat; label: string; hint: string }> = [
+    { id: 'csv', label: 'CSV', hint: 'Comma-separated values' },
+    { id: 'xls', label: 'XLS', hint: 'Excel spreadsheet' },
+    { id: 'pdf', label: 'PDF', hint: 'Printable document' },
+    { id: 'json', label: 'JSON', hint: 'Structured data' },
+  ]
+
   const handleExport = async () => {
-    if (fromDate && toDate && fromDate > toDate) {
-      setError('Start date cannot be after end date.')
-      return
-    }
     setError('')
     setIsExporting(true)
     try {
       const result = await exportAllTickets({
-        departmentId: deptFilter ? Number(deptFilter) : undefined,
+        departmentId: effectiveDeptId,
         status: status || undefined,
         priority: priority || undefined,
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
+        search: search || undefined,
         format,
       })
       if (result.rowCount === 0) {
-        setError('No tickets matched the selected filters.')
+        setError('No tickets matched the current filters.')
         return
       }
       const url = URL.createObjectURL(result.blob)
@@ -612,7 +634,7 @@ function ExportTicketsModal({
           <div>
             <h2 className="text-base font-extrabold text-[#0f1b2d] tracking-tight">Export Tickets</h2>
             <p className="text-xs text-[#5f6f84] mt-1">
-              Select filters, format, and download matching tickets.
+              Choose a format to download the tickets matching your current filters.
             </p>
           </div>
           <button
@@ -626,128 +648,74 @@ function ExportTicketsModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto">
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-1.5">
-              Department
-            </label>
-            <div className="relative">
-              <select
-                className="w-full h-9 appearance-none pl-3 pr-8 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all cursor-pointer"
-                value={deptFilter}
-                onChange={(e) => setDeptFilter(e.target.value)}
-              >
-                <option value="">All departments</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name.replace(/_DEPARTMENT$/i, '').replace(/_/g, ' ')}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#8a99ae] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-1.5">
-                Status
-              </label>
-              <div className="relative">
-                <select
-                  className="w-full h-9 appearance-none pl-3 pr-8 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all cursor-pointer"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                >
-                  <option value="">All statuses</option>
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {humanize(s)}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#8a99ae] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+        <div className="p-5 overflow-y-auto">
+          {isExporting ? (
+            <div className="py-10 flex flex-col items-center justify-center text-center">
+              <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center mb-3">
+                <Loader2 className="w-7 h-7 text-[#2563eb] animate-spin" />
               </div>
+              <strong className="text-sm font-bold text-[#0f1b2d]">Exporting tickets…</strong>
+              <p className="text-xs text-[#5f6f84] mt-1 max-w-xs">
+                Fetching and preparing your {format.toUpperCase()} file. Large exports may take a
+                moment.
+              </p>
             </div>
-
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-1.5">
-                Priority
-              </label>
-              <div className="relative">
-                <select
-                  className="w-full h-9 appearance-none pl-3 pr-8 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all cursor-pointer"
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value)}
-                >
-                  <option value="">All priorities</option>
-                  {PRIORITY_OPTIONS.map((p) => (
-                    <option key={p} value={p}>
-                      {humanize(p)}
-                    </option>
+          ) : (
+            <>
+              <div className="mb-4 rounded-xl border border-[#e3e9f2] bg-[#f8fafe] px-3.5 py-3">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#7b89a1] mb-1.5">
+                  Filters applied from the table
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {appliedFilters.map((label) => (
+                    <span
+                      key={label}
+                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border border-[#dbe4f3] bg-white text-[#3f4f6d]"
+                    >
+                      {label}
+                    </span>
                   ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#8a99ae] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                </div>
               </div>
-            </div>
-          </div>
 
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-1.5">
-              Export Format
-            </label>
-            <div className="grid grid-cols-4 gap-2">
-              {(['csv', 'xls', 'pdf', 'json'] as const).map((f) => {
-                const active = format === f
-                return (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setFormat(f)}
-                    className={`h-9 rounded-lg border text-xs font-bold uppercase transition-colors ${
-                      active
-                        ? 'border-[#2563eb] bg-[#2563eb] text-white shadow-sm'
-                        : 'border-[#e3e9f2] bg-white text-[#3f4f6d] hover:bg-[#f5f8fc]'
-                    }`}
-                  >
-                    {f}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-2">
+                Export Format
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {formatOptions.map((option) => {
+                  const active = format === option.id
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setFormat(option.id)}
+                      className={`flex flex-col items-start px-3.5 py-3 rounded-xl border text-left transition-colors ${
+                        active
+                          ? 'border-[#2563eb] bg-[#eef4ff] ring-2 ring-[#2563eb]/15'
+                          : 'border-[#e3e9f2] bg-white hover:bg-[#f5f8fc]'
+                      }`}
+                    >
+                      <span
+                        className={`text-xs font-extrabold uppercase ${
+                          active ? 'text-[#1d4ed8]' : 'text-[#0f1b2d]'
+                        }`}
+                      >
+                        {option.label}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#7b89a1] mt-0.5">
+                        {option.hint}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-1.5">
-                From Date
-              </label>
-              <input
-                type="date"
-                className="w-full h-9 px-3 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all"
-                value={fromDate}
-                max={toDate || undefined}
-                onChange={(e) => setFromDate(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-1.5">
-                To Date
-              </label>
-              <input
-                type="date"
-                className="w-full h-9 px-3 bg-white border border-[#e3e9f2] rounded-lg text-xs text-[#0f1b2d] font-medium focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/15 transition-all"
-                value={toDate}
-                min={fromDate || undefined}
-                onChange={(e) => setToDate(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
-              {error}
-            </div>
+              {error && (
+                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                  {error}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -771,7 +739,7 @@ function ExportTicketsModal({
             ) : (
               <Download className="w-3.5 h-3.5" />
             )}
-            {isExporting ? 'Exporting…' : `Export ${format.toUpperCase()}`}
+            {isExporting ? 'Exporting tickets…' : `Export ${format.toUpperCase()}`}
           </button>
         </div>
       </div>
@@ -1163,6 +1131,11 @@ function TicketsListSection({
       {isExportOpen && (
         <ExportTicketsModal
           departments={departments}
+          departmentId={departmentId}
+          deptFilter={deptFilter}
+          status={status}
+          priority={priority}
+          search={search}
           onClose={() => setIsExportOpen(false)}
           onExported={(rowCount, truncated) => {
             const count = rowCount.toLocaleString('en-IN')
