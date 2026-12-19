@@ -281,9 +281,13 @@ export async function saveServiceDataTemplate(template: Record<string, string>):
 }
 
 // ── Department Config / Completion Email ────────────────────────────────────────
-export async function getServiceCompletionMethods(): Promise<Record<string, string>> {
+export interface ServiceCompletionMethodConfig {
+  iSendEmail?: boolean
+}
+
+export async function getServiceCompletionMethods(): Promise<Record<string, ServiceCompletionMethodConfig>> {
   try {
-    const res = await apiClient.get<CustomApiResponse<Record<string, string>>>(
+    const res = await apiClient.get<CustomApiResponse<Record<string, ServiceCompletionMethodConfig>>>(
       '/api/config/department/completionMethod',
     )
     return res.data?.data || {}

@@ -1177,3 +1177,85 @@
   }
 }
 
+
+/* ===== Overview redesign (Dec 2026): status card and department board ===== */
+.overview-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 28px;
+}
+.overview-status__split { flex: 1 1 260px; min-width: 0; }
+
+.overview-board__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: -4px 0 8px;
+  font-size: 12px;
+  color: var(--dash-ink-3);
+}
+.overview-board__key span { display: inline-flex; align-items: center; gap: 6px; }
+.overview-board {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.overview-board__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--dash-line);
+}
+.overview-board__row:first-child { border-top: 0; }
+.overview-board__main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(150px, 1.4fr) 92px minmax(120px, 2fr) 48px 96px;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.overview-board__main:hover { background: hsl(var(--surface-hover, 219 91% 96%)); }
+.overview-board__name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.overview-board__title,
+.overview-board__sub {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.overview-board__title { font-size: 14px; font-weight: 600; }
+.overview-board__sub { font-size: 12px; color: var(--dash-ink-3); }
+.overview-board__customers { display: flex; flex-direction: column; line-height: 1.2; }
+.overview-board__customers b { font-size: 15px; font-weight: 600; }
+.overview-board__customers span { font-size: 12px; color: var(--dash-ink-3); }
+.overview-board__pct { font-size: 15px; font-weight: 600; text-align: right; }
+.overview-board__late { display: flex; justify-content: flex-end; }
+.overview-board__login { flex: 0 0 auto; color: var(--dash-brand); }
+
+@media (max-width: 899px) {
+  .overview-board__main {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'name pct late'
+      'bar bar bar';
+    gap: 8px 12px;
+  }
+  .overview-board__name { grid-area: name; }
+  .overview-board__customers { display: none; }
+  .overview-board__bar { grid-area: bar; }
+  .overview-board__pct { grid-area: pct; }
+  .overview-board__late { grid-area: late; }
+}
