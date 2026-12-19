@@ -21,8 +21,10 @@ import {
   Eye,
   User,
   Paperclip,
+  Download,
 } from 'lucide-react'
 import {
+  exportAllTickets,
   fetchAllTickets,
   fetchAssignedTickets,
   fetchHelpCenterAnalytics,
@@ -40,6 +42,7 @@ import type {
   TicketHistoryEntry,
   TicketHistoryPageResponse,
 } from '../types/help-center.types'
+import type { TicketsExportFormat } from '../../../api/help-center.api'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { PageLayout } from '../../../components/layout/PageLayout'
 import { Button } from '../../../components/ui/Button'
@@ -544,6 +547,206 @@ function DepartmentComparisonTable({
   )
 }
 
+/** Modal to pick an export format; applies the filters already selected on the tickets list. */
+function ExportTicketsModal({
+  departments,
+  departmentId,
+  deptFilter,
+  status,
+  priority,
+  search,
+  onClose,
+  onExported,
+}: {
+  departments: DepartmentSummary[]
+  departmentId?: number
+  deptFilter: string
+  status: string
+  priority: string
+  search: string
+  onClose: () => void
+  onExported: (rowCount: number, truncated: boolean) => void
+}) {
+  const [format, setFormat] = useState<TicketsExportFormat>('csv')
+  const [isExporting, setIsExporting] = useState(false)
+  const [error, setError] = useState('')
+
+  const effectiveDeptId = departmentId ?? (deptFilter ? Number(deptFilter) : undefined)
+  const deptLabel =
+    effectiveDeptId !== undefined
+      ? (departments
+          .find((d) => d.id === effectiveDeptId)
+          ?.name.replace(/_DEPARTMENT$/i, '')
+          .replace(/_/g, ' ') ?? `Department #${effectiveDeptId}`)
+      : 'All departments'
+  const appliedFilters = [
+    deptLabel,
+    status ? humanize(status) : 'All statuses',
+    priority ? humanize(priority) : 'All priorities',
+    ...(search ? [`Search: "${search}"`] : []),
+  ]
+
+  const formatOptions: Array<{ id: TicketsExportFormat; label: string; hint: string }> = [
+    { id: 'csv', label: 'CSV', hint: 'Comma-separated values' },
+    { id: 'xls', label: 'XLS', hint: 'Excel spreadsheet' },
+    { id: 'pdf', label: 'PDF', hint: 'Printable document' },
+    { id: 'json', label: 'JSON', hint: 'Structured data' },
+  ]
+
+  const handleExport = async () => {
+    setError('')
+    setIsExporting(true)
+    try {
+      const result = await exportAllTickets({
+        departmentId: effectiveDeptId,
+        status: status || undefined,
+        priority: priority || undefined,
+        search: search || undefined,
+        format,
+      })
+      if (result.rowCount === 0) {
+        setError('No tickets matched the current filters.')
+        return
+      }
+      const url = URL.createObjectURL(result.blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = result.fileName
+      a.click()
+      URL.revokeObjectURL(url)
+      onExported(result.rowCount, result.truncated)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to export tickets.')
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121c30]/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="bg-white w-full max-w-lg max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-[#e3e9f2] animate-in fade-in zoom-in-95 duration-200">
+        <div className="p-5 border-b border-[#e3e9f2] flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-base font-extrabold text-[#0f1b2d] tracking-tight">Export Tickets</h2>
+            <p className="text-xs text-[#5f6f84] mt-1">
+              Choose a format to download the tickets matching your current filters.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isExporting}
+            className="w-8 h-8 rounded-lg border border-[#e3e9f2] bg-white flex items-center justify-center text-[#5c6b85] hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+            title="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 overflow-y-auto">
+          {isExporting ? (
+            <div className="py-10 flex flex-col items-center justify-center text-center">
+              <div className="w-14 h-14 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center mb-3">
+                <Loader2 className="w-7 h-7 text-[#2563eb] animate-spin" />
+              </div>
+              <strong className="text-sm font-bold text-[#0f1b2d]">Exporting tickets…</strong>
+              <p className="text-xs text-[#5f6f84] mt-1 max-w-xs">
+                Fetching and preparing your {format.toUpperCase()} file. Large exports may take a
+                moment.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="mb-4 rounded-xl border border-[#e3e9f2] bg-[#f8fafe] px-3.5 py-3">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#7b89a1] mb-1.5">
+                  Filters applied from the table
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {appliedFilters.map((label) => (
+                    <span
+                      key={label}
+                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border border-[#dbe4f3] bg-white text-[#3f4f6d]"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#5f6f84] mb-2">
+                Export Format
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {formatOptions.map((option) => {
+                  const active = format === option.id
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setFormat(option.id)}
+                      className={`flex flex-col items-start px-3.5 py-3 rounded-xl border text-left transition-colors ${
+                        active
+                          ? 'border-[#2563eb] bg-[#eef4ff] ring-2 ring-[#2563eb]/15'
+                          : 'border-[#e3e9f2] bg-white hover:bg-[#f5f8fc]'
+                      }`}
+                    >
+                      <span
+                        className={`text-xs font-extrabold uppercase ${
+                          active ? 'text-[#1d4ed8]' : 'text-[#0f1b2d]'
+                        }`}
+                      >
+                        {option.label}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#7b89a1] mt-0.5">
+                        {option.hint}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {error && (
+                <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                  {error}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="p-4 px-5 border-t border-[#e3e9f2] bg-[#fafcff]/60 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isExporting}
+            className="px-4 py-2 rounded-lg border border-[#dce4f1] bg-white text-xs font-bold text-[#41526e] hover:bg-[#f5f7fc] transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={isExporting}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563eb] text-white text-xs font-bold hover:bg-[#1d4ed8] transition-colors shadow-sm disabled:opacity-60"
+          >
+            {isExporting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            {isExporting ? 'Exporting tickets…' : `Export ${format.toUpperCase()}`}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Read-only Tickets list corresponding to preview (2).html */
 function TicketsListSection({
   departmentId,
@@ -562,6 +765,8 @@ function TicketsListSection({
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(20)
   const [copiedTicket, setCopiedTicket] = useState<string | null>(null)
+  const [isExportOpen, setIsExportOpen] = useState(false)
+  const [exportNotice, setExportNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -623,13 +828,16 @@ function TicketsListSection({
           <span className="text-xs font-semibold text-[#5c6d88] bg-[#f5f7fb] px-2.5 py-1 rounded-full border border-[#e3e9f2]">
             {totalRecords.toLocaleString()} total
           </span>
-          <button
-            onClick={() => ticketsQuery.refetch()}
-            className="w-8 h-8 rounded-lg border border-[#e3e9f2] bg-white flex items-center justify-center text-[#5c6d88] hover:text-[#2563eb] hover:bg-[#f8fafe] transition-colors shadow-2xs"
-            title="Refresh tickets"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${ticketsQuery.isFetching ? 'animate-spin' : ''}`} />
-          </button>
+          {departmentId === undefined && (
+            <button
+              type="button"
+              onClick={() => setIsExportOpen(true)}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#2563eb] text-white text-xs font-bold whitespace-nowrap shrink-0 hover:bg-[#1d4ed8] transition-colors shadow-sm"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export Tickets
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -725,15 +933,32 @@ function TicketsListSection({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-dashed border-[#cfd9e6] text-xs font-semibold text-[#4a5a6f] hover:text-[#0f1b2d] hover:border-[#8a99ae] hover:bg-[#f5f8fc] transition-colors"
+              className="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-lg border border-dashed border-[#cfd9e6] text-[#8a99ae] hover:text-[#0f1b2d] hover:border-[#8a99ae] hover:bg-[#f5f8fc] transition-colors"
               title="Reset all filters"
+              aria-label="Reset all filters"
             >
-              <X className="w-3.5 h-3.5 text-[#8a99ae]" />
-              <span>Reset</span>
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
+
+      {exportNotice && (
+        <div className="mx-5 mt-3 p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            {exportNotice}
+          </span>
+          <button
+            type="button"
+            onClick={() => setExportNotice(null)}
+            className="p-0.5 rounded-md text-emerald-700 hover:bg-emerald-100 transition-colors"
+            title="Dismiss"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {filterIgnored && (
         <div className="mx-5 my-3 p-3 rounded-xl bg-[#eef4ff] text-[#1e3a8a] border border-[#c7dbfd] text-xs leading-relaxed">
@@ -894,6 +1119,27 @@ function TicketsListSection({
             />
           </div>
         </div>
+      )}
+
+      {isExportOpen && (
+        <ExportTicketsModal
+          departments={departments}
+          departmentId={departmentId}
+          deptFilter={deptFilter}
+          status={status}
+          priority={priority}
+          search={search}
+          onClose={() => setIsExportOpen(false)}
+          onExported={(rowCount, truncated) => {
+            const count = rowCount.toLocaleString('en-IN')
+            setExportNotice(
+              truncated
+                ? `Exported the first ${count} tickets. Narrow the filters to export the rest.`
+                : `Exported ${count} ${rowCount === 1 ? 'ticket' : 'tickets'}.`,
+            )
+            setTimeout(() => setExportNotice(null), 6000)
+          }}
+        />
       )}
     </div>
   )
