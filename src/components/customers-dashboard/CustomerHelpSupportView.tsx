@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import {
-  connectCustomerHelpCenter,
   fetchCustomerTicketsPage,
   fetchCustomerTicketDetails,
   createCustomerTicketWithAttachments,
@@ -406,7 +405,6 @@ export function CustomerHelpSupportView() {
     const init = async () => {
       if (!customerEmail) return
       try {
-        await connectCustomerHelpCenter({ email: customerEmail, name: customerName, phone: session?.phone })
         const [depts, pris, sts] = await Promise.all([
           fetchHelpCenterDepartmentsList(),
           fetchActivePriorities(),

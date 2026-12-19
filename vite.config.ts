@@ -48,9 +48,10 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: false,
           rewrite: (path) => path.replace(/^\/help-center/, '/api/v1'),
+          // Only public Help Center routes are called here (departments, lookup, active
+          // priorities/statuses), so no service key is added.
           headers: {
             'ngrok-skip-browser-warning': '1',
-            'X-OAuth-Key': 'mbgcard-helpcenter-oauth-secret-key-2026',
           },
           configure: (proxy) => {
             proxy.on('error', (err) => {
@@ -58,9 +59,6 @@ export default defineConfig(({ mode }) => {
             })
             proxy.on('proxyReq', (proxyReq, req) => {
               proxyReq.setHeader('ngrok-skip-browser-warning', '1')
-              if (!proxyReq.getHeader('X-OAuth-Key')) {
-                proxyReq.setHeader('X-OAuth-Key', 'mbgcard-helpcenter-oauth-secret-key-2026')
-              }
               console.info('[Help Center Proxy]', req.method, req.url, '→', helpCenterUrl + proxyReq.path)
             })
           },
@@ -73,6 +71,13 @@ export default defineConfig(({ mode }) => {
           target: backendUrl,
           changeOrigin: true,
           secure: false,
+        },
+        // SMSB live socket (signals for permissions, the bell and call lists).
+        '/ws-live': {
+          target: backendUrl,
+          changeOrigin: true,
+          secure: false,
+          ws: true,
         },
       },
     },

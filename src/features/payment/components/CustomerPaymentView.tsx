@@ -1,104 +1,102 @@
-import React, { useState, useEffect, useCallback } from 'react'
-import {
-  CreditCard,
-  Plus,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Search,
-  RefreshCw,
-  Copy,
-  ExternalLink,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  Filter,
-  Check,
-  Calendar,
-  Phone,
-  Mail,
-  User,
-  AlertCircle,
-} from 'lucide-react'
+import { useState, useEffect, useCallback } from 'react'
+import type { ReactNode } from 'react'
+import { RotateCw, Copy, Check, Eye, ExternalLink } from 'lucide-react'
 import {
   fetchPayments,
   type PaymentInfoItem,
   type PaymentFetchResponse,
 } from '../../../api/payment.api'
+import {
+  DashHeader,
+  DashCard,
+  Kpi,
+  KpiRow,
+  SplitBar,
+  Segmented,
+  Chip,
+  type DashTone,
+  type SplitPart,
+} from '../../../components/dash/Dash'
+import { fmt, pct } from '../../../components/dash/format'
+import { Modal } from '../../../components/ui/Modal'
+import { IconButton } from '../../../components/ui/IconButton'
+import { Button } from '../../../components/ui/Button'
+import { SearchInput } from '../../../components/ui/SearchInput'
+import { TablePagination } from '../../../components/ui/TablePagination'
+import './CustomerPaymentView.css'
+
+const rupees = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 2,
+})
 
 function formatRupees(amount: number | string | undefined | null): string {
   const num = typeof amount === 'number' ? amount : Number(amount) || 0
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 2,
-  }).format(num)
+  return rupees.format(num)
 }
 
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return '—'
-  try {
-    const d = new Date(dateStr)
-    if (isNaN(d.getTime())) return dateStr
-    return d.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return dateStr
+/**
+ * The payments API sends LocalDateTime values. In production Jackson writes them as arrays
+ * ([2026, 12, 19, 13, 35, 59]); React printed those as "20261219133559". ISO text
+ * ("2026-12-19T13:35:59") and a 14-digit "yyyyMMddHHmmss" string are read as well.
+ */
+function toDate(value: unknown): Date | null {
+  let parts: number[] | null = null
+  if (Array.isArray(value)) {
+    parts = value.map(Number)
+  } else if (typeof value === 'string') {
+    const text = value.trim()
+    const compact = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(text)
+    if (compact) {
+      parts = compact.slice(1).map(Number)
+    } else if (/^\[?\s*\d{4}\s*,\s*\d{1,2}\s*,\s*\d{1,2}(\s*,\s*\d+){0,4}\s*\]?$/.test(text)) {
+      parts = text.replace(/^\[|\]$/g, '').split(',').map((part) => Number(part.trim()))
+    } else {
+      // ISO text. With a zone (Z / +05:30) the browser converts it; without one it is local time.
+      const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/.exec(text)
+      if (iso?.[7]) {
+        const date = new Date(text)
+        return Number.isNaN(date.getTime()) ? null : date
+      }
+      if (iso) parts = iso.slice(1, 7).filter((part) => part !== undefined).map(Number)
+    }
   }
+  if (!parts || parts.length < 3 || parts.some((part) => !Number.isFinite(part))) return null
+  const [year, month, day, hour = 0, minute = 0, second = 0] = parts
+  const date = new Date(year, month - 1, day, hour, minute, second)
+  return Number.isNaN(date.getTime()) ? null : date
 }
 
-function getStatusBadge(status?: string) {
-  const s = (status || '').toUpperCase()
-  switch (s) {
-    case 'PAID':
-      return {
-        label: 'Paid',
-        bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        dot: 'bg-emerald-500',
-        icon: CheckCircle2,
-      }
-    case 'PENDING':
-      return {
-        label: 'Pending',
-        bg: 'bg-amber-50 text-amber-700 border-amber-200',
-        dot: 'bg-amber-500',
-        icon: Clock,
-      }
-    case 'CREATED':
-      return {
-        label: 'Created',
-        bg: 'bg-sky-50 text-sky-700 border-sky-200',
-        dot: 'bg-sky-500',
-        icon: Plus,
-      }
-    case 'EXPIRED':
-      return {
-        label: 'Expired',
-        bg: 'bg-rose-50 text-rose-700 border-rose-200',
-        dot: 'bg-rose-500',
-        icon: XCircle,
-      }
-    case 'CANCELLED':
-      return {
-        label: 'Cancelled',
-        bg: 'bg-slate-50 text-slate-700 border-slate-200',
-        dot: 'bg-slate-500',
-        icon: XCircle,
-      }
-    default:
-      return {
-        label: s || 'Unknown',
-        bg: 'bg-slate-50 text-slate-700 border-slate-200',
-        dot: 'bg-slate-400',
-        icon: AlertCircle,
-      }
-  }
+/** "19 Dec, 1:35 pm" (the year is added when it is not this year). Falls back to the raw value. */
+function formatWhen(value: unknown): string {
+  if (value == null || value === '') return '—'
+  const date = toDate(value)
+  if (!date) return Array.isArray(value) ? value.join(', ') : String(value)
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  const day = date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+  const time = date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
+  return `${day}, ${time}`
 }
+
+const STATUS: Record<string, { label: string; tone: DashTone }> = {
+  PAID: { label: 'Paid', tone: 'done' },
+  PENDING: { label: 'Pending', tone: 'waiting' },
+  CREATED: { label: 'Created', tone: 'active' },
+  EXPIRED: { label: 'Expired', tone: 'late' },
+  CANCELLED: { label: 'Cancelled', tone: 'muted' },
+}
+
+function statusOf(status?: string): { label: string; tone: DashTone } {
+  const key = (status || '').toUpperCase()
+  return STATUS[key] ?? { label: key ? key.charAt(0) + key.slice(1).toLowerCase() : 'Unknown', tone: 'muted' }
+}
+
+type StatusTab = 'all' | 'paid' | 'pending' | 'created' | 'expired'
 
 export function CustomerPaymentView() {
   const [data, setData] = useState<PaymentFetchResponse | null>(null)
@@ -108,12 +106,13 @@ export function CustomerPaymentView() {
   // Filters & Pagination
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<StatusTab>('all')
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)
 
-  // Details Modal & Clipboard
+  // Details modal & clipboard
   const [selectedPayment, setSelectedPayment] = useState<PaymentInfoItem | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   // Debounce search
@@ -149,339 +148,236 @@ export function CustomerPaymentView() {
 
   const handleCopyLink = (link?: string, id?: string) => {
     if (!link) return
-    navigator.clipboard.writeText(link)
+    navigator.clipboard.writeText(link).catch(() => {})
     setCopiedId(id || link)
     setTimeout(() => setCopiedId(null), 2500)
   }
 
+  const changeStatus = (next: StatusTab) => {
+    setStatusFilter(next)
+    setPage(0)
+  }
+
   const payments = data?.payments ?? []
   const totalElements = data?.totalElements ?? 0
-  const totalPages = data?.totalPages ?? 1
+  const firstLoad = loading && !data
 
-  const stats = [
-    {
-      label: 'TOTAL PAYMENTS',
-      value: data?.totalPayments ?? 0,
-      icon: CreditCard,
-      color: 'text-indigo-600',
-      bg: 'bg-indigo-50 border-indigo-100',
-      desc: 'All tracked transactions',
-    },
-    {
-      label: 'PAID',
-      value: data?.totalPaid ?? 0,
-      icon: CheckCircle2,
-      color: 'text-emerald-600',
-      bg: 'bg-emerald-50 border-emerald-100',
-      desc: 'Successfully verified payments',
-    },
-    {
-      label: 'PENDING',
-      value: data?.totalPending ?? 0,
-      icon: Clock,
-      color: 'text-amber-600',
-      bg: 'bg-amber-50 border-amber-100',
-      desc: 'Awaiting customer completion',
-    },
-    {
-      label: 'CREATED',
-      value: data?.totalCreated ?? 0,
-      icon: Plus,
-      color: 'text-sky-600',
-      bg: 'bg-sky-50 border-sky-100',
-      desc: 'Generated payment links',
-    },
-    {
-      label: 'EXPIRED',
-      value: data?.totalExpired ?? 0,
-      icon: XCircle,
-      color: 'text-rose-600',
-      bg: 'bg-rose-50 border-rose-100',
-      desc: 'Past expiry timeframe',
-    },
+  const total = data?.totalPayments ?? 0
+  const paid = data?.totalPaid ?? 0
+  const pending = data?.totalPending ?? 0
+  const created = data?.totalCreated ?? 0
+  const expired = data?.totalExpired ?? 0
+
+  const statusParts: SplitPart[] = [
+    { key: 'paid', label: 'Paid', value: paid, tone: 'done' },
+    { key: 'pending', label: 'Pending', value: pending, tone: 'waiting' },
+    { key: 'created', label: 'Created', value: created, tone: 'active' },
+    { key: 'expired', label: 'Expired', value: expired, tone: 'late' },
   ]
 
-  const statusTabs = [
-    { key: 'all', label: 'All Payments' },
-    { key: 'paid', label: 'Paid' },
-    { key: 'pending', label: 'Pending' },
-    { key: 'created', label: 'Created' },
-    { key: 'expired', label: 'Expired' },
+  const tabCount = (label: string, count: number) => (
+    <>
+      {label}
+      <span className="pay-view__count">{fmt(count)}</span>
+    </>
+  )
+  const statusTabs: { value: StatusTab; label: ReactNode }[] = [
+    { value: 'all', label: tabCount('All', total) },
+    { value: 'paid', label: tabCount('Paid', paid) },
+    { value: 'pending', label: tabCount('Pending', pending) },
+    { value: 'created', label: tabCount('Created', created) },
+    { value: 'expired', label: tabCount('Expired', expired) },
   ]
+
+  const openDetails = (payment: PaymentInfoItem) => {
+    setSelectedPayment(payment)
+    setDetailsOpen(true)
+  }
+
+  const detail = selectedPayment
+  const detailStatus = statusOf(detail?.paymentStatus)
+  const detailCopied = Boolean(detail?.paymentLink && copiedId === detail.paymentLink)
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
-              <CreditCard className="w-5 h-5" />
-            </span>
-            Payment Transactions
-          </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Real-time payments directory, links status and revenue tracking
-          </p>
-        </div>
-
+    <div className="dash-page pay-view">
+      <DashHeader title="Payments" meta={firstLoad ? 'Loading…' : `${fmt(total)} payment links`}>
         <button
           type="button"
+          className="dash-icon-btn"
           onClick={() => loadData()}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-colors shadow-sm disabled:opacity-60"
+          title="Refresh"
+          aria-label="Refresh payments"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} />
-          Refresh
+          <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
-      </div>
+      </DashHeader>
 
-      {/* KPI Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        {stats.map((card) => {
-          const Icon = card.icon
-          return (
-            <div
-              key={card.label}
-              className={`p-4 rounded-2xl border ${card.bg} bg-white/70 backdrop-blur-sm shadow-sm transition-all hover:shadow-md`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                  {card.label}
-                </span>
-                <span className={`p-1.5 rounded-lg ${card.color} bg-white shadow-xs`}>
-                  <Icon className="w-4 h-4" />
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-slate-900 tracking-tight">
-                  {card.value.toLocaleString('en-IN')}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">{card.desc}</p>
-            </div>
-          )
-        })}
-      </div>
+      <KpiRow>
+        <Kpi label="Total" value={fmt(total)} note="links" loading={firstLoad} onClick={() => changeStatus('all')} />
+        <Kpi
+          label="Paid"
+          value={`${pct(paid, total)}%`}
+          percent={pct(paid, total)}
+          tone="done"
+          note={<><b>{fmt(paid)}</b> paid</>}
+          loading={firstLoad}
+          onClick={() => changeStatus('paid')}
+        />
+        <Kpi
+          label="Pending"
+          value={`${pct(pending, total)}%`}
+          percent={pct(pending, total)}
+          tone="waiting"
+          note={<><b>{fmt(pending)}</b> pending</>}
+          loading={firstLoad}
+          onClick={() => changeStatus('pending')}
+        />
+        <Kpi
+          label="Expired"
+          value={`${pct(expired, total)}%`}
+          percent={pct(expired, total)}
+          tone="late"
+          note={<><b>{fmt(expired)}</b> expired</>}
+          loading={firstLoad}
+          onClick={() => changeStatus('expired')}
+        />
+      </KpiRow>
 
-      {/* Filters Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-sm space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Status Tab Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-            {statusTabs.map((tab) => {
-              const active = statusFilter === tab.key
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter(tab.key)
-                    setPage(0)
-                  }}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap ${
-                    active
-                      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
-          </div>
+      <DashCard title="Status" aside={<span>{fmt(total)} links</span>}>
+        <SplitBar parts={statusParts} size="lg" />
+      </DashCard>
 
-          {/* Search Box */}
-          <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search customer, email, phone..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all outline-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Error Notice */}
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => loadData()}
-            className="text-xs font-semibold underline hover:no-underline"
-          >
+        <div className="pay-view__error" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => loadData()}>
             Retry
           </button>
         </div>
       )}
 
-      {/* Payments Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+      <DashCard className="pay-view__list">
+        <div className="pay-view__toolbar">
+          <Segmented<StatusTab>
+            label="Payment status"
+            value={statusFilter}
+            onChange={changeStatus}
+            options={statusTabs}
+          />
+          <div className="pay-view__search">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Name, email or phone"
+              ariaLabel="Search payments"
+            />
+          </div>
+        </div>
+
+        <div className="pay-view__table-wrap">
+          <table className="pay-view__table">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4 w-12 text-center">#</th>
-                <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">Contact</th>
-                <th className="py-3 px-4">Amount</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Created At</th>
-                <th className="py-3 px-4">Expires At</th>
-                <th className="py-3 px-4">Payment Link</th>
-                <th className="py-3 px-4 text-center">Action</th>
+              <tr>
+                <th scope="col" className="is-num">#</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Contact</th>
+                <th scope="col" className="is-num">Amount</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col">Expires</th>
+                <th scope="col" className="pay-view__actions-col">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody aria-busy={loading}>
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={i} className="animate-pulse">
-                    <td className="py-3 px-4 text-center">
-                      <div className="h-4 w-4 bg-slate-200 rounded mx-auto" />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="h-4 w-32 bg-slate-200 rounded mb-1.5" />
-                      <div className="h-3 w-20 bg-slate-100 rounded" />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="h-4 w-28 bg-slate-200 rounded mb-1" />
-                      <div className="h-3 w-20 bg-slate-100 rounded" />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="h-4 w-16 bg-slate-200 rounded" />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="h-5 w-16 bg-slate-200 rounded-full" />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="h-4 w-24 bg-slate-200 rounded" />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="h-4 w-24 bg-slate-200 rounded" />
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="h-4 w-28 bg-slate-200 rounded" />
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      <div className="h-7 w-7 bg-slate-200 rounded-lg mx-auto" />
-                    </td>
+                  <tr key={i}>
+                    <td className="is-num"><span className="dash-skel pay-view__skel--xs" /></td>
+                    <td><span className="dash-skel pay-view__skel--lg" /></td>
+                    <td><span className="dash-skel pay-view__skel--md" /></td>
+                    <td className="is-num"><span className="dash-skel pay-view__skel--sm" /></td>
+                    <td><span className="dash-skel pay-view__skel--sm" /></td>
+                    <td><span className="dash-skel pay-view__skel--md" /></td>
+                    <td><span className="dash-skel pay-view__skel--md" /></td>
+                    <td><span className="dash-skel pay-view__skel--md" /></td>
                   </tr>
                 ))
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
-                    <CreditCard className="w-10 h-10 mx-auto text-slate-300 stroke-[1.5] mb-2" />
-                    <p className="font-semibold text-slate-600 text-sm">No payment records found</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      {debouncedSearch
-                        ? `No results matching "${debouncedSearch}"`
-                        : 'No transactions match the selected filter'}
-                    </p>
+                  <td colSpan={8} className="pay-view__empty">
+                    <b>No payments</b>
+                    <span>
+                      {debouncedSearch ? `Nothing matches "${debouncedSearch}"` : 'Nothing in this status'}
+                    </span>
                   </td>
                 </tr>
               ) : (
                 payments.map((p, idx) => {
-                  const badge = getStatusBadge(p.paymentStatus)
+                  const status = statusOf(p.paymentStatus)
                   const rowNum = page * pageSize + idx + 1
                   const isCopied = copiedId === (p.paymentsInfoId || p.paymentLink)
 
                   return (
-                    <tr
-                      key={p.paymentsInfoId || p.referenceId || idx}
-                      className="hover:bg-slate-50/70 transition-colors"
-                    >
-                      <td className="py-3 px-4 text-center font-medium text-slate-400">
-                        {rowNum}
-                      </td>
+                    <tr key={p.paymentsInfoId || p.referenceId || idx}>
+                      <td className="is-num pay-view__rownum">{rowNum}</td>
 
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-800">
-                          {p.customerName || 'Unnamed Customer'}
-                        </div>
+                      <td>
+                        <div className="pay-view__primary">{p.customerName || 'Unnamed'}</div>
                         {p.description && (
-                          <div className="text-[11px] text-slate-400 truncate max-w-xs" title={p.description}>
+                          <div className="pay-view__secondary pay-view__clip" title={p.description}>
                             {p.description}
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3 px-4">
-                        <div className="text-slate-700 font-mono text-[11.5px]">
-                          {p.customerPhone || '—'}
-                        </div>
-                        <div className="text-slate-400 text-[11px] truncate max-w-[180px]">
+                      <td>
+                        <div className="pay-view__phone">{p.customerPhone || '—'}</div>
+                        <div className="pay-view__secondary pay-view__clip" title={p.customerEmail || undefined}>
                           {p.customerEmail || '—'}
                         </div>
                       </td>
 
-                      <td className="py-3 px-4">
-                        <span className="font-bold text-slate-900 font-mono text-xs">
-                          {formatRupees(p.amount)}
-                        </span>
+                      <td className="is-num pay-view__amount">{formatRupees(p.amount)}</td>
+
+                      <td>
+                        <Chip tone={status.tone}>{status.label}</Chip>
                       </td>
 
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badge.bg}`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
-                          {badge.label}
-                        </span>
-                      </td>
+                      <td className="pay-view__when">{formatWhen(p.createdAt)}</td>
 
-                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
-                        {formatDate(p.createdAt)}
-                      </td>
+                      <td className="pay-view__when">{formatWhen(p.linkExpireAt)}</td>
 
-                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
-                        {formatDate(p.linkExpireAt)}
-                      </td>
-
-                      <td className="py-3 px-4">
-                        {p.paymentLink ? (
-                          <div className="inline-flex items-center gap-1 max-w-[190px]">
-                            <button
-                              type="button"
-                              onClick={() => handleCopyLink(p.paymentLink, p.paymentsInfoId)}
-                              title={isCopied ? 'Copied!' : 'Copy payment link'}
-                              className={`p-1.5 rounded-lg border text-xs transition-colors ${
-                                isCopied
-                                  ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                              }`}
-                            >
-                              {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                            </button>
-                            <a
-                              href={p.paymentLink}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-indigo-600 hover:text-indigo-800 font-mono text-[11px] truncate underline hover:no-underline"
-                            >
-                              {p.paymentLink.replace(/^https?:\/\//, '')}
-                            </a>
-                          </div>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPayment(p)}
-                          className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors border border-transparent hover:border-indigo-100"
-                          title="View complete transaction details"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
+                      <td>
+                        <div className="pay-view__actions">
+                          {p.paymentLink ? (
+                            <>
+                              <IconButton
+                                label={isCopied ? 'Copied' : 'Copy payment link'}
+                                icon={isCopied ? <Check size={16} /> : <Copy size={16} />}
+                                className={isCopied ? 'pay-view__copied' : undefined}
+                                onClick={() => handleCopyLink(p.paymentLink, p.paymentsInfoId)}
+                              />
+                              <a
+                                href={p.paymentLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="ui-icon-btn ui-icon-btn--default ui-icon-btn--md"
+                                aria-label="Open payment link"
+                                title={p.paymentLink}
+                              >
+                                <ExternalLink size={16} aria-hidden="true" />
+                              </a>
+                            </>
+                          ) : null}
+                          <IconButton
+                            label="View details"
+                            icon={<Eye size={16} />}
+                            onClick={() => openDetails(p)}
+                          />
+                        </div>
                       </td>
                     </tr>
                   )
@@ -491,148 +387,94 @@ export function CustomerPaymentView() {
           </table>
         </div>
 
-        {/* Pagination Footer */}
-        <div className="py-3 px-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 bg-slate-50/50">
-          <div className="flex items-center gap-2">
-            <span>Rows per page:</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value))
-                setPage(0)
-              }}
-              className="py-1 px-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 outline-none focus:border-indigo-500"
-            >
-              {[10, 20, 50, 100].map((sz) => (
-                <option key={sz} value={sz}>
-                  {sz}
-                </option>
-              ))}
-            </select>
-            <span>
-              Showing {payments.length > 0 ? page * pageSize + 1 : 0}–
-              {Math.min((page + 1) * pageSize, totalElements)} of {totalElements}
-            </span>
-          </div>
+        <TablePagination
+          className="pay-view__pager"
+          page={page}
+          pageSize={pageSize}
+          totalResults={totalElements}
+          disabled={loading}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size)
+            setPage(0)
+          }}
+        />
+      </DashCard>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={page === 0 || loading}
-              onClick={() => setPage((prev) => Math.max(0, prev - 1))}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium flex items-center gap-1"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              Prev
-            </button>
-            <span className="px-2 text-slate-700 font-medium">
-              Page {page + 1} of {Math.max(1, totalPages)}
-            </span>
-            <button
-              type="button"
-              disabled={page + 1 >= totalPages || loading}
-              onClick={() => setPage((prev) => prev + 1)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium flex items-center gap-1"
-            >
-              Next
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
+      <Modal
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        title="Payment details"
+        description={detail ? `Ref ${detail.referenceId || detail.paymentsInfoId || '—'}` : undefined}
+        size="md"
+      >
+        {detail ? (
+          <div className="pay-view__detail">
+            <dl className="pay-view__facts">
+              <div>
+                <dt>Customer</dt>
+                <dd>{detail.customerName || '—'}</dd>
+              </div>
+              <div>
+                <dt>Amount</dt>
+                <dd className="is-strong">{formatRupees(detail.amount)}</dd>
+              </div>
+              <div>
+                <dt>Phone</dt>
+                <dd>{detail.customerPhone || '—'}</dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd className="pay-view__clip" title={detail.customerEmail || undefined}>
+                  {detail.customerEmail || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <Chip tone={detailStatus.tone}>{detailStatus.label}</Chip>
+                </dd>
+              </div>
+              <div>
+                <dt>Payment ID</dt>
+                <dd className="pay-view__mono pay-view__clip" title={detail.paymentId || undefined}>
+                  {detail.paymentId || '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>Created</dt>
+                <dd>{formatWhen(detail.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Paid</dt>
+                <dd>{formatWhen(detail.paidAt)}</dd>
+              </div>
+            </dl>
 
-      {/* Payment Details Modal */}
-      {selectedPayment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
-                  <CreditCard className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="font-bold text-slate-900">Payment Details</h3>
-                  <p className="text-xs text-slate-400">Ref: {selectedPayment.referenceId || selectedPayment.paymentsInfoId}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedPayment(null)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Customer</span>
-                <p className="font-semibold text-slate-800 mt-0.5">{selectedPayment.customerName || '—'}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Amount</span>
-                <p className="font-bold text-emerald-600 mt-0.5">{formatRupees(selectedPayment.amount)}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Phone</span>
-                <p className="font-semibold text-slate-800 mt-0.5">{selectedPayment.customerPhone || '—'}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Email</span>
-                <p className="font-semibold text-slate-800 mt-0.5 truncate">{selectedPayment.customerEmail || '—'}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Status</span>
-                <p className="font-semibold text-slate-800 mt-0.5">{selectedPayment.paymentStatus || '—'}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Payment ID</span>
-                <p className="font-mono text-[11px] text-slate-700 mt-0.5 truncate">{selectedPayment.paymentId || '—'}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Created Date</span>
-                <p className="text-slate-700 mt-0.5">{formatDate(selectedPayment.createdAt)}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-400 font-medium">Paid Date</span>
-                <p className="text-slate-700 mt-0.5">{formatDate(selectedPayment.paidAt)}</p>
-              </div>
-            </div>
-
-            {selectedPayment.paymentLink && (
-              <div className="p-3 rounded-xl bg-slate-50 space-y-1">
-                <span className="text-[11px] text-slate-400 font-medium">Payment Link</span>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={selectedPayment.paymentLink}
-                    className="w-full bg-white border border-slate-200 rounded-lg py-1 px-2 text-xs font-mono text-slate-700 outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleCopyLink(selectedPayment.paymentLink)}
-                    className="px-2.5 py-1 text-xs font-medium text-indigo-600 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors whitespace-nowrap"
+            {detail.paymentLink && (
+              <div className="pay-view__link">
+                <label htmlFor="pay-view-link">Payment link</label>
+                <div className="pay-view__link-row">
+                  <input id="pay-view-link" type="text" readOnly value={detail.paymentLink} />
+                  <Button
+                    variant="secondary"
+                    leftIcon={detailCopied ? <Check size={14} /> : <Copy size={14} />}
+                    onClick={() => handleCopyLink(detail.paymentLink)}
                   >
-                    Copy
-                  </button>
+                    {detailCopied ? 'Copied' : 'Copy'}
+                  </Button>
                 </div>
               </div>
             )}
 
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setSelectedPayment(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
-              >
+            <div className="pay-view__detail-foot">
+              <Button variant="secondary" onClick={() => setDetailsOpen(false)}>
                 Close
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </Modal>
     </div>
   )
 }
-

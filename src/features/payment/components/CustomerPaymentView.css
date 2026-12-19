@@ -1,0 +1,175 @@
+/* Payments (Dec 2026 redesign). Uses the shared --dash-* tokens from components/dash/dash.css. */
+
+/* Toolbar: status tabs + search ------------------------------------- */
+.pay-view__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+.pay-view__toolbar .dash-seg__btn { min-height: 32px; }
+.pay-view__count {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dash-ink-3);
+}
+.dash-seg__btn.is-on .pay-view__count { color: var(--dash-ink-2); }
+
+.pay-view__search { flex: 0 1 300px; min-width: 0; }
+.pay-view__search .search-box {
+  max-width: none;
+  height: 36px;
+  padding: 0 10px;
+  border-color: var(--dash-line);
+  background: var(--dash-surface);
+}
+.pay-view__search .search-box:focus-within { border-color: var(--dash-brand); }
+.pay-view__search .search-box span { color: var(--dash-ink-3); }
+.pay-view__search .search-box input { min-width: 0; font-size: 13px; color: var(--dash-ink); }
+
+/* Error -------------------------------------------------------------- */
+.pay-view__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--dash-line);
+  border-left: 3px solid var(--dash-late);
+  border-radius: 8px;
+  background: var(--dash-surface);
+  font-size: 13px;
+}
+.pay-view__error button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Table -------------------------------------------------------------- */
+.pay-view__table-wrap {
+  margin: 0 -4px;
+  overflow-x: auto;
+}
+.pay-view__table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pay-view__table th {
+  padding: 8px;
+  border-bottom: 1px solid var(--dash-line);
+  color: var(--dash-ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.pay-view__table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--dash-line);
+  color: var(--dash-ink-2);
+  vertical-align: middle;
+}
+.pay-view__table tbody tr:last-child td { border-bottom: 0; }
+.pay-view__table tbody tr:hover td { background: hsl(var(--surface-hover, 219 91% 96%)); }
+.pay-view__table .is-num { text-align: right; white-space: nowrap; }
+
+.pay-view__rownum { width: 40px; color: var(--dash-ink-3); }
+.pay-view__primary { color: var(--dash-ink); font-weight: 600; }
+.pay-view__secondary { font-size: 12px; color: var(--dash-ink-3); }
+.pay-view__clip {
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pay-view__phone { white-space: nowrap; }
+.pay-view__amount { color: var(--dash-ink); font-weight: 600; }
+.pay-view__when { white-space: nowrap; }
+
+.pay-view__actions-col { width: 1%; }
+.pay-view__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.pay-view__actions .ui-icon-btn { border-color: var(--dash-line); }
+.pay-view__copied,
+.pay-view__copied:hover:not(:disabled) { border-color: var(--dash-done); color: var(--dash-done); }
+
+.pay-view__empty {
+  padding: 40px 8px !important;
+  text-align: center;
+}
+.pay-view__empty b { display: block; color: var(--dash-ink); font-size: 14px; font-weight: 600; }
+.pay-view__empty span { font-size: 13px; color: var(--dash-ink-3); }
+
+.pay-view__skel--xs { width: 16px; height: 12px; }
+.pay-view__skel--sm { width: 56px; height: 12px; }
+.pay-view__skel--md { width: 96px; height: 12px; }
+.pay-view__skel--lg { width: 140px; height: 12px; }
+
+/* Pagination sits inside the card: no own background or side padding. */
+.pay-view .pay-view__pager {
+  margin-top: 4px;
+  padding: 12px 0 0;
+  border-top-color: var(--dash-line);
+  background: transparent;
+}
+
+/* Details modal ------------------------------------------------------ */
+.pay-view__detail { display: flex; flex-direction: column; gap: 16px; }
+.pay-view__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--dash-line);
+  border-radius: 10px;
+  background: var(--dash-line);
+}
+.pay-view__facts > div {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--dash-surface);
+}
+.pay-view__facts dt { font-size: 12px; color: var(--dash-ink-3); }
+.pay-view__facts dd { margin: 2px 0 0; color: var(--dash-ink); font-size: 14px; }
+.pay-view__facts dd.is-strong { font-weight: 600; }
+.pay-view__facts .pay-view__clip { max-width: none; }
+.pay-view__mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px !important; }
+
+.pay-view__link label { display: block; margin-bottom: 4px; font-size: 12px; color: var(--dash-ink-3); }
+.pay-view__link-row { display: flex; gap: 8px; }
+.pay-view__link-row input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: var(--dash-track);
+  color: var(--dash-ink-2);
+  font-size: 13px;
+}
+.pay-view__detail-foot { display: flex; justify-content: flex-end; }
+
+@media (max-width: 639px) {
+  .pay-view__search { flex: 1 1 100%; }
+  /* 16px stops iOS from zooming into the field. */
+  .pay-view__search .search-box input,
+  .pay-view__link-row input { font-size: 16px; }
+  .pay-view__facts { grid-template-columns: minmax(0, 1fr); }
+}
