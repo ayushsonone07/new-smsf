@@ -1,0 +1,169 @@
+/* Full-screen status pages: service unavailable, sign-in paused. Uses the app's theme tokens,
+   so light and dark follow the rest of the app. */
+.sys-page {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: inherit;
+}
+.sys-page--top { z-index: 9999; }
+
+.sys-page__bar {
+  display: flex;
+  align-items: center;
+  padding: 18px 28px;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.sys-page__logo { height: 30px; width: auto; display: block; }
+
+.sys-page__main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+}
+
+.sys-card {
+  width: min(100%, 520px);
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  padding: 32px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -20px rgb(0 0 0 / 0.25);
+}
+
+.sys-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+.sys-card__icon svg { width: 22px; height: 22px; }
+
+.sys-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 8px;
+}
+.sys-status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dc3c3d;
+}
+.sys-status--ok .sys-status__dot { background: #0a9a2a; }
+.sys-status--wait .sys-status__dot { background: #f2a600; }
+
+.sys-card h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+.sys-card__text {
+  margin: 0 0 24px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: hsl(var(--muted-foreground));
+}
+
+.sys-meter { margin-bottom: 24px; }
+.sys-meter__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 8px;
+}
+.sys-meter__row b {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sys-meter__track {
+  height: 6px;
+  border-radius: 999px;
+  background: hsl(var(--muted));
+  overflow: hidden;
+}
+.sys-meter__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: hsl(var(--primary));
+  transition: width 1s linear;
+}
+
+.sys-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.sys-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sys-btn:hover:not(:disabled) { background: hsl(var(--muted)); }
+.sys-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.sys-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.sys-btn--primary {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.sys-btn--primary:hover:not(:disabled) { background: hsl(var(--primary-hover, var(--primary))); }
+.sys-btn--grow { flex: 1 1 160px; }
+
+.sys-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 14px;
+  font-size: 12.5px;
+  color: hsl(var(--muted-foreground));
+}
+.sys-divider::before,
+.sys-divider::after { content: ''; flex: 1; height: 1px; background: hsl(var(--border)); }
+
+.sys-foot {
+  margin: 20px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}
+.sys-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 520px) {
+  .sys-page__bar { padding: 14px 18px; }
+  .sys-card { padding: 24px 20px; }
+  .sys-card h1 { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sys-meter__fill { transition: none; }
+}

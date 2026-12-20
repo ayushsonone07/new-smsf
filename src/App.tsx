@@ -9,7 +9,7 @@ import {
 } from './components/ui/GlobalPreloader'
 import { QueryPreloader } from './components/ui/QueryPreloader'
 import { AppToaster } from './components/ui/Toaster'
-import { getHealthCheckUrl, publishServiceDown, subscribeServiceDown } from './api/client'
+import { publishServiceDown, subscribeServiceDown } from './api/client'
 import { queryClient } from './app/queryClient'
 import { ServiceDownPage } from './features/system/ServiceDownPage'
 
@@ -29,7 +29,6 @@ function App() {
       <AppToaster />
       {serviceDown && (
         <ServiceDownPage
-          healthUrl={getHealthCheckUrl()}
           onRecovered={() => {
             publishServiceDown(false)
             void queryClient.invalidateQueries()
