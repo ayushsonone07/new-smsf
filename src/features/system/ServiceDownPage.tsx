@@ -15,8 +15,9 @@ function formatTime(date: Date): string {
 }
 
 /**
- * Shown over the app when SMSB cannot be reached. Checks again every 20 seconds (or on
- * "Try again") and returns to the page the user was on as soon as the service answers.
+ * Shown over the app when SMSB cannot be reached, which in practice is almost always a deploy
+ * (new version starting, or the automatic rollback to the old one). Checks again every 20 seconds
+ * (or on "Try again") and returns to the page the user was on as soon as the service answers.
  */
 export function ServiceDownPage({ onRecovered }: ServiceDownPageProps) {
   const [secondsLeft, setSecondsLeft] = useState(CHECK_EVERY)
@@ -75,21 +76,21 @@ export function ServiceDownPage({ onRecovered }: ServiceDownPageProps) {
         <section className="sys-card">
           <div className="sys-card__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-              <path d="M1.42 9a16 16 0 0 1 21.16 0" />
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-              <path d="M12 20h.01" />
-              <path d="M3 3l18 18" />
+              <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+              <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M3 21v-5h5" />
             </svg>
           </div>
-          <p className={`sys-status ${recovered ? 'sys-status--ok' : ''}`} role="status" aria-live="polite">
+          <p className={`sys-status ${recovered ? 'sys-status--ok' : 'sys-status--wait'}`} role="status" aria-live="polite">
             <span className="sys-status__dot" aria-hidden="true" />
-            {recovered ? 'Service restored' : 'Service unavailable'}
+            {recovered ? 'Upgrade complete' : 'System upgrade in progress'}
           </p>
-          <h1 id="sys-down-title">We can’t reach the MBG server right now</h1>
+          <h1 id="sys-down-title">The system is being upgraded</h1>
           <p className="sys-card__text">
-            This is usually short. Your saved work is safe. We check again automatically and
-            take you back to where you were as soon as the service responds.
+            Please keep calm and wait 5 to 10 minutes. Your saved work is safe. When the upgrade
+            finishes, or if it is rolled back to the previous version, this page takes you back
+            to where you were automatically.
           </p>
 
           <div className="sys-meter">
@@ -110,7 +111,7 @@ export function ServiceDownPage({ onRecovered }: ServiceDownPageProps) {
           </div>
 
           <p className="sys-foot">
-            If this continues for more than a few minutes, please write to{' '}
+            Still not working after 15 minutes? Please write to{' '}
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
           </p>
         </section>
