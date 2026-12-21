@@ -122,6 +122,9 @@ export const fetchAudit = (id: number) => call<SalesAuditDetail>(`/audits/${id}`
 
 export const retryAudit = (id: number) => call<SalesAuditRow>(`/audits/${id}/retry`, 'POST')
 
+/** Admin only: the agent can then add a new transcript to the lead. */
+export const removeAudit = (id: number) => call<null>(`/audits/${id}`, 'DELETE')
+
 export const fetchAuditAgents = (days: number) => call<SalesAuditAgent[]>(`/agents?days=${days}`)
 
 export const fetchAuditAlerts = (page: number) =>

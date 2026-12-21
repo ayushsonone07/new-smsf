@@ -1796,7 +1796,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                           </button>
                         </td>
 
-                        {/* Call transcript and its latest AI score */}
+                        {/* One transcript per lead: add it, then only view its result */}
                         {showAudit && (
                           <td className="py-3 px-4 text-center">
                             <div className="inline-flex flex-col items-center gap-1.5">
@@ -1808,7 +1808,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                                 onClick={() => setAuditLead({ id: lead.leadId, name: customerInfo.name })}
                                 className="inline-flex items-center px-3 py-1 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-600 transition-colors cursor-pointer whitespace-nowrap"
                               >
-                                Add transcript
+                                {auditByLead.has(lead.leadId) ? 'View result' : 'Add transcript'}
                               </button>
                             </div>
                           </td>

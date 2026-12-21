@@ -307,7 +307,7 @@ export function SalesAuditView() {
 
       {openId !== null && (
         <AuditDialog title="Call audit" onClose={() => setOpenId(null)}>
-          <SalesAuditResult auditId={openId} />
+          <SalesAuditResult auditId={openId} onRemoved={() => setOpenId(null)} />
         </AuditDialog>
       )}
     </div>

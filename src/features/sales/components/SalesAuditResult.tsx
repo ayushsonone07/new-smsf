@@ -1,16 +1,26 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, Loader2, RotateCcw } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { AlertCircle, Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import { getSession } from '../../../app/auth/session'
 import {
   fetchAudit,
   isAuditRunning,
+  removeAudit,
   retryAudit,
   type CheckResult,
+  type SalesAuditDetail,
   type SalesAuditRow,
 } from '../../../api/sales-audit.api'
 import { formatAuditTime } from '../utils/salesAudit'
 
 const POLL_MS = 5000
+
+/** Everything except the open results themselves. */
+const refreshAuditLists = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({
+    queryKey: ['sales-audit'],
+    predicate: (query) => query.queryKey[1] !== 'detail',
+  })
 
 const scoreTone = (score: number) =>
   score >= 75
@@ -59,13 +69,68 @@ function PointList({ title, points }: { title: string; points: string[] }) {
   )
 }
 
+/** Admin only. Asks once more, because the agent's score and mistakes for this call go away with it. */
+function RemoveTranscript({ auditId, onRemoved }: { auditId: number; onRemoved?: () => void }) {
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const remove = useMutation({
+    mutationFn: () => removeAudit(auditId),
+    onSuccess: () => {
+      onRemoved?.()
+      // Not the removed audit itself: asking for it again would only flash "not found" before this closes.
+      void refreshAuditLists(queryClient)
+    },
+  })
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"
+      >
+        <Trash2 className="h-3.5 w-3.5" /> Remove transcript
+      </button>
+    )
+  }
+  return (
+    <div className="w-full rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+      <p>Remove this transcript? Its score and mistakes will no longer count, and the agent can add a new one.</p>
+      <div className="mt-2 flex items-center gap-2 font-semibold">
+        <button
+          type="button"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+          className="cursor-pointer rounded-lg bg-rose-600 px-3 py-1.5 text-white hover:bg-rose-700 disabled:opacity-60"
+        >
+          Yes, remove
+        </button>
+        <button
+          type="button"
+          disabled={remove.isPending}
+          onClick={() => setConfirming(false)}
+          className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-50"
+        >
+          Cancel
+        </button>
+      </div>
+      {remove.error && <p role="alert" className="mt-2">{(remove.error as Error).message}</p>}
+    </div>
+  )
+}
+
 /** One audited call: score, what went wrong, and how to improve. Looks again by itself while the AI works. */
-export function SalesAuditResult({ auditId }: { auditId: number }) {
+export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRemoved?: () => void }) {
   const queryClient = useQueryClient()
   const [showTranscript, setShowTranscript] = useState(false)
   const { data, error, isLoading } = useQuery({
     queryKey: ['sales-audit', 'detail', auditId],
-    queryFn: () => fetchAudit(auditId),
+    queryFn: async () => {
+      const previous = queryClient.getQueryData<SalesAuditDetail>(['sales-audit', 'detail', auditId])
+      const latest = await fetchAudit(auditId)
+      // The result just came in: show it in the tables behind this too.
+      if (isAuditRunning(previous?.audit) && !isAuditRunning(latest.audit)) void refreshAuditLists(queryClient)
+      return latest
+    },
     refetchInterval: (query) => (isAuditRunning(query.state.data?.audit) ? POLL_MS : false),
   })
   const retry = useMutation({
@@ -164,14 +229,17 @@ export function SalesAuditResult({ auditId }: { auditId: number }) {
         </ul>
       )}
 
-      <button
-        type="button"
-        aria-expanded={showTranscript}
-        onClick={() => setShowTranscript((open) => !open)}
-        className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
-      >
-        {showTranscript ? 'Hide transcript' : 'Show transcript'}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          aria-expanded={showTranscript}
+          onClick={() => setShowTranscript((open) => !open)}
+          className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
+        >
+          {showTranscript ? 'Hide transcript' : 'Show transcript'}
+        </button>
+        {getSession()?.user.role === 'ADMIN' && <RemoveTranscript auditId={auditId} onRemoved={onRemoved} />}
+      </div>
       {showTranscript && (
         <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 font-sans text-xs text-slate-700">
           {transcript}

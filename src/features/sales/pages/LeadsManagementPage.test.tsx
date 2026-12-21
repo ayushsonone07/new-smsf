@@ -90,7 +90,7 @@ function mockOneLead() {
   })
 }
 
-it('shows the latest audit score and the Add transcript button on a lead', async () => {
+it('shows the score and only a View result button once a lead has a transcript', async () => {
   mockOneLead()
   vi.mocked(fetchLatestAudits).mockResolvedValue([
     { id: 1, leadId: 'lead-1', agentEmail: 'a@example.test', submittedBy: 'a@example.test', status: 'DONE', score: 62, mistakeCount: 2, createdAt: '2026-12-21T10:00:00' },
@@ -98,8 +98,17 @@ it('shows the latest audit score and the Add transcript button on a lead', async
   renderLeads()
 
   const row = within((await screen.findByText('62/100')).closest('tr')!)
-  expect(row.getByRole('button', { name: 'Add transcript' })).toBeInTheDocument()
+  expect(row.getByRole('button', { name: 'View result' })).toBeInTheDocument()
+  expect(row.queryByRole('button', { name: 'Add transcript' })).toBeNull()
   expect(screen.getByRole('tab', { name: 'Sales Audit' })).toBeInTheDocument()
+})
+
+it('offers Add transcript on a lead without one', async () => {
+  mockOneLead()
+  vi.mocked(fetchLatestAudits).mockResolvedValue([])
+  renderLeads()
+
+  expect(await screen.findByRole('button', { name: 'Add transcript' })).toBeInTheDocument()
 })
 
 it('hides the sales audit from a department that may not use it', async () => {
