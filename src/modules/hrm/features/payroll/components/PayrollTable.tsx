@@ -192,7 +192,7 @@ export function payrollActionButtons(
       key: "approve",
       label: "Approve",
       icon: <CheckCircle2 className="h-4 w-4" />,
-      show: (s) => s === "CALCULATED",
+      show: (s) => s === "DRAFT" || s === "CALCULATED",
       onClick: () => callbacks.onApprove(payroll),
     },
     {

@@ -10,6 +10,7 @@ import {
   Mail,
   Plus,
   Search,
+  Send,
   ShieldAlert,
   Trash2,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import {
 import { useAuth } from "@features/auth";
 import type { EmployeeLookupItem } from "@features/hr";
 import { hrService } from "@features/hr/services";
+import { warningsService } from "../services";
 import { useToast } from "@shared/components/feedback";
 import {
   AnimatedFilterSelect,
@@ -64,6 +66,7 @@ const CATEGORY_OPTIONS: Array<{ value: WarningCategory; label: string }> = [
 ];
 
 const STATUS_OPTIONS: Array<{ value: WarningStatus; label: string; tone: string }> = [
+  { value: "DRAFT", label: "Draft", tone: "border-slate-400/40 bg-slate-500/10 text-slate-700 dark:text-slate-300" },
   { value: "ISSUED", label: "Issued", tone: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
   { value: "ACKNOWLEDGED", label: "Acknowledged", tone: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300" },
   { value: "RESOLVED", label: "Resolved", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
@@ -108,6 +111,21 @@ export function WarningsPage() {
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [issueOpen, setIssueOpen] = useState(false);
   const [viewing, setViewing] = useState<EmployeeWarning | null>(null);
+  const [sendingId, setSendingId] = useState<number | null>(null);
+
+  async function handleSendWarning(warning: EmployeeWarning) {
+    try {
+      setSendingId(warning.id);
+      await warningsService.send(warning.id);
+      toast.success("Warning issued and sent.");
+      void warnings.refetch();
+      void summary.refetch();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to send warning."));
+    } finally {
+      setSendingId(null);
+    }
+  }
   const [acknowledging, setAcknowledging] = useState<EmployeeWarning | null>(null);
 
   const myWarnings = useMyWarnings(isEmployee);
@@ -419,6 +437,18 @@ export function WarningsPage() {
                             Resolve
                           </button>
                         )}
+                        {canIssue && w.status === "DRAFT" && (
+                          <button
+                            type="button"
+                            onClick={() => void handleSendWarning(w)}
+                            disabled={sendingId === w.id}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-600 hover:text-white transition disabled:opacity-50"
+                            title="Issue & Send Warning"
+                          >
+                            {sendingId === w.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                            Send
+                          </button>
+                        )}
                         {canDelete && (
                           <button
                             type="button"
@@ -537,8 +567,7 @@ function IssueWarningDialog({
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submitWarning(saveAsDraft: boolean) {
     if (!form.employeeId) {
       toast.error("Please select an employee.");
       return;
@@ -553,12 +582,27 @@ function IssueWarningDialog({
     }
 
     try {
-      await createWarning.mutateAsync(form);
-      toast.success(form.sendEmail ? "Warning issued and email sent." : "Warning issued successfully.");
+      await createWarning.mutateAsync({
+        ...form,
+        saveAsDraft,
+        sendEmail: saveAsDraft ? false : form.sendEmail,
+      });
+      toast.success(
+        saveAsDraft
+          ? "Warning saved as draft."
+          : form.sendEmail
+            ? "Warning issued and email sent."
+            : "Warning issued successfully.",
+      );
       onClose();
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Failed to issue warning."));
+      toast.error(getApiErrorMessage(err, saveAsDraft ? "Failed to save draft." : "Failed to issue warning."));
     }
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await submitWarning(false);
   }
 
   return (
@@ -689,6 +733,14 @@ function IssueWarningDialog({
             className="rounded-lg border border-border px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-elevated"
           >
             Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void submitWarning(true)}
+            disabled={createWarning.isPending}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            Save as Draft
           </button>
           <button
             type="submit"
