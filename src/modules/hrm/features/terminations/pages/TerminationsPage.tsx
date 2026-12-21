@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  Edit3,
   Eye,
   Laptop,
   Loader2,
@@ -13,6 +14,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Send,
   ShieldOff,
   UserX,
 } from "lucide-react";
@@ -20,6 +22,7 @@ import {
 import { useAuth } from "@features/auth";
 import type { EmployeeLookupItem } from "@features/hr";
 import { hrService } from "@features/hr/services";
+import { terminationsService } from "../services";
 import { useToast } from "@shared/components/feedback";
 import {
   AnimatedFilterSelect,
@@ -58,6 +61,7 @@ const TYPE_OPTIONS: Array<{ value: TerminationType; label: string }> = [
 ];
 
 const STATUS_OPTIONS: Array<{ value: TerminationStatus; label: string; tone: string }> = [
+  { value: "DRAFT", label: "Draft", tone: "border-slate-400/40 bg-slate-500/10 text-slate-700 dark:text-slate-300" },
   { value: "COMPLETED", label: "Completed", tone: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" },
   { value: "SCHEDULED", label: "Scheduled", tone: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
   { value: "REVOKED", label: "Revoked", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
@@ -95,6 +99,7 @@ const inputClass =
 
 export function TerminationsPage() {
   const { role } = useAuth();
+  const toast = useToast();
   const canTerminate = role === "ADMIN" || role === "HR" || role === "HR_HEAD";
   const canRevoke = role === "ADMIN" || role === "HR_HEAD";
 
@@ -103,9 +108,26 @@ export function TerminationsPage() {
   const [status, setStatus] = useState<TerminationStatus | "">("");
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingDraft, setEditingDraft] = useState<EmployeeTermination | null>(null);
   const [viewing, setViewing] = useState<EmployeeTermination | null>(null);
   const [clearanceTarget, setClearanceTarget] = useState<EmployeeTermination | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<EmployeeTermination | null>(null);
+  const [sendingId, setSendingId] = useState<number | null>(null);
+
+  async function handleSendTermination(termination: EmployeeTermination) {
+    if (!window.confirm(`Execute and send termination notice for ${termination.employeeName}?`)) return;
+    try {
+      setSendingId(termination.id);
+      await terminationsService.send(termination.id, true, true);
+      toast.success("Termination executed and notice sent.");
+      void terminations.refetch();
+      void summary.refetch();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to execute termination."));
+    } finally {
+      setSendingId(null);
+    }
+  }
 
   const summary = useTerminationSummary();
   const terminations = useTerminations({
@@ -271,7 +293,30 @@ export function TerminationsPage() {
                           <Eye className="h-3.5 w-3.5" />
                           View
                         </button>
-                        {canTerminate && t.status !== "REVOKED" && (
+                        {canTerminate && t.status === "DRAFT" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setEditingDraft(t)}
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-xs font-medium text-foreground hover:bg-surface-elevated transition shadow-sm"
+                              title="Edit Draft"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleSendTermination(t)}
+                              disabled={sendingId === t.id}
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-600 hover:text-white transition disabled:opacity-50"
+                              title="Execute & Send Termination"
+                            >
+                              {sendingId === t.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                              Send
+                            </button>
+                          </>
+                        )}
+                        {canTerminate && t.status !== "REVOKED" && t.status !== "DRAFT" && (
                           <button
                             type="button"
                             onClick={() => setClearanceTarget(t)}
@@ -281,7 +326,7 @@ export function TerminationsPage() {
                             Clearance
                           </button>
                         )}
-                        {canRevoke && t.status !== "REVOKED" && (
+                        {canRevoke && t.status !== "REVOKED" && t.status !== "DRAFT" && (
                           <button
                             type="button"
                             onClick={() => setRevokeTarget(t)}
@@ -328,8 +373,17 @@ export function TerminationsPage() {
         </Card>
       )}
 
-      {createOpen && (
-        <CreateTerminationDialog open={createOpen} onClose={() => setCreateOpen(false)} />
+      {(createOpen || editingDraft) && (
+        <CreateTerminationDialog
+          open={createOpen || Boolean(editingDraft)}
+          draft={editingDraft}
+          onClose={() => {
+            setCreateOpen(false);
+            setEditingDraft(null);
+            void terminations.refetch();
+            void summary.refetch();
+          }}
+        />
       )}
       {viewing && (
         <TerminationDetailDialog open={Boolean(viewing)} termination={viewing} onClose={() => setViewing(null)} />
@@ -364,19 +418,28 @@ function SummaryCard({ title, value, icon }: { title: string; value: string | nu
   );
 }
 
-function CreateTerminationDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function CreateTerminationDialog({
+  open,
+  draft,
+  onClose,
+}: {
+  open: boolean;
+  draft?: EmployeeTermination | null;
+  onClose: () => void;
+}) {
   const toast = useToast();
   const createTermination = useCreateTermination();
+  const [savingDraft, setSavingDraft] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
 
   const [form, setForm] = useState<TerminationInput>({
-    employeeId: "",
-    terminationType: "CAUSE_MISCONDUCT",
-    reason: "",
-    detailedNotes: "",
-    terminationDate: today,
-    lastWorkingDay: today,
-    eligibleForRehire: false,
+    employeeId: draft?.employeeId ?? "",
+    terminationType: draft?.terminationType ?? "CAUSE_MISCONDUCT",
+    reason: draft?.reason ?? "",
+    detailedNotes: draft?.detailedNotes ?? "",
+    terminationDate: draft?.terminationDate ?? today,
+    lastWorkingDay: draft?.lastWorkingDay ?? today,
+    eligibleForRehire: draft?.eligibleForRehire ?? false,
     disableLogin: true,
     sendEmail: true,
   });
@@ -393,8 +456,7 @@ function CreateTerminationDialog({ open, onClose }: { open: boolean; onClose: ()
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submitTermination(saveAsDraft: boolean) {
     if (!form.employeeId) {
       toast.error("Please select an employee.");
       return;
@@ -408,16 +470,40 @@ function CreateTerminationDialog({ open, onClose }: { open: boolean; onClose: ()
       return;
     }
     try {
-      await createTermination.mutateAsync(form);
-      toast.success("Employee termination processed successfully.");
+      setSavingDraft(true);
+      if (draft) {
+        await terminationsService.updateDraft(draft.id, {
+          ...form,
+          saveAsDraft: true,
+        });
+        if (!saveAsDraft) {
+          await terminationsService.send(draft.id, form.disableLogin, form.sendEmail);
+        }
+        toast.success(saveAsDraft ? "Draft termination updated." : "Termination executed and notice sent.");
+      } else {
+        await createTermination.mutateAsync({
+          ...form,
+          saveAsDraft,
+          disableLogin: saveAsDraft ? false : form.disableLogin,
+          sendEmail: saveAsDraft ? false : form.sendEmail,
+        });
+        toast.success(saveAsDraft ? "Termination saved as draft." : "Employee termination processed successfully.");
+      }
       onClose();
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Failed to process termination."));
+      toast.error(getApiErrorMessage(err, saveAsDraft ? "Failed to save draft." : "Failed to process termination."));
+    } finally {
+      setSavingDraft(false);
     }
   }
 
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await submitTermination(false);
+  }
+
   return (
-    <Dialog open={open} onClose={onClose} title="Terminate Employee">
+    <Dialog open={open} onClose={onClose} title={draft ? `Edit Draft — ${draft.employeeName}` : "Terminate Employee"}>
       <form onSubmit={handleSubmit} className="space-y-4 max-h-[80vh] overflow-y-auto px-1 py-1">
         <div>
           <label className="text-xs font-semibold text-foreground block mb-1">
@@ -570,12 +656,20 @@ function CreateTerminationDialog({ open, onClose }: { open: boolean; onClose: ()
             Cancel
           </button>
           <button
+            type="button"
+            onClick={() => void submitTermination(true)}
+            disabled={createTermination.isPending || savingDraft || Boolean(precheck?.alreadyTerminated)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            {draft ? "Update Draft" : "Save as Draft"}
+          </button>
+          <button
             type="submit"
-            disabled={createTermination.isPending || Boolean(precheck?.alreadyTerminated)}
+            disabled={createTermination.isPending || savingDraft || Boolean(precheck?.alreadyTerminated)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-rose-700 disabled:opacity-50"
           >
-            {createTermination.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Confirm Termination
+            {(createTermination.isPending || savingDraft) && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {draft ? "Execute & Send" : "Confirm Termination"}
           </button>
         </div>
       </form>

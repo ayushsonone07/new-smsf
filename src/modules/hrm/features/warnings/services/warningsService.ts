@@ -45,6 +45,16 @@ export const warningsService = {
     return unwrap(data);
   },
 
+  async updateDraft(id: number, input: WarningInput): Promise<EmployeeWarning> {
+    const { data } = await http.put<HrApiEnvelope<EmployeeWarning>>(WARNINGS_ENDPOINT_BUILDERS.warning(id), input);
+    return unwrap(data);
+  },
+
+  async send(id: number): Promise<EmployeeWarning> {
+    const { data } = await http.post<HrApiEnvelope<EmployeeWarning>>(WARNINGS_ENDPOINT_BUILDERS.send(id));
+    return unwrap(data);
+  },
+
   async acknowledge(id: number, employeeResponse?: string): Promise<EmployeeWarning> {
     const { data } = await http.post<HrApiEnvelope<EmployeeWarning>>(
       WARNINGS_ENDPOINT_BUILDERS.acknowledge(id),

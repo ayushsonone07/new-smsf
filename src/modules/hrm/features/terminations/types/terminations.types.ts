@@ -6,7 +6,7 @@ export type TerminationType =
   | "ABSCONDING"
   | "OTHER";
 
-export type TerminationStatus = "SCHEDULED" | "COMPLETED" | "REVOKED";
+export type TerminationStatus = "DRAFT" | "SCHEDULED" | "COMPLETED" | "REVOKED";
 
 export interface EmployeeTermination {
   id: number;
@@ -45,6 +45,7 @@ export interface TerminationInput {
   eligibleForRehire: boolean;
   disableLogin: boolean;
   sendEmail: boolean;
+  saveAsDraft?: boolean;
 }
 
 export interface TerminationClearanceInput {

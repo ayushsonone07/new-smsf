@@ -37,6 +37,7 @@ export interface ExperienceLetterInput {
   issuedDate?: string;
   signatoryName?: string;
   signatoryDesignation?: string;
+  status?: ExperienceLetterStatus;
   sendEmail?: boolean;
 }
 
