@@ -7,7 +7,7 @@ export type WarningCategory =
   | "POLICY_VIOLATION"
   | "OTHER";
 
-export type WarningStatus = "ISSUED" | "ACKNOWLEDGED" | "RESOLVED";
+export type WarningStatus = "DRAFT" | "ISSUED" | "ACKNOWLEDGED" | "RESOLVED";
 
 export interface EmployeeWarning {
   id: number;
@@ -41,6 +41,7 @@ export interface WarningInput {
   actionRequired: string;
   issuedDate: string;
   sendEmail: boolean;
+  saveAsDraft?: boolean;
 }
 
 export interface WarningSummary {

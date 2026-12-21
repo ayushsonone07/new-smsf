@@ -8,6 +8,7 @@ import {
   Eye,
   FileText,
   GraduationCap,
+  Send,
   Loader2,
   Mail,
   Plus,
@@ -51,6 +52,7 @@ const OFFER_TEMPLATE_OPTIONS: Array<{ value: OfferTemplate; label: string }> = [
 ];
 
 const STATUS_OPTIONS: Array<{ value: OfferStatus; label: string; tone: string }> = [
+  { value: "DRAFT", label: "Draft", tone: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" },
   { value: "ISSUED", label: "Issued", tone: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300" },
   { value: "ACCEPTED", label: "Accepted", tone: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" },
   { value: "DECLINED", label: "Declined", tone: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300" },
@@ -105,6 +107,7 @@ export function OffersPage() {
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [sendingId, setSendingId] = useState<number | null>(null);
 
   const myOffers = useMyOfferLetters(isEmployee);
   const summary = useOfferLetterSummary(!isEmployee);
@@ -133,6 +136,20 @@ export function OffersPage() {
       toast.error(getApiErrorMessage(err, "Failed to download offer PDF."));
     } finally {
       setDownloadingId(null);
+    }
+  }
+
+  async function handleSendOffer(offer: OfferLetter) {
+    try {
+      setSendingId(offer.id);
+      await offersService.send(offer.id);
+      toast.success(`Offer letter ${offer.letterNumber} issued & sent.`);
+      void offers.refetch();
+      void summary.refetch();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to send offer letter."));
+    } finally {
+      setSendingId(null);
     }
   }
 
@@ -452,6 +469,22 @@ export function OffersPage() {
                             )}
                             PDF
                           </button>
+                          {canManage && o.status === "DRAFT" && (
+                            <button
+                              type="button"
+                              onClick={() => void handleSendOffer(o)}
+                              disabled={sendingId === o.id}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-600 hover:text-white transition disabled:opacity-50"
+                              title="Issue & Send Offer Letter"
+                            >
+                              {sendingId === o.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Send className="h-3.5 w-3.5" />
+                              )}
+                              Send
+                            </button>
+                          )}
                           {canManage && (
                             <button
                               type="button"
@@ -621,8 +654,7 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
     }));
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submitOffer(saveAsDraft: boolean) {
     if (!form.recipientName.trim()) {
       toast.error("Recipient name is required.");
       return;
@@ -648,13 +680,20 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
         monthlyTravelAllowance: isNoidaBde ? Number(form.monthlyTravelAllowance) || 0 : 0,
         monthlyVariable: Number(form.monthlyVariable) || 0,
         monthlyStipend: Number(form.monthlyStipend) || 0,
+        saveAsDraft,
+        sendEmail: saveAsDraft ? false : form.sendEmail,
       };
       await createOffer.mutateAsync(payload);
-      toast.success("Offer letter generated successfully.");
+      toast.success(saveAsDraft ? "Offer letter saved as draft." : "Offer letter generated successfully.");
       onClose();
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Failed to generate offer letter."));
+      toast.error(getApiErrorMessage(err, saveAsDraft ? "Failed to save draft." : "Failed to generate offer letter."));
     }
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await submitOffer(false);
   }
 
   return (
@@ -1029,6 +1068,14 @@ function CreateOfferDialog({ open, onClose }: { open: boolean; onClose: () => vo
             className="rounded-lg border border-border px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-elevated"
           >
             Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void submitOffer(true)}
+            disabled={createOffer.isPending}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            Save as Draft
           </button>
           <button
             type="submit"

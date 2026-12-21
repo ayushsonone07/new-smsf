@@ -41,6 +41,16 @@ export const offersService = {
     return unwrap(data);
   },
 
+  async updateDraft(id: number, input: OfferLetterInput): Promise<OfferLetter> {
+    const { data } = await http.put<HrApiEnvelope<OfferLetter>>(OFFERS_ENDPOINT_BUILDERS.offer(id), input);
+    return unwrap(data);
+  },
+
+  async send(id: number): Promise<OfferLetter> {
+    const { data } = await http.post<HrApiEnvelope<OfferLetter>>(OFFERS_ENDPOINT_BUILDERS.send(id));
+    return unwrap(data);
+  },
+
   async updateStatus(id: number, status: OfferStatus): Promise<OfferLetter> {
     const { data } = await http.patch<HrApiEnvelope<OfferLetter>>(
       OFFERS_ENDPOINT_BUILDERS.status(id),

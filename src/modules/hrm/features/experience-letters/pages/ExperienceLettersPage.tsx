@@ -530,8 +530,7 @@ function CreateExperienceDialog({ open, onClose }: { open: boolean; onClose: () 
     }
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submitLetter(saveAsDraft: boolean) {
     if (!form.employeeName.trim() || !form.designation.trim() || !form.joiningDate || !form.lastWorkingDay) {
       toast.error("Please fill Employee Name, Designation, Joining Date, and Last Working Day.");
       return;
@@ -541,12 +540,19 @@ function CreateExperienceDialog({ open, onClose }: { open: boolean; onClose: () 
         ...form,
         employeeName: form.employeeName.trim(),
         designation: form.designation.trim(),
+        status: saveAsDraft ? "DRAFT" : "ISSUED",
+        sendEmail: saveAsDraft ? false : form.sendEmail,
       });
-      toast.success("Experience Certificate generated.");
+      toast.success(saveAsDraft ? "Experience Certificate saved as draft." : "Experience Certificate generated.");
       onClose();
     } catch (err) {
-      toast.error(getApiErrorMessage(err, "Failed to generate experience certificate."));
+      toast.error(getApiErrorMessage(err, saveAsDraft ? "Failed to save draft." : "Failed to generate experience certificate."));
     }
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    await submitLetter(false);
   }
 
   return (
@@ -697,6 +703,14 @@ function CreateExperienceDialog({ open, onClose }: { open: boolean; onClose: () 
             className="rounded-lg border border-border px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-elevated"
           >
             Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void submitLetter(true)}
+            disabled={createLetter.isPending}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+          >
+            Save as Draft
           </button>
           <button
             type="submit"
