@@ -48,8 +48,6 @@ export function useCustomerDrawerDetails(
     enabled: isOpen && (contact.length > 0 || hasCustomerId),
     staleTime: 0,
     refetchOnMount: 'always',
-    refetchInterval: 5_000,
-    refetchIntervalInBackground: false,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
   })

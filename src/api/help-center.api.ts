@@ -50,6 +50,19 @@ export interface AnalyticsFilterParams {
  * Fetch paginated tickets assigned to an employee along with creator information.
  * Endpoint: GET /api/help-center/department_users/fetch_tickets_assigned_to_employee
  */
+/**
+ * A ticket list call must come back as JSON from the backend. A web page instead (for example the
+ * app's own index.html when the host does not forward /api to the backend) means the request never
+ * reached the backend: say so instead of showing an empty list.
+ */
+function ensureBackendAnswered(body: unknown): void {
+  if (typeof body === 'string') {
+    throw new Error(
+      'Help Center did not answer (the request did not reach the server). Please try again in a minute.'
+    )
+  }
+}
+
 export async function fetchAssignedTickets(
   email: string,
   params?: AssignedTicketsFilterParams
@@ -74,6 +87,7 @@ export async function fetchAssignedTickets(
     }
   )
 
+  ensureBackendAnswered(res.data)
   const data = res.data?.data
   if (!data) {
     return {
@@ -120,6 +134,7 @@ export async function fetchDepartmentTickets(
     }
   )
 
+  ensureBackendAnswered(res.data)
   const data = res.data?.data
   if (!data) {
     return { content: [], currentPage: 0, pageSize: size, totalRecords: 0, totalPages: 0 }

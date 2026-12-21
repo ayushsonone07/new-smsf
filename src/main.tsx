@@ -9,7 +9,7 @@ import './index.css'
 import './styles/ui-standards.css'
 import './styles/design-shell.css'
 import { installStaleChunkReload } from './app/staleChunkReload'
-import { getHealthCheckUrl, publishServiceDown } from './api/client'
+import { getHealthCheckUrl, isServerAnswer, publishServiceDown } from './api/client'
 import { LiveUpdates } from './app/realtime/LiveUpdates'
 
 installStaleChunkReload()
@@ -25,7 +25,7 @@ const checkApi = async () => {
       cache: 'no-store',
       signal: controller.signal,
     })
-    if (!response.ok && response.status !== 401 && response.status !== 403) {
+    if (!isServerAnswer(response.status)) {
       throw new Error(`Health check returned ${response.status}`)
     }
     publishServiceDown(false)
