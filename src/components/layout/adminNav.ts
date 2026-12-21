@@ -61,6 +61,7 @@ export type NavPath =
   | '/admin/service-flows'
   | '/admin/approvals'
   | '/admin/sales-summary'
+  | '/admin/sales-audit'
   | '/admin/salary-management'
   | '/admin/airtel-service'
   | '/admin/config'
@@ -174,6 +175,7 @@ export const NAV_ITEMS: NavItem[] = [
       pathname.startsWith('/admin/payments'),
     children: [
       { to: '/admin/sales-summary', label: 'Sales Summary', icon: TrendingUp },
+      { to: '/admin/sales-audit', label: 'Sales Audit', icon: ClipboardList },
       { to: '/manage-customers-payment', label: 'Customer Payments', icon: Banknote },
     ],
   },
