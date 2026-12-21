@@ -87,59 +87,6 @@ export function ProfileMenu({ onNavigate, variant = 'light' }: ProfileMenuProps)
     })
   }
 
-  // Manage Services — HEAD (+ ADMIN so the admin portal can reach it)
-  if (role === 'HEAD' || role === 'ADMIN') {
-    entries.push({
-      icon: '⚙',
-      label: 'Manage Services',
-      description: 'Manage Services configuration',
-      to:
-        role === 'ADMIN'
-          ? '/admin/services'
-          : buildDepartmentRoute('manage-services', departmentType, role),
-    })
-  }
-
-  // Airtel Service — ADMIN only (SMSF reference: SuperAdmin only)
-  if (role === 'ADMIN') {
-    entries.push({
-      icon: '☎',
-      label: 'Airtel Service',
-      description: 'Inbound call records, durations & call outcomes',
-      to: '/admin/airtel-service',
-    })
-  }
-
-  // Department Performance — ADMIN + HEAD (SMSF reference: /department-performance)
-  if (role === 'ADMIN' || role === 'HEAD') {
-    entries.push({
-      icon: '📊',
-      label: 'Department Performance',
-      description: 'Department performance and completion metrics',
-      to: '/admin/department-performance',
-    })
-  }
-
-  // Service Flows — ADMIN + HEAD
-  if (role === 'ADMIN' || role === 'HEAD') {
-    entries.push({
-      icon: '🔄',
-      label: 'Service Flows',
-      description: 'Defined department workflows and step sequences',
-      to: '/admin/service-flows',
-    })
-  }
-
-  // Plan Management — ADMIN + HEAD
-  if (role === 'ADMIN' || role === 'HEAD') {
-    entries.push({
-      icon: '💳',
-      label: 'Plan Management',
-      description: 'Manage subscription plans, pricing and department tiers',
-      to: '/admin/plans',
-    })
-  }
-
   // Salary Management — everyone except CUSTOMER (SMSF reference)
   entries.push({
     icon: '₹',

@@ -183,18 +183,6 @@ export function HeadShell({
         </HeadTopbar>
 
         <div className={`hbody${dashboardHeaderMode ? ' hbody--dashboard' : ''}`}>
-          {/* Design: every page opens with an icon tile, title and one-line description. */}
-          {!dashboardHeaderMode && title ? (
-            <div className="hpage-head">
-              <span className="hpage-head__icon" aria-hidden="true">
-                {pageIcon}
-              </span>
-              <div className="hpage-head__text">
-                <h2>{title}</h2>
-                {subtitle ? <p>{subtitle}</p> : null}
-              </div>
-            </div>
-          ) : null}
           {children}
         </div>
       </main>
