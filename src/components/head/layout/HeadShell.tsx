@@ -177,22 +177,10 @@ export function HeadShell({
           actions={dashboardHeaderMode ? null : topbarActions}
           onToggleSidebar={toggleSidebar}
           jumpTargets={jumpTargets}
+          impersonating={impersonating}
         >
           {topbarContent}
         </HeadTopbar>
-
-        {/* UI fix (bug): `impersonating` was passed by HeadConsoleLayout but never rendered, so an
-            admin viewing a department as its head had no way back from inside the shell. */}
-        {impersonating ? (
-          <div className="himp" role="status">
-            <span>
-              Viewing as <strong>{impersonating.name}</strong>
-            </span>
-            <button type="button" className="himp__btn" onClick={impersonating.onExit}>
-              Exit to admin
-            </button>
-          </div>
-        ) : null}
 
         <div className={`hbody${dashboardHeaderMode ? ' hbody--dashboard' : ''}`}>
           {/* Design: every page opens with an icon tile, title and one-line description. */}
