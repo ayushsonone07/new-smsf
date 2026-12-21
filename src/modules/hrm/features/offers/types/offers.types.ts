@@ -7,7 +7,7 @@ export type OfferTemplate =
   | "NOIDA_FIELD_SALES_BDE"
   | "NOIDA_FIELD_SALES_LEAD";
 
-export type OfferStatus = "ISSUED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+export type OfferStatus = "DRAFT" | "ISSUED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
 
 export interface OfferLetter {
   id: number;
@@ -80,6 +80,7 @@ export interface OfferLetterInput {
   directorName?: string;
   hrSignatoryName?: string;
   sendEmail: boolean;
+  saveAsDraft?: boolean;
 }
 
 export interface OfferLetterSummary {

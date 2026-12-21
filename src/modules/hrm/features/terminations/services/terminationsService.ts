@@ -45,6 +45,21 @@ export const terminationsService = {
     return unwrap(data);
   },
 
+  async updateDraft(id: number, input: TerminationInput): Promise<EmployeeTermination> {
+    const { data } = await http.put<HrApiEnvelope<EmployeeTermination>>(
+      TERMINATIONS_ENDPOINT_BUILDERS.termination(id),
+      input,
+    );
+    return unwrap(data);
+  },
+
+  async send(id: number, disableLogin = true, sendEmail = true): Promise<EmployeeTermination> {
+    const { data } = await http.post<HrApiEnvelope<EmployeeTermination>>(
+      `${TERMINATIONS_ENDPOINT_BUILDERS.send(id)}?disableLogin=${disableLogin}&sendEmail=${sendEmail}`,
+    );
+    return unwrap(data);
+  },
+
   async updateClearance(id: number, input: TerminationClearanceInput): Promise<EmployeeTermination> {
     const { data } = await http.patch<HrApiEnvelope<EmployeeTermination>>(
       TERMINATIONS_ENDPOINT_BUILDERS.clearance(id),
