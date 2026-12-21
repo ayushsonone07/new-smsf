@@ -1,0 +1,182 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertCircle, Loader2, RotateCcw } from 'lucide-react'
+import {
+  fetchAudit,
+  isAuditRunning,
+  retryAudit,
+  type CheckResult,
+  type SalesAuditRow,
+} from '../../../api/sales-audit.api'
+import { formatAuditTime } from '../utils/salesAudit'
+
+const POLL_MS = 5000
+
+const scoreTone = (score: number) =>
+  score >= 75
+    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    : score >= 50
+      ? 'bg-amber-50 text-amber-800 border-amber-200'
+      : 'bg-rose-50 text-rose-700 border-rose-200'
+
+export function ScoreBadge({ score }: { score?: number | null }) {
+  if (score == null) return <span className="text-slate-400">—</span>
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${scoreTone(score)}`}>
+      {score}/100
+    </span>
+  )
+}
+
+export function AuditStatusBadge({ audit }: { audit: Pick<SalesAuditRow, 'status' | 'score'> }) {
+  if (audit.status === 'DONE') return <ScoreBadge score={audit.score} />
+  if (audit.status === 'FAILED') return <span className="text-xs font-semibold text-rose-600">Failed</span>
+  if (audit.status === 'NOT_A_CALL') return <span className="text-xs font-semibold text-amber-700">Not a sales call</span>
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
+      <Loader2 className="h-3 w-3 animate-spin" /> Checking
+    </span>
+  )
+}
+
+const RESULT_LABEL: Record<CheckResult, { text: string; className: string }> = {
+  MISSED: { text: 'Mistake', className: 'bg-rose-50 text-rose-700 border-rose-200' },
+  PARTIAL: { text: 'Partly done', className: 'bg-amber-50 text-amber-800 border-amber-200' },
+  FOLLOWED: { text: 'Good', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  NOT_APPLICABLE: { text: 'Not needed', className: 'bg-slate-50 text-slate-500 border-slate-200' },
+}
+const RESULT_ORDER: CheckResult[] = ['MISSED', 'PARTIAL', 'FOLLOWED', 'NOT_APPLICABLE']
+
+function PointList({ title, points }: { title: string; points: string[] }) {
+  if (points.length === 0) return null
+  return (
+    <div className="rounded-xl border border-slate-200 p-3.5">
+      <h4 className="text-xs font-bold text-slate-900">{title}</h4>
+      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-600">
+        {points.map((point) => <li key={point}>{point}</li>)}
+      </ul>
+    </div>
+  )
+}
+
+/** One audited call: score, what went wrong, and how to improve. Looks again by itself while the AI works. */
+export function SalesAuditResult({ auditId }: { auditId: number }) {
+  const queryClient = useQueryClient()
+  const [showTranscript, setShowTranscript] = useState(false)
+  const { data, error, isLoading } = useQuery({
+    queryKey: ['sales-audit', 'detail', auditId],
+    queryFn: () => fetchAudit(auditId),
+    refetchInterval: (query) => (isAuditRunning(query.state.data?.audit) ? POLL_MS : false),
+  })
+  const retry = useMutation({
+    mutationFn: () => retryAudit(auditId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sales-audit'] }),
+  })
+
+  if (isLoading) {
+    return (
+      <p className="flex items-center gap-2 p-4 text-xs text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading result...
+      </p>
+    )
+  }
+  if (!data) {
+    return (
+      <p role="alert" className="p-4 text-xs text-rose-600">
+        {error instanceof Error ? error.message : 'Could not load the result.'}
+      </p>
+    )
+  }
+
+  const { audit, analysis, transcript } = data
+  const checks = [...(analysis?.checks ?? [])].sort(
+    (a, b) => RESULT_ORDER.indexOf(a.result) - RESULT_ORDER.indexOf(b.result),
+  )
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <AuditStatusBadge audit={audit} />
+        {audit.status === 'DONE' && (
+          <span className="text-xs font-semibold text-slate-700">
+            {audit.mistakeCount === 0
+              ? 'No mistakes'
+              : `${audit.mistakeCount} mistake${audit.mistakeCount > 1 ? 's' : ''}`}
+          </span>
+        )}
+        <span className="text-xs text-slate-500">
+          {audit.agentName || audit.agentEmail} · {formatAuditTime(audit.createdAt)}
+        </span>
+      </div>
+
+      {isAuditRunning(audit) && (
+        <p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">
+          The AI is checking this call. It usually takes a minute or two. You can close this window; the result is saved.
+        </p>
+      )}
+      {audit.status === 'FAILED' && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" /> {audit.errorMessage}
+          </span>
+          <button
+            type="button"
+            disabled={retry.isPending}
+            onClick={() => retry.mutate()}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 font-semibold hover:bg-rose-100 disabled:opacity-60"
+          >
+            <RotateCcw className="h-3 w-3" /> Try again
+          </button>
+          {retry.error && <span className="w-full">{(retry.error as Error).message}</span>}
+        </div>
+      )}
+      {audit.status === 'NOT_A_CALL' && (
+        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
+          This text does not look like a conversation with a customer, so it was not scored.
+        </p>
+      )}
+
+      {analysis?.summary && <p className="text-xs leading-relaxed text-slate-700">{analysis.summary}</p>}
+
+      {analysis && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PointList title="What to improve" points={analysis.improvements} />
+          <PointList title="What went well" points={analysis.strengths} />
+        </div>
+      )}
+
+      {checks.length > 0 && (
+        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+          {checks.map((check) => (
+            <li key={check.ruleId} className="p-3 text-xs">
+              <div className="flex items-start justify-between gap-3">
+                <span className="font-semibold text-slate-900">{check.title}</span>
+                <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${RESULT_LABEL[check.result].className}`}>
+                  {RESULT_LABEL[check.result].text}
+                </span>
+              </div>
+              {check.evidence && <p className="mt-1 text-slate-500">Said: “{check.evidence}”</p>}
+              {check.suggestion && check.result !== 'FOLLOWED' && (
+                <p className="mt-1 text-slate-700"><b>Better:</b> {check.suggestion}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <button
+        type="button"
+        aria-expanded={showTranscript}
+        onClick={() => setShowTranscript((open) => !open)}
+        className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
+      >
+        {showTranscript ? 'Hide transcript' : 'Show transcript'}
+      </button>
+      {showTranscript && (
+        <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 font-sans text-xs text-slate-700">
+          {transcript}
+        </pre>
+      )}
+    </div>
+  )
+}
