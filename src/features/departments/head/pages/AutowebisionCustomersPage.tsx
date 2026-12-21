@@ -768,7 +768,15 @@ export function AutowebisionCustomersPage({
       remark: c.internalRemark || c.clientRemark || '',
       formUrl: getCustomerFormUrl(c.phoneNumber || '', Boolean(c.hasDuplicateCustomer)),
       serviceType: c.serviceTypes && c.serviceTypes.length > 0 ? c.serviceTypes.join(', ') : 'AUTOWEBSION SERVICE',
-      services: c.services || [],
+      services: Array.isArray(c.services)
+        ? c.services.map((srv: any) =>
+            String(srv?.serviceType || '').toUpperCase().includes('AUTO') &&
+            c.customerId &&
+            localAutomationDetailsMap[c.customerId]
+              ? { ...srv, automationDetails: localAutomationDetailsMap[c.customerId] }
+              : srv,
+          )
+        : [],
       subServiceInfo: c.subServiceInfo || [],
       serviceTags: extractServiceTags(c),
       duplicateCount: c.duplicateCount ?? 0,
@@ -1640,26 +1648,7 @@ export function AutowebisionCustomersPage({
                           {isCompleted ? (
                             <>
                               <LockKeyhole size={12} aria-label="Status locked" />
-                              {serviceType === 'AUTOMATION' ? (
-                                hasSubmittedAutomationDetails ? (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setAutomationDetailsTarget({
-                                        customerId,
-                                        businessName: customer.businessName,
-                                        mode: 'view',
-                                        initialData: autoDetails,
-                                      })
-                                    }
-                                    className="pointer-events-auto inline-flex items-center border-0 bg-transparent p-0 text-emerald-700 hover:text-emerald-900 cursor-pointer"
-                                    aria-label="View submitted automation details"
-                                    title="Click to view submitted Automation details"
-                                  >
-                                    <Info size={13} />
-                                  </button>
-                                ) : null
-                              ) : (
+                              {serviceType === 'AUTOMATION' ? null : (
                                 <button
                                   type="button"
                                   className="pointer-events-auto inline-flex items-center border-0 bg-transparent p-0 text-emerald-700 cursor-help"
@@ -2531,17 +2520,21 @@ export function AutowebisionCustomersPage({
             return { ...prev, [cid]: { status: 'WAITING_FOR_DETAILS', detailsSubmitted: false } }
           })
         }}
-        onOpenAutomationDetails={(completedCustomer) => {
-          const cid = Number(completedCustomer.id)
-          if (!Number.isFinite(cid) || cid <= 0) return
-          setServiceFlowTarget(null)
-          setAutomationDetailsTarget({
-            customerId: cid,
-            businessName: completedCustomer.businessName,
-            mode: 'submit',
-            initialData: localAutomationDetailsMap[cid] ?? null,
-          })
-        }}
+        onOpenAutomationDetails={
+          canEditStatus
+            ? (completedCustomer) => {
+                const cid = Number(completedCustomer.id)
+                if (!Number.isFinite(cid) || cid <= 0) return
+                setServiceFlowTarget(null)
+                setAutomationDetailsTarget({
+                  customerId: cid,
+                  businessName: completedCustomer.businessName,
+                  mode: 'submit',
+                  initialData: localAutomationDetailsMap[cid] ?? null,
+                })
+              }
+            : undefined
+        }
       />
 
       <AutomationDetailsModal
