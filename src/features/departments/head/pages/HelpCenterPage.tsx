@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { AlertCircle } from 'lucide-react'
 import { getSession } from '../../../../app/auth/session'
 import {
   fetchAssignedTickets,
@@ -49,6 +50,7 @@ export function HelpCenterPage() {
 
   const [isLoadingTickets, setIsLoadingTickets] = useState(true)
   const [isRefreshingTickets, setIsRefreshingTickets] = useState(false)
+  const [ticketsError, setTicketsError] = useState<string | null>(null)
   const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false)
   const [analyticsError, setAnalyticsError] = useState<string | null>(null)
 
@@ -86,9 +88,16 @@ export function HelpCenterPage() {
         if (controller.signal.aborted) return
 
         setTickets(ticketsPage.content || [])
+        setTicketsError(null)
       } catch (err: any) {
         if (err?.name !== 'CanceledError' && err?.name !== 'AbortError') {
           console.error('Error fetching tickets for employee:', err)
+          // Show why the list is empty instead of "No tickets assigned".
+          setTicketsError(
+            err?.response?.data?.message ||
+              (err instanceof Error && err.message) ||
+              'Could not load your tickets'
+          )
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -179,6 +188,26 @@ export function HelpCenterPage() {
 
       {/* ── Tab Content ── */}
       <div>
+        {activeTab === 'assigned-tickets' && ticketsError && !isLoadingTickets && (
+          <div
+            role="alert"
+            className="mb-3 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-900">Could not load tickets</p>
+              <p className="mt-0.5 text-xs text-slate-600">{ticketsError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadTickets(true)}
+              className="shrink-0 rounded-[10px] bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1e40af]"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {activeTab === 'assigned-tickets' && (
           <AssignedTicketsView
             tickets={tickets}

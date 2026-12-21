@@ -144,11 +144,31 @@ export function getHealthCheckUrl(): string {
   return `${API_BASE_URL}/api/health`
 }
 
+/**
+ * True when SMSB itself answered. /api/health needs a login and answers 401, which still proves
+ * the server is up; only a network error or a 5xx (proxy: server gone) means it is down.
+ * Before, the 401 was read as "down", so one failing call (e.g. help-center returning 502
+ * through SMSB) put the whole app behind the service-down screen.
+ */
+export function isServerAnswer(status: number): boolean {
+  return status > 0 && status < 500
+}
+
+/** One health check: resolves true when SMSB can be reached. Never throws. */
+export async function isServiceReachable(signal?: AbortSignal): Promise<boolean> {
+  try {
+    const response = await fetch(getHealthCheckUrl(), { cache: 'no-store', signal })
+    return isServerAnswer(response.status)
+  } catch {
+    return false
+  }
+}
+
 function probeServiceHealth() {
   if (isServiceDown || healthProbePromise || typeof window === 'undefined') return
   healthProbePromise = fetch(getHealthCheckUrl(), { cache: 'no-store' })
     .then((res) => {
-      if (!res.ok) publishServiceDown(true)
+      if (!isServerAnswer(res.status)) publishServiceDown(true)
     })
     .catch(() => {
       publishServiceDown(true)

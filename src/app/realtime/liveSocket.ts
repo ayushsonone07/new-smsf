@@ -32,7 +32,11 @@ function socketUrl(): string {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${protocol}//${window.location.host}/ws-live`
   }
-  const base = (import.meta.env.VITE_API_BASE_URL || ACTIVE_API_BASE_URL).replace(/\/$/, '')
+  // The socket lives at the server root (/ws-live), not under /api; some builds set the base URL
+  // with a trailing /api, so drop it.
+  const base = (import.meta.env.VITE_API_BASE_URL || ACTIVE_API_BASE_URL)
+    .replace(/\/+$/, '')
+    .replace(/\/api$/, '')
   return `${base.replace(/^http/, 'ws')}/ws-live`
 }
 
