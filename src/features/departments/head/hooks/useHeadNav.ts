@@ -337,35 +337,23 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
       }> = [
         { key: 'dashboard', label: 'Dashboard', icon: 'grid', slug: 'dashboard', screen: 'dashboard' },
         { key: 'attendance', label: 'Attendance', icon: 'clock', slug: 'attendance', screen: 'attendance' },
-      ]
-
-      if (showWebsite) {
-        autowebsionScreens.push({
-          key: 'website-customers',
-          label: 'Website Customers',
-          icon: 'globe',
-          slug: 'website-customers',
-          screen: 'website-customers',
-        })
-      }
-
-      if (showAutomation) {
-        autowebsionScreens.push({
-          key: 'automation-customers',
-          label: 'Automation Customers',
-          icon: 'bot',
-          slug: 'automation-customers',
-          screen: 'automation-customers',
-        })
-      }
-
-      autowebsionScreens.push(
+        { key: 'customer-list', label: 'Customer List', icon: 'users', slug: 'customer-list', screen: 'autowebision-customers' },
         { key: 'history', label: 'History', icon: 'history', slug: 'history', screen: 'history' },
         { key: 'help-center', label: 'Help and Support Tickets', icon: 'help', slug: 'help-center', screen: 'help-center' },
-      )
+      ]
 
       return autowebsionScreens
-        .filter((item) => routePerms.isRouteEnabled(item.slug))
+        .filter((item) => {
+          if (item.slug === 'customer-list') {
+            return (
+              routePerms.isRouteEnabled('customer-list') ||
+              routePerms.isRouteEnabled('customers') ||
+              (showWebsite && routePerms.isRouteEnabled('website-customers')) ||
+              (showAutomation && routePerms.isRouteEnabled('automation-customers'))
+            )
+          }
+          return routePerms.isRouteEnabled(item.slug)
+        })
         .map((item, index) => ({
           id: `autoweb-user-${item.slug}`,
           departmentId,
