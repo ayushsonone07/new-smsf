@@ -92,11 +92,13 @@ export function HeadSidebar({
     const row = accountRef.current?.getBoundingClientRect()
     if (!row) return
     const viewportWidth = window.innerWidth
-    const width = Math.min(320, viewportWidth - 24)
-    const left =
-      viewportWidth < 769
-        ? (viewportWidth - width) / 2
-        : Math.min(Math.max(12, row.left + 6), viewportWidth - width - 12)
+    const isMobile = viewportWidth < 769
+    const width = isMobile
+      ? Math.min(300, viewportWidth - 24)
+      : Math.max(180, Math.min(row.width, viewportWidth - 24))
+    const left = isMobile
+      ? (viewportWidth - width) / 2
+      : Math.min(Math.max(8, row.left), viewportWidth - width - 8)
     setPopoverStyle({
       position: 'fixed',
       left,

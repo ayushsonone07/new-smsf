@@ -271,7 +271,15 @@ export function DepartmentManagementPage() {
       const label = departmentLabel(type)
       const headName = dept.name || dept.username || `${label} Head`
       const headEmail = dept.email || ''
-      const userCount = userCountByDept.get(type.toUpperCase()) ?? 0
+      const upperType = type.toUpperCase()
+      const autowebsionUsers =
+        (userCountByDept.get('AUTOWEBSION_DEPARTMENT') ?? 0) +
+        (userCountByDept.get('AUTOWEBISION_DEPARTMENT') ?? 0)
+      const baseUserCount = userCountByDept.get(upperType) ?? 0
+      const userCount =
+        upperType === 'AUTOMATION_DEPARTMENT' || upperType === 'WEBSITE_DEPARTMENT'
+          ? baseUserCount + autowebsionUsers
+          : baseUserCount
 
       const customers = summary?.totalCustomers ?? 0
       const completed = summary?.completedServices ?? 0
