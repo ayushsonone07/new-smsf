@@ -99,6 +99,8 @@ export function useOnboardingCustomersList(
     queryFn: () => getOnboardingCustomers(params),
     enabled: options?.enabled ?? true,
     staleTime: 30_000,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   })
 }
 
@@ -111,8 +113,6 @@ export function useAuthOnboardingSummary(
     queryFn: () => getAuthOnboardingSummary(params),
     enabled: options?.enabled ?? true,
     staleTime: 30_000,
-    refetchInterval: 5_000,
-    refetchIntervalInBackground: false,
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
   })
@@ -136,6 +136,8 @@ export function useCustomerList(
     queryFn: () => getCustomerList(params),
     enabled: options?.enabled ?? true,
     staleTime: 30_000,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   })
 }
 
@@ -157,5 +159,7 @@ export function useDepartmentCustomerRows(
     queryFn: () => getDepartmentCustomerRows(params),
     enabled: options?.enabled ?? true,
     staleTime: 30_000,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   })
 }

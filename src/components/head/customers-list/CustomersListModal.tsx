@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { formatApiDate, formatIfDate } from '../../../utils/displayDate'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
@@ -2842,39 +2843,100 @@ export function CustomersListModal({
                       {service.row && (
                         <details className="cl-drawer__deliverable-details">
                           <summary>View service details</summary>
-                          <DetailGrid
-                            data={getServiceRowFields(service.row)}
-                            exclude={['customerId', 'serviceType', 'status', 'onboardingStatus', 'createdAt', 'updatedAt', 'customerDetails', 'departmentStatuses', 'deliveryStatus', 'callStatus']}
-                          />
-                          {service.row.customerDetails && (
-                            <DetailGrid
-                              title="Customer service data"
-                              data={service.row.customerDetails}
-                            />
-                          )}
-                          {service.row.departmentStatuses && (
-                            <DetailGrid
-                              title="Department statuses"
-                              data={service.row.departmentStatuses}
-                            />
-                          )}
-                          {service.row.deliveryStatus && (
-                            <DetailGrid
-                              title="Delivery"
-                              data={service.row.deliveryStatus}
-                            />
-                          )}
-                          {service.row.callStatus && (
-                            <DetailGrid
-                              title="Call details"
-                              data={service.row.callStatus}
-                            />
-                          )}
-                          {service.row.updatedAt && (
-                            <p className="cl-drawer__deliverable-updated">
-                              Updated {formatTimestamp(service.row.updatedAt)}
-                            </p>
-                          )}
+                          <div className="mt-2 space-y-2">
+                            <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                              <summary className="cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                                Service overview
+                              </summary>
+                              <div className="mt-2">
+                                <DetailGrid
+                                  data={getServiceRowFields(service.row)}
+                                  exclude={['customerId', 'serviceType', 'status', 'onboardingStatus', 'createdAt', 'updatedAt', 'customerDetails', 'departmentStatuses', 'deliveryStatus', 'callStatus', 'automationDetails']}
+                                />
+                              </div>
+                            </details>
+                            {service.row.customerDetails && (
+                              <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                <summary className="cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                                  Customer service data
+                                </summary>
+                                <div className="mt-2">
+                                  <DetailGrid data={service.row.customerDetails} />
+                                </div>
+                              </details>
+                            )}
+                            {service.row.departmentStatuses && (
+                              <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                <summary className="cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                                  Department statuses
+                                </summary>
+                                <div className="mt-2">
+                                  <DetailGrid data={service.row.departmentStatuses} />
+                                </div>
+                              </details>
+                            )}
+                            {service.row.deliveryStatus && (
+                              <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                <summary className="cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                                  Delivery
+                                </summary>
+                                <div className="mt-2">
+                                  <DetailGrid data={service.row.deliveryStatus} />
+                                </div>
+                              </details>
+                            )}
+                            {service.row.callStatus && (
+                              <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                <summary className="cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                                  Call details
+                                </summary>
+                                <div className="mt-2">
+                                  <DetailGrid data={service.row.callStatus} />
+                                </div>
+                              </details>
+                            )}
+                            {(() => {
+                              const isAuto =
+                                String(service.name || '').toUpperCase().includes('AUTO') ||
+                                String(service.row?.serviceType || '').toUpperCase().includes('AUTO')
+                              if (!isAuto) return null
+                              const fromRow = (service.row as any)?.automationDetails
+                              const fromCustomerServices = Array.isArray((customer as any)?.services)
+                                ? (customer as any).services.find((s: any) =>
+                                    String(s?.serviceType || '').toUpperCase().includes('AUTO'),
+                                  )?.automationDetails
+                                : undefined
+                              const fromRawServices = Array.isArray((customer as any)?.rawCustomer?.services)
+                                ? (customer as any).rawCustomer.services.find((s: any) =>
+                                    String(s?.serviceType || '').toUpperCase().includes('AUTO'),
+                                  )?.automationDetails
+                                : undefined
+                              const autoDetails = fromRow ?? fromCustomerServices ?? fromRawServices
+                              if (
+                                !autoDetails ||
+                                (autoDetails.detailsSubmitted !== true &&
+                                  autoDetails.status !== 'SUBMITTED' &&
+                                  !autoDetails.apiLink)
+                              ) {
+                                return null
+                              }
+                              return (
+                                <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                  <summary className="cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                                    Automation Submitted Details
+                                  </summary>
+                                  <div className="mt-2">
+                                    <AutomationSubmittedDetailsBlock details={autoDetails} />
+                                  </div>
+                                </details>
+                              )
+                            })()}
+                            {service.row.updatedAt && (
+                              <p className="cl-drawer__deliverable-updated">
+                                Updated {formatTimestamp(service.row.updatedAt)}
+                              </p>
+                            )}
+                          </div>
                         </details>
                       )}
                     </li>
@@ -3744,6 +3806,67 @@ function getServiceRowFields(row: CustomerServiceRow): Record<string, unknown> {
         assignedUserName: row.assignedUserName,
         internalRemark: row.internalRemark,
       }
+}
+
+function AutomationSubmittedDetailsBlock({ details }: { details: any }) {
+  const [showPassword, setShowPassword] = useState(false)
+  return (
+    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2">
+      <div className="font-semibold text-slate-800">Automation Submitted Details</div>
+      <div className="grid grid-cols-3 gap-2">
+        <span className="text-slate-500">API Link</span>
+        <span className="col-span-2 break-all text-slate-900">{details.apiLink || '—'}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <span className="text-slate-500">Email</span>
+        <span className="col-span-2 break-all text-slate-900">{details.email || '—'}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2 items-center">
+        <span className="text-slate-500">Password</span>
+        <div className="col-span-2 flex items-center gap-2">
+          <span className="font-mono text-slate-900">
+            {showPassword ? (details.password || '—') : '••••••••'}
+          </span>
+          {details.password ? (
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="text-slate-500 hover:text-slate-800"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <span className="text-slate-500">ChatBot</span>
+        <span className="col-span-2 font-medium text-slate-900">{details.chatBot ? 'Yes' : 'No'}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <span className="text-slate-500">Business Verified</span>
+        <span className="col-span-2 font-medium text-slate-900">{details.businessVerified ? 'Yes' : 'No'}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <span className="text-slate-500">Comment Automation</span>
+        <span className="col-span-2 font-medium text-slate-900">{details.commentAutomation ? 'Yes' : 'No'}</span>
+      </div>
+      {details.submittedBy ? (
+        <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-200">
+          <span className="text-slate-500">Submitted By</span>
+          <span className="col-span-2 text-slate-700">{details.submittedBy}</span>
+        </div>
+      ) : null}
+      {details.submittedAt ? (
+        <div className="grid grid-cols-3 gap-2">
+          <span className="text-slate-500">Submitted At</span>
+          <span className="col-span-2 text-slate-700">
+            {new Date(details.submittedAt).toLocaleString()}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 function getDeliverySummary(row: CustomerServiceRow | undefined): string {
