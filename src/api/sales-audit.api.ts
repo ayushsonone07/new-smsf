@@ -18,6 +18,8 @@ export interface SalesAuditRow {
   score?: number | null
   mistakeCount: number
   errorMessage?: string | null
+  /** Written down from a phone recording, not pasted by the agent. */
+  fromRecording?: boolean
   createdAt: string
   analyzedAt?: string | null
 }
@@ -34,6 +36,7 @@ export interface SalesAuditCheck {
 export interface SalesAuditDetail {
   audit: SalesAuditRow
   transcript: string
+  transcriptEnglish?: string | null
   analysis?: {
     summary?: string | null
     strengths: string[]
@@ -82,6 +85,36 @@ export interface SalesAuditSettings {
   founderEmails?: string | null
   repeatLimit: number
   windowDays: number
+  coachingEnabled: boolean
+  /** Hour of the day in India, 0-23. */
+  coachingHour: number
+}
+
+export interface SalesAuditProblem {
+  kind: 'RECORDING' | 'AUDIT'
+  id: number
+  leadName?: string | null
+  agentEmail: string
+  message?: string | null
+  /** It will be tried again without anyone doing anything. */
+  retrying: boolean
+  createdAt: string
+}
+
+export interface SalesAuditHealth {
+  recordingsEnabled: boolean
+  speechServiceSet: boolean
+  minSeconds: number
+  dailyLimit: number
+  usedToday: number
+  days: number
+  recordings: Record<string, number>
+  audits: Record<string, number>
+  lastTranscriptAt?: string | null
+  lastAuditAt?: string | null
+  coachingSentToday: number
+  coachingFailedToday: number
+  problems: SalesAuditProblem[]
 }
 
 export interface PageOf<T> {
@@ -121,6 +154,13 @@ export const fetchAudits = (params: { agent?: string; page: number; size?: numbe
 export const fetchAudit = (id: number) => call<SalesAuditDetail>(`/audits/${id}`)
 
 export const retryAudit = (id: number) => call<SalesAuditRow>(`/audits/${id}/retry`, 'POST')
+
+/** The English text, or null while it is still being made: ask again after a few seconds. */
+export const translateAudit = (id: number) => call<string | null>(`/audits/${id}/translate`, 'POST')
+
+export const fetchAuditHealth = () => call<SalesAuditHealth>('/health')
+
+export const retryRecording = (id: number) => call<null>(`/recordings/${id}/retry`, 'POST')
 
 /** Admin only: the agent can then add a new transcript to the lead. */
 export const removeAudit = (id: number) => call<null>(`/audits/${id}`, 'DELETE')

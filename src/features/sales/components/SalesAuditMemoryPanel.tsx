@@ -180,12 +180,14 @@ function MemoryList({
   )
 }
 
-function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
+function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
   const queryClient = useQueryClient()
   const [form, setForm] = useState({
     founderEmails: initial.founderEmails ?? '',
     repeatLimit: String(initial.repeatLimit),
     windowDays: String(initial.windowDays),
+    coachingEnabled: initial.coachingEnabled,
+    coachingHour: initial.coachingHour,
   })
   const save = useMutation({
     mutationFn: () =>
@@ -193,6 +195,8 @@ function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
         founderEmails: form.founderEmails,
         repeatLimit: Number(form.repeatLimit),
         windowDays: Number(form.windowDays),
+        coachingEnabled: form.coachingEnabled,
+        coachingHour: form.coachingHour,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sales-audit', 'settings'] }),
   })
@@ -210,7 +214,7 @@ function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
         When an agent breaks the same rule this many times, the founder and the agent’s manager get an email with
         the agent’s details.
       </p>
-      <div className="mt-3 grid gap-3 text-xs font-semibold text-slate-700 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
+      <div className="mt-3 grid gap-3 text-xs font-semibold text-slate-700 md:grid-cols-[2fr_1fr_1fr] md:items-end">
         <label>
           Founder email
           <input
@@ -245,13 +249,42 @@ function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
             className={FIELD}
           />
         </label>
-        <button type="submit" disabled={save.isPending} className={PRIMARY}>Save</button>
       </div>
       {!initial.founderEmails && (
         <p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">
           No founder email is set, so only the manager gets the email.
         </p>
       )}
+
+      <h3 className="mt-5 border-t border-slate-100 pt-4 text-sm font-bold text-slate-900">Daily coaching email</h3>
+      <p className="mt-0.5 text-xs text-slate-500">
+        Each agent gets one email a day about their own checked calls: the score, the mistakes to work on and what to
+        say instead. No checked calls, no email.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs font-semibold text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={form.coachingEnabled}
+            onChange={(event) => setForm({ ...form, coachingEnabled: event.target.checked })}
+            className="h-4 w-4"
+          />
+          Send it every day
+        </label>
+        <label className="flex items-center gap-2">
+          After
+          <select
+            value={form.coachingHour}
+            onChange={(event) => setForm({ ...form, coachingHour: Number(event.target.value) })}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-normal text-slate-800"
+          >
+            {Array.from({ length: 24 }, (_, hour) => (
+              <option key={hour} value={hour}>{`${hour % 12 || 12}:00 ${hour < 12 ? 'am' : 'pm'}`}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <button type="submit" disabled={save.isPending} className={`${PRIMARY} mt-4`}>Save</button>
       {save.error && <p role="alert" className="mt-2 text-xs text-rose-600">{(save.error as Error).message}</p>}
       {save.isSuccess && <p role="status" className="mt-2 text-xs text-emerald-700">Saved.</p>}
     </form>
@@ -274,7 +307,7 @@ export function SalesAuditMemoryPanel() {
   }
   return (
     <div className="space-y-4">
-      <AlertSettings initial={settings.data} />
+      <EmailSettings initial={settings.data} />
       <MemoryList
         kind="KNOWLEDGE"
         title="Knowledge"

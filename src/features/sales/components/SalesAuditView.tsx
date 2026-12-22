@@ -12,9 +12,10 @@ import {
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
 import { AuditStatusBadge, SalesAuditResult, ScoreBadge } from './SalesAuditResult'
+import { SalesAuditHealthPanel } from './SalesAuditHealthPanel'
 import { SalesAuditMemoryPanel } from './SalesAuditMemoryPanel'
 
-type Section = 'agents' | 'calls' | 'alerts' | 'memory'
+type Section = 'agents' | 'calls' | 'alerts' | 'memory' | 'health'
 
 const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
 const TD = 'px-4 py-3 text-xs text-slate-700'
@@ -176,6 +177,7 @@ function CallsTable({
                     <button type="button" className={LINK} onClick={() => onOpen(audit.id)}>
                       {audit.leadName || 'Lead'}
                     </button>
+                    {audit.fromRecording && <span className="block text-slate-500">Phone recording</span>}
                   </td>
                   <td className={TD}>{audit.agentName || audit.agentEmail}</td>
                   <td className={TD}><AuditStatusBadge audit={audit} /></td>
@@ -254,7 +256,9 @@ export function SalesAuditView() {
     ...(isManager ? [{ id: 'agents' as const, label: 'Agents' }] : []),
     { id: 'calls', label: isManager ? 'All calls' : 'My calls' },
     ...(isManager ? [{ id: 'alerts' as const, label: 'Repeated mistakes' }] : []),
-    ...(isAdmin ? [{ id: 'memory' as const, label: 'AI memory' }] : []),
+    ...(isAdmin
+      ? [{ id: 'memory' as const, label: 'AI memory' }, { id: 'health' as const, label: 'Health' }]
+      : []),
   ]
 
   return (
@@ -281,9 +285,9 @@ export function SalesAuditView() {
         </div>
       </div>
 
-      {section === 'memory' ? (
-        <SalesAuditMemoryPanel />
-      ) : (
+      {section === 'memory' && <SalesAuditMemoryPanel />}
+      {section === 'health' && <SalesAuditHealthPanel />}
+      {section !== 'memory' && section !== 'health' && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           {section === 'agents' && (
             <AgentsTable

@@ -18,6 +18,7 @@ import {
   Loader2,
   TrendingUp,
   LayoutGrid,
+  ListChecks,
   CreditCard,
   UserPlus,
   ChevronDown,
@@ -40,6 +41,10 @@ import {
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import { UploadLeadModal } from '../components/UploadLeadModal'
 import { LeadAgentsView } from '../components/LeadAgentsView'
+import { MyLeadsView } from '../components/MyLeadsView'
+import { getSession } from '../../../app/auth/session'
+import { SALES_DEPARTMENT, isFieldSalesDepartment } from '../../../utils/departmentFamilies'
+import { normalizeDepartmentTypeName } from '../../../api/dynamic-permission.api'
 import { fetchLeadAgents } from '../../../api/lead-import.api'
 import { formatLeadPrice, webinarText } from '../utils/leadImport'
 import { AddLeadModal } from '../components/AddLeadModal'
@@ -1001,8 +1006,14 @@ function LeadSource({ lead }: { lead: LeadInfo }) {
 }
 
 export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {}) {
-  const [activeMainTab, setActiveMainTab] = useState<'leads' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
-    if (initialTab) return initialTab
+  // An agent starts with their own work. The full table is refused for field sales agents, so they do not get it.
+  const user = getSession()?.user
+  const isFieldSales = isFieldSalesDepartment(user?.departmentType)
+  const isAgent =
+    user?.role === 'USER' &&
+    (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
+  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
+    if (initialTab) return initialTab === 'leads' && isAgent ? 'mine' : initialTab
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const t = params.get('tab')?.toLowerCase()
@@ -1012,7 +1023,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
       if (window.location.pathname.includes('payment')) return 'payments'
       if (window.location.pathname.includes('sales-summary')) return 'summary'
     }
-    return 'leads'
+    return isAgent ? 'mine' : 'leads'
   })
 
   const [leads, setLeads] = useState<LeadInfo[]>([])
@@ -1137,7 +1148,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     retry: false,
   })
   const canManageAgents = leadAgents !== undefined
-  const showAudit = latestAudits !== undefined || activeMainTab === 'audit'
+  const showAudit = isAgent || latestAudits !== undefined || activeMainTab === 'audit'
   const tableColumns = showAudit ? 9 : 8
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
   const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
@@ -1439,7 +1450,12 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         value={activeMainTab}
         onChange={setActiveMainTab}
         tabs={[
-          { value: 'leads', label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> },
+          ...(isAgent
+            ? [{ value: 'mine' as const, label: 'My Leads', icon: <ListChecks className="w-4 h-4" /> }]
+            : []),
+          ...(isAgent && isFieldSales
+            ? []
+            : [{ value: 'leads' as const, label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> }]),
           { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
           { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
           ...(showAudit
@@ -1451,6 +1467,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         ]}
       />
 
+      {activeMainTab === 'mine' && <MyLeadsView />}
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
       {activeMainTab === 'audit' && <SalesAuditView />}

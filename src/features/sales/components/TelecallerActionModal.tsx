@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { X, Calendar, User, Loader2 } from 'lucide-react'
+import { toServerTime } from '../utils/myLeads'
 import {
   updateTelecallerStatus,
   type AssignableUser,
@@ -52,7 +53,7 @@ export const TelecallerActionModal: React.FC<TelecallerActionModalProps> = ({
         leadId: lead.leadId,
         status: isFollowUp ? 'FOLLOW_UP' : 'ASSIGNED',
         assignedSalesPerson: !isFollowUp ? selectedUser : undefined,
-        meetingScheduledAt: followUpDate ? new Date(followUpDate).toISOString().split('.')[0] : undefined,
+        meetingScheduledAt: followUpDate ? toServerTime(followUpDate) : undefined,
       })
       onSuccess()
       onClose()
