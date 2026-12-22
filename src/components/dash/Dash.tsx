@@ -108,6 +108,7 @@ export function Kpi({
   value,
   percent,
   note,
+  icon,
   tone = 'brand',
   loading,
   onClick,
@@ -118,13 +119,17 @@ export function Kpi({
   percent?: number
   /** One short line, e.g. "of all services". */
   note?: ReactNode
+  icon?: ReactNode
   tone?: DashTone
   loading?: boolean
   onClick?: () => void
 }) {
   const body = (
     <>
-      <span className="dash-kpi__label">{label}</span>
+      <span className="dash-kpi__head">
+        {icon ? <span className={`dash-kpi__icon dash-kpi__icon--${tone}`}>{icon}</span> : null}
+        <span className="dash-kpi__label">{label}</span>
+      </span>
       <span className="dash-kpi__value">{loading ? <span className="dash-skel dash-skel--num" /> : value}</span>
       {percent != null ? (
         <span className="dash-kpi__meter">

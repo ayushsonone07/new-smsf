@@ -119,14 +119,37 @@ export function OnboardingTrend({
                 <i key={i} />
               ))}
             </div>
+            <div className="hd-trend__bars" aria-hidden="true">
+              {Array.from({ length: count }, (_, i) => {
+                const newVal = newCustomers[i] ?? 0
+                const doneVal = completed[i] ?? 0
+                const newH = top > 0 ? (Math.max(0, newVal) / top) * 100 : 0
+                const doneH = top > 0 ? (Math.max(0, doneVal) / top) * 100 : 0
+                return (
+                  <div key={i} className="hd-trend__bar-group">
+                    {newCustomers.length > 0 && (
+                      <span
+                        className="hd-trend__bar is-new"
+                        style={{ height: `${Math.max(newVal > 0 ? 3 : 0, newH)}%` }}
+                      />
+                    )}
+                    {completed.length > 0 && (
+                      <span
+                        className="hd-trend__bar is-done"
+                        style={{ height: `${Math.max(doneVal > 0 ? 3 : 0, doneH)}%` }}
+                      />
+                    )}
+                  </div>
+                )
+              })}
+            </div>
             <svg className="hd-trend__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              {series.map((item) => (
+              {previousPeriod.length > 0 && (
                 <polyline
-                  key={item.key}
-                  className={`hd-trend__line dash-stroke--${item.tone}${item.dashed ? ' hd-trend__line--dashed' : ''}`}
-                  points={item.values.map((v, i) => `${xAt(i)},${yAt(v)}`).join(' ')}
+                  className="hd-trend__line dash-stroke--waiting hd-trend__line--dashed"
+                  points={previousPeriod.map((v, i) => `${xAt(i)},${yAt(v)}`).join(' ')}
                 />
-              ))}
+              )}
             </svg>
 
             {active !== null && (

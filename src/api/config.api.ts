@@ -190,6 +190,48 @@ export async function saveWhatsAppConfigs(configs: Record<string, string>): Prom
   })
 }
 
+export interface WhatsAppMetaTemplateItem {
+  key: string
+  label: string
+  templateName: string
+  defaultTemplateName: string
+  enabled: boolean
+  variablesHint: string
+  hasButton: boolean
+}
+
+export async function getWhatsAppMetaTemplates(): Promise<WhatsAppMetaTemplateItem[]> {
+  const res = await apiClient.get<CustomApiResponse<WhatsAppMetaTemplateItem[]>>(
+    '/api/config/whatsapp-templates',
+  )
+  return Array.isArray(res.data?.data) ? res.data.data : []
+}
+
+export async function saveWhatsAppMetaTemplates(
+  templates: Array<{ key: string; templateName: string; enabled: boolean }>,
+): Promise<WhatsAppMetaTemplateItem[]> {
+  const res = await apiClient.put<CustomApiResponse<WhatsAppMetaTemplateItem[]>>(
+    '/api/config/whatsapp-templates',
+    templates,
+  )
+  return Array.isArray(res.data?.data) ? res.data.data : []
+}
+
+export async function testWhatsAppMetaTemplate(payload: {
+  phone: string
+  templateKey: string
+  templateName?: string
+}): Promise<string> {
+  const res = await apiClient.post<CustomApiResponse<string>>(
+    '/api/config/whatsapp-templates/test',
+    payload,
+  )
+  if (res.data?.success === false) {
+    throw new Error(res.data.message || 'Failed to send test WhatsApp template')
+  }
+  return res.data?.message || 'Test WhatsApp template sent'
+}
+
 // ── Voice OBD ────────────────────────────────────────────────────────────────
 export async function getCloudshopeConfigs(): Promise<Record<string, string>> {
   try {

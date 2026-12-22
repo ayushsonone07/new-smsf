@@ -68,7 +68,7 @@ import { getSession } from '../../../../app/auth/session'
 import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDepartmentColumnPermissions'
 import type { FeaturePermission } from '../../../permissions/types/permission.types'
 import { useAssigningUsers } from '../../hooks/useAssigningUsers'
-import { initiateAirtelClickToCall } from '../../../../api/airtel.api'
+import { initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../../api/airtel.api'
 import { recordCustomerActivity } from '../../../../utils/customerActivity'
 import { getCustomerFormUrl } from '../../../../utils/urlEncryption'
 import {
@@ -382,6 +382,7 @@ export function AutowebisionCustomersPage({
   const [confirmWebsiteExistsTarget, setConfirmWebsiteExistsTarget] = useState<AutowebsionCustomerLightDTO | null>(null)
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null)
   const [callingCustomerId, setCallingCustomerId] = useState<string | null>(null)
+  const callCooldownSeconds = useAirtelCallCooldown()
   // Messages go to the app-wide toaster (components/ui/Toaster).
   const setToast = showToast
   const [localStatusMap, setLocalStatusMap] = useState<Record<string, string>>({})
@@ -1808,8 +1809,12 @@ export function AutowebisionCustomersPage({
                             <button
                               type="button"
                               className="cl-call-icon"
-                              title={`Click to call ${customer.phoneNumber}`}
-                              disabled={callingCustomerId === String(customerId)}
+                              title={
+                                callCooldownSeconds > 0
+                                  ? `Please wait ${callCooldownSeconds}s before calling again`
+                                  : `Click to call ${customer.phoneNumber}`
+                              }
+                              disabled={callingCustomerId === String(customerId) || callCooldownSeconds > 0}
                               onClick={() =>
                                 handleCallCustomer(
                                   customer.phoneNumber || '',
@@ -1820,6 +1825,8 @@ export function AutowebisionCustomersPage({
                             >
                               {callingCustomerId === String(customerId) ? (
                                 <Loader2 size={12} className="spin" />
+                              ) : callCooldownSeconds > 0 ? (
+                                <span className="text-[10px] font-semibold">{callCooldownSeconds}s</span>
                               ) : (
                                 <Phone size={12} />
                               )}
