@@ -212,7 +212,7 @@ export function InternalRemarkBadge({
       {/* Popover Card matching screenshot */}
       {isOpen && (
         <div
-          className="absolute left-0 top-full mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-50 animate-in fade-in duration-100 text-left"
+          className="cl-remark-popover absolute left-0 top-full mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl p-3 z-50 animate-in fade-in duration-100 text-left"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="mb-2 flex items-center justify-between">
