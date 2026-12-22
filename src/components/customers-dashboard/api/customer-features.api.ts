@@ -336,6 +336,14 @@ export async function generateOffersAi(payload: {
     if (res?.data && typeof res.data === 'object' && 'offers' in res.data && Array.isArray(res.data.offers)) {
       return res.data.offers
     }
+    if (typeof (res as any)?.data === 'string' && (res as any).data.trim()) {
+      const raw = String((res as any).data).trim()
+      const parsed = raw
+        .split(/\n(?=\d+\.\s)/)
+        .map((s) => s.replace(/^\d+\.\s*/, '').trim())
+        .filter(Boolean)
+      if (parsed.length > 0) return parsed
+    }
   } catch (err) {
     console.warn('AI Offer generate request fallback:', err)
   }
@@ -371,24 +379,53 @@ export async function generateMetaAdsScriptAi(payload: {
 }> {
   const headers = getAuthHeaders()
   try {
+    const langUpper = payload.language.trim().toUpperCase()
+    const mappedLang = langUpper === 'HINDI' ? 'PURE HINDI' : langUpper
+    const requestBody = {
+      businessName: payload.businessName,
+      businessType: payload.businessCategory,
+      city: 'India',
+      targetCustomer: `Customers facing: ${payload.mainProblem}`,
+      speakerGender: 'MALE',
+      speakerType: 'FOUNDER HIMSELF',
+      coreService: payload.businessCategory,
+      offer: payload.keyOffer,
+      tonePreference: 'WARM & FRIENDLY',
+      language: mappedLang,
+      competitorPain: payload.mainProblem,
+    }
+
     const res = await apiRequest<{
       success?: boolean
-      data?: {
-        hook?: string
-        problem?: string
-        solution?: string
-        cta?: string
-        fullScript?: string
-      }
+      data?:
+        | string
+        | {
+            hook?: string
+            problem?: string
+            solution?: string
+            cta?: string
+            fullScript?: string
+          }
     }>(`/api/ai/meta-ads-script`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...headers,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(requestBody),
     })
-    if (res?.data?.fullScript || res?.data?.hook) {
+    if (typeof res?.data === 'string' && res.data.trim()) {
+      const fullScript = res.data.trim()
+      const lines = fullScript.split(/\n+/).filter((l) => l.trim())
+      return {
+        hook: lines[0] || fullScript,
+        problem: lines[1] || '',
+        solution: lines.slice(2, -1).join('\n') || fullScript,
+        cta: lines[lines.length - 1] || payload.keyOffer,
+        fullScript,
+      }
+    }
+    if (res?.data && typeof res.data === 'object' && (res.data.fullScript || res.data.hook)) {
       return {
         hook: res.data.hook || '',
         problem: res.data.problem || '',
@@ -625,6 +662,9 @@ export async function createCustomerTicket(payload: {
   priority?: string
   phone?: string
   phoneNumber?: string
+  latitude?: number
+  longitude?: number
+  locationAddress?: string
 }): Promise<{ ticketNumber: string; success: boolean }> {
   const phoneVal = (payload.phoneNumber || payload.phone || '').trim()
   const emailVal = (payload.email || '').trim()
@@ -643,6 +683,9 @@ export async function createCustomerTicket(payload: {
     body.phoneNumber = phoneVal
     body.phone = phoneVal
   }
+  if (typeof payload.latitude === 'number') body.latitude = payload.latitude
+  if (typeof payload.longitude === 'number') body.longitude = payload.longitude
+  if (payload.locationAddress?.trim()) body.locationAddress = payload.locationAddress.trim()
 
   const res = await apiRequest<{ success?: boolean; data?: { ticketNumber: string } | string; message?: string }>(
     `/api/help-center/tickets/create_ticket`,
@@ -733,6 +776,9 @@ export async function createCustomerTicketWithAttachments(payload: {
   businessName?: string
   smsbCustomerId?: number | null
   termsAccepted: boolean
+  latitude?: number
+  longitude?: number
+  locationAddress?: string
   files?: File[]
 }): Promise<CreateTicketWithAttachmentsResult> {
   if (payload.departmentId === '' || payload.departmentId == null) {
@@ -750,6 +796,9 @@ export async function createCustomerTicketWithAttachments(payload: {
   if (payload.phoneNumber?.trim()) ticket.phoneNumber = payload.phoneNumber.trim()
   if (payload.businessName?.trim()) ticket.businessName = payload.businessName.trim()
   if (payload.smsbCustomerId != null) ticket.smsbCustomerId = payload.smsbCustomerId
+  if (typeof payload.latitude === 'number') ticket.latitude = payload.latitude
+  if (typeof payload.longitude === 'number') ticket.longitude = payload.longitude
+  if (payload.locationAddress?.trim()) ticket.locationAddress = payload.locationAddress.trim()
 
   const fd = new FormData()
   // The 'ticket' part must be sent as application/json for Spring's @RequestPart

@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
   const helpCenterUrl = (
     env.HELP_CENTER_URL ||
     env.VITE_HELP_CENTER_URL ||
-    'https://displace-cupcake-aqueduct.ngrok-free.dev'
+    'http://localhost:9092'
   ).trim().replace(/\/$/, '')
 
   return {

@@ -874,20 +874,12 @@ const customerGenerateOfferRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/ai-service/generate-offer',
   component: CustomerGenerateOfferPage,
-  // Bug list: hidden from customers for now.
-  beforeLoad: () => {
-    throw redirect({ to: '/customers/ai-service', replace: true })
-  },
 })
 
 const customerMetaAdsScriptRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/ai-service/meta-ads-script',
   component: CustomerMetaAdsScriptPage,
-  // Bug list: hidden from customers for now.
-  beforeLoad: () => {
-    throw redirect({ to: '/customers/ai-service', replace: true })
-  },
 })
 
 const customerHelpSupportRoute = createRoute({
