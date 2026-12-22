@@ -57,7 +57,7 @@ export const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
   };
 
   return (
-    <div className={cn("w-full max-w-[560px] bg-white rounded-2xl p-4 border border-gray-100 shadow-[0_2px_12px_-3px_rgba(0,0,0,0.06)] font-sans", className)}>
+    <div className={cn("w-full min-w-0 max-w-none bg-white rounded-2xl p-4 sm:p-6 border border-gray-100 shadow-[0_2px_12px_-3px_rgba(0,0,0,0.06)] font-sans", className)}>
       
       {/* --- Header --- */}
       <div className="flex justify-between items-center mb-4">
