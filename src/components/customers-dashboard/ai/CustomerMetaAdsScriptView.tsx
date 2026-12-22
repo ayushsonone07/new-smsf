@@ -1,373 +1,480 @@
-import React, { useState } from 'react'
-import { generateMetaAdsScriptAi } from '../api/customer-features.api'
-import { useCustomerSession } from '../../../features/customers/hooks/useCustomerSession'
+import { useMemo, useState, type FormEvent } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  Copy,
+  Loader2,
   Megaphone,
   Sparkles,
-  Copy,
-  Check,
-  Loader2,
-  ArrowLeft,
 } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { generateMetaAdsScriptAi } from '../api/customer-features.api'
+import { parseMetaAdsScript } from './aiOutputParsers'
+import { useCustomerSession } from '../../../features/customers/hooks/useCustomerSession'
+import './ai-tools.css'
+
+const TONES = [
+  { value: 'WARM & FRIENDLY', label: 'Warm & Friendly' },
+  { value: 'URGENT & EXCITING', label: 'Urgent & Exciting' },
+  { value: 'PREMIUM & ASPIRATIONAL', label: 'Premium & Aspirational' },
+]
+
+const LANGUAGES = [
+  { value: 'HINGLISH', label: 'Hinglish' },
+  { value: 'ENGLISH', label: 'English' },
+  { value: 'HINDI', label: 'Pure Hindi' },
+  { value: 'MARATHI', label: 'Marathi' },
+  { value: 'TAMIL', label: 'Tamil' },
+  { value: 'TELUGU', label: 'Telugu' },
+  { value: 'KANNADA', label: 'Kannada' },
+  { value: 'MALAYALAM', label: 'Malayalam' },
+  { value: 'BENGALI', label: 'Bengali' },
+  { value: 'GUJARATI', label: 'Gujarati' },
+  { value: 'PUNJABI', label: 'Punjabi' },
+  { value: 'ODIA', label: 'Odia' },
+  { value: 'URDU', label: 'Urdu' },
+  { value: 'ASSAMESE', label: 'Assamese' },
+]
+
+const SPEAKER_TYPES = [
+  { value: '', label: 'Auto (based on gender)' },
+  { value: 'FOUNDER HIMSELF', label: 'Founder himself' },
+  { value: 'FEMALE MODEL', label: 'Female model' },
+  { value: 'MALE MODEL', label: 'Male model' },
+]
 
 export function CustomerMetaAdsScriptView() {
   const navigate = useNavigate()
   const { session } = useCustomerSession()
 
   const [businessName, setBusinessName] = useState(session?.company || session?.name || '')
-  const [businessCategory, setBusinessCategory] = useState('Digital Agency / Retail')
-  const [language, setLanguage] = useState<'English' | 'Hindi' | 'Hinglish'>('Hinglish')
-  const [mainProblem, setMainProblem] = useState('Not getting enough high-paying local customers')
-  const [keyOffer, setKeyOffer] = useState('Free 1-on-1 strategy call + 25% discount')
+  const [businessType, setBusinessType] = useState('')
+  const [city, setCity] = useState('')
+  const [targetCustomer, setTargetCustomer] = useState('')
+  const [speakerGender, setSpeakerGender] = useState<'MALE' | 'FEMALE'>('FEMALE')
+  const [speakerType, setSpeakerType] = useState('')
+  const [coreService, setCoreService] = useState('')
+  const [offer, setOffer] = useState('')
+  const [tonePreference, setTonePreference] = useState(TONES[0].value)
+  const [language, setLanguage] = useState('HINGLISH')
+  const [usp, setUsp] = useState('')
+  const [competitorPain, setCompetitorPain] = useState('')
 
-  const [scriptResult, setScriptResult] = useState<{
-    hook: string
-    problem: string
-    solution: string
-    cta: string
-    fullScript: string
-  } | null>(null)
+  const [rawResult, setRawResult] = useState('')
   const [loading, setLoading] = useState(false)
-  const [copiedSection, setCopiedSection] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
-  const handleGenerate = async (e: React.FormEvent) => {
+  const parsed = useMemo(() => parseMetaAdsScript(rawResult), [rawResult])
+
+  const handleGenerate = async (e: FormEvent) => {
     e.preventDefault()
-    if (!businessName.trim()) return
+    if (
+      !businessName.trim() ||
+      !businessType.trim() ||
+      !city.trim() ||
+      !targetCustomer.trim() ||
+      !coreService.trim() ||
+      !offer.trim()
+    ) {
+      setError('Please fill in all required business details.')
+      return
+    }
+
     setLoading(true)
+    setError(null)
     try {
-      const res = await generateMetaAdsScriptAi({
-        businessName: businessName.trim(),
-        businessCategory: businessCategory.trim(),
+      const result = await generateMetaAdsScriptAi({
+        businessName,
+        businessType,
+        city,
+        targetCustomer,
+        speakerGender,
+        speakerType,
+        coreService,
+        offer,
+        tonePreference,
         language,
-        mainProblem: mainProblem.trim(),
-        keyOffer: keyOffer.trim(),
+        usp,
+        competitorPain,
       })
-      setScriptResult(res)
+      setRawResult(result)
+    } catch (err) {
+      setRawResult('')
+      setError(
+        err instanceof Error ? err.message : 'Could not generate the ad script. Please try again.',
+      )
     } finally {
       setLoading(false)
     }
   }
 
-  const handleCopy = (text: string, section: string) => {
-    navigator.clipboard.writeText(text)
-    setCopiedSection(section)
-    setTimeout(() => setCopiedSection(null), 2000)
+  const handleCopy = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedKey(key)
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? null : current)), 2000)
+    } catch {
+      setError('Could not copy to clipboard. Please select and copy the text manually.')
+    }
   }
 
+  const notesText = parsed.directorsNote.map((note) => `- ${note}`).join('\n')
+  const hooksText = parsed.hookVariants.map((hook, idx) => `${idx + 1}. ${hook}`).join('\n')
+
   return (
-    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f5f8fc' }}>
-      {/* Back button */}
+    <div className="cdb-view ai-view">
       <button
+        type="button"
+        className="ai-back-btn"
         onClick={() => navigate({ to: '/customers/ai-service' })}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '6px 12px',
-          borderRadius: '6px',
-          border: '1px solid #cfd9e6',
-          background: '#ffffff',
-          color: '#3d4b5f',
-          fontSize: '12px',
-          fontWeight: 600,
-          cursor: 'pointer',
-          marginBottom: '20px',
-        }}
       >
         <ArrowLeft size={14} /> Back to AI Tools
       </button>
 
-      {/* Header */}
-      <div style={{ marginBottom: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-          <div
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '8px',
-              background: '#d3e2fd',
-              color: '#2563eb',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+      <div className="ai-head">
+        <div className="ai-head-title-row">
+          <div className="ai-head-icon" style={{ background: '#d3e2fd', color: '#2563eb' }}>
             <Megaphone size={18} />
           </div>
-          <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f1b2d', margin: 0 }}>
-            Meta & Reel Ad Script Generator
-          </h1>
+          <h1>Meta &amp; Reel Ad Script Generator</h1>
         </div>
-        <p style={{ margin: 0, fontSize: '13px', color: '#5f6f84' }}>
-          Craft high-converting 60-second direct-to-camera ad scripts formatted with hook, problem, solution & call to action
+        <p>
+          Create a 66-second direct-to-camera ad script with hook, problem, solution, offer and CTA,
+          plus director&apos;s notes and hook variants.
         </p>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: scriptResult ? 'minmax(320px, 380px) 1fr' : '1fr',
-          gap: '24px',
-          alignItems: 'start',
-        }}
-      >
-        {/* Form Card */}
-        <form
-          onSubmit={handleGenerate}
-          style={{
-            background: '#ffffff',
-            borderRadius: '14px',
-            border: '1px solid #e3e9f2',
-            padding: '24px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-          }}
-        >
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+      <div className={`ai-tools-grid ${rawResult || loading ? 'has-results' : ''}`}>
+        <form className="ai-card ai-form-card" onSubmit={handleGenerate}>
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="ads-business-name">
               Business Name
             </label>
             <input
+              id="ads-business-name"
               type="text"
               required
+              maxLength={120}
+              className="ai-input"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="e.g. Apex Dental Clinic"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
+              placeholder="e.g. Glow Beauty Studio"
             />
           </div>
 
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-              Business Category
+          <div className="ai-field-row">
+            <div className="ai-field">
+              <label className="ai-label" htmlFor="ads-business-type">
+                Business Type
+              </label>
+              <input
+                id="ads-business-type"
+                type="text"
+                required
+                maxLength={80}
+                className="ai-input"
+                value={businessType}
+                onChange={(e) => setBusinessType(e.target.value)}
+                placeholder="e.g. Salon, Gym, Clinic"
+              />
+            </div>
+
+            <div className="ai-field">
+              <label className="ai-label" htmlFor="ads-city">
+                City
+              </label>
+              <input
+                id="ads-city"
+                type="text"
+                required
+                maxLength={80}
+                className="ai-input"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Jabalpur"
+              />
+            </div>
+          </div>
+
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="ads-target-customer">
+              Target Customer
             </label>
             <input
+              id="ads-target-customer"
               type="text"
               required
-              value={businessCategory}
-              onChange={(e) => setBusinessCategory(e.target.value)}
-              placeholder="e.g. Dentist, Gym, Fashion, Consulting"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
+              maxLength={200}
+              className="ai-input"
+              value={targetCustomer}
+              onChange={(e) => setTargetCustomer(e.target.value)}
+              placeholder="e.g. Working women aged 25-40"
             />
           </div>
 
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-              Script Language
-            </label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {(['Hinglish', 'English', 'Hindi'] as const).map((lang) => (
+          <div className="ai-field">
+            <span className="ai-label">Speaker Gender</span>
+            <div className="ai-segmented" role="group" aria-label="Speaker gender">
+              {(['FEMALE', 'MALE'] as const).map((gender) => (
                 <button
-                  key={lang}
+                  key={gender}
                   type="button"
-                  onClick={() => setLanguage(lang)}
-                  style={{
-                    flex: 1,
-                    padding: '8px',
-                    borderRadius: '6px',
-                    border: '1px solid #cfd9e6',
-                    background: language === lang ? '#0f1b2d' : '#ffffff',
-                    color: language === lang ? '#ffffff' : '#3d4b5f',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className={`ai-segmented-btn ${speakerGender === gender ? 'is-active' : ''}`}
+                  aria-pressed={speakerGender === gender}
+                  onClick={() => setSpeakerGender(gender)}
                 >
-                  {lang}
+                  {gender === 'FEMALE' ? 'Female' : 'Male'}
                 </button>
               ))}
             </div>
           </div>
 
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-              Customer Problem / Pain Point
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="ads-speaker-type">
+              Speaker Type
             </label>
-            <textarea
-              rows={2}
-              required
-              value={mainProblem}
-              onChange={(e) => setMainProblem(e.target.value)}
-              placeholder="e.g. Spending on ads with zero sales"
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-                resize: 'vertical',
-              }}
-            />
+            <select
+              id="ads-speaker-type"
+              className="ai-select"
+              value={speakerType}
+              onChange={(e) => setSpeakerType(e.target.value)}
+            >
+              {SPEAKER_TYPES.map((type) => (
+                <option key={type.value || 'auto'} value={type.value}>
+                  {type.label}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-              Key Offer / Call To Action
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="ads-core-service">
+              Core Service to Highlight
             </label>
             <input
+              id="ads-core-service"
               type="text"
               required
-              value={keyOffer}
-              onChange={(e) => setKeyOffer(e.target.value)}
-              placeholder="e.g. Get 50% Off First Visit"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
+              maxLength={200}
+              className="ai-input"
+              value={coreService}
+              onChange={(e) => setCoreService(e.target.value)}
+              placeholder="e.g. Hydra Facial"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: '11px',
-              borderRadius: '8px',
-              border: 'none',
-              background: '#0f1b2d',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-            }}
-          >
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="ads-offer">
+              Offer to Feature
+            </label>
+            <input
+              id="ads-offer"
+              type="text"
+              required
+              maxLength={200}
+              className="ai-input"
+              value={offer}
+              onChange={(e) => setOffer(e.target.value)}
+              placeholder="e.g. 30% off first visit"
+            />
+          </div>
+
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="ads-tone">
+              Tone Preference
+            </label>
+            <select
+              id="ads-tone"
+              className="ai-select"
+              value={tonePreference}
+              onChange={(e) => setTonePreference(e.target.value)}
+            >
+              {TONES.map((tone) => (
+                <option key={tone.value} value={tone.value}>
+                  {tone.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="ads-language">
+              Script Language
+            </label>
+            <select
+              id="ads-language"
+              className="ai-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              {LANGUAGES.map((lang) => (
+                <option key={lang.value} value={lang.value}>
+                  {lang.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <details className="ai-optional">
+            <summary>Optional details (USP, competitor pain)</summary>
+            <div className="ai-optional-body">
+              <div className="ai-field">
+                <label className="ai-label" htmlFor="ads-usp">
+                  USP / Signature Line
+                </label>
+                <input
+                  id="ads-usp"
+                  type="text"
+                  maxLength={200}
+                  className="ai-input"
+                  value={usp}
+                  onChange={(e) => setUsp(e.target.value)}
+                  placeholder="e.g. Glow that lasts"
+                />
+              </div>
+
+              <div className="ai-field">
+                <label className="ai-label" htmlFor="ads-competitor-pain">
+                  Competitor Pain to Reference
+                </label>
+                <input
+                  id="ads-competitor-pain"
+                  type="text"
+                  maxLength={200}
+                  className="ai-input"
+                  value={competitorPain}
+                  onChange={(e) => setCompetitorPain(e.target.value)}
+                  placeholder="e.g. Local salons make you wait 3 hours"
+                />
+              </div>
+            </div>
+          </details>
+
+          <button type="submit" className="ai-submit" disabled={loading}>
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
             {loading ? 'Generating Script...' : 'Generate Ad Script'}
           </button>
+
+          {error ? (
+            <div className="ai-error" role="alert">
+              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>{error}</span>
+            </div>
+          ) : null}
         </form>
 
-        {/* Script Output Column */}
-        {scriptResult && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div
-              style={{
-                background: '#ffffff',
-                borderRadius: '14px',
-                border: '1px solid #e3e9f2',
-                padding: '24px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-                <div>
-                  <h3 style={{ margin: '0 0 2px 0', fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>
-                    Complete Script Breakdown
-                  </h3>
-                  <span style={{ fontSize: '12px', color: '#5f6f84' }}>Language: {language} · Duration ~60 sec</span>
-                </div>
-
-                <button
-                  onClick={() => handleCopy(scriptResult.fullScript, 'full')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid #cfd9e6',
-                    background: copiedSection === 'full' ? '#e6f4f7' : '#ffffff',
-                    color: copiedSection === 'full' ? '#0e7490' : '#0f1b2d',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {copiedSection === 'full' ? <Check size={14} /> : <Copy size={14} />}
-                  {copiedSection === 'full' ? 'Full Script Copied' : 'Copy Entire Script'}
-                </button>
+        {loading ? (
+          <div className="ai-loading-card">
+            <Loader2 size={18} className="animate-spin" />
+            <span>Writing your direct-to-camera ad script...</span>
+          </div>
+        ) : rawResult ? (
+          <div className="ai-results">
+            <div className="ai-results-head">
+              <div>
+                <h2>Your Ad Script</h2>
+                <span className="ai-results-hint">
+                  {LANGUAGES.find((lang) => lang.value === language)?.label ?? language} ·{' '}
+                  {TONES.find((tone) => tone.value === tonePreference)?.label ?? tonePreference}
+                </span>
               </div>
-
-              {/* Sections */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                {/* 1. Hook */}
-                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#4338ca', textTransform: 'uppercase' }}>
-                      1. The Hook (0-5s)
-                    </span>
-                    <button
-                      onClick={() => handleCopy(scriptResult.hook, 'hook')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'hook' ? '#0e7490' : '#8a99ae' }}
-                    >
-                      {copiedSection === 'hook' ? <Check size={12} /> : <Copy size={12} />}
-                    </button>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#0f1b2d', fontWeight: 600 }}>{scriptResult.hook}</p>
-                </div>
-
-                {/* 2. Problem */}
-                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#3b82f6', textTransform: 'uppercase' }}>
-                      2. The Pain Point & Agitation (5-20s)
-                    </span>
-                    <button
-                      onClick={() => handleCopy(scriptResult.problem, 'problem')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'problem' ? '#0e7490' : '#8a99ae' }}
-                    >
-                      {copiedSection === 'problem' ? <Check size={12} /> : <Copy size={12} />}
-                    </button>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#3d4b5f' }}>{scriptResult.problem}</p>
-                </div>
-
-                {/* 3. Solution */}
-                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase' }}>
-                      3. The Solution & Proof (20-45s)
-                    </span>
-                    <button
-                      onClick={() => handleCopy(scriptResult.solution, 'solution')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'solution' ? '#0e7490' : '#8a99ae' }}
-                    >
-                      {copiedSection === 'solution' ? <Check size={12} /> : <Copy size={12} />}
-                    </button>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#3d4b5f' }}>{scriptResult.solution}</p>
-                </div>
-
-                {/* 4. CTA */}
-                <div style={{ background: '#f5f8fc', borderRadius: '10px', padding: '14px', border: '1px solid #e3e9f2' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#0e7490', textTransform: 'uppercase' }}>
-                      4. Call to Action (45-60s)
-                    </span>
-                    <button
-                      onClick={() => handleCopy(scriptResult.cta, 'cta')}
-                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedSection === 'cta' ? '#0e7490' : '#8a99ae' }}
-                    >
-                      {copiedSection === 'cta' ? <Check size={12} /> : <Copy size={12} />}
-                    </button>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#0f1b2d', fontWeight: 600 }}>{scriptResult.cta}</p>
-                </div>
-              </div>
+              <button
+                type="button"
+                className={`ai-copy-btn ${copiedKey === 'full' ? 'is-copied' : ''}`}
+                onClick={() => void handleCopy(rawResult, 'full')}
+              >
+                {copiedKey === 'full' ? <Check size={12} /> : <Copy size={12} />}
+                {copiedKey === 'full' ? 'Full Script Copied' : 'Copy Entire Script'}
+              </button>
             </div>
+
+            <div className="ai-script-card">
+              {parsed.script ? (
+                <div className="ai-script-block">
+                  <div className="ai-script-block-head">
+                    <span className="ai-script-block-label">Spoken Script (max 66 sec)</span>
+                    <button
+                      type="button"
+                      className="ai-icon-btn"
+                      aria-label="Copy spoken script"
+                      title="Copy spoken script"
+                      onClick={() => void handleCopy(parsed.script, 'script')}
+                    >
+                      {copiedKey === 'script' ? <Check size={13} /> : <Copy size={13} />}
+                    </button>
+                  </div>
+                  <p className="ai-script-text">{parsed.script}</p>
+                </div>
+              ) : null}
+
+              {parsed.directorsNote.length > 0 ? (
+                <div className="ai-script-block">
+                  <div className="ai-script-block-head">
+                    <span className="ai-script-block-label">Director&apos;s Note</span>
+                    <button
+                      type="button"
+                      className="ai-icon-btn"
+                      aria-label="Copy director's note"
+                      title="Copy director's note"
+                      onClick={() => void handleCopy(notesText, 'notes')}
+                    >
+                      {copiedKey === 'notes' ? <Check size={13} /> : <Copy size={13} />}
+                    </button>
+                  </div>
+                  <ul className="ai-notes-list">
+                    {parsed.directorsNote.map((note, idx) => (
+                      <li key={idx}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {parsed.hookVariants.length > 0 ? (
+                <div className="ai-script-block">
+                  <div className="ai-script-block-head">
+                    <span className="ai-script-block-label">Hook Variants</span>
+                    <button
+                      type="button"
+                      className="ai-icon-btn"
+                      aria-label="Copy hook variants"
+                      title="Copy hook variants"
+                      onClick={() => void handleCopy(hooksText, 'hooks')}
+                    >
+                      {copiedKey === 'hooks' ? <Check size={13} /> : <Copy size={13} />}
+                    </button>
+                  </div>
+                  <div className="ai-hook-list">
+                    {parsed.hookVariants.map((hook, idx) => {
+                      const key = `hook-${idx}`
+                      return (
+                        <div className="ai-hook-item" key={key}>
+                          <p>
+                            {idx + 1}. {hook}
+                          </p>
+                          <button
+                            type="button"
+                            className="ai-icon-btn"
+                            aria-label={`Copy hook variant ${idx + 1}`}
+                            title="Copy hook"
+                            onClick={() => void handleCopy(hook, key)}
+                          >
+                            {copiedKey === key ? <Check size={13} /> : <Copy size={13} />}
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="ai-empty-card">
+            <strong>Your ad script will appear here.</strong> Fill in your business details and the
+            AI will write a 66-second script with a hook, body, offer, CTA, director&apos;s note and
+            alternate hooks.
           </div>
         )}
       </div>

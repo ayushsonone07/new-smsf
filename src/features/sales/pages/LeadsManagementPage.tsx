@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { PageTabs } from '../../../components/ui/PageTabs'
 import { createPortal } from 'react-dom'
 import {
@@ -22,6 +23,7 @@ import {
   ChevronDown,
   RotateCcw,
   Clock,
+  ClipboardCheck,
 } from 'lucide-react'
 import {
   getLeads,
@@ -49,6 +51,10 @@ import {
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
 import { SalesSummaryView } from '../components/SalesSummaryView'
+import { SalesAuditView } from '../components/SalesAuditView'
+import { SalesAuditModal } from '../components/SalesAuditModal'
+import { AuditStatusBadge } from '../components/SalesAuditResult'
+import { fetchLatestAudits, isAuditRunning } from '../../../api/sales-audit.api'
 import { LeadCustomerCell } from '../components/LeadCustomerCell'
 import { CustomerPaymentView } from '../../payment/components/CustomerPaymentView'
 import { ScrollableSelect } from '../../../components/ui/ScrollableSelect'
@@ -974,13 +980,14 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
 }
 
 export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {}) {
-  const [activeMainTab, setActiveMainTab] = useState<'leads' | 'summary' | 'payments'>(() => {
+  const [activeMainTab, setActiveMainTab] = useState<'leads' | 'summary' | 'payments' | 'audit'>(() => {
     if (initialTab) return initialTab
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const t = params.get('tab')?.toLowerCase()
       if (t === 'summary' || t === 'sales-summary') return 'summary'
       if (t === 'payments' || t === 'payment') return 'payments'
+      if (t === 'audit') return 'audit'
       if (window.location.pathname.includes('payment')) return 'payments'
       if (window.location.pathname.includes('sales-summary')) return 'summary'
     }
@@ -1086,6 +1093,23 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const [selectedLeadForPayment, setSelectedLeadForPayment] = useState<LeadInfo | null>(null)
   const [buyPlanModalOpen, setBuyPlanModalOpen] = useState(false)
   const [selectedLeadForBuyPlan, setSelectedLeadForBuyPlan] = useState<LeadInfo | null>(null)
+  const [auditLead, setAuditLead] = useState<{ id: string; name: string } | null>(null)
+  const leadIds = useMemo(() => leads.map((lead) => lead.leadId), [leads])
+  // Refused (403) for departments outside sales: they simply do not get the audit column and tab.
+  const { data: latestAudits } = useQuery({
+    queryKey: ['sales-audit', 'latest', leadIds],
+    queryFn: () => fetchLatestAudits(leadIds),
+    enabled: activeMainTab === 'leads',
+    retry: false,
+    placeholderData: (previous) => previous,
+    refetchInterval: (query) => (query.state.data?.some(isAuditRunning) ? 10_000 : false),
+  })
+  const auditByLead = useMemo(
+    () => new Map((latestAudits ?? []).map((audit) => [audit.leadId, audit])),
+    [latestAudits],
+  )
+  const showAudit = latestAudits !== undefined || activeMainTab === 'audit'
+  const tableColumns = showAudit ? 9 : 8
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
   const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
 
@@ -1389,11 +1413,15 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           { value: 'leads', label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> },
           { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
           { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
+          ...(showAudit
+            ? [{ value: 'audit' as const, label: 'Sales Audit', icon: <ClipboardCheck className="w-4 h-4" /> }]
+            : []),
         ]}
       />
 
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
+      {activeMainTab === 'audit' && <SalesAuditView />}
 
       {activeMainTab === 'leads' && (
         <section className="content-card admin-customers-card border border-slate-200/80 rounded-2xl bg-white shadow-xs overflow-visible">
@@ -1657,6 +1685,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                   <th className="py-3 px-4 min-w-[220px]">CUSTOMER</th>
                   <th className="py-3 px-4 min-w-[110px]">FUNNEL TYPE</th>
                   <th className="py-3 px-4 min-w-[120px]">STATUS</th>
+                  {showAudit && <th className="py-3 px-4 min-w-[130px] text-center">SALES AUDIT</th>}
                   <th className="py-3 px-4 min-w-[140px]">ASSIGNED REP</th>
                   <th className="py-3 px-4 min-w-[120px] text-center">PAYMENT</th>
                   <th className="py-3 px-4 min-w-[135px] text-center">PLAN</th>
@@ -1666,14 +1695,14 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
               <tbody>
                 {loading && !refreshing ? (
                   <tr>
-                    <td colSpan={8} className="py-16 text-center text-slate-400">
+                    <td colSpan={tableColumns} className="py-16 text-center text-slate-400">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
                       <span>Loading leads data...</span>
                     </td>
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center">
+                    <td colSpan={tableColumns} className="py-12 text-center">
                       <div className="max-w-md mx-auto p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl">
                         <p className="font-semibold text-xs mb-1">Failed to fetch leads</p>
                         <p className="text-xs text-rose-600 mb-2">{error}</p>
@@ -1689,7 +1718,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                   </tr>
                 ) : leads.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-16 text-center">
+                    <td colSpan={tableColumns} className="py-16 text-center">
                       <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
                         <FileSpreadsheet className="w-6 h-6" />
                       </div>
@@ -1766,6 +1795,24 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                             {displayStatus}
                           </button>
                         </td>
+
+                        {/* One transcript per lead: add it, then only view its result */}
+                        {showAudit && (
+                          <td className="py-3 px-4 text-center">
+                            <div className="inline-flex flex-col items-center gap-1.5">
+                              {auditByLead.has(lead.leadId) && (
+                                <AuditStatusBadge audit={auditByLead.get(lead.leadId)!} />
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setAuditLead({ id: lead.leadId, name: customerInfo.name })}
+                                className="inline-flex items-center px-3 py-1 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-600 transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                {auditByLead.has(lead.leadId) ? 'View result' : 'Add transcript'}
+                              </button>
+                            </div>
+                          </td>
+                        )}
 
                         {/* Assigned Rep */}
                         <td className="py-3 px-4">
@@ -2071,6 +2118,14 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
             showToast('Sales status updated successfully!', 'success')
             void fetchLeadsData()
           }}
+        />
+      )}
+
+      {auditLead && (
+        <SalesAuditModal
+          leadId={auditLead.id}
+          leadName={auditLead.name}
+          onClose={() => setAuditLead(null)}
         />
       )}
 

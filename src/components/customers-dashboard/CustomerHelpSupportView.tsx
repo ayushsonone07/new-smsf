@@ -255,61 +255,6 @@ export function parseActiveTicketError(msg?: string): ActiveTicketError | null {
   return null
 }
 
-// ─── SVG Donut Chart ──────────────────────────────────────────────────────────
-function DeptDonutChart({ data }: { data: { name: string; count: number; color: string }[] }) {
-  const total = data.reduce((acc, curr) => acc + curr.count, 0)
-  const size = 130
-  const strokeWidth = 16
-  const center = size / 2
-  const radius = center - strokeWidth
-  const circumference = 2 * Math.PI * radius
-
-  let accumulatedOffset = 0
-
-  if (total === 0) {
-    return (
-      <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-          <circle cx={center} cy={center} r={radius} stroke="#e3e9f2" strokeWidth={strokeWidth} fill="transparent" />
-        </svg>
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600 }}>No tickets</span>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={center} cy={center} r={radius} stroke="#eff3f8" strokeWidth={strokeWidth} fill="transparent" />
-        {data.map((item, idx) => {
-          const sliceLength = (item.count / total) * circumference
-          const strokeDashoffset = -accumulatedOffset
-          accumulatedOffset += sliceLength
-          return (
-            <circle
-              key={idx}
-              cx={center}
-              cy={center}
-              r={radius}
-              stroke={item.color}
-              strokeWidth={strokeWidth}
-              strokeDasharray={`${sliceLength} ${circumference - sliceLength}`}
-              strokeDashoffset={strokeDashoffset}
-              fill="transparent"
-            />
-          )
-        })}
-      </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-        <span style={{ fontSize: '20px', fontWeight: 800, color: '#0f1b2d', lineHeight: 1 }}>{total}</span>
-        <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600, marginTop: '2px' }}>Tickets</span>
-      </div>
-    </div>
-  )
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN COMPONENT
 // ─────────────────────────────────────────────────────────────────────────────
@@ -726,13 +671,6 @@ export function CustomerHelpSupportView() {
   const monthlyUsed = summary?.monthlyUsed ?? ticketsList.length
   const effectiveRemaining = summary?.monthlyRemaining ?? Math.max(0, monthlyLimit - monthlyUsed)
 
-  const getZone = (remaining: number) => {
-    if (remaining >= 7) return { text: '#0e7490', bg: '#0e7490' }
-    if (remaining >= 4) return { text: '#60a5fa', bg: '#60a5fa' }
-    return { text: '#4338ca', bg: '#4338ca' }
-  }
-  const zone = getZone(effectiveRemaining)
-
   // ─── KPI Strip Counts ──────────────────────────────────────────────────────
   const statusCounts = summary?.statusCounts || {}
   const totalCount = summary?.totalCount ?? totalRecords
@@ -742,16 +680,8 @@ export function CustomerHelpSupportView() {
   const resolvedCount =
     statusCounts.RESOLVED ?? ticketsList.filter((t) => ['RESOLVED', 'CLOSED'].includes((t.status || '').toUpperCase())).length
   const closedCount = statusCounts.CLOSED ?? ticketsList.filter((t) => (t.status || '').toUpperCase() === 'CLOSED').length
-
-  // Distinct departments
-  const distinctDeptsCount = useMemo(() => {
-    const s = new Set<string>()
-    ticketsList.forEach((t) => {
-      const d = ticketDetailsMap[t.ticketNumber]?.department?.name || t.departmentName
-      if (d) s.add(d)
-    })
-    return Math.max(1, s.size)
-  }, [ticketsList, ticketDetailsMap])
+  const hasTickets = totalCount > 0 || ticketsList.length > 0
+  const showTicketsSection = loading || hasTickets
 
   // ─── Analytics: By Department & Priority Mix ──────────────────────────────
   const departmentChartData = useMemo(() => {
@@ -792,21 +722,12 @@ export function CustomerHelpSupportView() {
   }, [ticketsList, ticketDetailsMap])
 
   return (
-    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f5f8fc', color: '#0f1b2d' }}>
+    <div className="hs-page cdb-view min-h-[calc(100dvh-64px)] bg-[#f6f8fb] text-[#111c33]">
       {/* Embedded CSS matching SMSF 1:1 */}
       <style>{`
-        .kpi-card { transition: all .2s ease; }
-        .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -12px rgba(30,64,175,.18); }
-        .chart-card { background: #fff; border-radius: 16px; border: 1px solid #e3e9f2; }
-        .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
-        .pill-medium { background: #dbe7fd; color: #1e4fa8; }
-        .pill-high { background: #e0e3fb; color: #3730a3; }
-        .pill-low { background: #eff3f8; color: #4a5a6f; }
-        .pill-resolved { background: #cfe9ef; color: #155e75; }
-        .pill-waiting { background: #eaf1fe; color: #1d4ed8; }
-        .pill-open { background: #d3e2fd; color: #1d4ed8; }
-        .pill-closed { background: #eff3f8; color: #4a5a6f; }
-        .pill-progress { background: #dbe7fd; color: #1e4fa8; }
+        .chart-card { background: #fff; border-radius: 12px; border: 1px solid #e3e8f0; }
+        .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1; background: #fff3d6; color: #7a4b00; }
+        .pill-medium, .pill-high, .pill-low, .pill-resolved, .pill-waiting, .pill-open, .pill-closed, .pill-progress { background: #fff3d6; color: #7a4b00; }
         .dept-tag { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 3px 9px; border-radius: 6px; }
         .dept-ads { background: #eef0fd; color: #3730a3; }
         .dept-auto { background: #e6f4f7; color: #155e75; }
@@ -843,384 +764,139 @@ export function CustomerHelpSupportView() {
         </div>
       )}
 
-      {/* ══════ HERO BANNER ══════ */}
-      <div
-        style={{
-          position: 'relative',
-          overflow: 'hidden',
-          borderRadius: '16px',
-          background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #1d4ed8 100%)',
-          padding: '24px 28px',
-          boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.25)',
-          color: '#ffffff',
-          marginBottom: '24px',
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            top: '-64px',
-            right: '-40px',
-            width: '256px',
-            height: '256px',
-            borderRadius: '50%',
-            background: 'rgba(255, 255, 255, 0.1)',
-            filter: 'blur(48px)',
-            pointerEvents: 'none',
-          }}
-        />
+      {/* ══════ PAGE HEADER ══════ */}
+      <div className="mb-4 flex flex-col gap-4 min-[701px]:mb-6 min-[701px]:flex-row min-[701px]:items-center min-[701px]:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-[28px] [font-weight:700] leading-tight text-[#111c33]">Help &amp; Support</h1>
+          <p className="mt-1 text-[14px] text-[#56627a]">Raise a ticket and follow its progress.</p>
+        </div>
 
-        <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
-          <div>
-            <span
-              style={{
-                display: 'inline-block',
-                fontSize: '11px',
-                fontWeight: 700,
-                letterSpacing: '0.1em',
-                color: '#d3e2fd',
-                background: 'rgba(255, 255, 255, 0.15)',
-                padding: '4px 10px',
-                borderRadius: '999px',
-                marginBottom: '8px',
-                textTransform: 'uppercase',
-              }}
-            >
-              MBG CARD
+        <div className="flex flex-col gap-3 min-[701px]:flex-row min-[701px]:flex-wrap min-[701px]:items-center">
+          <button
+            onClick={() => {
+              setCreateGeneralError(null)
+              setCreateOpen(true)
+            }}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1d4ed8] px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1e40af] min-[701px]:w-auto"
+          >
+            <Plus size={16} /> Create new ticket
+          </button>
+
+          <button
+            onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e3e8f0] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111c33] transition hover:bg-[#f6f8fb] min-[701px]:w-auto"
+          >
+            <Ticket size={16} /> View tickets
+          </button>
+
+          <a
+            href="tel:18001037"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e3e8f0] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111c33] transition hover:bg-[#f6f8fb] min-[701px]:w-auto"
+          >
+            <Phone size={16} /> Call 1800 1037
+          </a>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-4 min-[701px]:gap-6">
+        <section className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[18px] [font-weight:700] text-[#111c33]">
+              {effectiveRemaining} tickets left this month
+            </h2>
+            <span className="inline-flex items-center gap-1.5 text-[13px] text-[#56627a]">
+              <CalendarCheck size={15} />
+              {resetDateLabel}
             </span>
-            <h2 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 2px 0' }}>Help &amp; Support</h2>
-            <p style={{ fontSize: '13px', color: '#bcd2fb', margin: 0 }}>Raise tickets and manage your support requests.</p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <button
-              onClick={() => {
-                setCreateGeneralError(null)
-                setCreateOpen(true)
-              }}
-              style={{
-                background: '#ffffff',
-                color: '#1d4ed8',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                border: 'none',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-              }}
-            >
-              <Plus size={14} /> Create New Ticket
-            </button>
-
-            <button
-              onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(255, 255, 255, 0.15)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: '#ffffff',
-                fontSize: '12px',
-                fontWeight: 600,
-                padding: '8px 14px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                backdropFilter: 'blur(4px)',
-              }}
-            >
-              <Ticket size={14} /> View Tickets
-            </button>
-
-            <a
-              href="tel:18001037"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(255, 255, 255, 0.15)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: '#ffffff',
-                fontSize: '12px',
-                fontWeight: 600,
-                padding: '8px 14px',
-                borderRadius: '8px',
-                textDecoration: 'none',
-                backdropFilter: 'blur(4px)',
-              }}
-            >
-              <Phone size={14} /> Support: 1800 1037
-            </a>
+          <div
+            className="mt-4 grid grid-cols-10 gap-1.5"
+            role="meter"
+            aria-label={`${effectiveRemaining} of ${monthlyLimit} tickets left this month`}
+            aria-valuemin={0}
+            aria-valuemax={monthlyLimit}
+            aria-valuenow={effectiveRemaining}
+          >
+            {Array.from({ length: 10 }).map((_, i) => {
+              const isUsed = i < monthlyUsed
+              return (
+                <div
+                  key={i}
+                  className={`h-8 rounded-md transition-colors ${isUsed ? 'bg-[#e3e8f0]' : 'bg-[#1d4ed8]'}`}
+                  title={isUsed ? `Used ticket #${i + 1}` : `Available slot #${i + 1}`}
+                />
+              )
+            })}
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* ══════ MONTHLY TICKETS + KPI STRIP ROW ══════ */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '20px', marginBottom: '24px' }}>
-        {/* Monthly Tickets Widget */}
-        <div
-          className="chart-card"
-          style={{
-            padding: '20px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-              <div>
-                <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>
-                  Monthly Tickets
-                </h3>
-                <p style={{ margin: 0, fontSize: '11px', color: '#5f6f84' }}>{resetDateLabel}</p>
-              </div>
-              <CalendarCheck size={18} color="#8a99ae" />
+        <div className="grid grid-cols-3 gap-3 min-[701px]:grid-cols-5">
+          {[
+            { label: 'Total', value: totalCount },
+            { label: 'Open', value: openCount },
+            { label: 'In progress', value: inProgressCount },
+            { label: 'Resolved', value: resolvedCount },
+            { label: 'Closed', value: closedCount },
+          ].map((counter) => (
+            <div key={counter.label} className="rounded-xl border border-[#e3e8f0] bg-white px-4 py-4">
+              <span className="block text-[12px] leading-tight text-[#56627a]">{counter.label}</span>
+              <span className="mt-2 block text-[24px] [font-weight:700] leading-none text-[#111c33]">{counter.value}</span>
             </div>
-
-            {/* Big Number */}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px' }}>
-              <span style={{ fontSize: '36px', fontWeight: 800, color: zone.text, lineHeight: 1 }}>
-                {effectiveRemaining}
-              </span>
-              <span style={{ fontSize: '14px', color: '#5f6f84', fontWeight: 500 }}>remaining</span>
-            </div>
-
-            {/* 10 Segmented Slots */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px', marginBottom: '14px' }}>
-              {Array.from({ length: 10 }).map((_, i) => {
-                const isUsed = i < monthlyUsed
-                return (
-                  <div
-                    key={i}
-                    style={{
-                      height: '32px',
-                      borderRadius: '6px',
-                      background: isUsed ? '#e3e9f2' : zone.bg,
-                      transition: 'all 0.3s ease',
-                    }}
-                    title={isUsed ? `Used ticket #${i + 1}` : `Available slot #${i + 1}`}
-                  />
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Zones legend */}
-          <div style={{ paddingTop: '12px', borderTop: '1px solid #eff3f8', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#0e7490' }} />
-                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>10 → 7 remaining</span>
-              </div>
-              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Safe</span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#60a5fa' }} />
-                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>6 → 4 remaining</span>
-              </div>
-              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Low</span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#4338ca' }} />
-                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>3 → 0 remaining</span>
-              </div>
-              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Critical</span>
-            </div>
-          </div>
+          ))}
         </div>
 
-        {/* KPI Strip (6 Cards in 3x2 Grid) */}
-        <div className="cdb-stat-row-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-          {/* Total */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Ticket size={14} />
-              </div>
-            </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{totalCount}</div>
-          </div>
-
-          {/* Open */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eaf1fe', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <CircleDot size={14} />
-              </div>
-            </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{openCount}</div>
-          </div>
-
-          {/* In Progress */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>In Progress</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef4ff', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <RefreshCw size={14} />
-              </div>
-            </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{inProgressCount}</div>
-          </div>
-
-          {/* Resolved */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Resolved</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#e6f4f7', color: '#0e7490', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Check size={14} />
-              </div>
-            </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{resolvedCount}</div>
-          </div>
-
-          {/* Closed */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Closed</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Lock size={14} />
-              </div>
-            </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{closedCount}</div>
-          </div>
-
-          {/* Depts */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Depts</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef2ff', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Building2 size={14} />
-              </div>
-            </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{distinctDeptsCount}</div>
-          </div>
-        </div>
-      </div>
-
-      {/* ══════ ANALYTICS ROW (By Department + Priority Mix) ══════ */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: '20px', marginBottom: '24px' }}>
-        {/* By Department Card */}
-        <div className="chart-card" style={{ padding: '20px' }}>
-          <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>By Department</h3>
-          <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
-            Your {ticketsList.length} tickets across departments
-          </p>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-            <DeptDonutChart data={departmentChartData} />
-
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '160px', overflowY: 'auto' }}>
-              {departmentChartData.length === 0 ? (
-                <p style={{ fontSize: '12px', color: '#8a99ae', fontStyle: 'italic', margin: 0 }}>No department tickets to display</p>
-              ) : (
-                departmentChartData.map((item, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: item.color }} />
-                      <span style={{ color: '#4a5a6f', fontWeight: 600 }}>{item.name}</span>
+        {showTicketsSection && hasTickets ? (
+          <div className="grid grid-cols-1 gap-4 min-[701px]:grid-cols-2 min-[701px]:gap-6">
+            <section className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
+              <h3 className="text-[18px] [font-weight:700] text-[#111c33]">By department</h3>
+              <p className="mt-1 text-[13px] text-[#56627a]">Your {ticketsList.length} tickets across departments</p>
+              <div className="mt-4 flex flex-col gap-3">
+                {departmentChartData.length === 0 ? (
+                  <p className="text-[13px] text-[#56627a]">No department data yet.</p>
+                ) : (
+                  departmentChartData.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-3 text-[14px]">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: item.color }} />
+                        <span className="truncate font-medium text-[#111c33]">{item.name}</span>
+                      </div>
+                      <span className="shrink-0 font-semibold text-[#111c33]">{item.count}</span>
                     </div>
-                    <span style={{ fontWeight: 700, color: '#0f1b2d' }}>{item.count}</span>
+                  ))
+                )}
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
+              <h3 className="text-[18px] [font-weight:700] text-[#111c33]">By priority</h3>
+              <p className="mt-1 text-[13px] text-[#56627a]">From your {ticketsList.length} tickets</p>
+              <div className="mt-4 flex flex-col gap-3">
+                {[
+                  { label: 'High / Critical', count: priorityCounts.high },
+                  { label: 'Medium', count: priorityCounts.medium },
+                  { label: 'Low', count: priorityCounts.low },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center justify-between gap-3 text-[14px]">
+                    <span className="font-medium text-[#111c33]">{item.label}</span>
+                    <span className="shrink-0 text-[13px] text-[#56627a]">
+                      {item.count} {item.count === 1 ? 'ticket' : 'tickets'}
+                    </span>
                   </div>
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            </section>
           </div>
-        </div>
+        ) : null}
 
-        {/* Priority Mix Card */}
-        <div className="chart-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>Priority Mix</h3>
-            <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
-              From your {ticketsList.length} tickets
+        {!loading && !hasTickets ? (
+          <div ref={ticketsRef} className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
+            <h2 className="text-[18px] [font-weight:700] text-[#111c33]">No tickets yet</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-[#56627a]">
+              Once you create one, you’ll see it here with its department and priority.
             </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {/* High / Critical */}
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: 600, color: '#4338ca', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#4338ca' }} />
-                    High / Critical
-                  </span>
-                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
-                    {priorityCounts.high} {priorityCounts.high === 1 ? 'ticket' : 'tickets'} ({priorityCounts.highPct}%)
-                  </span>
-                </div>
-                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      height: '100%',
-                      borderRadius: '999px',
-                      background: 'linear-gradient(to right, #4338ca, #4338ca)',
-                      width: `${priorityCounts.highPct}%`,
-                      transition: 'width 0.4s ease',
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Medium */}
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: 600, color: '#3b82f6', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#3b82f6' }} />
-                    Medium
-                  </span>
-                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
-                    {priorityCounts.medium} {priorityCounts.medium === 1 ? 'ticket' : 'tickets'} ({priorityCounts.mediumPct}%)
-                  </span>
-                </div>
-                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      height: '100%',
-                      borderRadius: '999px',
-                      background: 'linear-gradient(to right, #7fb2fb, #60a5fa)',
-                      width: `${priorityCounts.mediumPct}%`,
-                      transition: 'width 0.4s ease',
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Low */}
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: 600, color: '#5f6f84', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#8a99ae' }} />
-                    Low
-                  </span>
-                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
-                    {priorityCounts.low} {priorityCounts.low === 1 ? 'ticket' : 'tickets'} ({priorityCounts.lowPct}%)
-                  </span>
-                </div>
-                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      height: '100%',
-                      borderRadius: '999px',
-                      background: 'linear-gradient(to right, #cfd9e6, #8a99ae)',
-                      width: `${priorityCounts.lowPct}%`,
-                      transition: 'width 0.4s ease',
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
           </div>
-        </div>
+        ) : null}
       </div>
 
       {/* ── Active Ticket Alert Banner (Main Page) ── */}
@@ -1323,7 +999,8 @@ export function CustomerHelpSupportView() {
       )}
 
       {/* ══════ MY TICKETS SECTION ══════ */}
-      <div ref={ticketsRef} className="chart-card" style={{ overflow: 'hidden' }}>
+      {showTicketsSection ? (
+      <div ref={ticketsRef} className="chart-card overflow-hidden rounded-xl border border-[#e3e8f0] bg-white">
         {/* Section Top Controls */}
         <div
           style={{
@@ -1739,6 +1416,7 @@ export function CustomerHelpSupportView() {
           </div>
         )}
       </div>
+      ) : null}
 
       {/* ────────────────────────────────────────────────────────────── */}
       {/* TICKET HISTORY MODAL (Matching Image 2 1:1) */}

@@ -1,0 +1,315 @@
+import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
+import { getSession } from '../../../app/auth/session'
+import {
+  fetchAuditAgents,
+  fetchAuditAlerts,
+  fetchAudits,
+  isAuditRunning,
+  type SalesAuditAlert,
+} from '../../../api/sales-audit.api'
+import { formatAuditTime } from '../utils/salesAudit'
+import { AuditDialog } from './AuditDialog'
+import { AuditStatusBadge, SalesAuditResult, ScoreBadge } from './SalesAuditResult'
+import { SalesAuditMemoryPanel } from './SalesAuditMemoryPanel'
+
+type Section = 'agents' | 'calls' | 'alerts' | 'memory'
+
+const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
+const TD = 'px-4 py-3 text-xs text-slate-700'
+const LINK = 'cursor-pointer text-left font-semibold text-blue-600 hover:underline'
+
+const EMAIL_STATUS: Record<SalesAuditAlert['emailStatus'], string> = {
+  SENT: 'Sent',
+  PENDING: 'Waiting to send',
+  SENDING: 'Sending',
+  FAILED: 'Could not send',
+  NO_RECIPIENT: 'No email address set',
+}
+
+const departmentName = (value?: string | null) =>
+  value
+    ? value.replace(/_DEPARTMENT$/, '').toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+    : '—'
+
+function Notice({ loading, error, empty }: { loading: boolean; error: unknown; empty: string }) {
+  if (loading) {
+    return (
+      <p className="flex items-center gap-2 p-6 text-xs text-slate-500">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading...
+      </p>
+    )
+  }
+  if (error) {
+    return (
+      <p role="alert" className="p-6 text-xs text-rose-600">
+        {error instanceof Error ? error.message : 'Could not load.'}
+      </p>
+    )
+  }
+  return <p className="p-6 text-xs text-slate-500">{empty}</p>
+}
+
+function Pager({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (page: number) => void }) {
+  if (totalPages <= 1) return null
+  const button =
+    'cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40'
+  return (
+    <div className="flex items-center justify-end gap-3 border-t border-slate-100 p-3 text-xs text-slate-600">
+      <button type="button" className={button} disabled={page === 0} onClick={() => onChange(page - 1)}>Previous</button>
+      <span>Page {page + 1} of {totalPages}</span>
+      <button type="button" className={button} disabled={page + 1 >= totalPages} onClick={() => onChange(page + 1)}>Next</button>
+    </div>
+  )
+}
+
+function AgentsTable({ onOpenAgent }: { onOpenAgent: (email: string) => void }) {
+  const [days, setDays] = useState(30)
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['sales-audit', 'agents', days],
+    queryFn: () => fetchAuditAgents(days),
+    placeholderData: keepPreviousData,
+  })
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-4">
+        <p className="text-xs text-slate-500">Lowest average score first</p>
+        <select
+          aria-label="Period"
+          value={days}
+          onChange={(event) => setDays(Number(event.target.value))}
+          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+        >
+          <option value={7}>Last 7 days</option>
+          <option value={30}>Last 30 days</option>
+          <option value={90}>Last 90 days</option>
+        </select>
+      </div>
+      {!data?.length ? (
+        <Notice loading={isLoading} error={error} empty="No audited calls in this period." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px]">
+            <thead>
+              <tr className="border-b border-slate-100">
+                <th className={TH}>Agent</th>
+                <th className={TH}>Average score</th>
+                <th className={TH}>Calls</th>
+                <th className={TH}>Mistakes</th>
+                <th className={TH}>Most common mistakes</th>
+                <th className={TH}>Last call</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {data.map((agent) => (
+                <tr key={agent.agentEmail}>
+                  <td className={TD}>
+                    <button type="button" className={LINK} onClick={() => onOpenAgent(agent.agentEmail)}>
+                      {agent.agentName || agent.agentEmail}
+                    </button>
+                    <span className="block text-slate-500">{departmentName(agent.department)}</span>
+                  </td>
+                  <td className={TD}><ScoreBadge score={agent.averageScore} /></td>
+                  <td className={`${TD} tabular-nums`}>{agent.calls}</td>
+                  <td className={`${TD} tabular-nums`}>{agent.mistakes}</td>
+                  <td className={TD}>
+                    {agent.topMistakes.length === 0
+                      ? '—'
+                      : agent.topMistakes.map((mistake) => (
+                          <span key={mistake.title} className="block">{mistake.title} ({mistake.count})</span>
+                        ))}
+                  </td>
+                  <td className={TD}>{formatAuditTime(agent.lastCallAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}
+
+function CallsTable({
+  agent,
+  onClearAgent,
+  onOpen,
+}: {
+  agent?: string
+  onClearAgent: () => void
+  onOpen: (id: number) => void
+}) {
+  const [page, setPage] = useState(0)
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['sales-audit', 'calls', agent ?? '', page],
+    queryFn: () => fetchAudits({ agent, page }),
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) => (query.state.data?.content.some(isAuditRunning) ? 10_000 : false),
+  })
+  return (
+    <>
+      {agent && (
+        <div className="flex items-center gap-3 border-b border-slate-100 p-4 text-xs text-slate-600">
+          Calls of {agent}
+          <button type="button" className={LINK} onClick={onClearAgent}>Show all</button>
+        </div>
+      )}
+      {!data?.content.length ? (
+        <Notice loading={isLoading} error={error} empty="No calls yet. Add a transcript from a lead." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px]">
+            <thead>
+              <tr className="border-b border-slate-100">
+                <th className={TH}>Lead</th>
+                <th className={TH}>Agent</th>
+                <th className={TH}>Score</th>
+                <th className={TH}>Mistakes</th>
+                <th className={TH}>Added</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {data.content.map((audit) => (
+                <tr key={audit.id}>
+                  <td className={TD}>
+                    <button type="button" className={LINK} onClick={() => onOpen(audit.id)}>
+                      {audit.leadName || 'Lead'}
+                    </button>
+                  </td>
+                  <td className={TD}>{audit.agentName || audit.agentEmail}</td>
+                  <td className={TD}><AuditStatusBadge audit={audit} /></td>
+                  <td className={`${TD} tabular-nums`}>{audit.status === 'DONE' ? audit.mistakeCount : '—'}</td>
+                  <td className={TD}>{formatAuditTime(audit.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Pager page={page} totalPages={data?.totalPages ?? 1} onChange={setPage} />
+    </>
+  )
+}
+
+function AlertsTable({ onOpen }: { onOpen: (id: number) => void }) {
+  const [page, setPage] = useState(0)
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['sales-audit', 'alerts', page],
+    queryFn: () => fetchAuditAlerts(page),
+    placeholderData: keepPreviousData,
+  })
+  return (
+    <>
+      {!data?.content.length ? (
+        <Notice loading={isLoading} error={error} empty="No agent has repeated a mistake often enough yet." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px]">
+            <thead>
+              <tr className="border-b border-slate-100">
+                <th className={TH}>Agent</th>
+                <th className={TH}>Same mistake</th>
+                <th className={TH}>Times</th>
+                <th className={TH}>Manager</th>
+                <th className={TH}>Email</th>
+                <th className={TH}>Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {data.content.map((alert) => (
+                <tr key={alert.id}>
+                  <td className={TD}>
+                    <span className="font-semibold text-slate-900">{alert.agentName || alert.agentEmail}</span>
+                    <span className="block text-slate-500">{alert.agentEmail}</span>
+                  </td>
+                  <td className={TD}>
+                    <button type="button" className={LINK} onClick={() => onOpen(alert.auditId)}>{alert.ruleTitle}</button>
+                  </td>
+                  <td className={TD}>{alert.mistakeCount} in {alert.windowDays} days</td>
+                  <td className={TD}>{alert.managerEmail || '—'}</td>
+                  <td className={TD}>{EMAIL_STATUS[alert.emailStatus]}</td>
+                  <td className={TD}>{formatAuditTime(alert.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Pager page={page} totalPages={data?.totalPages ?? 1} onChange={setPage} />
+    </>
+  )
+}
+
+/** Agents see their own calls, a head sees the team, an admin sees everyone and edits the AI memory. */
+export function SalesAuditView() {
+  const role = getSession()?.user.role
+  const isAdmin = role === 'ADMIN'
+  const isManager = isAdmin || role === 'HEAD'
+  const [section, setSection] = useState<Section>(isManager ? 'agents' : 'calls')
+  const [agent, setAgent] = useState<string>()
+  const [openId, setOpenId] = useState<number | null>(null)
+
+  const sections: Array<{ id: Section; label: string }> = [
+    ...(isManager ? [{ id: 'agents' as const, label: 'Agents' }] : []),
+    { id: 'calls', label: isManager ? 'All calls' : 'My calls' },
+    ...(isManager ? [{ id: 'alerts' as const, label: 'Repeated mistakes' }] : []),
+    ...(isAdmin ? [{ id: 'memory' as const, label: 'AI memory' }] : []),
+  ]
+
+  return (
+    <div className="space-y-4 font-sans">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-slate-900">Sales audit</h2>
+        <div role="group" aria-label="Sales audit sections" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+          {sections.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={section === id}
+              onClick={() => {
+                setSection(id)
+                setAgent(undefined)
+              }}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                section === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {section === 'memory' ? (
+        <SalesAuditMemoryPanel />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          {section === 'agents' && (
+            <AgentsTable
+              onOpenAgent={(email) => {
+                setAgent(email)
+                setSection('calls')
+              }}
+            />
+          )}
+          {section === 'calls' && (
+            <CallsTable
+              key={agent ?? 'all'}
+              agent={agent}
+              onClearAgent={() => setAgent(undefined)}
+              onOpen={setOpenId}
+            />
+          )}
+          {section === 'alerts' && <AlertsTable onOpen={setOpenId} />}
+        </div>
+      )}
+
+      {openId !== null && (
+        <AuditDialog title="Call audit" onClose={() => setOpenId(null)}>
+          <SalesAuditResult auditId={openId} onRemoved={() => setOpenId(null)} />
+        </AuditDialog>
+      )}
+    </div>
+  )
+}

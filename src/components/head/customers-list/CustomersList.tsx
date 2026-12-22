@@ -1977,7 +1977,7 @@ function CustomerRow({
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation()
-                  onOpenDetail('internal-remarks')
+                  onOpenDetail('remarks')
                 }}
                 style={{
                   display: 'flex',

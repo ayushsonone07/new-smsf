@@ -6,12 +6,12 @@
 .cdb-shell {
   display: flex;
   min-height: 100vh;
-  font-family: var(--app-font-family);
+  font-family: 'Figtree', var(--app-font-family), sans-serif;
   font-weight: var(--app-font-weight-body);
   font-size: 14px;
   line-height: 1.4;
-  color: #0f1b2d;
-  background: #eff3f8;
+  color: #111c33;
+  background: #f6f8fb;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -197,7 +197,7 @@
   position: sticky;
   top: 0;
   background: #ffffff;
-  border-right: 1px solid #e3e9f2;
+  border-right: 1px solid #e3e8f0;
   display: flex;
   flex-direction: column;
   z-index: 40;
@@ -208,12 +208,39 @@
   width: 52px;
 }
 
+.cdb-sidebar.is-collapsed .cdb-brand {
+  flex-direction: column;
+  height: auto;
+  padding: 10px 4px;
+  gap: 6px;
+  border-bottom: 1px solid #e3e8f0;
+}
+
+.cdb-sidebar.is-collapsed .cdb-brand-left {
+  justify-content: center;
+}
+
+.cdb-sidebar.is-collapsed .cdb-brand-text,
+.cdb-sidebar.is-collapsed .cdb-nav-label,
+.cdb-sidebar.is-collapsed .cdb-account {
+  display: none;
+}
+
+.cdb-sidebar.is-collapsed .cdb-nav {
+  padding: 12px 6px;
+}
+
+.cdb-sidebar.is-collapsed .cdb-nav-item {
+  justify-content: center;
+  padding: 10px 6px;
+}
+
 .cdb-brand {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  border-bottom: 1px solid #eff3f8;
+  border-bottom: 1px solid #e3e8f0;
   height: 64px;
 }
 
@@ -252,7 +279,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #2563eb;
+  color: #1d4ed8;
 }
 
 .cdb-brand-toggle {
@@ -316,8 +343,8 @@
 }
 
 .cdb-nav-item.is-active {
-  background: #eaf1fe;
-  color: #2563eb;
+  background: #eaf1ff;
+  color: #1d4ed8;
   font-weight: 600;
 }
 
@@ -328,7 +355,7 @@
   bottom: 6px;
   width: 3.5px;
   border-radius: 0 4px 4px 0;
-  background: #60a5fa;
+  background: #1d4ed8;
 }
 
 .cdb-nav-icon {
@@ -347,7 +374,7 @@
 /* Sidebar Footer Account */
 .cdb-account {
   padding: 12px;
-  border-top: 1px solid #eff3f8;
+  border-top: 1px solid #e3e8f0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -366,7 +393,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #2563eb;
+  background: #1d4ed8;
   color: #ffffff;
   font-size: 13px;
   font-weight: 700;
@@ -428,17 +455,18 @@
   padding: 6px 8px;
   border: 0;
   background: transparent;
-  color: #4338ca;
+  color: #56627a;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   border-radius: 6px;
-  transition: background 0.12s;
+  transition: background 0.12s, color 0.12s;
 }
 
 .cdb-logout-btn:hover {
-  background: #eef0fd;
+  background: #eaf1ff;
+  color: #1d4ed8;
 }
 
 /* ── Main Layout ─────────────────────────────────────────── */
@@ -448,6 +476,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background: #f6f8fb;
 }
 
 .cdb-topbar {
@@ -2137,7 +2166,7 @@
   padding: 16px;
 }
 
-@media (min-width: 641px) {
+@media (min-width: 701px) {
   .cdb-view {
     padding: 24px;
   }
@@ -2174,5 +2203,151 @@
 @media (max-width: 640px) {
   .cdb-public-form-shell .cdb-body {
     padding: 12px;
+  }
+}
+
+/* MBG Card portal mobile layout (<= 700px): sidebar becomes a wrapping top bar. */
+@media (max-width: 700px) {
+  .cdb-shell {
+    flex-direction: column;
+  }
+
+  .cdb-sidebar,
+  .cdb-sidebar.is-collapsed {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid #e3e8f0;
+    transform: none;
+    z-index: 20;
+  }
+
+  .cdb-sidebar .cdb-brand,
+  .cdb-sidebar.is-collapsed .cdb-brand {
+    flex-direction: row;
+    width: auto;
+    height: auto;
+    padding: 12px 16px;
+    gap: 10px;
+    border-bottom: 0;
+    flex: 0 0 auto;
+  }
+
+  .cdb-sidebar .cdb-brand-left,
+  .cdb-sidebar.is-collapsed .cdb-brand-left {
+    justify-content: flex-start;
+  }
+
+  .cdb-sidebar .cdb-brand-text,
+  .cdb-sidebar.is-collapsed .cdb-brand-text {
+    display: flex;
+  }
+
+  .cdb-sidebar .cdb-brand-toggle,
+  .cdb-sidebar.is-collapsed .cdb-brand-toggle {
+    display: none;
+  }
+
+  .cdb-sidebar .cdb-nav,
+  .cdb-sidebar.is-collapsed .cdb-nav {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    overflow: visible;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    padding: 0 12px 8px;
+  }
+
+  .cdb-sidebar .cdb-nav-item,
+  .cdb-sidebar.is-collapsed .cdb-nav-item {
+    width: auto;
+    min-height: 44px;
+    justify-content: flex-start;
+    padding: 10px 12px;
+  }
+
+  .cdb-sidebar .cdb-nav-label,
+  .cdb-sidebar.is-collapsed .cdb-nav-label {
+    display: inline;
+  }
+
+  .cdb-sidebar .cdb-nav-accent-bar {
+    display: none;
+  }
+
+  .cdb-sidebar .cdb-account,
+  .cdb-sidebar.is-collapsed .cdb-account {
+    order: 4;
+    flex: 0 0 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 16px 12px;
+    border-top: 1px solid #e3e8f0;
+    background: #ffffff;
+  }
+
+  .cdb-sidebar .cdb-account-user {
+    min-width: 0;
+  }
+
+  .cdb-sidebar .cdb-account-info {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    min-width: 0;
+  }
+
+  .cdb-sidebar .cdb-account-email {
+    font-size: 13px;
+  }
+
+  .cdb-sidebar .cdb-account-role {
+    font-size: 12px;
+  }
+
+  .cdb-sidebar .cdb-logout-btn,
+  .cdb-sidebar.is-collapsed .cdb-logout-btn {
+    min-height: 44px;
+    padding: 10px 12px;
+    color: #111c33;
+  }
+
+  .cdb-sidebar-backdrop {
+    display: none !important;
+  }
+
+  .cdb-topbar-menu {
+    display: none;
+  }
+
+  .cdb-main {
+    width: 100%;
+  }
+
+  .cdb-topbar {
+    padding: 8px 16px;
+  }
+
+  .cdb-view {
+    padding: 16px;
+  }
+
+  .hs-page button,
+  .hs-page a[href],
+  .hs-page select,
+  .hs-page input:not([type='checkbox']):not([type='radio']):not([type='file']) {
+    min-height: 44px;
   }
 }

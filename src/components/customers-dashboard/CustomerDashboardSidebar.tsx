@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+﻿import { useNavigate } from '@tanstack/react-router'
 import { Icon } from '../head/shared/Icon'
 import type { IconName } from '../head/shared/iconPaths'
 import { useCustomerSession } from '../../features/customers/hooks/useCustomerSession'
@@ -63,9 +63,7 @@ export function CustomerDashboardSidebar({
         <span className="cdb-nav-icon">
           <Icon name={item.icon} size={18} strokeWidth={2} />
         </span>
-        {!collapsed ? (
-          <span className="cdb-nav-label">{item.label}</span>
-        ) : null}
+        <span className="cdb-nav-label">{item.label}</span>
       </button>
     )
   }
@@ -85,12 +83,10 @@ export function CustomerDashboardSidebar({
         <div className="cdb-brand">
           <div className="cdb-brand-left">
             <img className="cdb-brand-logo" src="/mbg-card-logo.svg" alt="MBG Card" />
-            {!collapsed ? (
-              <div className="cdb-brand-text">
-                <span className="cdb-brand-title">MBG Card</span>
-                <span className="cdb-brand-subtitle">CUSTOMER PORTAL</span>
-              </div>
-            ) : null}
+            <div className="cdb-brand-text">
+              <span className="cdb-brand-title">MBG Card</span>
+              <span className="cdb-brand-subtitle">CUSTOMER PORTAL</span>
+            </div>
           </div>
 
           <button
@@ -109,51 +105,33 @@ export function CustomerDashboardSidebar({
         </nav>
 
         {/* Account Footer with Customer ID & Logout */}
-        {!collapsed ? (
-          <div className="cdb-account">
-            <div className="cdb-account-user">
-              <div
-                className="cdb-account-avatar"
-                style={{ background: '#4f46e5', color: '#ffffff', borderRadius: '6px' }}
-              >
-                {initial}
-              </div>
-              <div className="cdb-account-info">
-                <span className="cdb-account-email" title={customerName}>
-                  {customerName}
-                </span>
-                <span
-                  className="cdb-account-role"
-                  style={{ fontSize: '11px', color: '#5f6f84' }}
-                  title={customerEmail}
-                >
-                  {customerEmail}
-                </span>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    color: '#4f46e5',
-                    marginTop: '2px',
-                  }}
-                >
-                  ID: {customerId}
-                </span>
-              </div>
-            </div>
-
-            {/* Logout button */}
-            <button
-              type="button"
-              className="cdb-logout-btn"
-              onClick={logout}
-              title="Log out of customer account"
+        <div className="cdb-account">
+          <div className="cdb-account-user">
+            <div
+              className="cdb-account-avatar"
+              style={{ background: '#1d4ed8', color: '#ffffff', borderRadius: '6px' }}
             >
-              <Icon name="logout" size={16} />
-              <span>Log out</span>
-            </button>
+              {initial}
+            </div>
+            <div className="cdb-account-info">
+              <span className="cdb-account-email" title={customerEmail}>
+                {customerName}
+              </span>
+              <span className="cdb-account-role">ID: {customerId}</span>
+            </div>
           </div>
-        ) : null}
+
+          {/* Logout button */}
+          <button
+            type="button"
+            className="cdb-logout-btn"
+            onClick={logout}
+            title="Log out of customer account"
+          >
+            <Icon name="logout" size={16} />
+            <span>Log out</span>
+          </button>
+        </div>
       </aside>
     </>
   )

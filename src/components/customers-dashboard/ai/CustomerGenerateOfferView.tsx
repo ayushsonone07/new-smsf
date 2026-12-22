@@ -1,15 +1,18 @@
-import React, { useState } from 'react'
-import { generateOffersAi } from '../api/customer-features.api'
-import { useCustomerSession } from '../../../features/customers/hooks/useCustomerSession'
-import {
-  Gift,
-  Sparkles,
-  Copy,
-  Check,
-  Loader2,
-  ArrowLeft,
-} from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  Copy,
+  Gift,
+  Loader2,
+  Sparkles,
+} from 'lucide-react'
+import { generateOffersAi } from '../api/customer-features.api'
+import { parseGeneratedOffers } from './aiOutputParsers'
+import { useCustomerSession } from '../../../features/customers/hooks/useCustomerSession'
+import './ai-tools.css'
 
 const MONTHS = [
   'January',
@@ -31,164 +34,121 @@ export function CustomerGenerateOfferView() {
   const { session } = useCustomerSession()
 
   const [businessName, setBusinessName] = useState(session?.company || session?.name || '')
-  const [category, setCategory] = useState('Retail / Store')
+  const [category, setCategory] = useState('')
   const [month, setMonth] = useState(MONTHS[new Date().getMonth()])
-  const [campaignTheme, setCampaignTheme] = useState('')
 
-  const [offers, setOffers] = useState<string[]>([])
+  const [rawResult, setRawResult] = useState('')
   const [loading, setLoading] = useState(false)
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
-  const handleGenerate = async (e: React.FormEvent) => {
+  const offers = useMemo(() => parseGeneratedOffers(rawResult), [rawResult])
+
+  const handleGenerate = async (e: FormEvent) => {
     e.preventDefault()
-    if (!businessName.trim()) return
+    if (!businessName.trim() || !category.trim()) {
+      setError('Please enter your business name and category.')
+      return
+    }
+
     setLoading(true)
+    setError(null)
     try {
       const generated = await generateOffersAi({
         businessName: businessName.trim(),
         category: category.trim(),
-        month,
-        campaignTheme: campaignTheme.trim(),
+        month: month || undefined,
       })
-      setOffers(generated)
+      setRawResult(generated)
+    } catch (err) {
+      setRawResult('')
+      setError(err instanceof Error ? err.message : 'Could not generate offers. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleCopy = (text: string, idx: number) => {
-    navigator.clipboard.writeText(text)
-    setCopiedIdx(idx)
-    setTimeout(() => setCopiedIdx(null), 2000)
+  const handleCopy = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedKey(key)
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? null : current)), 2000)
+    } catch {
+      setError('Could not copy to clipboard. Please select and copy the text manually.')
+    }
   }
 
+  const copyAll = () =>
+    offers.map((offer, idx) => `${idx + 1}. ${offer}`).join('\n\n')
+
   return (
-    <div style={{ padding: '24px 32px', minHeight: 'calc(100vh - 64px)', background: '#f5f8fc' }}>
-      {/* Back button */}
+    <div className="cdb-view ai-view">
       <button
+        type="button"
+        className="ai-back-btn"
         onClick={() => navigate({ to: '/customers/ai-service' })}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '6px 12px',
-          borderRadius: '6px',
-          border: '1px solid #cfd9e6',
-          background: '#ffffff',
-          color: '#3d4b5f',
-          fontSize: '12px',
-          fontWeight: 600,
-          cursor: 'pointer',
-          marginBottom: '20px',
-        }}
       >
         <ArrowLeft size={14} /> Back to AI Tools
       </button>
 
-      {/* Header */}
-      <div style={{ marginBottom: '24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-          <div
-            style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '8px',
-              background: '#dbe7fd',
-              color: '#3b82f6',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+      <div className="ai-head">
+        <div className="ai-head-title-row">
+          <div className="ai-head-icon" style={{ background: '#dbe7fd', color: '#3b82f6' }}>
             <Gift size={18} />
           </div>
-          <h1 style={{ fontSize: '22px', fontWeight: 700, color: '#0f1b2d', margin: 0 }}>
-            Generate High-Converting Offers
-          </h1>
+          <h1>Generate High-Converting Offers</h1>
         </div>
-        <p style={{ margin: 0, fontSize: '13px', color: '#5f6f84' }}>
-          Generate 10 scroll-stopping WhatsApp & Instagram DM offers customized to your business in seconds
+        <p>
+          Generate 10 Instagram Reels offers with comment-to-DM calls to action, tailored to your
+          business, category and target month.
         </p>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: offers.length > 0 ? 'minmax(320px, 380px) 1fr' : '1fr',
-          gap: '24px',
-          alignItems: 'start',
-        }}
-      >
-        {/* Form Card */}
-        <form
-          onSubmit={handleGenerate}
-          style={{
-            background: '#ffffff',
-            borderRadius: '14px',
-            border: '1px solid #e3e9f2',
-            padding: '24px',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-          }}
-        >
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+      <div className={`ai-tools-grid ${offers.length > 0 || loading ? 'has-results' : ''}`}>
+        <form className="ai-card ai-form-card" onSubmit={handleGenerate}>
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="offer-business-name">
               Business / Brand Name
             </label>
             <input
+              id="offer-business-name"
               type="text"
               required
+              maxLength={120}
+              className="ai-input"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
               placeholder="e.g. Acme Tech Solutions"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
             />
           </div>
 
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="offer-category">
               Business Category
             </label>
             <input
+              id="offer-category"
               type="text"
               required
+              maxLength={120}
+              className="ai-input"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              placeholder="e.g. Doctor, Salon, Restaurant, Real Estate"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
+              placeholder="e.g. Salon & Spa in Jabalpur"
             />
           </div>
 
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+          <div className="ai-field">
+            <label className="ai-label" htmlFor="offer-month">
               Target Month / Season
             </label>
             <select
+              id="offer-month"
+              className="ai-select"
               value={month}
               onChange={(e) => setMonth(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                background: '#ffffff',
-                boxSizing: 'border-box',
-              }}
             >
+              <option value="">Any month / Not specific</option>
               {MONTHS.map((m) => (
                 <option key={m} value={m}>
                   {m}
@@ -197,120 +157,70 @@ export function CustomerGenerateOfferView() {
             </select>
           </div>
 
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-              Campaign Theme / Focus (Optional)
-            </label>
-            <input
-              type="text"
-              value={campaignTheme}
-              onChange={(e) => setCampaignTheme(e.target.value)}
-              placeholder="e.g. Diwali Dhamaka, Weekend Special, Free Trial"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                fontSize: '13px',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: '100%',
-              padding: '11px',
-              borderRadius: '8px',
-              border: 'none',
-              background: '#0f1b2d',
-              color: '#ffffff',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-            }}
-          >
+          <button type="submit" className="ai-submit" disabled={loading}>
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
             {loading ? 'Generating Offers...' : 'Generate 10 Offers Now'}
           </button>
+
+          {error ? (
+            <div className="ai-error" role="alert">
+              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>{error}</span>
+            </div>
+          ) : null}
         </form>
 
-        {/* Results Column */}
-        {offers.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0f1b2d' }}>
-                Generated Offers ({offers.length})
-              </h3>
-              <span style={{ fontSize: '12px', color: '#5f6f84' }}>Click copy to paste into WhatsApp / Instagram</span>
+        {loading ? (
+          <div className="ai-loading-card">
+            <Loader2 size={18} className="animate-spin" />
+            <span>Writing 10 offers for {businessName || 'your business'}...</span>
+          </div>
+        ) : offers.length > 0 ? (
+          <div className="ai-results">
+            <div className="ai-results-head">
+              <div>
+                <h2>Generated Offers ({offers.length})</h2>
+                <span className="ai-results-hint">
+                  Copy any offer and paste it into your reel caption or DM.
+                </span>
+              </div>
+              <button
+                type="button"
+                className={`ai-copy-btn ${copiedKey === 'all' ? 'is-copied' : ''}`}
+                onClick={() => void handleCopy(copyAll(), 'all')}
+              >
+                {copiedKey === 'all' ? <Check size={12} /> : <Copy size={12} />}
+                {copiedKey === 'all' ? 'All Copied' : 'Copy All'}
+              </button>
             </div>
 
-            {offers.map((offerText, idx) => (
-              <div
-                key={idx}
-                style={{
-                  background: '#ffffff',
-                  borderRadius: '12px',
-                  border: '1px solid #e3e9f2',
-                  padding: '16px',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  justifyContent: 'space-between',
-                  gap: '14px',
-                }}
-              >
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  <div
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      borderRadius: '50%',
-                      background: '#eff3f8',
-                      color: '#4a5a6f',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {idx + 1}
+            <div className="ai-offer-list">
+              {offers.map((offerText, idx) => {
+                const key = `offer-${idx}`
+                const copied = copiedKey === key
+                return (
+                  <div className="ai-offer-card" key={key}>
+                    <div className="ai-offer-body">
+                      <div className="ai-offer-number">{idx + 1}</div>
+                      <p className="ai-offer-text">{offerText}</p>
+                    </div>
+                    <button
+                      type="button"
+                      className={`ai-copy-btn ${copied ? 'is-copied' : ''}`}
+                      onClick={() => void handleCopy(offerText, key)}
+                    >
+                      {copied ? <Check size={12} /> : <Copy size={12} />}
+                      {copied ? 'Copied' : 'Copy'}
+                    </button>
                   </div>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#1b2738', lineHeight: 1.5 }}>
-                    {offerText}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => handleCopy(offerText, idx)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '6px 10px',
-                    borderRadius: '6px',
-                    border: '1px solid #cfd9e6',
-                    background: copiedIdx === idx ? '#e6f4f7' : '#ffffff',
-                    color: copiedIdx === idx ? '#0e7490' : '#3d4b5f',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                >
-                  {copiedIdx === idx ? <Check size={12} /> : <Copy size={12} />}
-                  {copiedIdx === idx ? 'Copied' : 'Copy'}
-                </button>
-              </div>
-            ))}
+                )
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="ai-empty-card">
+            <strong>Your offers will appear here.</strong> Enter your business name, category and
+            month, then generate 10 ready-to-post Instagram Reels offers.
           </div>
         )}
       </div>

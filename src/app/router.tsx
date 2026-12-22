@@ -182,6 +182,9 @@ const CouponsPage = lazy(() =>
 const CustomerPaymentPage = lazy(() =>
   import('../features/payment/pages/CustomerPaymentPage').then((module) => ({ default: module.CustomerPaymentPage })),
 )
+const SalesAuditPage = lazy(() =>
+  import('../features/sales/pages/SalesAuditPage').then((module) => ({ default: module.SalesAuditPage })),
+)
 const SalesSummaryPage = lazy(() =>
   import('../features/sales/pages/SalesSummaryPage').then((module) => ({ default: module.SalesSummaryPage })),
 )
@@ -736,6 +739,13 @@ const adminSalesSummaryRoute = createRoute({
   beforeLoad: requireRole('ADMIN', 'HEAD'),
 })
 
+const adminSalesAuditRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/sales-audit',
+  component: SalesAuditPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const adminBulkEmailRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/bulk-email',
@@ -864,20 +874,12 @@ const customerGenerateOfferRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/ai-service/generate-offer',
   component: CustomerGenerateOfferPage,
-  // Bug list: hidden from customers for now.
-  beforeLoad: () => {
-    throw redirect({ to: '/customers/ai-service', replace: true })
-  },
 })
 
 const customerMetaAdsScriptRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/ai-service/meta-ads-script',
   component: CustomerMetaAdsScriptPage,
-  // Bug list: hidden from customers for now.
-  beforeLoad: () => {
-    throw redirect({ to: '/customers/ai-service', replace: true })
-  },
 })
 
 const customerHelpSupportRoute = createRoute({
@@ -1185,6 +1187,7 @@ const routeTree = rootRoute.addChildren([
     adminPaymentsRoute,
     manageCustomerPaymentsRoute,
     adminSalesSummaryRoute,
+  adminSalesAuditRoute,
     adminBulkEmailRoute,
     salesSummaryAliasRoute,
     adminPlansRoute,
