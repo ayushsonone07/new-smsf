@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Loader2, Link2, X } from 'lucide-react'
+import { getSalesPackages } from '../../../api/sales-proposal.api'
 import { updateLeadStatus } from '../../../api/leads.api'
 import { toServerTime } from '../utils/myLeads'
 
@@ -22,6 +24,9 @@ export const UpdateLeadStatusModal: React.FC<Props> = ({ isOpen, onClose, leadId
   const [website, setWebsite] = useState<'YES'|'NO'>('NO')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string|null>(null)
+
+  // Same package names from everyone, so the package report can add them up. Another name can still be typed.
+  const { data: packages } = useQuery({ queryKey: ['sales-packages'], queryFn: getSalesPackages, enabled: isOpen && status === 'DONE', staleTime: 600_000 })
 
   if (!isOpen) return null
   const won = status === 'DONE'
@@ -59,7 +64,7 @@ export const UpdateLeadStatusModal: React.FC<Props> = ({ isOpen, onClose, leadId
         <F label="Meeting / Recording Link" required={won}><div className="relative"><Link2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"/><input type="url" placeholder="https://..." value={meetingLink} onChange={e=>setMeetingLink(e.target.value)} className={`${field} pl-9`}/></div></F>
         {won && <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-100">
           <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700"><input type="checkbox" checked={paid} onChange={e=>setPaid(e.target.checked)} className="w-4 h-4"/>Payment Completed</label>
-          <F label="Package / Plan Details" required><input value={amount} onChange={e=>setAmount(e.target.value)} placeholder="e.g. Google + Website" className={field}/></F>
+          <F label="Package / Plan Details" required><input value={amount} onChange={e=>setAmount(e.target.value)} placeholder="e.g. Google + Website" list="sale-won-packages" maxLength={255} className={field}/><datalist id="sale-won-packages">{packages?.map(({ key, label }) => <option key={key} value={label}/>)}</datalist></F>
           <F label="Amount Paid by Customer" required><input type="number" min="0" step="0.01" value={amountPaid} onChange={e=>setAmountPaid(e.target.value)} placeholder="e.g. 5000" className={field}/></F>
           <F label="Billing Address" required><textarea rows={2} value={address} onChange={e=>setAddress(e.target.value)} className={`${field} resize-none`}/></F>
           <F label="Payment Proof Link" required><input type="url" placeholder="https://..." value={proof} onChange={e=>setProof(e.target.value)} className={field}/></F>

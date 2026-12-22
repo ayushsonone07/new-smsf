@@ -4,10 +4,12 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { updateLeadStatus } from '../../../api/leads.api'
 import { fetchLeadHistory, fetchMyLeads, type MyLead, type MyLeadsPage } from '../../../api/my-leads.api'
 import { fetchAudit, fetchLeadAudits } from '../../../api/sales-audit.api'
+import { fetchMyMonth } from '../../../api/sales-reports.api'
 import { MyLeadsView } from './MyLeadsView'
 
 vi.mock('../../../api/leads.api', () => ({ updateLeadStatus: vi.fn() }))
 vi.mock('../../../api/my-leads.api', () => ({ fetchMyLeads: vi.fn(), fetchLeadHistory: vi.fn() }))
+vi.mock('../../../api/sales-reports.api', () => ({ fetchMyMonth: vi.fn() }))
 vi.mock('../../../api/sales-audit.api', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../../api/sales-audit.api')>(),
   fetchLeadAudits: vi.fn(),
@@ -41,6 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(fetchMyLeads).mockResolvedValue(page([lead]))
   vi.mocked(fetchLeadHistory).mockResolvedValue([])
+  vi.mocked(fetchMyMonth).mockResolvedValue({ sales: 2, priced: 2, revenue: 25000, target: 100000, totalLeads: 40, totalWon: 4 })
   vi.mocked(fetchLeadAudits).mockResolvedValue([])
   vi.mocked(updateLeadStatus).mockResolvedValue({ success: true })
 })
@@ -101,4 +104,11 @@ it('still lets a transcript be added when only a phone call was checked', async 
   expect(await screen.findByText('70/100')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Add meeting transcript' }))
   await waitFor(() => expect(screen.getByLabelText(/Paste the full conversation/)).toBeInTheDocument())
+})
+
+it('shows the month against the target', async () => {
+  show()
+  expect(await screen.findByText('₹25,000')).toBeInTheDocument()
+  expect(screen.getByText('25%')).toBeInTheDocument()
+  expect(screen.getByText('10%')).toBeInTheDocument()
 })

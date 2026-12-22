@@ -26,6 +26,7 @@ import {
   Clock,
   ClipboardCheck,
   Users,
+  BarChart3,
 } from 'lucide-react'
 import {
   getLeads,
@@ -60,6 +61,9 @@ import {
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
 import { SalesSummaryView } from '../components/SalesSummaryView'
+import { SalesDashboardView } from '../components/SalesDashboardView'
+import { canOpenDashboard } from '../utils/salesReports'
+import { fetchReportSetup } from '../../../api/sales-reports.api'
 import { SalesAuditView } from '../components/SalesAuditView'
 import { SalesAuditModal } from '../components/SalesAuditModal'
 import { AuditStatusBadge } from '../components/SalesAuditResult'
@@ -1012,7 +1016,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const isAgent =
     user?.role === 'USER' &&
     (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
-  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
+  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
     if (initialTab) return initialTab === 'leads' && isAgent ? 'mine' : initialTab
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
@@ -1020,6 +1024,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
       if (t === 'summary' || t === 'sales-summary') return 'summary'
       if (t === 'payments' || t === 'payment') return 'payments'
       if (t === 'audit') return 'audit'
+      if (t === 'dashboard') return 'dashboard'
       if (window.location.pathname.includes('payment')) return 'payments'
       if (window.location.pathname.includes('sales-summary')) return 'summary'
     }
@@ -1148,6 +1153,8 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     retry: false,
   })
   const canManageAgents = leadAgents !== undefined
+  const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, retry: false })
+  const showDashboard = canOpenDashboard(reportSetup)
   const showAudit = isAgent || latestAudits !== undefined || activeMainTab === 'audit'
   const tableColumns = showAudit ? 9 : 8
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
@@ -1456,6 +1463,9 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           ...(isAgent && isFieldSales
             ? []
             : [{ value: 'leads' as const, label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> }]),
+          ...(showDashboard
+            ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }]
+            : []),
           { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
           { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
           ...(showAudit
@@ -1468,6 +1478,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
       />
 
       {activeMainTab === 'mine' && <MyLeadsView />}
+      {activeMainTab === 'dashboard' && showDashboard && <SalesDashboardView />}
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
       {activeMainTab === 'audit' && <SalesAuditView />}

@@ -3,8 +3,12 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Loader2, Phone, Search } from 'lucide-react'
 import { isAuditRunning } from '../../../api/sales-audit.api'
 import { fetchMyLeads, type MyLead, type MyLeadsList } from '../../../api/my-leads.api'
+import { fetchMyMonth } from '../../../api/sales-reports.api'
+import { Kpi, KpiRow } from '../../../components/dash/Dash'
+import { fmt } from '../../../components/dash/format'
 import { formatLeadPrice } from '../utils/leadImport'
 import { LISTS, STATUS_LABEL, daysSince, formatDue, leadTitle } from '../utils/myLeads'
+import { average, percent, rupees, share } from '../utils/salesReports'
 import { MyLeadPanel } from './MyLeadPanel'
 import { AuditStatusBadge } from './SalesAuditResult'
 import { UpdateLeadStatusModal } from './UpdateLeadStatusModal'
@@ -58,6 +62,30 @@ function LeadCard({ lead, onOpen }: { lead: MyLead; onOpen: () => void }) {
   )
 }
 
+function MonthRow() {
+  // Extra information: when it cannot be loaded, the leads below still work.
+  const { data } = useQuery({ queryKey: ['my-leads', 'month'], queryFn: fetchMyMonth })
+  if (!data) return null
+  const done = share(data.revenue, data.target)
+  return (
+    <KpiRow>
+      <Kpi
+        label="Revenue this month"
+        value={rupees(data.revenue)}
+        tone="done"
+        percent={data.target ? done : undefined}
+        note={data.target ? <><b>{percent(done)}</b> of {rupees(data.target)}</> : 'No target set'}
+      />
+      <Kpi label="Sales this month" value={fmt(data.sales)} note={<>Average {rupees(average(data.revenue, data.priced))}</>} />
+      <Kpi
+        label="Conversion"
+        value={percent(share(data.totalWon, data.totalLeads))}
+        note={<><b>{fmt(data.totalWon)}</b> won of {fmt(data.totalLeads)} leads</>}
+      />
+    </KpiRow>
+  )
+}
+
 /** An agent's own leads: what to do today first, and everything about one lead behind its name. */
 export function MyLeadsView() {
   const queryClient = useQueryClient()
@@ -103,6 +131,8 @@ export function MyLeadsView() {
           />
         </div>
       </div>
+
+      <MonthRow />
 
       <div role="group" aria-label="Lists" className="flex flex-wrap gap-2">
         {LISTS.map(({ id, label }) => {
