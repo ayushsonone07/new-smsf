@@ -99,18 +99,18 @@ export function AutomationDetailsModal({
 
   return (
     <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]">
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 bg-slate-50">
-          <div className="flex items-center gap-2">
-            <Info size={18} className="text-amber-600" />
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-xl bg-white shadow-2xl border border-slate-200">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 sm:px-5 py-3.5 bg-slate-50">
+          <div className="flex items-center gap-2 min-w-0">
+            <Info size={18} className="text-amber-600 shrink-0" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-slate-900 break-words">
                 {mode === 'submit'
                   ? 'Submit Automation Details'
                   : 'Automation Submitted Details'}
               </h3>
               {businessName ? (
-                <p className="text-xs text-slate-500">{businessName}</p>
+                <p className="text-xs text-slate-500 break-words">{businessName}</p>
               ) : null}
             </div>
           </div>
@@ -125,7 +125,7 @@ export function AutomationDetailsModal({
         </div>
 
         {mode === 'view' ? (
-          <div className="p-5 space-y-4">
+          <div className="p-4 sm:p-5 space-y-4">
             {isWaiting ? (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
                 Waiting for details submission. Automation SOPs are completed, but credentials and automation flags have not been submitted yet.
@@ -192,7 +192,7 @@ export function AutomationDetailsModal({
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               {onSwitchToEdit ? (
                 <button
                   type="button"
@@ -212,7 +212,7 @@ export function AutomationDetailsModal({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4">
             <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
               All Automation SOPs are completed and acknowledgement has been sent. Please submit the Automation setup details below.
             </div>
@@ -317,7 +317,7 @@ export function AutomationDetailsModal({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={onClose}

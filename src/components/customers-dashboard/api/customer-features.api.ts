@@ -313,175 +313,83 @@ export async function uploadBillingScreenshot(file: File): Promise<{ url: string
 // 3. AI SERVICES
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function generateOffersAi(payload: {
+export interface GenerateOffersAiPayload {
   businessName: string
   category: string
-  month: string
-  campaignTheme?: string
-}): Promise<string[]> {
-  const headers = getAuthHeaders()
-  try {
-    const res = await apiRequest<{ success?: boolean; data?: string[] | { offers: string[] } }>(
-      `/api/ai/generate-offer`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...headers,
-        },
-        body: JSON.stringify(payload),
-      }
-    )
-    if (Array.isArray(res?.data)) return res.data
-    if (res?.data && typeof res.data === 'object' && 'offers' in res.data && Array.isArray(res.data.offers)) {
-      return res.data.offers
-    }
-    if (typeof (res as any)?.data === 'string' && (res as any).data.trim()) {
-      const raw = String((res as any).data).trim()
-      const parsed = raw
-        .split(/\n(?=\d+\.\s)/)
-        .map((s) => s.replace(/^\d+\.\s*/, '').trim())
-        .filter(Boolean)
-      if (parsed.length > 0) return parsed
-    }
-  } catch (err) {
-    console.warn('AI Offer generate request fallback:', err)
-  }
-
-  // Graceful fallback offers
-  const { businessName, category, month } = payload
-  return [
-    `🔥 This ${month} only! Get an exclusive 25% discount on all ${category} services with ${businessName}. DM us 'SPECIAL25' to claim now!`,
-    `✨ Thinking of upgrading your ${category} this ${month}? Book with ${businessName} before Sunday and receive a free consultation worth ₹2,999!`,
-    `🎁 Festival & seasonal celebration offer: Get 1 extra month free when you enroll in our signature ${businessName} ${category} package today!`,
-    `🚀 Grow faster with ${businessName}! The first 10 businesses to DM 'GROWTH' get guaranteed priority onboarding & ₹1,500 off.`,
-    `💡 Struggling with your ${category}? Let ${businessName} handle it for you. Reply 'READY' to get a customized roadmap today!`,
-    `⭐ VIP Customer appreciation week: Grab our premium ${category} package with zero setup fees. Valid only in ${month}!`,
-    `💥 Flash Sale: 20% cashback on your renewal or upgrade with ${businessName}. Limited slots available.`,
-    `🏆 Don't wait for your competitors to get ahead. Partner with ${businessName} this ${month} and unlock 3 bonus marketing creatives!`,
-    `🎯 Double the value: Book any 2 services this month and get complimentary SEO audit + WhatsApp marketing setup for free.`,
-    `📩 Special invitation: Reply 'OFFER' right now to unlock your personalized ${businessName} secret coupon code!`
-  ]
+  month?: string
 }
 
-export async function generateMetaAdsScriptAi(payload: {
+export interface MetaAdsScriptAiPayload {
   businessName: string
-  businessCategory: string
+  businessType: string
+  city: string
+  targetCustomer: string
+  speakerGender: 'MALE' | 'FEMALE'
+  speakerType?: string
+  coreService: string
+  offer: string
+  tonePreference: string
   language: string
-  mainProblem: string
-  keyOffer: string
-}): Promise<{
-  hook: string
-  problem: string
-  solution: string
-  cta: string
-  fullScript: string
-}> {
-  const headers = getAuthHeaders()
-  try {
-    const langUpper = payload.language.trim().toUpperCase()
-    const mappedLang = langUpper === 'HINDI' ? 'PURE HINDI' : langUpper
-    const requestBody = {
-      businessName: payload.businessName,
-      businessType: payload.businessCategory,
-      city: 'India',
-      targetCustomer: `Customers facing: ${payload.mainProblem}`,
-      speakerGender: 'MALE',
-      speakerType: 'FOUNDER HIMSELF',
-      coreService: payload.businessCategory,
-      offer: payload.keyOffer,
-      tonePreference: 'WARM & FRIENDLY',
-      language: mappedLang,
-      competitorPain: payload.mainProblem,
-    }
+  usp?: string
+  competitorPain?: string
+}
 
-    const res = await apiRequest<{
-      success?: boolean
-      data?:
-        | string
-        | {
-            hook?: string
-            problem?: string
-            solution?: string
-            cta?: string
-            fullScript?: string
-          }
-    }>(`/api/ai/meta-ads-script`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...headers,
-      },
-      body: JSON.stringify(requestBody),
-    })
-    if (typeof res?.data === 'string' && res.data.trim()) {
-      const fullScript = res.data.trim()
-      const lines = fullScript.split(/\n+/).filter((l) => l.trim())
-      return {
-        hook: lines[0] || fullScript,
-        problem: lines[1] || '',
-        solution: lines.slice(2, -1).join('\n') || fullScript,
-        cta: lines[lines.length - 1] || payload.keyOffer,
-        fullScript,
-      }
-    }
-    if (res?.data && typeof res.data === 'object' && (res.data.fullScript || res.data.hook)) {
-      return {
-        hook: res.data.hook || '',
-        problem: res.data.problem || '',
-        solution: res.data.solution || '',
-        cta: res.data.cta || '',
-        fullScript: res.data.fullScript || '',
-      }
-    }
-  } catch (err) {
-    console.warn('AI Meta ads script fallback:', err)
+interface AiTextResponse {
+  success?: boolean
+  message?: string
+  data?: string | null
+}
+
+async function requestAiText(
+  endpoint: string,
+  payload: object,
+  fallbackErrorMessage: string,
+): Promise<string> {
+  const res = await apiRequest<AiTextResponse>(endpoint, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  })
+
+  if (res?.success === false) {
+    throw new Error(res.message || fallbackErrorMessage)
   }
 
-  const { businessName, businessCategory, language, mainProblem, keyOffer } = payload
-  const isHindi = language.toLowerCase().includes('hindi')
-  const isHinglish = language.toLowerCase().includes('hinglish')
-
-  if (isHindi) {
-    const hook = `क्या आप भी ${mainProblem} से परेशान हैं और अपने ${businessCategory} को आगे नहीं बढ़ा पा रहे?`
-    const problem = `ज़्यादातर लोग गलत स्ट्रेटेजी और पुराने तरीकों में अपना वक्त और पैसा गंवा देते हैं।`
-    const solution = `यहीं काम आता है ${businessName}। हमारी प्रूवन तकनीक से आपके बिज़नेस को मिलता है असली रिज़ल्ट।`
-    const cta = `आज ही ${keyOffer} का लाभ उठाएं। नीचे दिए गए लिंक पर क्लिक करें और तुरंत शुरू करें!`
-    return {
-      hook,
-      problem,
-      solution,
-      cta,
-      fullScript: `${hook}\n\n${problem}\n\n${solution}\n\n${cta}`,
-    }
+  const text = typeof res?.data === 'string' ? res.data.trim() : ''
+  if (!text) {
+    throw new Error(res?.message || fallbackErrorMessage)
   }
 
-  if (isHinglish) {
-    const hook = `Agar aap bhi ${mainProblem} se frustrated ho, toh next 30 seconds dhyan se suniye!`
-    const problem = `Market me competition badh raha hai aur traditional methods ab pehle jaise work nahi karte.`
-    const solution = `${businessName} ke saath aapko milta hai smart, proven aur high-converting system.`
-    const cta = `Abhi click kijiye aur grab kijiye humara limited time offer: ${keyOffer}! Link bio aur neeche description me hai.`
-    return {
-      hook,
-      problem,
-      solution,
-      cta,
-      fullScript: `${hook}\n\n${problem}\n\n${solution}\n\n${cta}`,
-    }
-  }
+  return text
+}
 
-  const hook = `Stop losing customers to ${mainProblem}! Watch this if you want to scale your ${businessCategory}.`
-  const problem = `Running a business is tough, and relying on outdated marketing burns cash without delivering qualified leads.`
-  const solution = `That's exactly why ${businessName} exists. We give you a done-for-you growth engine that converts visitors into paying customers.`
-  const cta = `Claim your exclusive offer today: ${keyOffer}. Click the button below to secure your spot now!`
-
-  return {
-    hook,
-    problem,
-    solution,
-    cta,
-    fullScript: `${hook}\n\n${problem}\n\n${solution}\n\n${cta}`,
+export async function generateOffersAi(payload: GenerateOffersAiPayload): Promise<string> {
+  const body: GenerateOffersAiPayload = {
+    businessName: payload.businessName.trim(),
+    category: payload.category.trim(),
   }
+  if (payload.month?.trim()) body.month = payload.month.trim()
+
+  return requestAiText('/api/ai/generate-offer', body, 'Could not generate offers. Please try again.')
+}
+
+export async function generateMetaAdsScriptAi(payload: MetaAdsScriptAiPayload): Promise<string> {
+  const body: MetaAdsScriptAiPayload = {
+    businessName: payload.businessName.trim(),
+    businessType: payload.businessType.trim(),
+    city: payload.city.trim(),
+    targetCustomer: payload.targetCustomer.trim(),
+    speakerGender: payload.speakerGender,
+    coreService: payload.coreService.trim(),
+    offer: payload.offer.trim(),
+    tonePreference: payload.tonePreference.trim(),
+    language: payload.language.trim(),
+  }
+  if (payload.speakerType?.trim()) body.speakerType = payload.speakerType.trim()
+  if (payload.usp?.trim()) body.usp = payload.usp.trim()
+  if (payload.competitorPain?.trim()) body.competitorPain = payload.competitorPain.trim()
+
+  return requestAiText('/api/ai/meta-ads-script', body, 'Could not generate the ad script. Please try again.')
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

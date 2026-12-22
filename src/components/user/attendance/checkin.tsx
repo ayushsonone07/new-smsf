@@ -59,7 +59,7 @@ export const DailyAttendanceCard: React.FC<DailyAttendanceProps> = ({
   const isPresentStyle = effectiveStatus.toLowerCase().includes('present')
 
   return (
-    <div className="w-full max-w-3xl bg-white rounded-2xl p-4 shadow-[0_2px_12px_-3px_rgba(0,0,0,0.06),0_8px_16px_-2px_rgba(0,0,0,0.03)] border border-gray-100 font-sans">
+    <div className="w-full min-w-0 max-w-none bg-white rounded-2xl p-4 sm:p-6 shadow-[0_2px_12px_-3px_rgba(0,0,0,0.06),0_8px_16px_-2px_rgba(0,0,0,0.03)] border border-gray-100 font-sans">
       
       {/* --- Header Row --- */}
       <div className="flex justify-between items-center mb-3">
