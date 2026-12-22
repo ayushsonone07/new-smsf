@@ -379,6 +379,7 @@ export function SalesSummaryView() {
     { key: 'process', label: 'On process', value: onProcessLeads, tone: 'active' },
     { key: 'follow', label: 'Follow up', value: followUpLeads, tone: 'alt' },
     { key: 'pending', label: 'Pending', value: pendingLeads, tone: 'waiting' },
+    { key: 'connected', label: 'Connected', value: data?.connectedLeads ?? 0, tone: 'active' },
     { key: 'not-connected', label: 'Not connected', value: notConnectedLeads, tone: 'muted' },
     { key: 'not-interested', label: 'Not interested', value: notInterestedLeads, tone: 'late' },
   ]

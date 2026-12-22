@@ -33,6 +33,11 @@ export interface LeadInfo {
   interest?: string
   latestFollowUpCall?: string | null
   nextFollowUpCalls?: string[]
+  leadPrice?: number | null
+  leadGroup?: string | null
+  webinarAttended?: boolean | null
+  webinarMinutes?: number | null
+  webinarWatchPct?: number | null
 }
 
 export interface LeadsPageResponse<T> {
@@ -201,6 +206,8 @@ export interface CreateLeadPayload {
   assignedUser?: string
   telecallerUser?: string
   funnelType: string
+  leadPrice?: number
+  leadGroup?: string
 }
 
 /**
@@ -214,23 +221,6 @@ export async function createLead(payload: CreateLeadPayload): Promise<{ success:
   return {
     success: Boolean(res?.success ?? true),
     message: res?.message || 'Lead added successfully',
-  }
-}
-
-/**
- * Upload leads Excel file: POST /api/leads/upload (multipart/form-data)
- */
-export async function uploadLeadsExcel(file: File): Promise<{ success: boolean; message: string }> {
-  const formData = new FormData()
-  formData.append('file', file)
-
-  const res = await authedApiRequest<any>('/api/leads/upload', {
-    method: 'POST',
-    body: formData,
-  })
-  return {
-    success: Boolean(res?.success ?? true),
-    message: res?.message || 'Leads uploaded successfully',
   }
 }
 
@@ -279,16 +269,18 @@ export interface BulkAssignLeadsPayload {
 /**
  * Bulk assign / transfer multiple leads: PATCH /api/leads/assign
  */
-export async function bulkAssignLeads(payload: BulkAssignLeadsPayload): Promise<any> {
-  return authedApiRequest<any>('/api/leads/assign', {
+export async function bulkAssignLeads(payload: BulkAssignLeadsPayload): Promise<void> {
+  const res = await authedApiRequest<{ success?: boolean; message?: string }>('/api/leads/assign', {
     method: 'PATCH',
     body: JSON.stringify({
       leadIds: payload.leadIds,
       salesMembers: payload.salesMembers,
       assignmentType: payload.assignmentType || 'manual',
-      roundrobinStatus: payload.roundrobinStatus || false,
+      roundrobinStatus: payload.roundrobinStatus,
     }),
   })
+  // This endpoint answers 200 even when it refuses.
+  if (res?.success === false) throw new Error(res.message || 'The leads could not be assigned.')
 }
 
 export async function updateLeadStatus(payload: UpdateLeadStatusPayload): Promise<any> {
