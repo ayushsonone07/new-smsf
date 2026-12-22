@@ -625,6 +625,9 @@ export async function createCustomerTicket(payload: {
   priority?: string
   phone?: string
   phoneNumber?: string
+  latitude?: number
+  longitude?: number
+  locationAddress?: string
 }): Promise<{ ticketNumber: string; success: boolean }> {
   const phoneVal = (payload.phoneNumber || payload.phone || '').trim()
   const emailVal = (payload.email || '').trim()
@@ -643,6 +646,9 @@ export async function createCustomerTicket(payload: {
     body.phoneNumber = phoneVal
     body.phone = phoneVal
   }
+  if (typeof payload.latitude === 'number') body.latitude = payload.latitude
+  if (typeof payload.longitude === 'number') body.longitude = payload.longitude
+  if (payload.locationAddress?.trim()) body.locationAddress = payload.locationAddress.trim()
 
   const res = await apiRequest<{ success?: boolean; data?: { ticketNumber: string } | string; message?: string }>(
     `/api/help-center/tickets/create_ticket`,
@@ -733,6 +739,9 @@ export async function createCustomerTicketWithAttachments(payload: {
   businessName?: string
   smsbCustomerId?: number | null
   termsAccepted: boolean
+  latitude?: number
+  longitude?: number
+  locationAddress?: string
   files?: File[]
 }): Promise<CreateTicketWithAttachmentsResult> {
   if (payload.departmentId === '' || payload.departmentId == null) {
@@ -750,6 +759,9 @@ export async function createCustomerTicketWithAttachments(payload: {
   if (payload.phoneNumber?.trim()) ticket.phoneNumber = payload.phoneNumber.trim()
   if (payload.businessName?.trim()) ticket.businessName = payload.businessName.trim()
   if (payload.smsbCustomerId != null) ticket.smsbCustomerId = payload.smsbCustomerId
+  if (typeof payload.latitude === 'number') ticket.latitude = payload.latitude
+  if (typeof payload.longitude === 'number') ticket.longitude = payload.longitude
+  if (payload.locationAddress?.trim()) ticket.locationAddress = payload.locationAddress.trim()
 
   const fd = new FormData()
   // The 'ticket' part must be sent as application/json for Spring's @RequestPart
