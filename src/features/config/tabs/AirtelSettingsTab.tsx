@@ -28,6 +28,8 @@ import {
   type AirtelPurposeAudioRule,
 } from '../../../api/voice-campaign.api'
 import { prepareAirtelWavFile } from '../../../utils/wavConverter'
+import { initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
+import { getCurrentPhoneNumber } from '../../../app/auth/session'
 import { AirtelCampaignLaunchForm } from './AirtelCampaignLaunchForm'
 import { CustomerFeedbackTestForm } from './CustomerFeedbackTestForm'
 
@@ -178,6 +180,11 @@ export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) 
   const [audioUploadedAt, setAudioUploadedAt] = useState<string | undefined>(undefined)
   const [allowedInput, setAllowedInput] = useState('1,2')
   const [cooldownMinutes, setCooldownMinutes] = useState(2)
+  const [testFromPhone, setTestFromPhone] = useState(() => getCurrentPhoneNumber() || '')
+  const [testToPhone, setTestToPhone] = useState('')
+  const [testingC2C, setTestingC2C] = useState(false)
+  const [testC2CResult, setTestC2CResult] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const c2cCooldownSeconds = useAirtelCallCooldown()
   const [updatedBy, setUpdatedBy] = useState<string | undefined>(undefined)
   const [updatedAt, setUpdatedAt] = useState<string | undefined>(undefined)
 
@@ -190,6 +197,8 @@ export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) 
   const [purposeRules, setPurposeRules] = useState<AirtelPurposeAudioRule[]>(DEFAULT_PURPOSE_RULES)
   const [defaultConfigExpanded, setDefaultConfigExpanded] = useState(false)
   const [manualConfigExpanded, setManualConfigExpanded] = useState(false)
+  const [testCallsExpanded, setTestCallsExpanded] = useState(false)
+  const [selectedTestObdRuleId, setSelectedTestObdRuleId] = useState('')
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null)
   const [testRuleId, setTestRuleId] = useState<string | null>(null)
   const [uploadingRuleId, setUploadingRuleId] = useState<string | null>(null)
@@ -1246,6 +1255,181 @@ export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) 
             </div>
           </form>
         )}
+
+        <section className="mt-6 rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <button
+            type="button"
+            aria-expanded={testCallsExpanded}
+            aria-controls="airtel-test-calls"
+            onClick={() => setTestCallsExpanded((expanded) => !expanded)}
+            className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer hover:bg-slate-50 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500"
+          >
+            <span className="text-lg sm:text-xl font-extrabold text-slate-900">Test Calls</span>
+            <span className="inline-flex items-center gap-2 text-sm font-bold text-indigo-700">
+              {testCallsExpanded ? 'Hide details' : 'Show details'}
+              <ChevronDown
+                aria-hidden="true"
+                strokeWidth={3}
+                className={`h-6 w-6 transition-transform duration-300 ease-in-out ${testCallsExpanded ? 'rotate-180' : ''}`}
+              />
+            </span>
+          </button>
+          <div
+            id="airtel-test-calls"
+            aria-hidden={!testCallsExpanded}
+            inert={!testCallsExpanded}
+            className={`grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none ${testCallsExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="space-y-5 px-5 pb-5">
+                {/* 1. Click-to-Call Test */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                  <div>
+                    <h4 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                      <PhoneOutgoing className="w-4 h-4 text-indigo-600" />
+                      <span>Click-to-Call Test</span>
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Trigger a live Airtel Click-to-Call between an Agent phone and a Customer phone.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Agent Phone (From)
+                      </label>
+                      <input
+                        type="text"
+                        value={testFromPhone}
+                        onChange={(e) => setTestFromPhone(e.target.value)}
+                        placeholder="10-digit agent mobile"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Customer Phone (To)
+                      </label>
+                      <input
+                        type="text"
+                        value={testToPhone}
+                        onChange={(e) => setTestToPhone(e.target.value)}
+                        placeholder="10-digit customer mobile"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={testingC2C || c2cCooldownSeconds > 0}
+                      onClick={async () => {
+                        const fromDigits = testFromPhone.replace(/\D/g, '').slice(-10)
+                        const toDigits = testToPhone.replace(/\D/g, '').slice(-10)
+                        if (!/^\d{10}$/.test(fromDigits) || !/^\d{10}$/.test(toDigits)) {
+                          setTestC2CResult({
+                            type: 'error',
+                            message: 'Please enter valid 10-digit Agent and Customer phone numbers.',
+                          })
+                          return
+                        }
+                        setTestingC2C(true)
+                        setTestC2CResult(null)
+                        try {
+                          const res = await initiateAirtelClickToCall(toDigits, {
+                            contextType: 'DEPARTMENT',
+                            fromNumberOverride: fromDigits,
+                            customerName: 'Click-to-Call Test',
+                          })
+                          if (res?.success === false) {
+                            throw new Error(res.message || 'Airtel rejected the test call.')
+                          }
+                          setTestC2CResult({
+                            type: 'success',
+                            message: res?.message || `Call initiated from ${fromDigits} to ${toDigits}.`,
+                          })
+                        } catch (err: any) {
+                          setTestC2CResult({
+                            type: 'error',
+                            message: err?.message || 'Failed to initiate test call.',
+                          })
+                        } finally {
+                          setTestingC2C(false)
+                        }
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      <PhoneOutgoing className="w-3.5 h-3.5" />
+                      <span>
+                        {testingC2C
+                          ? 'Calling...'
+                          : c2cCooldownSeconds > 0
+                            ? `Wait ${c2cCooldownSeconds}s`
+                            : 'Send Test Call'}
+                      </span>
+                    </button>
+                  </div>
+
+                  {testC2CResult ? (
+                    <div
+                      className={`rounded-xl border px-3 py-2 text-xs ${
+                        testC2CResult.type === 'success'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-red-200 bg-red-50 text-red-700'
+                      }`}
+                    >
+                      {testC2CResult.message}
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* 2. Airtel OBD Test */}
+                {(() => {
+                  const dtmfRules = purposeRules.filter((r) => r.mode === 'DTMF')
+                  const selectedObdRule =
+                    dtmfRules.find((r) => r.id === selectedTestObdRuleId) ?? dtmfRules[0]
+                  if (!selectedObdRule) return null
+                  return (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <h4 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                            <FileAudio className="w-4 h-4 text-indigo-600" />
+                            <span>Airtel OBD Test</span>
+                          </h4>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Launch a test Airtel OBD feedback/DTMF call and watch live webhook responses.
+                          </p>
+                        </div>
+                        {dtmfRules.length > 1 ? (
+                          <select
+                            value={selectedObdRule.id}
+                            onChange={(e) => setSelectedTestObdRuleId(e.target.value)}
+                            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+                          >
+                            {dtmfRules.map((rule) => (
+                              <option key={rule.id} value={rule.id}>
+                                {rule.label || rule.eventKey}
+                              </option>
+                            ))}
+                          </select>
+                        ) : null}
+                      </div>
+
+                      <CustomerFeedbackTestForm
+                        open={testCallsExpanded}
+                        rule={selectedObdRule}
+                        defaultAudioUrl={defaultAudioUrl}
+                        defaultAllowedInput={allowedInput}
+                      />
+                    </div>
+                  )
+                })()}
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   )

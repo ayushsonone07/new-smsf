@@ -57,9 +57,9 @@ export function CustomerGenerateOfferView() {
       const generated = await generateOffersAi({
         businessName: businessName.trim(),
         category: category.trim(),
-        month: month || undefined,
+        ...(month ? { month } : {}),
       })
-      setRawResult(generated)
+      setRawResult(generated.map((offer, idx) => `${idx + 1}. ${offer}`).join('\n\n'))
     } catch (err) {
       setRawResult('')
       setError(err instanceof Error ? err.message : 'Could not generate offers. Please try again.')

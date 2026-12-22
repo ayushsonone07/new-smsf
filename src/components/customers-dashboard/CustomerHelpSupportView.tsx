@@ -35,6 +35,7 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Plus,
   Ticket,
   Phone,
@@ -52,6 +53,7 @@ import {
   Paperclip,
   Image as ImageIcon,
   Video,
+  MapPin,
 } from 'lucide-react'
 
 // Optional link shown next to the Terms & Conditions checkbox
@@ -255,6 +257,61 @@ export function parseActiveTicketError(msg?: string): ActiveTicketError | null {
   return null
 }
 
+// ─── SVG Donut Chart ──────────────────────────────────────────────────────────
+function DeptDonutChart({ data }: { data: { name: string; count: number; color: string }[] }) {
+  const total = data.reduce((acc, curr) => acc + curr.count, 0)
+  const size = 130
+  const strokeWidth = 16
+  const center = size / 2
+  const radius = center - strokeWidth
+  const circumference = 2 * Math.PI * radius
+
+  let accumulatedOffset = 0
+
+  if (total === 0) {
+    return (
+      <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+          <circle cx={center} cy={center} r={radius} stroke="#e3e9f2" strokeWidth={strokeWidth} fill="transparent" />
+        </svg>
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600 }}>No tickets</span>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={center} cy={center} r={radius} stroke="#eff3f8" strokeWidth={strokeWidth} fill="transparent" />
+        {data.map((item, idx) => {
+          const sliceLength = (item.count / total) * circumference
+          const strokeDashoffset = -accumulatedOffset
+          accumulatedOffset += sliceLength
+          return (
+            <circle
+              key={idx}
+              cx={center}
+              cy={center}
+              r={radius}
+              stroke={item.color}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${sliceLength} ${circumference - sliceLength}`}
+              strokeDashoffset={strokeDashoffset}
+              fill="transparent"
+            />
+          )
+        })}
+      </svg>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+        <span style={{ fontSize: '20px', fontWeight: 800, color: '#0f1b2d', lineHeight: 1 }}>{total}</span>
+        <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600, marginTop: '2px' }}>Tickets</span>
+      </div>
+    </div>
+  )
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN COMPONENT
 // ─────────────────────────────────────────────────────────────────────────────
@@ -284,6 +341,26 @@ export function CustomerHelpSupportView() {
   const [createOpen, setCreateOpen] = useState(false)
   const [departments, setDepartments] = useState<HelpCenterDepartment[]>([])
   const [selectedDeptId, setSelectedDeptId] = useState<string | number>('')
+  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false)
+  const [deptSearch, setDeptSearch] = useState('')
+  const deptDropdownRef = useRef<HTMLDivElement | null>(null)
+  const [priorityDropdownOpen, setPriorityDropdownOpen] = useState(false)
+  const [prioritySearch, setPrioritySearch] = useState('')
+  const priorityDropdownRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!deptDropdownOpen && !priorityDropdownOpen) return
+    const handleClickOutside = (event: MouseEvent) => {
+      if (deptDropdownRef.current && !deptDropdownRef.current.contains(event.target as Node)) {
+        setDeptDropdownOpen(false)
+      }
+      if (priorityDropdownRef.current && !priorityDropdownRef.current.contains(event.target as Node)) {
+        setPriorityDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [deptDropdownOpen, priorityDropdownOpen])
   const [activePriorities, setActivePriorities] = useState<ActivePriorityItem[]>([])
   const [activeStatuses, setActiveStatuses] = useState<ActiveStatusItem[]>([])
   const [newPriority, setNewPriority] = useState('MEDIUM')
@@ -306,7 +383,61 @@ export function CustomerHelpSupportView() {
   const [attachments, setAttachments] = useState<File[]>([])
   const [attachmentError, setAttachmentError] = useState<string | null>(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [locationCoords, setLocationCoords] = useState<{ latitude: number; longitude: number } | null>(null)
+  const [locationAddress, setLocationAddress] = useState('')
+  const [locationStatus, setLocationStatus] = useState<'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported'>('idle')
+  const [locationError, setLocationError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const requestCustomerLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationStatus('unsupported')
+      setLocationError('Location is not supported by your browser.')
+      return
+    }
+    setLocationStatus('requesting')
+    setLocationError(null)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const latitude = Number(pos.coords.latitude.toFixed(6))
+        const longitude = Number(pos.coords.longitude.toFixed(6))
+        setLocationCoords({ latitude, longitude })
+        setLocationStatus('granted')
+        setLocationError(null)
+        setCreateGeneralError(null)
+        try {
+          const resp = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`,
+            { headers: { Accept: 'application/json' } },
+          )
+          if (resp.ok) {
+            const data = (await resp.json()) as { display_name?: string }
+            if (data?.display_name) {
+              setLocationAddress(data.display_name.slice(0, 490))
+            }
+          }
+        } catch {
+          // Reverse geocoding is best-effort; coordinates are enough
+        }
+      },
+      (err) => {
+        setLocationCoords(null)
+        setLocationStatus('denied')
+        if (err.code === err.PERMISSION_DENIED) {
+          setLocationError('Location permission denied. Please allow location in your browser and click Allow Location.')
+        } else {
+          setLocationError('Unable to detect your location. Please check GPS/location settings and try again.')
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
+
+  useEffect(() => {
+    if (createOpen && !locationCoords && locationStatus === 'idle') {
+      requestCustomerLocation()
+    }
+  }, [createOpen])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [createGeneralError, setCreateGeneralError] = useState<string | null>(null)
   const [activeTicketAlertBanner, setActiveTicketAlertBanner] = useState<ActiveTicketError | null>(null)
@@ -584,6 +715,10 @@ export function CustomerHelpSupportView() {
       setCreateGeneralError('Please accept the Terms & Conditions to create a ticket.')
       return
     }
+    if (!locationCoords) {
+      setCreateGeneralError('Location access is required. Please allow location to create a ticket.')
+      return
+    }
 
     setIsSubmitting(true)
     setCreateGeneralError(null)
@@ -599,6 +734,9 @@ export function CustomerHelpSupportView() {
         businessName: businessName.trim() || undefined,
         smsbCustomerId,
         termsAccepted,
+        latitude: locationCoords.latitude,
+        longitude: locationCoords.longitude,
+        locationAddress: locationAddress || undefined,
         files: attachments,
       })
 
@@ -671,6 +809,13 @@ export function CustomerHelpSupportView() {
   const monthlyUsed = summary?.monthlyUsed ?? ticketsList.length
   const effectiveRemaining = summary?.monthlyRemaining ?? Math.max(0, monthlyLimit - monthlyUsed)
 
+  const getZone = (remaining: number) => {
+    if (remaining >= 7) return { text: '#0e7490', bg: '#0e7490' }
+    if (remaining >= 4) return { text: '#60a5fa', bg: '#60a5fa' }
+    return { text: '#4338ca', bg: '#4338ca' }
+  }
+  const zone = getZone(effectiveRemaining)
+
   // ─── KPI Strip Counts ──────────────────────────────────────────────────────
   const statusCounts = summary?.statusCounts || {}
   const totalCount = summary?.totalCount ?? totalRecords
@@ -680,8 +825,16 @@ export function CustomerHelpSupportView() {
   const resolvedCount =
     statusCounts.RESOLVED ?? ticketsList.filter((t) => ['RESOLVED', 'CLOSED'].includes((t.status || '').toUpperCase())).length
   const closedCount = statusCounts.CLOSED ?? ticketsList.filter((t) => (t.status || '').toUpperCase() === 'CLOSED').length
-  const hasTickets = totalCount > 0 || ticketsList.length > 0
-  const showTicketsSection = loading || hasTickets
+
+  // Distinct departments
+  const distinctDeptsCount = useMemo(() => {
+    const s = new Set<string>()
+    ticketsList.forEach((t) => {
+      const d = ticketDetailsMap[t.ticketNumber]?.department?.name || t.departmentName
+      if (d) s.add(d)
+    })
+    return Math.max(1, s.size)
+  }, [ticketsList, ticketDetailsMap])
 
   // ─── Analytics: By Department & Priority Mix ──────────────────────────────
   const departmentChartData = useMemo(() => {
@@ -722,12 +875,21 @@ export function CustomerHelpSupportView() {
   }, [ticketsList, ticketDetailsMap])
 
   return (
-    <div className="hs-page cdb-view min-h-[calc(100dvh-64px)] bg-[#f6f8fb] text-[#111c33]">
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f5f8fc', color: '#0f1b2d' }}>
       {/* Embedded CSS matching SMSF 1:1 */}
       <style>{`
-        .chart-card { background: #fff; border-radius: 12px; border: 1px solid #e3e8f0; }
-        .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1; background: #fff3d6; color: #7a4b00; }
-        .pill-medium, .pill-high, .pill-low, .pill-resolved, .pill-waiting, .pill-open, .pill-closed, .pill-progress { background: #fff3d6; color: #7a4b00; }
+        .kpi-card { transition: all .2s ease; }
+        .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -12px rgba(30,64,175,.18); }
+        .chart-card { background: #fff; border-radius: 16px; border: 1px solid #e3e9f2; }
+        .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+        .pill-medium { background: #dbe7fd; color: #1e4fa8; }
+        .pill-high { background: #e0e3fb; color: #3730a3; }
+        .pill-low { background: #eff3f8; color: #4a5a6f; }
+        .pill-resolved { background: #cfe9ef; color: #155e75; }
+        .pill-waiting { background: #eaf1fe; color: #1d4ed8; }
+        .pill-open { background: #d3e2fd; color: #1d4ed8; }
+        .pill-closed { background: #eff3f8; color: #4a5a6f; }
+        .pill-progress { background: #dbe7fd; color: #1e4fa8; }
         .dept-tag { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 3px 9px; border-radius: 6px; }
         .dept-ads { background: #eef0fd; color: #3730a3; }
         .dept-auto { background: #e6f4f7; color: #155e75; }
@@ -764,139 +926,384 @@ export function CustomerHelpSupportView() {
         </div>
       )}
 
-      {/* ══════ PAGE HEADER ══════ */}
-      <div className="mb-4 flex flex-col gap-4 min-[701px]:mb-6 min-[701px]:flex-row min-[701px]:items-center min-[701px]:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-[28px] [font-weight:700] leading-tight text-[#111c33]">Help &amp; Support</h1>
-          <p className="mt-1 text-[14px] text-[#56627a]">Raise a ticket and follow its progress.</p>
-        </div>
+      {/* ══════ HERO BANNER ══════ */}
+      <div
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: '16px',
+          background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #1d4ed8 100%)',
+          padding: '24px 28px',
+          boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.25)',
+          color: '#ffffff',
+          marginBottom: '24px',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: '-64px',
+            right: '-40px',
+            width: '256px',
+            height: '256px',
+            borderRadius: '50%',
+            background: 'rgba(255, 255, 255, 0.1)',
+            filter: 'blur(48px)',
+            pointerEvents: 'none',
+          }}
+        />
 
-        <div className="flex flex-col gap-3 min-[701px]:flex-row min-[701px]:flex-wrap min-[701px]:items-center">
-          <button
-            onClick={() => {
-              setCreateGeneralError(null)
-              setCreateOpen(true)
-            }}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1d4ed8] px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1e40af] min-[701px]:w-auto"
-          >
-            <Plus size={16} /> Create new ticket
-          </button>
+        <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+          <div>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '11px',
+                fontWeight: 700,
+                letterSpacing: '0.1em',
+                color: '#d3e2fd',
+                background: 'rgba(255, 255, 255, 0.15)',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                marginBottom: '8px',
+                textTransform: 'uppercase',
+              }}
+            >
+              MBG CARD
+            </span>
+            <h2 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 2px 0' }}>Help &amp; Support</h2>
+            <p style={{ fontSize: '13px', color: '#bcd2fb', margin: 0 }}>Raise tickets and manage your support requests.</p>
+          </div>
 
-          <button
-            onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e3e8f0] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111c33] transition hover:bg-[#f6f8fb] min-[701px]:w-auto"
-          >
-            <Ticket size={16} /> View tickets
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => {
+                setCreateGeneralError(null)
+                setCreateOpen(true)
+              }}
+              style={{
+                background: '#ffffff',
+                color: '#1d4ed8',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+              }}
+            >
+              <Plus size={14} /> Create New Ticket
+            </button>
 
-          <a
-            href="tel:18001037"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e3e8f0] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#111c33] transition hover:bg-[#f6f8fb] min-[701px]:w-auto"
-          >
-            <Phone size={16} /> Call 1800 1037
-          </a>
+            <button
+              onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                color: '#ffffff',
+                fontSize: '12px',
+                fontWeight: 600,
+                padding: '8px 14px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                backdropFilter: 'blur(4px)',
+              }}
+            >
+              <Ticket size={14} /> View Tickets
+            </button>
+
+            <a
+              href="tel:18001037"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                color: '#ffffff',
+                fontSize: '12px',
+                fontWeight: 600,
+                padding: '8px 14px',
+                borderRadius: '8px',
+                textDecoration: 'none',
+                backdropFilter: 'blur(4px)',
+              }}
+            >
+              <Phone size={14} /> Support: 1800 1037
+            </a>
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 min-[701px]:gap-6">
-        <section className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[18px] [font-weight:700] text-[#111c33]">
-              {effectiveRemaining} tickets left this month
-            </h2>
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-[#56627a]">
-              <CalendarCheck size={15} />
-              {resetDateLabel}
-            </span>
-          </div>
-
-          <div
-            className="mt-4 grid grid-cols-10 gap-1.5"
-            role="meter"
-            aria-label={`${effectiveRemaining} of ${monthlyLimit} tickets left this month`}
-            aria-valuemin={0}
-            aria-valuemax={monthlyLimit}
-            aria-valuenow={effectiveRemaining}
-          >
-            {Array.from({ length: 10 }).map((_, i) => {
-              const isUsed = i < monthlyUsed
-              return (
-                <div
-                  key={i}
-                  className={`h-8 rounded-md transition-colors ${isUsed ? 'bg-[#e3e8f0]' : 'bg-[#1d4ed8]'}`}
-                  title={isUsed ? `Used ticket #${i + 1}` : `Available slot #${i + 1}`}
-                />
-              )
-            })}
-          </div>
-        </section>
-
-        <div className="grid grid-cols-3 gap-3 min-[701px]:grid-cols-5">
-          {[
-            { label: 'Total', value: totalCount },
-            { label: 'Open', value: openCount },
-            { label: 'In progress', value: inProgressCount },
-            { label: 'Resolved', value: resolvedCount },
-            { label: 'Closed', value: closedCount },
-          ].map((counter) => (
-            <div key={counter.label} className="rounded-xl border border-[#e3e8f0] bg-white px-4 py-4">
-              <span className="block text-[12px] leading-tight text-[#56627a]">{counter.label}</span>
-              <span className="mt-2 block text-[24px] [font-weight:700] leading-none text-[#111c33]">{counter.value}</span>
+      {/* ══════ MONTHLY TICKETS + KPI STRIP ROW ══════ */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '20px', marginBottom: '24px' }}>
+        {/* Monthly Tickets Widget */}
+        <div
+          className="chart-card"
+          style={{
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+              <div>
+                <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>
+                  Monthly Tickets
+                </h3>
+                <p style={{ margin: 0, fontSize: '11px', color: '#5f6f84' }}>{resetDateLabel}</p>
+              </div>
+              <CalendarCheck size={18} color="#8a99ae" />
             </div>
-          ))}
+
+            {/* Big Number */}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px' }}>
+              <span style={{ fontSize: '36px', fontWeight: 800, color: zone.text, lineHeight: 1 }}>
+                {effectiveRemaining}
+              </span>
+              <span style={{ fontSize: '14px', color: '#5f6f84', fontWeight: 500 }}>remaining</span>
+            </div>
+
+            {/* 10 Segmented Slots */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px', marginBottom: '14px' }}>
+              {Array.from({ length: 10 }).map((_, i) => {
+                const isUsed = i < monthlyUsed
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      height: '32px',
+                      borderRadius: '6px',
+                      background: isUsed ? '#e3e9f2' : zone.bg,
+                      transition: 'all 0.3s ease',
+                    }}
+                    title={isUsed ? `Used ticket #${i + 1}` : `Available slot #${i + 1}`}
+                  />
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Zones legend */}
+          <div style={{ paddingTop: '12px', borderTop: '1px solid #eff3f8', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#0e7490' }} />
+                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>10 → 7 remaining</span>
+              </div>
+              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Safe</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#60a5fa' }} />
+                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>6 → 4 remaining</span>
+              </div>
+              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Low</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#4338ca' }} />
+                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>3 → 0 remaining</span>
+              </div>
+              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Critical</span>
+            </div>
+          </div>
         </div>
 
-        {showTicketsSection && hasTickets ? (
-          <div className="grid grid-cols-1 gap-4 min-[701px]:grid-cols-2 min-[701px]:gap-6">
-            <section className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
-              <h3 className="text-[18px] [font-weight:700] text-[#111c33]">By department</h3>
-              <p className="mt-1 text-[13px] text-[#56627a]">Your {ticketsList.length} tickets across departments</p>
-              <div className="mt-4 flex flex-col gap-3">
-                {departmentChartData.length === 0 ? (
-                  <p className="text-[13px] text-[#56627a]">No department data yet.</p>
-                ) : (
-                  departmentChartData.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-3 text-[14px]">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: item.color }} />
-                        <span className="truncate font-medium text-[#111c33]">{item.name}</span>
-                      </div>
-                      <span className="shrink-0 font-semibold text-[#111c33]">{item.count}</span>
+        {/* KPI Strip (6 Cards in 3x2 Grid) */}
+        <div className="cdb-stat-row-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+          {/* Total */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Ticket size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{totalCount}</div>
+          </div>
+
+          {/* Open */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eaf1fe', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <CircleDot size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{openCount}</div>
+          </div>
+
+          {/* In Progress */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>In Progress</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef4ff', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <RefreshCw size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{inProgressCount}</div>
+          </div>
+
+          {/* Resolved */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Resolved</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#e6f4f7', color: '#0e7490', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Check size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{resolvedCount}</div>
+          </div>
+
+          {/* Closed */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Closed</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Lock size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{closedCount}</div>
+          </div>
+
+          {/* Depts */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Depts</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef2ff', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Building2 size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{distinctDeptsCount}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ══════ ANALYTICS ROW (By Department + Priority Mix) ══════ */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: '20px', marginBottom: '24px' }}>
+        {/* By Department Card */}
+        <div className="chart-card" style={{ padding: '20px' }}>
+          <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>By Department</h3>
+          <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
+            Your {ticketsList.length} tickets across departments
+          </p>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+            <DeptDonutChart data={departmentChartData} />
+
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '160px', overflowY: 'auto' }}>
+              {departmentChartData.length === 0 ? (
+                <p style={{ fontSize: '12px', color: '#8a99ae', fontStyle: 'italic', margin: 0 }}>No department tickets to display</p>
+              ) : (
+                departmentChartData.map((item, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: item.color }} />
+                      <span style={{ color: '#4a5a6f', fontWeight: 600 }}>{item.name}</span>
                     </div>
-                  ))
-                )}
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
-              <h3 className="text-[18px] [font-weight:700] text-[#111c33]">By priority</h3>
-              <p className="mt-1 text-[13px] text-[#56627a]">From your {ticketsList.length} tickets</p>
-              <div className="mt-4 flex flex-col gap-3">
-                {[
-                  { label: 'High / Critical', count: priorityCounts.high },
-                  { label: 'Medium', count: priorityCounts.medium },
-                  { label: 'Low', count: priorityCounts.low },
-                ].map((item) => (
-                  <div key={item.label} className="flex items-center justify-between gap-3 text-[14px]">
-                    <span className="font-medium text-[#111c33]">{item.label}</span>
-                    <span className="shrink-0 text-[13px] text-[#56627a]">
-                      {item.count} {item.count === 1 ? 'ticket' : 'tickets'}
-                    </span>
+                    <span style={{ fontWeight: 700, color: '#0f1b2d' }}>{item.count}</span>
                   </div>
-                ))}
-              </div>
-            </section>
+                ))
+              )}
+            </div>
           </div>
-        ) : null}
+        </div>
 
-        {!loading && !hasTickets ? (
-          <div ref={ticketsRef} className="rounded-xl border border-[#e3e8f0] bg-white px-6 py-5">
-            <h2 className="text-[18px] [font-weight:700] text-[#111c33]">No tickets yet</h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#56627a]">
-              Once you create one, you’ll see it here with its department and priority.
+        {/* Priority Mix Card */}
+        <div className="chart-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>Priority Mix</h3>
+            <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
+              From your {ticketsList.length} tickets
             </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {/* High / Critical */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: 600, color: '#4338ca', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#4338ca' }} />
+                    High / Critical
+                  </span>
+                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                    {priorityCounts.high} {priorityCounts.high === 1 ? 'ticket' : 'tickets'} ({priorityCounts.highPct}%)
+                  </span>
+                </div>
+                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(to right, #4338ca, #4338ca)',
+                      width: `${priorityCounts.highPct}%`,
+                      transition: 'width 0.4s ease',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Medium */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: 600, color: '#3b82f6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#3b82f6' }} />
+                    Medium
+                  </span>
+                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                    {priorityCounts.medium} {priorityCounts.medium === 1 ? 'ticket' : 'tickets'} ({priorityCounts.mediumPct}%)
+                  </span>
+                </div>
+                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(to right, #7fb2fb, #60a5fa)',
+                      width: `${priorityCounts.mediumPct}%`,
+                      transition: 'width 0.4s ease',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Low */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: 600, color: '#5f6f84', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#8a99ae' }} />
+                    Low
+                  </span>
+                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                    {priorityCounts.low} {priorityCounts.low === 1 ? 'ticket' : 'tickets'} ({priorityCounts.lowPct}%)
+                  </span>
+                </div>
+                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(to right, #cfd9e6, #8a99ae)',
+                      width: `${priorityCounts.lowPct}%`,
+                      transition: 'width 0.4s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
-        ) : null}
+        </div>
       </div>
 
       {/* ── Active Ticket Alert Banner (Main Page) ── */}
@@ -999,8 +1406,7 @@ export function CustomerHelpSupportView() {
       )}
 
       {/* ══════ MY TICKETS SECTION ══════ */}
-      {showTicketsSection ? (
-      <div ref={ticketsRef} className="chart-card overflow-hidden rounded-xl border border-[#e3e8f0] bg-white">
+      <div ref={ticketsRef} className="chart-card" style={{ overflow: 'hidden' }}>
         {/* Section Top Controls */}
         <div
           style={{
@@ -1416,7 +1822,6 @@ export function CustomerHelpSupportView() {
           </div>
         )}
       </div>
-      ) : null}
 
       {/* ────────────────────────────────────────────────────────────── */}
       {/* TICKET HISTORY MODAL (Matching Image 2 1:1) */}
@@ -1672,9 +2077,9 @@ export function CustomerHelpSupportView() {
             style={{
               background: '#ffffff',
               borderRadius: '20px',
-              maxWidth: '640px',
+              maxWidth: '980px',
               width: '100%',
-              maxHeight: '90vh',
+              maxHeight: '92vh',
               display: 'flex',
               flexDirection: 'column',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
@@ -1682,7 +2087,7 @@ export function CustomerHelpSupportView() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Create New Ticket</h3>
                 <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#5f6f84' }}>
@@ -1697,7 +2102,31 @@ export function CustomerHelpSupportView() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
+            <form
+              onSubmit={handleCreateSubmit}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'minmax(0, 1.2fr) minmax(300px, 0.8fr)',
+                flex: 1,
+                minHeight: 0,
+                overflow: 'hidden',
+              }}
+            >
+              {/* ── LEFT COLUMN: FORM INPUTS ── */}
+              <div style={{ background: '#f8fafc', padding: '12px 18px', borderRight: '1px solid #e2e8f0', overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1d4ed8' }}>
+                  Ticket details
+                </div>
+
+                <div
+                  style={{
+                    background: '#ffffff',
+                    borderRadius: '14px',
+                    border: '1px solid #e2e8f0',
+                    padding: '14px 16px',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                  }}
+                >
               {/* ── General Error Banner ── */}
               {createGeneralError && (
                 <div
@@ -1729,31 +2158,8 @@ export function CustomerHelpSupportView() {
                 </div>
               )}
 
-              {/* Information box */}
-              <div style={{ background: '#eaf1fe', borderRadius: '12px', border: '1px solid #bcd2fb', padding: '14px', marginBottom: '18px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#1e40af', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>
-                  Your Account Information
-                </span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Email</label>
-                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {customerEmail}
-                    </div>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Account Name</label>
-                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600 }}>{customerName}</div>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Customer ID</label>
-                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600 }}>{session?.customerId || '—'}</div>
-                  </div>
-                </div>
-              </div>
-
               {/* Subject */}
-              <div style={{ marginBottom: '16px' }}>
+              <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                   Subject <span style={{ color: '#4338ca' }}>*</span>
                 </label>
@@ -1774,76 +2180,17 @@ export function CustomerHelpSupportView() {
                 />
               </div>
 
-              {/* Optional Phone Number */}
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-                  Phone Number <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(Optional)</span>
-                </label>
-                <input
-                  type="tel"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="Optional contact number"
-                  style={{
-                    width: '100%',
-                    padding: '9px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #cfd9e6',
-                    fontSize: '13px',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-
-              {/* Business Name — auto-fetched from your email / phone */}
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-                  <Building2 size={14} color="#5f6f84" />
-                  Business Name
-                  {businessLookupState === 'loading' && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>
-                      <Loader2 size={12} className="animate-spin" /> Fetching…
-                    </span>
-                  )}
-                </label>
-
-                {businessLookupState === 'found' && businessOptions.length > 1 ? (
-                  <select
-                    value={smsbCustomerId != null ? String(smsbCustomerId) : ''}
-                    onChange={(e) => {
-                      const picked = businessOptions.find((b) => String(b.customerId) === e.target.value)
-                      if (picked) {
-                        setSmsbCustomerId(picked.customerId)
-                        setBusinessName(picked.businessName)
-                      }
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cfd9e6',
-                      fontSize: '13px',
-                      background: '#ffffff',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    {businessOptions.map((b) => (
-                      <option key={`${b.customerId}-${b.businessName}`} value={b.customerId != null ? String(b.customerId) : ''}>
-                        {b.businessName}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
+              {/* Phone Number & Business Name side-by-side */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                    Phone number <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(optional)</span>
+                  </label>
                   <input
-                    type="text"
-                    value={businessName}
-                    readOnly={businessLookupState === 'found'}
-                    maxLength={255}
-                    onChange={(e) => {
-                      setBusinessName(e.target.value)
-                      setSmsbCustomerId(null)
-                    }}
-                    placeholder={businessLookupState === 'loading' ? 'Fetching your business…' : 'Enter your business name'}
+                    type="tel"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    placeholder="Optional contact number"
                     style={{
                       width: '100%',
                       padding: '9px 12px',
@@ -1851,48 +2198,212 @@ export function CustomerHelpSupportView() {
                       border: '1px solid #cfd9e6',
                       fontSize: '13px',
                       boxSizing: 'border-box',
-                      background: businessLookupState === 'found' ? '#f5f8fc' : '#ffffff',
                     }}
                   />
-                )}
+                </div>
 
-                <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#5f6f84' }}>
-                  {businessLookupState === 'found'
-                    ? businessOptions.length > 1
-                      ? 'We found multiple businesses on your account — pick the one this ticket is about.'
-                      : 'Fetched automatically from your account.'
-                    : businessLookupState === 'none'
-                      ? "We couldn't fetch your business name — please enter it."
-                      : 'Fetched automatically from your email or phone number.'}
-                </p>
+                {/* Business Name — auto-fetched from your email / phone */}
+                <div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                    <Building2 size={14} color="#5f6f84" />
+                    Business name
+                    {businessLookupState === 'loading' && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>
+                        <Loader2 size={12} className="animate-spin" />
+                      </span>
+                    )}
+                  </label>
+
+                  {businessLookupState === 'found' && businessOptions.length > 1 ? (
+                    <select
+                      value={smsbCustomerId != null ? String(smsbCustomerId) : ''}
+                      onChange={(e) => {
+                        const picked = businessOptions.find((b) => String(b.customerId) === e.target.value)
+                        if (picked) {
+                          setSmsbCustomerId(picked.customerId)
+                          setBusinessName(picked.businessName)
+                        }
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cfd9e6',
+                        fontSize: '13px',
+                        background: '#ffffff',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      {businessOptions.map((b) => (
+                        <option key={`${b.customerId}-${b.businessName}`} value={b.customerId != null ? String(b.customerId) : ''}>
+                          {b.businessName}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={businessName}
+                      readOnly={businessLookupState === 'found'}
+                      maxLength={255}
+                      onChange={(e) => {
+                        setBusinessName(e.target.value)
+                        setSmsbCustomerId(null)
+                      }}
+                      placeholder={businessLookupState === 'loading' ? 'Fetching…' : 'Enter business name'}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cfd9e6',
+                        fontSize: '13px',
+                        boxSizing: 'border-box',
+                        background: businessLookupState === 'found' ? '#f5f8fc' : '#ffffff',
+                      }}
+                    />
+                  )}
+                </div>
               </div>
 
               {/* Department & Priority */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
-                <div>
+                <div ref={deptDropdownRef} style={{ position: 'relative' }}>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                     Department <span style={{ color: '#4338ca' }}>*</span>
                   </label>
-                  <select
-                    value={selectedDeptId}
-                    onChange={(e) => setSelectedDeptId(e.target.value)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeptDropdownOpen((prev) => !prev)
+                      setDeptSearch('')
+                    }}
                     style={{
                       width: '100%',
-                      padding: '9px 12px',
+                      padding: '8px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #cfd9e6',
+                      border: deptDropdownOpen ? '1px solid #2563eb' : '1px solid #cfd9e6',
                       fontSize: '13px',
                       background: '#ffffff',
-                      boxSizing: 'border-box',
+                      color: selectedDeptId ? '#0f172a' : '#64748b',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      boxShadow: deptDropdownOpen ? '0 0 0 3px rgba(37, 99, 235, 0.1)' : 'none',
+                      textAlign: 'left',
                     }}
                   >
-                    {departments.length === 0 && <option value="">No departments available</option>}
-                    {departments.map((dept) => (
-                      <option key={dept.id} value={dept.id}>
-                        {dept.name}
-                      </option>
-                    ))}
-                  </select>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {departments.find((d) => String(d.id) === String(selectedDeptId))?.name ||
+                        (departments.length === 0 ? 'No departments available' : 'Select department')}
+                    </span>
+                    <ChevronDown
+                      size={15}
+                      color="#64748b"
+                      style={{
+                        flexShrink: 0,
+                        transform: deptDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.15s ease',
+                      }}
+                    />
+                  </button>
+
+                  {deptDropdownOpen && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 6px)',
+                        left: 0,
+                        right: 0,
+                        zIndex: 60,
+                        background: '#ffffff',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.16)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '6px', background: '#f8fafc' }}>
+                        <Search size={14} color="#64748b" style={{ flexShrink: 0 }} />
+                        <input
+                          type="text"
+                          autoFocus
+                          value={deptSearch}
+                          onChange={(e) => setDeptSearch(e.target.value)}
+                          placeholder="Search department..."
+                          style={{
+                            width: '100%',
+                            border: 'none',
+                            outline: 'none',
+                            background: 'transparent',
+                            fontSize: '12px',
+                            color: '#0f172a',
+                          }}
+                        />
+                        {deptSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setDeptSearch('')}
+                            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8', padding: 0, display: 'flex' }}
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{ maxHeight: '190px', overflowY: 'auto', padding: '4px' }}>
+                        {(() => {
+                          const filtered = departments.filter((d) =>
+                            d.name.toLowerCase().includes(deptSearch.trim().toLowerCase()),
+                          )
+                          if (filtered.length === 0) {
+                            return (
+                              <div style={{ padding: '12px', textAlign: 'center', fontSize: '12px', color: '#94a3b8' }}>
+                                No departments found
+                              </div>
+                            )
+                          }
+                          return filtered.map((dept) => {
+                            const isSelected = String(dept.id) === String(selectedDeptId)
+                            return (
+                              <button
+                                key={dept.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedDeptId(dept.id)
+                                  setDeptDropdownOpen(false)
+                                  setDeptSearch('')
+                                }}
+                                style={{
+                                  width: '100%',
+                                  padding: '8px 10px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: isSelected ? '#eff6ff' : 'transparent',
+                                  color: isSelected ? '#1d4ed8' : '#334155',
+                                  fontSize: '12.5px',
+                                  fontWeight: isSelected ? 600 : 500,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '8px',
+                                  cursor: 'pointer',
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {dept.name}
+                                </span>
+                                {isSelected && <Check size={14} color="#2563eb" style={{ flexShrink: 0 }} />}
+                              </button>
+                            )
+                          })
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
                   {departments.length === 0 && (
                     <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#4338ca' }}>
                       Couldn't load departments. Please refresh the page and try again.
@@ -1900,52 +2411,170 @@ export function CustomerHelpSupportView() {
                   )}
                 </div>
 
-                <div>
+                <div ref={priorityDropdownRef} style={{ position: 'relative' }}>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                     Priority <span style={{ color: '#4338ca' }}>*</span>
                   </label>
-                  <select
-                    value={newPriority}
-                    onChange={(e) => setNewPriority(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cfd9e6',
-                      fontSize: '13px',
-                      background: '#ffffff',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    {activePriorities.length === 0 ? (
+                  {(() => {
+                    const priorityList =
+                      activePriorities.length > 0
+                        ? activePriorities
+                        : [
+                            { code: 'LOW', name: 'Low' },
+                            { code: 'MEDIUM', name: 'Medium' },
+                            { code: 'HIGH', name: 'High' },
+                            { code: 'CRITICAL', name: 'Critical' },
+                          ]
+                    const selectedPriorityLabel =
+                      priorityList.find((p) => p.code === newPriority)?.name || newPriority
+                    const filteredPriorities = priorityList.filter((p) =>
+                      p.name.toLowerCase().includes(prioritySearch.trim().toLowerCase()),
+                    )
+
+                    return (
                       <>
-                        <option value="LOW">Low</option>
-                        <option value="MEDIUM">Medium</option>
-                        <option value="HIGH">High</option>
-                        <option value="CRITICAL">Critical</option>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPriorityDropdownOpen((prev) => !prev)
+                            setPrioritySearch('')
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: priorityDropdownOpen ? '1px solid #2563eb' : '1px solid #cfd9e6',
+                            fontSize: '13px',
+                            background: '#ffffff',
+                            color: '#0f172a',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            cursor: 'pointer',
+                            boxShadow: priorityDropdownOpen ? '0 0 0 3px rgba(37, 99, 235, 0.1)' : 'none',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {selectedPriorityLabel}
+                          </span>
+                          <ChevronDown
+                            size={15}
+                            color="#64748b"
+                            style={{
+                              flexShrink: 0,
+                              transform: priorityDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                              transition: 'transform 0.15s ease',
+                            }}
+                          />
+                        </button>
+
+                        {priorityDropdownOpen && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: 'calc(100% + 6px)',
+                              left: 0,
+                              right: 0,
+                              zIndex: 60,
+                              background: '#ffffff',
+                              borderRadius: '10px',
+                              border: '1px solid #cbd5e1',
+                              boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.16)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '6px', background: '#f8fafc' }}>
+                              <Search size={14} color="#64748b" style={{ flexShrink: 0 }} />
+                              <input
+                                type="text"
+                                autoFocus
+                                value={prioritySearch}
+                                onChange={(e) => setPrioritySearch(e.target.value)}
+                                placeholder="Search priority..."
+                                style={{
+                                  width: '100%',
+                                  border: 'none',
+                                  outline: 'none',
+                                  background: 'transparent',
+                                  fontSize: '12px',
+                                  color: '#0f172a',
+                                }}
+                              />
+                              {prioritySearch && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPrioritySearch('')}
+                                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8', padding: 0, display: 'flex' }}
+                                >
+                                  <X size={13} />
+                                </button>
+                              )}
+                            </div>
+
+                            <div style={{ maxHeight: '190px', overflowY: 'auto', padding: '4px' }}>
+                              {filteredPriorities.length === 0 ? (
+                                <div style={{ padding: '12px', textAlign: 'center', fontSize: '12px', color: '#94a3b8' }}>
+                                  No priorities found
+                                </div>
+                              ) : (
+                                filteredPriorities.map((p) => {
+                                  const isSelected = newPriority === p.code
+                                  return (
+                                    <button
+                                      key={p.code}
+                                      type="button"
+                                      onClick={() => {
+                                        setNewPriority(p.code)
+                                        setPriorityDropdownOpen(false)
+                                        setPrioritySearch('')
+                                      }}
+                                      style={{
+                                        width: '100%',
+                                        padding: '8px 10px',
+                                        borderRadius: '6px',
+                                        border: 'none',
+                                        background: isSelected ? '#eff6ff' : 'transparent',
+                                        color: isSelected ? '#1d4ed8' : '#334155',
+                                        fontSize: '12.5px',
+                                        fontWeight: isSelected ? 600 : 500,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '8px',
+                                        cursor: 'pointer',
+                                        textAlign: 'left',
+                                      }}
+                                    >
+                                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        {p.name}
+                                      </span>
+                                      {isSelected && <Check size={14} color="#2563eb" style={{ flexShrink: 0 }} />}
+                                    </button>
+                                  )
+                                })
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </>
-                    ) : (
-                      activePriorities.map((p) => (
-                        <option key={p.code} value={p.code}>
-                          {p.name}
-                        </option>
-                      ))
-                    )}
-                  </select>
+                    )
+                  })()}
                 </div>
               </div>
 
               {/* Description */}
-              <div style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                   Description <span style={{ color: '#4338ca' }}>*</span>
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   required
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  placeholder="Describe your issue or request in detail..."
+                  placeholder="What happened, and what did you expect?"
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -1956,6 +2585,9 @@ export function CustomerHelpSupportView() {
                     resize: 'none',
                   }}
                 />
+                <div style={{ textAlign: 'right', fontSize: '11px', color: '#64748b', marginTop: '3px' }}>
+                  {newDescription.length} chars
+                </div>
               </div>
 
               {/* Attachments (optional) */}
@@ -2077,7 +2709,11 @@ export function CustomerHelpSupportView() {
                 </span>
               </label>
 
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>
+                  Fields marked <span style={{ color: '#4338ca' }}>*</span> are required.
+                </span>
+                <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
@@ -2097,8 +2733,14 @@ export function CustomerHelpSupportView() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting || !termsAccepted}
-                  title={!termsAccepted ? 'Please accept the Terms & Conditions' : undefined}
+                  disabled={isSubmitting || !termsAccepted || !locationCoords}
+                  title={
+                    !locationCoords
+                      ? 'Please allow location access to create a ticket'
+                      : !termsAccepted
+                        ? 'Please accept the Terms & Conditions'
+                        : undefined
+                  }
                   style={{
                     padding: '8px 20px',
                     borderRadius: '8px',
@@ -2107,8 +2749,8 @@ export function CustomerHelpSupportView() {
                     color: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 700,
-                    opacity: isSubmitting || !termsAccepted ? 0.55 : 1,
-                    cursor: isSubmitting || !termsAccepted ? 'not-allowed' : 'pointer',
+                    opacity: isSubmitting || !termsAccepted || !locationCoords ? 0.55 : 1,
+                    cursor: isSubmitting || !termsAccepted || !locationCoords ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -2117,6 +2759,148 @@ export function CustomerHelpSupportView() {
                   {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : null}
                   {isSubmitting ? 'Creating...' : 'Create Ticket'}
                 </button>
+                </div>
+              </div>
+                </div>
+              </div>
+
+              {/* ── RIGHT COLUMN: LIVE TICKET PREVIEW + LOCATION ACCESS ── */}
+              <div style={{ background: '#f4f7fc', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', minHeight: 0 }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1d4ed8' }}>
+                  Ticket preview
+                </div>
+
+                <div
+                  style={{
+                    background: '#ffffff',
+                    borderRadius: '14px',
+                    border: '1px solid #e2e8f0',
+                    padding: '14px 16px',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>New ticket</span>
+                    <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 700 }}>Draft</span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        background: '#e0e7ff',
+                        color: '#3730a3',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {departments.find((d) => String(d.id) === String(selectedDeptId))?.name || 'Department'}
+                    </span>
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {(activePriorities.find((p) => p.code === newPriority)?.name || newPriority.charAt(0) + newPriority.slice(1).toLowerCase())} priority
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: newSubject.trim() ? '#0f172a' : '#94a3b8', marginBottom: '6px', wordBreak: 'break-word' }}>
+                    {newSubject.trim() || 'Ticket subject appears here...'}
+                  </div>
+                  <div style={{ fontSize: '12px', color: newDescription.trim() ? '#475569' : '#94a3b8', lineHeight: 1.5, marginBottom: '16px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                    {newDescription.trim() || 'Your description appears here as you type.'}
+                  </div>
+
+                  <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '12px', display: 'grid', gridTemplateColumns: '92px 1fr', rowGap: '8px', columnGap: '10px', fontSize: '12px' }}>
+                    <span style={{ color: '#64748b' }}>Attachment</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500 }}>
+                      {attachments.length > 0 ? `${attachments.length} file(s) attached` : 'None'}
+                    </span>
+
+                    <span style={{ color: '#64748b' }}>Account</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500, wordBreak: 'break-word' }}>{customerName || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Customer ID</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500 }}>{session?.customerId || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Email</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500, wordBreak: 'break-all' }}>{customerEmail || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Business</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500, wordBreak: 'break-word' }}>{businessName.trim() || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Phone</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500 }}>{newPhone.trim() || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Location</span>
+                    <span style={{ color: locationCoords ? '#15803d' : '#dc2626', fontWeight: 600, wordBreak: 'break-word' }}>
+                      {locationCoords
+                        ? locationAddress || `${locationCoords.latitude.toFixed(4)}, ${locationCoords.longitude.toFixed(4)}`
+                        : 'Required'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Mandatory Location Access Card (Right Side) */}
+                <div
+                  style={{
+                    background: locationCoords ? '#f0fdf4' : '#ffffff',
+                    borderRadius: '14px',
+                    border: locationCoords ? '1px solid #bbf7d0' : '1px solid #dbe4f0',
+                    padding: '14px 16px',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <MapPin size={15} color={locationCoords ? '#15803d' : '#2563eb'} style={{ flexShrink: 0 }} />
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
+                        Location Access <span style={{ color: '#4338ca' }}>*</span>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={requestCustomerLocation}
+                      disabled={locationStatus === 'requesting'}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '8px',
+                        border: `1px solid ${locationCoords ? '#86efac' : '#2563eb'}`,
+                        background: locationCoords ? '#ffffff' : '#2563eb',
+                        color: locationCoords ? '#15803d' : '#ffffff',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: locationStatus === 'requesting' ? 'not-allowed' : 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {locationStatus === 'requesting'
+                        ? 'Detecting...'
+                        : locationCoords
+                          ? 'Refresh'
+                          : 'Allow Location'}
+                    </button>
+                  </div>
+                  <div style={{ fontSize: '11px', color: locationCoords ? '#15803d' : '#64748b', lineHeight: 1.45, wordBreak: 'break-word' }}>
+                    {locationStatus === 'requesting'
+                      ? 'Detecting your current location...'
+                      : locationCoords
+                        ? `${locationCoords.latitude.toFixed(4)}, ${locationCoords.longitude.toFixed(4)}`
+                        : 'Location permission is required to submit a ticket.'}
+                  </div>
+                  {locationError && (
+                    <div style={{ marginTop: '6px', fontSize: '11px', color: '#dc2626', fontWeight: 500 }}>
+                      {locationError}
+                    </div>
+                  )}
+                </div>
               </div>
             </form>
           </div>

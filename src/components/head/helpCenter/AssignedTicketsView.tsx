@@ -42,6 +42,7 @@ import { TicketStatusHistoryModal } from './TicketStatusHistoryModal'
 import { CustomerTicketHistoryModal } from './CustomerTicketHistoryModal'
 import { CallsHistoryModal } from './CallsHistoryModal'
 import { useTicketCall } from './useTicketCall'
+import { useAirtelCallCooldown } from '../../../api/airtel.api'
 import { TicketAttachmentsView } from '../../customers-dashboard/TicketAttachmentsView'
 import { fetchActiveStatuses } from '../../customers-dashboard/api/customer-features.api'
 import { RefreshButton } from '../../ui/RefreshButton'
@@ -541,6 +542,7 @@ export function AssignedTicketsView({
     customerName: selectedTicket?.businessName || selectedTicket?.creatorName,
     departmentType,
   })
+  const callCooldownSeconds = useAirtelCallCooldown()
 
   const reassignTicket = useMemo(
     () => (reassignTicketNumber ? tickets.find((t) => t.ticketNumber === reassignTicketNumber) ?? null : null),
@@ -820,15 +822,25 @@ export function AssignedTicketsView({
           <button
             type="button"
             className={CALL_BTN}
-            title={`Call ${t.creatorPhone} (recording is saved on this ticket)`}
+            title={
+              callCooldownSeconds > 0
+                ? `Please wait ${callCooldownSeconds}s before calling again`
+                : `Call ${t.creatorPhone} (recording is saved on this ticket)`
+            }
             aria-label={`Call ${t.creatorName || 'customer'}`}
-            disabled={ticketCall.isCalling}
+            disabled={ticketCall.isCalling || callCooldownSeconds > 0}
             onClick={(e) => {
               e.stopPropagation()
               callTicket(t)
             }}
           >
-            {callingThis ? <Loader2 className="h-[15px] w-[15px] animate-spin" /> : <Phone className="h-[15px] w-[15px]" />}
+            {callingThis ? (
+              <Loader2 className="h-[15px] w-[15px] animate-spin" />
+            ) : callCooldownSeconds > 0 ? (
+              <span className="text-[10px] font-semibold">{callCooldownSeconds}s</span>
+            ) : (
+              <Phone className="h-[15px] w-[15px]" />
+            )}
           </button>
         )}
       </div>
