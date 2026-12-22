@@ -12,16 +12,14 @@ import {
 } from '../../../../components/head/dashboard/MemberDetailsModal'
 import '../../../../components/head/dashboard/Dashboard.css'
 import '../../../../components/head/dashboard/HeadDash.css'
+import { Icon } from '../../../../components/head/shared/Icon'
 import {
   BarList,
   Columns,
   DashCard,
   Kpi,
   KpiRow,
-  Ring,
   Segmented,
-  SplitBar,
-  type SplitPart,
 } from '../../../../components/dash/Dash'
 import { fmt, pct } from '../../../../components/dash/format'
 import { LoadingState } from '../../../../components/ui/LoadingState'
@@ -179,6 +177,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const [datePeriod, setDatePeriod] = useState('Today')
   const [customRange, setCustomRange] = useState({ from: '', to: '' })
   const [rankBy, setRankBy] = useState<'done' | 'assigned'>('done')
+  const [animKey, setAnimKey] = useState(0)
   const department = currentDepartment
   const memberReportRange = useMemo(() => rangeFor('Last 7 days'), [])
   const selectedMemberQuery = useInfiniteMemberDetails({
@@ -300,6 +299,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   }, [membersHasNextPage, membersIsFetchingNextPage, fetchMoreMembers])
 
   function handleRefresh() {
+    setAnimKey((k) => k + 1)
     summaryQuery.refetch()
     if (isAutowebsionScope) completedCountQuery.refetch()
     infiniteMembersQuery.refetch()
@@ -452,12 +452,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const teamSize = presentUsers + absentUsers
   const presentPct = pct(presentUsers, teamSize)
 
-  const statusParts: SplitPart[] = [
-    { key: 'done', label: 'Done', value: done, tone: 'done' },
-    { key: 'active', label: 'In progress', value: inProgress, tone: 'active' },
-    { key: 'waiting', label: 'Not started', value: notStarted, tone: 'waiting' },
-    ...(other > 0 ? [{ key: 'other', label: 'Other', value: other, tone: 'muted' as const }] : []),
-  ]
+  const inProgressPct = pct(inProgress, whole)
+  const notStartedPct = pct(notStarted, whole)
+  const otherPct = Math.max(0, 100 - donePct - inProgressPct - notStartedPct)
+  const pendingWorkload = inProgress + notStarted
 
   const periodCaption = summary?.period?.caption
   const headerMeta = periodCaption
@@ -518,88 +516,187 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
         refreshing={summaryQuery.isFetching && !summaryQuery.isPending}
       />
 
-      <div className={summaryRefreshClass} aria-busy={summaryQuery.isFetching}>
+      <div key={`kpi-${animKey}`} className={`${summaryRefreshClass} hd-anim-fade`} aria-busy={summaryQuery.isFetching}>
         <KpiRow min={150}>
-          <Kpi label="Customers" value={fmt(whole)} />
+          <Kpi
+            label="Customers"
+            value={fmt(whole)}
+            icon={<Icon name="users" size={15} />}
+          />
           <Kpi
             label="Done"
             value={`${donePct}%`}
             percent={donePct}
             tone="done"
+            icon={<Icon name="done" size={15} />}
             note={<><b>{fmt(done)}</b> customers</>}
           />
           <Kpi
             label="In progress"
             value={fmt(inProgress)}
-            percent={pct(inProgress, whole)}
+            percent={inProgressPct}
             tone="active"
-            note={<><b>{pct(inProgress, whole)}%</b> of customers</>}
+            icon={<Icon name="hourglass" size={15} />}
+            note={<><b>{inProgressPct}%</b></>}
           />
           <Kpi
             label="Not started"
             value={fmt(notStarted)}
-            percent={pct(notStarted, whole)}
+            percent={notStartedPct}
             tone="waiting"
-            note={<><b>{pct(notStarted, whole)}%</b> of customers</>}
+            icon={<Icon name="progress" size={15} />}
+            note={<><b>{notStartedPct}%</b></>}
           />
           <Kpi
             label="Late"
             value={`${latePct}%`}
             percent={latePct}
             tone="late"
+            icon={<Icon name="alert" size={15} />}
             note={<><b>{fmt(late)}</b> customers</>}
           />
           <Kpi
             label="Team present"
             value={`${presentPct}%`}
             percent={presentPct}
-            tone="done"
-            note={<><b>{fmt(presentUsers)}</b> of {fmt(teamSize)} · <b>{fmt(absentUsers)}</b> absent</>}
+            tone="brand"
+            icon={<Icon name="users" size={15} />}
+            note={<><b>{fmt(presentUsers)}</b> of {fmt(teamSize)}</>}
           />
         </KpiRow>
       </div>
 
-      <div className={`dash-grid-2 ${summaryRefreshClass}`} aria-busy={summaryQuery.isFetching}>
-        <DashCard title="Work status">
-          <div className="hd-ring-row">
-            <Ring percent={donePct} tone="done" caption="done" />
-            <div className="hd-ring-row__side">
-              <SplitBar parts={statusParts} size="lg" />
+      <div key={`mid-${animKey}`} className={`dash-grid-2 ${summaryRefreshClass} hd-anim-fade`} aria-busy={summaryQuery.isFetching}>
+        <DashCard title="Work status analytics">
+          <div className="hd-ws-card">
+            <div className="hd-ws-bar" aria-label="Work status distribution">
+              {donePct > 0 && (
+                <span className="hd-ws-bar__seg is-done" style={{ width: `${donePct}%` }}>
+                  {donePct >= 14 ? `${fmt(done)} (${donePct}%)` : ''}
+                </span>
+              )}
+              {inProgressPct > 0 && (
+                <span className="hd-ws-bar__seg is-active" style={{ width: `${inProgressPct}%` }}>
+                  {inProgressPct >= 7 ? `${inProgressPct}%` : ''}
+                </span>
+              )}
+              {(notStartedPct + otherPct) > 0 && (
+                <span className="hd-ws-bar__seg is-waiting" style={{ width: `${notStartedPct + otherPct}%` }}>
+                  {(notStartedPct + otherPct) >= 5 ? `${notStartedPct + otherPct}%` : ''}
+                </span>
+              )}
+            </div>
+
+            <div className="hd-ws-body">
+              <div className="hd-ws-legend">
+                {[
+                  { label: 'Done', count: done, p: donePct, cls: 'is-done' },
+                  { label: 'In progress', count: inProgress, p: inProgressPct, cls: 'is-active' },
+                  { label: 'Not started', count: notStarted, p: notStartedPct, cls: 'is-waiting' },
+                ].map((row) => (
+                  <div key={row.label} className="hd-ws-legend__row">
+                    <span className="hd-ws-legend__name">
+                      <i className={`hd-dot ${row.cls}`} />
+                      {row.label}
+                    </span>
+                    <span className="hd-ws-legend__val">
+                      <b>{fmt(row.count)}</b> ({row.p}%)
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hd-ws-pending">
+                <span>Pending</span>
+                <strong>{fmt(pendingWorkload)}</strong>
+                <small>customers</small>
+              </div>
             </div>
           </div>
         </DashCard>
 
-        <DashCard title="Team target">
-          {targetValue > 0 ? (
-            <div className="hd-ring-row">
-              <Ring percent={targetPct} tone={targetPct >= 100 ? 'done' : 'active'} caption="achieved" />
-              <ul className="hd-figures hd-ring-row__side">
-                <li><span>Target</span><b>{fmt(targetValue)}</b></li>
-                <li><span>Achieved</span><b>{fmt(targetAchieved)}</b></li>
-                <li><span>Remaining</span><b>{fmt(targetRemaining)}</b></li>
-              </ul>
+        <DashCard title="Team target analytics">
+          <div className="hd-tt-card">
+            <div className="hd-tt-top">
+              <div className="hd-tt-ring" aria-label={`${targetPct}% achieved`}>
+                <svg viewBox="0 0 120 120" className="hd-tt-ring__svg">
+                  <circle cx="60" cy="60" r="46" className="hd-tt-ring__track" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="46"
+                    className="hd-tt-ring__fill"
+                    pathLength={100}
+                    strokeDasharray="100"
+                    style={{ ['--hd-ring-offset' as string]: `${100 - Math.min(100, Math.max(0, targetPct))}` }}
+                  />
+                </svg>
+                <div className="hd-tt-ring__center">
+                  <strong>{targetPct}%</strong>
+                  <span>achieved</span>
+                </div>
+              </div>
+
+              <div className="hd-tt-rows">
+                <div className="hd-tt-row is-target">
+                  <span className="hd-tt-row__left">
+                    <Icon name="done" size={15} />
+                    <span>Target</span>
+                  </span>
+                  <b>{fmt(targetValue)}</b>
+                </div>
+                <div className="hd-tt-row is-achieved">
+                  <span className="hd-tt-row__left">
+                    <Icon name="done" size={15} />
+                    <span>Achieved</span>
+                  </span>
+                  <b>{fmt(targetAchieved)}</b>
+                </div>
+                <div className="hd-tt-row is-remaining">
+                  <span className="hd-tt-row__left">
+                    <Icon name="layers" size={15} />
+                    <span>Remaining</span>
+                  </span>
+                  <b>{fmt(targetRemaining)}</b>
+                </div>
+              </div>
             </div>
-          ) : (
-            <p className="hd-note">
-              No target set · <b>{fmt(targetAchieved)}</b> achieved
-            </p>
-          )}
+
+            {targetValue > 0 && (
+              <div className="hd-target-banner">
+                <Icon name="help" size={15} />
+                <span>
+                  {targetRemaining > 0
+                    ? <><b>{fmt(targetRemaining)}</b> more completions to reach target</>
+                    : <b>Target reached!</b>}
+                </span>
+              </div>
+            )}
+          </div>
         </DashCard>
       </div>
 
-      <div className={`dash-grid-2 dash-grid-2--wide-left ${summaryRefreshClass}`} aria-busy={summaryQuery.isFetching}>
+      <div key={`bot-${animKey}`} className={`dash-grid-2 dash-grid-2--wide-left ${summaryRefreshClass} hd-anim-fade`} aria-busy={summaryQuery.isFetching}>
         <OnboardingTrend
+          title="Onboarding trends"
           labels={summary?.trend?.labels}
           newCustomers={summary?.trend?.newCustomers}
           completed={summary?.trend?.completed}
           previousPeriod={summary?.trend?.previousPeriod}
         />
         <DashCard
-          title="Most active day"
-          aside={busiestDay ? <span><b>{busiestDay.label}</b> · {fmt(busiestDay.value)} done</span> : null}
+          title="Most active days"
+          aside={busiestDay ? <span>{busiestDay.label} · {fmt(busiestDay.value)} done</span> : null}
         >
           {activeDays.length > 0 ? (
-            <Columns items={activeDays} tone="done" />
+            <div className="hd-active-days">
+              <Columns items={activeDays} tone="brand" height={150} />
+              {busiestDay && (
+                <p className="hd-active-days__foot">
+                  {busiestDay.label} recorded the highest activity.
+                </p>
+              )}
+            </div>
           ) : (
             <p className="dash-empty">No activity in this range</p>
           )}

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { authedApiRequest } from './client'
 import {
   getCurrentPhoneNumber,
@@ -41,6 +42,8 @@ export interface CallContext {
   customerName?: string
   departmentType?: string
   subServiceName?: string
+  /** Optional agent phone override (used by Admin Config test tool). */
+  fromNumberOverride?: string
 }
 
 export interface AirtelParticipant {
@@ -185,22 +188,77 @@ function sanitizePhone(raw?: string | null): string | null {
   return /^\d{10}$/.test(digits) ? digits : null
 }
 
+const AIRTEL_CALL_COOLDOWN_MS = 30_000
+const AIRTEL_COOLDOWN_STORAGE_KEY = 'airtel_c2c_cooldown_until'
+const cooldownListeners = new Set<() => void>()
+
+function readCooldownUntil(): number {
+  try {
+    const raw = sessionStorage.getItem(AIRTEL_COOLDOWN_STORAGE_KEY)
+    const parsed = raw ? Number(raw) : 0
+    return Number.isFinite(parsed) ? parsed : 0
+  } catch {
+    return 0
+  }
+}
+
+function writeCooldownUntil(untilMs: number): void {
+  try {
+    if (untilMs <= Date.now()) {
+      sessionStorage.removeItem(AIRTEL_COOLDOWN_STORAGE_KEY)
+    } else {
+      sessionStorage.setItem(AIRTEL_COOLDOWN_STORAGE_KEY, String(untilMs))
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  cooldownListeners.forEach((listener) => listener())
+}
+
+export function getAirtelCallCooldownSeconds(): number {
+  const remainingMs = readCooldownUntil() - Date.now()
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0
+}
+
+export function useAirtelCallCooldown(): number {
+  const [seconds, setSeconds] = useState<number>(() => getAirtelCallCooldownSeconds())
+
+  useEffect(() => {
+    const sync = () => setSeconds(getAirtelCallCooldownSeconds())
+    cooldownListeners.add(sync)
+    sync()
+    const timer = window.setInterval(sync, 500)
+    return () => {
+      cooldownListeners.delete(sync)
+      window.clearInterval(timer)
+    }
+  }, [])
+
+  return seconds
+}
+
 export async function initiateAirtelClickToCall(
   customerPhone: string,
   context?: CallContext,
 ): Promise<AirtelClickToCallResponse> {
+  const remainingSeconds = getAirtelCallCooldownSeconds()
+  if (remainingSeconds > 0) {
+    throw new Error(`Call already in progress. Please wait ${remainingSeconds}s before calling again.`)
+  }
   if (context?.contextType === 'TICKET' && !context.ticketNumber) {
     throw new Error('Ticket number is required for a ticket call')
   }
   const toNumber = sanitizePhone(customerPhone)
   if (!toNumber) throw new Error('Invalid customer phone number')
 
-  let fromNumber = sanitizePhone(getCurrentPhoneNumber())
+  let fromNumber = context?.fromNumberOverride
+    ? sanitizePhone(context.fromNumberOverride)
+    : sanitizePhone(getCurrentPhoneNumber())
 
   // Some older login responses do not include the agent's phone number. In
   // that case resolve it from the same department profile endpoint used by
   // the profile menu, then cache it for subsequent calls.
-  if (!fromNumber) {
+  if (!fromNumber && !context?.fromNumberOverride) {
     const profile = await fetchCurrentUserProfileMeta()
     fromNumber = sanitizePhone(profile.phoneNumber)
     if (fromNumber) updateSessionPhoneNumber(fromNumber)
@@ -222,10 +280,23 @@ export async function initiateAirtelClickToCall(
   if (context?.departmentType) body.departmentType = context.departmentType
   if (context?.subServiceName) body.subServiceName = context.subServiceName
 
-  return authedApiRequest<AirtelClickToCallResponse>(`${AIRTEL_API_BASE}/click-to-call`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
+  try {
+    const result = await authedApiRequest<AirtelClickToCallResponse>(`${AIRTEL_API_BASE}/click-to-call`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    if (result?.success !== false) {
+      writeCooldownUntil(Date.now() + AIRTEL_CALL_COOLDOWN_MS)
+    }
+    return result
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err)
+    const match = msg.match(/wait\s+(\d+)\s*s/i)
+    if (match) {
+      writeCooldownUntil(Date.now() + Number(match[1]) * 1000)
+    }
+    throw err
+  }
 }
 
 /** Calls made from one Help Center ticket (scoped like department calls: user = own, head = dept, admin = all). */
