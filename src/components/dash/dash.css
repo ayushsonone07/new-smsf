@@ -208,6 +208,26 @@
 }
 .dash-kpi.is-link { cursor: pointer; }
 .dash-kpi.is-link:hover { border-color: hsl(var(--border-strong, 214 32% 86%)); }
+.dash-kpi__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dash-kpi__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+  flex: none;
+}
+.dash-kpi__icon--done { background: #ecfdf5; color: #16a34a; }
+.dash-kpi__icon--active { background: #eff6ff; color: #2563eb; }
+.dash-kpi__icon--waiting { background: #f1f5f9; color: #64748b; }
+.dash-kpi__icon--late { background: #fef2f2; color: #dc2626; }
+.dash-kpi__icon--brand { background: #eef2ff; color: #4f46e5; }
 .dash-kpi__label {
   font-size: 12px;
   line-height: 16px;

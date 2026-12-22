@@ -6,6 +6,7 @@ import { Icon } from '../shared/Icon'
 import { Avatar } from '../shared/Avatar'
 import type { IconName } from '../shared/iconPaths'
 import { getCustomerFormUrl } from '../../../utils/urlEncryption'
+import { useAirtelCallCooldown } from '../../../api/airtel.api'
 import {
   SubServiceValidationModal,
   type SubServiceStatusItem,
@@ -871,6 +872,7 @@ function CustomerRow({
   onShowValidationModal,
 }: CustomerRowProps) {
   const isCompleted = customer.status?.toLowerCase() === 'completed'
+  const callCooldownSeconds = useAirtelCallCooldown()
   const canChangeStatus =
     (canEditStatus !== undefined ? canEditStatus : Boolean(_isDepartmentUser)) && !isCompleted
   const [statusOpen, setStatusOpen] = useState(false)
@@ -1373,12 +1375,22 @@ function CustomerRow({
             <button
               type="button"
               className="cl-call-icon"
-              title={isCalling ? 'Initiating call...' : `Call ${customer.contactName || customer.phone}`}
+              title={
+                isCalling
+                  ? 'Initiating call...'
+                  : callCooldownSeconds > 0
+                    ? `Please wait ${callCooldownSeconds}s before calling again`
+                    : `Call ${customer.contactName || customer.phone}`
+              }
               aria-label={isCalling ? 'Initiating call' : 'Call customer'}
               onClick={onCallCustomer}
-              disabled={!canEditContact || !onCallCustomer || isCalling || !customer.phone}
+              disabled={!canEditContact || !onCallCustomer || isCalling || callCooldownSeconds > 0 || !customer.phone}
             >
-              <Icon name="phone" size={13} strokeWidth={2} />
+              {callCooldownSeconds > 0 ? (
+                <span className="text-[10px] font-semibold">{callCooldownSeconds}s</span>
+              ) : (
+                <Icon name="phone" size={13} strokeWidth={2} />
+              )}
             </button>
           </div>
 

@@ -479,6 +479,9 @@ export function CustomersListModal({
     return false
   }, [current, apiDetails.profile, apiDetails.serviceRows, apiDetails.errors])
   const [localActivities, setLocalActivities] = useState<CustomerActivityEvent[]>([])
+  const [updatesFilter, setUpdatesFilter] = useState<
+    'all' | 'status' | 'email' | 'remark' | 'call' | 'registration'
+  >('all')
   const recurringCustomerId = Number(current?.id)
 
   const recurringQuery = useQuery({
@@ -1321,6 +1324,10 @@ export function CustomersListModal({
       setActiveTab('overview')
     }
   }, [activeTab, profileOnly, showBillUploadTab])
+
+  useEffect(() => {
+    setUpdatesFilter('all')
+  }, [current?.id])
 
   if (!customer || !current) return null
 
@@ -2244,11 +2251,16 @@ export function CustomersListModal({
                 </span>
               </div>
               {profile ? (
-                <div className="cl-drawer__profile-sections">
+                <div className="cl-drawer__profile-sections space-y-2">
                   {getProfileSections(profile).map((section) => (
-                    <section key={section.title}>
-                      <h4>{section.title}</h4>
-                      <div className="cl-drawer__form-rows">
+                    <details
+                      key={section.title}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2"
+                    >
+                      <summary className="cursor-pointer text-xs font-semibold text-slate-800 select-none">
+                        {section.title} ({section.entries.length})
+                      </summary>
+                      <div className="cl-drawer__form-rows mt-2">
                         {section.entries.map(([key, value]) => (
                           <FormRow
                             key={key}
@@ -2257,7 +2269,7 @@ export function CustomersListModal({
                           />
                         ))}
                       </div>
-                    </section>
+                    </details>
                   ))}
                 </div>
               ) : (
@@ -2950,82 +2962,148 @@ export function CustomersListModal({
             </motion.div>
           )}
 
-          {activeTab === 'activity' && (
-            <motion.div
-              className="cl-drawer__card"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="cl-drawer__card-head">
-                <div>
-                  <h3>All updates</h3>
-                  <p className="cl-drawer__card-meta">
-                    Status changes and remarks recorded for {contactName}.
-                  </p>
+          {activeTab === 'activity' && (() => {
+            const counts = updates.reduce(
+              (acc, item) => {
+                const cat = getUpdateCategory(item)
+                acc[cat] += 1
+                return acc
+              },
+              { status: 0, email: 0, remark: 0, call: 0, registration: 0 },
+            )
+            const filterPills: {
+              id: 'all' | 'status' | 'email' | 'remark' | 'call' | 'registration'
+              label: string
+              count: number
+            }[] = [
+              { id: 'all', label: 'All', count: updates.length },
+              ...(counts.status > 0
+                ? [{ id: 'status' as const, label: 'Status changes', count: counts.status }]
+                : []),
+              ...(counts.email > 0
+                ? [{ id: 'email' as const, label: 'Emails', count: counts.email }]
+                : []),
+              ...(counts.remark > 0
+                ? [{ id: 'remark' as const, label: 'Remarks', count: counts.remark }]
+                : []),
+              ...(counts.call > 0
+                ? [{ id: 'call' as const, label: 'Calls', count: counts.call }]
+                : []),
+              ...(counts.registration > 0
+                ? [{ id: 'registration' as const, label: 'Registrations', count: counts.registration }]
+                : []),
+            ]
+            const filteredUpdates =
+              updatesFilter === 'all'
+                ? updates
+                : updates.filter((item) => getUpdateCategory(item) === updatesFilter)
+            const groupedUpdates = groupUpdatesByDate(filteredUpdates)
+
+            return (
+              <motion.div
+                className="cl-drawer__card cl-updates-card"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="cl-drawer__card-head">
+                  <div>
+                    <h3>All updates</h3>
+                    <p className="cl-drawer__card-meta">
+                      Status changes and remarks recorded for {contactName}.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              {updates.length > 0 ? (
-                <ol className="cl-drawer__timeline">
-                  {updates.map((update, index) => (
-                    <li
-                      key={`${update.title}-${update.timestamp}-${index}`}
-                      className={`cl-drawer__timeline-item ${updateToneClass(update)}`}
-                    >
-                      <span className="cl-drawer__timeline-icon">
-                        <Icon name={updateIcon(update)} size={16} strokeWidth={1.8} />
-                      </span>
-                      <div>
-                        <strong>{update.title}</strong>
-                        {update.callStatus && (
-                          <span className={`cl-drawer__call-status is-${update.callStatus}`}>
-                            {CALL_STATUS_LABELS[update.callStatus]}
-                          </span>
+
+                {updates.length > 0 && (
+                  <div className="cl-updates__filters" role="tablist" aria-label="Filter updates">
+                    {filterPills.map((pill) => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={updatesFilter === pill.id}
+                        className={`cl-updates__filter-pill${
+                          updatesFilter === pill.id ? ' is-active' : ''
+                        }`}
+                        onClick={() => setUpdatesFilter(pill.id)}
+                      >
+                        <span>{pill.label}</span>
+                        <span className="cl-updates__filter-count">{pill.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {filteredUpdates.length > 0 ? (
+                  <div className="cl-updates__groups">
+                    {groupedUpdates.map((group) => (
+                      <div key={group.dateLabel || 'other'} className="cl-updates__group">
+                        {group.dateLabel && (
+                          <div className="cl-updates__date-label">{group.dateLabel}</div>
                         )}
-                        {update.detail && <p>{update.detail}</p>}
-                        {update.timestamp && (
-                          <time dateTime={update.timestamp}>
-                            {formatTimestamp(update.timestamp)}
-                          </time>
-                        )}
+                        <ol className="cl-timeline-list">
+                          {group.items.map((update, index) => {
+                            const badge = getUpdateBadge(update)
+                            const iconTone = getUpdateIconTone(update)
+                            const timeText = formatTimeOnly(update.timestamp)
+                            return (
+                              <li
+                                key={`${update.title}-${update.timestamp}-${index}`}
+                                className={`cl-timeline-row ${iconTone}`}
+                              >
+                                <span className="cl-timeline-row__icon">
+                                  <Icon name={updateIcon(update)} size={15} strokeWidth={1.9} />
+                                </span>
+                                <div className="cl-timeline-row__card">
+                                  <div className="cl-timeline-row__main">
+                                    <strong>{update.title}</strong>
+                                    {update.detail && <p>{update.detail}</p>}
+                                  </div>
+                                  <div className="cl-timeline-row__meta">
+                                    {update.callStatus ? (
+                                      <span
+                                        className={`cl-drawer__call-status is-${update.callStatus}`}
+                                      >
+                                        {CALL_STATUS_LABELS[update.callStatus]}
+                                      </span>
+                                    ) : (
+                                      <span className={`cl-timeline-pill ${badge.tone}`}>
+                                        {badge.label}
+                                      </span>
+                                    )}
+                                    {timeText && (
+                                      <time dateTime={update.timestamp}>{timeText}</time>
+                                    )}
+                                  </div>
+                                </div>
+                              </li>
+                            )
+                          })}
+                        </ol>
                       </div>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="cl-drawer__empty">No updates have been recorded.</p>
-              )}
-            </motion.div>
-          )}
+                    ))}
+                  </div>
+                ) : (
+                  <p className="cl-drawer__empty">No updates have been recorded.</p>
+                )}
+              </motion.div>
+            )
+          })()}
 
           {activeTab === 'recurring' && (
             <motion.div
-              className="cl-drawer__card"
+              className="cl-drawer__stack"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <div className="cl-drawer__card-head">
-                <div>
-                  <h3>Recurring lifecycle</h3>
-                  <p className="cl-drawer__card-meta">
-                    Complete department history from creation through expiration for {businessName}.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="cl-drawer__outline-btn"
-                  onClick={() => recurringQuery.refetch()}
-                  disabled={recurringQuery.isFetching}
-                >
-                  {recurringQuery.isFetching ? 'Refreshing…' : 'Refresh'}
-                </button>
-              </div>
-
               {recurringQuery.isLoading ? (
-                <p className="cl-drawer__empty">Loading recurring updates…</p>
+                <div className="cl-drawer__card">
+                  <p className="cl-drawer__empty">Loading recurring updates…</p>
+                </div>
               ) : recurringQuery.isError ? (
-                <div>
+                <div className="cl-drawer__card">
                   <p className="cl-drawer__empty">
                     {recurringQuery.error instanceof Error
                       ? recurringQuery.error.message
@@ -3041,85 +3119,184 @@ export function CustomersListModal({
                 </div>
               ) : recurringQuery.data ? (
                 <>
-                  <DetailGrid
-                    title="Current recurring summary"
-                    data={{
-                      createdAt: recurringQuery.data.createdAt,
-                      updatedAt: recurringQuery.data.updatedAt,
-                      expirationAt: recurringQuery.data.expirationAt,
-                      currentStatus: recurringQuery.data.currentStatus,
-                      assignedTo: recurringQuery.data.currentAssignedUser,
-                      department: recurringQuery.data.departmentType,
-                    }}
-                  />
-                  {recurringQuery.data.services.length > 0 && (
-                    <DetailGrid
-                      title="Department services"
-                      data={Object.fromEntries(
-                        recurringQuery.data.services.map((service, index) => [
-                          service.serviceType || `Service ${index + 1}`,
-                          [service.status, service.assignedUser, service.expirationAt ? `Expires ${formatTimestamp(service.expirationAt)}` : '']
-                            .filter(Boolean)
-                            .join(' · '),
-                        ]),
-                      )}
-                    />
-                  )}
-                  {recurringQuery.data.events.length > 0 ? (
-                    <ol className="cl-drawer__timeline">
-                  {recurringQuery.data.events.map((entry, index) => {
-                    const eventLabel: Record<string, string> = {
-                      CUSTOMER_CREATED: 'Customer created',
-                      SERVICE_CREATED: 'Service created',
-                      USER_ASSIGNED: 'User assigned',
-                      USER_REASSIGNED: 'User reassigned',
-                      STATUS_CHANGED: 'Status changed',
-                      SERVICE_EXPIRATION: 'Service expiration',
-                    }
-                    return (
-                      <li
-                        key={`${entry.id ?? entry.occurredAt ?? index}-${index}`}
-                        className="cl-drawer__timeline-item"
+                  <div className="cl-drawer__card">
+                    <div className="cl-drawer__card-head">
+                      <div>
+                        <h3>Current recurring summary</h3>
+                      </div>
+                      <button
+                        type="button"
+                        className="cl-drawer__outline-btn"
+                        onClick={() => recurringQuery.refetch()}
+                        disabled={recurringQuery.isFetching}
                       >
-                        <span className="cl-drawer__timeline-icon">
-                          <Icon name="history" size={16} strokeWidth={1.8} />
-                        </span>
+                        {recurringQuery.isFetching ? 'Refreshing…' : 'Refresh'}
+                      </button>
+                    </div>
+                    <div className="cl-recurring-summary">
+                      <div className="cl-recurring-summary__item">
+                        <span>Created at</span>
+                        <strong>
+                          {recurringQuery.data.createdAt
+                            ? formatTimestamp(recurringQuery.data.createdAt)
+                            : '—'}
+                        </strong>
+                      </div>
+                      <div className="cl-recurring-summary__item">
+                        <span>Updated at</span>
+                        <strong>
+                          {recurringQuery.data.updatedAt
+                            ? formatTimestamp(recurringQuery.data.updatedAt)
+                            : '—'}
+                        </strong>
+                      </div>
+                      <div className="cl-recurring-summary__item">
+                        <span>Expiration at</span>
+                        <strong>
+                          {recurringQuery.data.expirationAt
+                            ? formatTimestamp(recurringQuery.data.expirationAt)
+                            : '—'}
+                        </strong>
+                      </div>
+                      <div className="cl-recurring-summary__item">
+                        <span>Current status</span>
                         <div>
-                          <strong>
-                            {eventLabel[entry.type] || entry.type.replaceAll('_', ' ')}
-                          </strong>
-                          <p>
-                            {[
-                              entry.serviceType,
-                              entry.phaseName,
-                              entry.fromUser && entry.toUser
-                                ? `${entry.fromUser} → ${entry.toUser}`
-                                : entry.toUser,
-                              entry.oldValue && entry.newValue
-                                ? `${entry.oldValue} → ${entry.newValue}`
-                                : entry.newValue,
-                              entry.performedBy ? `By ${entry.performedBy}` : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                          {entry.remarks ? <p>{entry.remarks}</p> : null}
-                          <time dateTime={entry.occurredAt}>
-                            {formatTimestamp(entry.occurredAt)}
-                          </time>
+                          <span
+                            className={`cl-timeline-pill ${getStatusPillTone(
+                              recurringQuery.data.currentStatus,
+                            )}`}
+                          >
+                            {recurringQuery.data.currentStatus || '—'}
+                          </span>
                         </div>
-                      </li>
-                    )
-                  })}
-                    </ol>
-                  ) : (
-                    <p className="cl-drawer__empty">No lifecycle events have been recorded.</p>
+                      </div>
+                      <div className="cl-recurring-summary__item">
+                        <span>Assigned to</span>
+                        <strong>{recurringQuery.data.currentAssignedUser || '—'}</strong>
+                      </div>
+                      <div className="cl-recurring-summary__item">
+                        <span>Department</span>
+                        <div>
+                          {recurringQuery.data.departmentType ? (
+                            <span className="cl-timeline-pill is-info">
+                              {recurringQuery.data.departmentType}
+                            </span>
+                          ) : (
+                            <strong>—</strong>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {recurringQuery.data.services.length > 0 && (
+                    <div className="cl-drawer__card">
+                      <div className="cl-drawer__card-head">
+                        <div>
+                          <h3>Department services</h3>
+                        </div>
+                      </div>
+                      <div className="cl-recurring-services">
+                        {recurringQuery.data.services.map((service, index) => (
+                          <div
+                            key={`${service.serviceType || 'service'}-${index}`}
+                            className="cl-recurring-services__row"
+                          >
+                            <div className="cl-recurring-services__left">
+                              <strong>{service.serviceType || `Service ${index + 1}`}</strong>
+                              {service.assignedUser && <span>{service.assignedUser}</span>}
+                            </div>
+                            <div className="cl-recurring-services__right">
+                              <span
+                                className={`cl-timeline-pill ${getStatusPillTone(service.status)}`}
+                              >
+                                {service.status || 'PENDING'}
+                              </span>
+                              {service.expirationAt && (
+                                <time dateTime={service.expirationAt}>
+                                  Expires {formatTimestamp(service.expirationAt)}
+                                </time>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   )}
+
+                  <div className="cl-drawer__card">
+                    <div className="cl-drawer__card-head">
+                      <div>
+                        <h3>Lifecycle timeline</h3>
+                      </div>
+                    </div>
+                    {recurringQuery.data.events.length > 0 ? (
+                      <ol className="cl-timeline-list">
+                        {recurringQuery.data.events.map((entry, index) => {
+                          const eventLabel: Record<string, string> = {
+                            CUSTOMER_CREATED: 'Customer created',
+                            SERVICE_CREATED: 'Service created',
+                            USER_ASSIGNED: 'User assigned',
+                            USER_REASSIGNED: 'User reassigned',
+                            STATUS_CHANGED: 'Status changed',
+                            SERVICE_EXPIRATION: 'Service expiration',
+                          }
+                          const meta = getRecurringEventMeta(entry)
+                          const detailText = [
+                            entry.serviceType,
+                            entry.phaseName,
+                            entry.fromUser && entry.toUser
+                              ? `${entry.fromUser} → ${entry.toUser}`
+                              : entry.toUser,
+                            entry.oldValue && entry.newValue
+                              ? `${entry.oldValue} → ${entry.newValue}`
+                              : entry.newValue,
+                            entry.performedBy ? `By ${entry.performedBy}` : '',
+                            entry.remarks || '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                          return (
+                            <li
+                              key={`${entry.id ?? entry.occurredAt ?? index}-${index}`}
+                              className={`cl-timeline-row ${meta.iconTone}`}
+                            >
+                              <span className="cl-timeline-row__icon">
+                                <Icon name={meta.icon} size={15} strokeWidth={1.9} />
+                              </span>
+                              <div className="cl-timeline-row__card">
+                                <div className="cl-timeline-row__main">
+                                  <strong>
+                                    {eventLabel[entry.type] || entry.type.replaceAll('_', ' ')}
+                                  </strong>
+                                  {detailText && <p>{detailText}</p>}
+                                </div>
+                                <div className="cl-timeline-row__meta">
+                                  <span className={`cl-timeline-pill ${meta.pillTone}`}>
+                                    {meta.pillLabel}
+                                  </span>
+                                  {entry.occurredAt && (
+                                    <time dateTime={entry.occurredAt}>
+                                      {formatTimestamp(entry.occurredAt)}
+                                    </time>
+                                  )}
+                                </div>
+                              </div>
+                            </li>
+                          )
+                        })}
+                      </ol>
+                    ) : (
+                      <p className="cl-drawer__empty">No lifecycle events have been recorded.</p>
+                    )}
+                  </div>
                 </>
               ) : (
-                <p className="cl-drawer__empty">
-                  No recurring lifecycle has been recorded for this customer.
-                </p>
+                <div className="cl-drawer__card">
+                  <p className="cl-drawer__empty">
+                    No recurring lifecycle has been recorded for this customer.
+                  </p>
+                </div>
               )}
             </motion.div>
           )}
@@ -3520,16 +3697,120 @@ function updateIcon(update: { title: string; tone?: 'completed' }) {
   if (isCompletedUpdate(update)) return 'done' as const
   if (/\bcall\b/i.test(update.title)) return 'phone' as const
   if (/\b(email|mail|acknowledgement)\b/i.test(update.title)) {
-    return 'messageSquare' as const
+    return 'mail' as const
   }
+  if (/\bregistered\b/i.test(update.title)) return 'userIn' as const
+  if (/\bremark\b|review reply/i.test(update.title)) return 'messageSquare' as const
   return 'clock' as const
 }
 
-function updateToneClass(update: { title: string; tone?: 'completed' }) {
+function getUpdateCategory(update: DrawerUpdate): 'status' | 'email' | 'remark' | 'call' | 'registration' {
+  if (/\b(email|mail|acknowledgement)\b/i.test(update.title)) return 'email'
+  if (/\bremark\b|review reply/i.test(update.title)) return 'remark'
+  if (/\bregistered\b/i.test(update.title)) return 'registration'
+  if (update.callStatus || /\bcall\b/i.test(update.title)) return 'call'
+  return 'status'
+}
+
+function getUpdateIconTone(update: DrawerUpdate): string {
   if (isCompletedUpdate(update)) return 'is-completed'
-  if (/\bcall\b/i.test(update.title)) return 'is-call'
-  if (/\b(email|mail|acknowledgement)\b/i.test(update.title)) return 'is-email'
-  return ''
+  const cat = getUpdateCategory(update)
+  if (cat === 'email') return 'is-email'
+  if (cat === 'call') return 'is-call'
+  if (cat === 'registration' || cat === 'remark') return 'is-neutral'
+  return 'is-pending'
+}
+
+function getUpdateBadge(update: DrawerUpdate): { label: string; tone: string } {
+  const cat = getUpdateCategory(update)
+  if (cat === 'email') return { label: 'Email', tone: 'is-info' }
+  if (cat === 'remark') return { label: 'Remark', tone: 'is-neutral' }
+  if (cat === 'registration') return { label: 'Registered', tone: 'is-neutral' }
+  if (isCompletedUpdate(update)) return { label: 'Completed', tone: 'is-completed' }
+  if (/\bin progress\b/i.test(update.title)) return { label: 'In progress', tone: 'is-info' }
+  if (/\bcancelled\b/i.test(update.title)) return { label: 'Cancelled', tone: 'is-danger' }
+  return { label: 'Pending', tone: 'is-pending' }
+}
+
+function getStatusPillTone(status?: string | null): string {
+  const upper = String(status || '').toUpperCase()
+  if (upper.includes('COMPLET')) return 'is-completed'
+  if (upper.includes('IN_PROGRESS') || upper.includes('ACTIVE')) return 'is-info'
+  if (upper.includes('CANCEL')) return 'is-danger'
+  return 'is-pending'
+}
+
+function getRecurringEventMeta(entry: {
+  type: string
+  newValue?: string | null
+}): { icon: 'done' | 'clock' | 'userIn' | 'users' | 'history'; iconTone: string; pillLabel: string; pillTone: string } {
+  if (entry.type === 'CUSTOMER_CREATED') {
+    return { icon: 'userIn', iconTone: 'is-neutral', pillLabel: 'Created', pillTone: 'is-neutral' }
+  }
+  if (entry.type === 'SERVICE_CREATED') {
+    const isCompleted = String(entry.newValue || '').toUpperCase() === 'COMPLETED'
+    return {
+      icon: isCompleted ? 'done' : 'clock',
+      iconTone: isCompleted ? 'is-completed' : 'is-pending',
+      pillLabel: isCompleted ? 'Completed' : entry.newValue ? formatServiceName(entry.newValue) : 'Created',
+      pillTone: isCompleted ? 'is-completed' : 'is-pending',
+    }
+  }
+  if (entry.type === 'USER_ASSIGNED' || entry.type === 'USER_REASSIGNED') {
+    return {
+      icon: 'userIn',
+      iconTone: 'is-email',
+      pillLabel: entry.type === 'USER_REASSIGNED' ? 'Reassigned' : 'Assigned',
+      pillTone: 'is-info',
+    }
+  }
+  if (entry.type === 'SERVICE_EXPIRATION') {
+    return { icon: 'clock', iconTone: 'is-pending', pillLabel: 'Scheduled', pillTone: 'is-pending' }
+  }
+  if (entry.type === 'STATUS_CHANGED') {
+    const isCompleted = String(entry.newValue || '').toUpperCase() === 'COMPLETED'
+    return {
+      icon: isCompleted ? 'done' : 'clock',
+      iconTone: isCompleted ? 'is-completed' : 'is-pending',
+      pillLabel: entry.newValue ? formatServiceName(entry.newValue) : 'Updated',
+      pillTone: getStatusPillTone(entry.newValue),
+    }
+  }
+  return { icon: 'history', iconTone: 'is-neutral', pillLabel: 'Event', pillTone: 'is-neutral' }
+}
+
+function formatDateGroupLabel(value?: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date
+    .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    .toUpperCase()
+}
+
+function formatTimeOnly(value?: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date
+    .toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+    .toLowerCase()
+}
+
+function groupUpdatesByDate(items: DrawerUpdate[]): { dateLabel: string; items: DrawerUpdate[] }[] {
+  const groups: { dateLabel: string; items: DrawerUpdate[] }[] = []
+  const byLabel = new Map<string, DrawerUpdate[]>()
+  for (const item of items) {
+    const label = formatDateGroupLabel(item.timestamp)
+    let list = byLabel.get(label)
+    if (!list) {
+      list = []
+      byLabel.set(label, list)
+      groups.push({ dateLabel: label, items: list })
+    }
+    list.push(item)
+  }
+  return groups
 }
 
 function buildServiceStatusUpdates(rows: CustomerServiceRow[]): DrawerUpdate[] {
