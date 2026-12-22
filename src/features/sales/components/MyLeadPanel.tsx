@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Phone } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { updateLeadStatus } from '../../../api/leads.api'
 import { fetchLeadHistory, type MyLead, type MyLeadStatus } from '../../../api/my-leads.api'
 import { formatLeadPrice, webinarText } from '../utils/leadImport'
@@ -8,6 +8,7 @@ import { STATUS_LABEL, formatDue, leadTitle, needsDate, statusLabel, toServerTim
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
 import { LeadCallAudits } from './LeadCallAudits'
+import { LeadCallButton, LeadCalls } from './LeadCalls'
 
 const FIELD =
   'mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -21,7 +22,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Facts({ lead }: { lead: MyLead }) {
+function Facts({ lead, myPhone }: { lead: MyLead; myPhone?: string | null }) {
   const facts: Array<[string, string | null | undefined]> = [
     ['Business', lead.businessName],
     ['City', lead.city],
@@ -36,14 +37,7 @@ function Facts({ lead }: { lead: MyLead }) {
   ]
   return (
     <div className="space-y-3">
-      {lead.contact && (
-        <a
-          href={`tel:${lead.contact}`}
-          className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-        >
-          <Phone className="h-3.5 w-3.5" /> {lead.contact}
-        </a>
-      )}
+      {lead.contact && <LeadCallButton lead={lead} myPhone={myPhone} />}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3">
         {facts.filter(([, value]) => value?.trim()).map(([name, value]) => (
           <div key={name} className="min-w-0">
@@ -186,11 +180,13 @@ function History({ leadId }: { leadId: string }) {
 /** Everything an agent does with one lead, in one place. */
 export function MyLeadPanel({
   lead,
+  myPhone,
   onSaved,
   onSaleWon,
   onClose,
 }: {
   lead: MyLead
+  myPhone?: string | null
   onSaved: (lead: MyLead) => void
   onSaleWon: () => void
   onClose: () => void
@@ -201,10 +197,11 @@ export function MyLeadPanel({
       subtitle={`${STATUS_LABEL[lead.status]}${lead.followUpAt ? ` · ${formatDue(lead.followUpAt)}` : ''}`}
       onClose={onClose}
     >
-      <Facts lead={lead} />
+      <Facts lead={lead} myPhone={myPhone} />
       <Section title="Update">
         <UpdateForm lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
       </Section>
+      {lead.contact && <Section title="Calls"><LeadCalls contact={lead.contact} /></Section>}
       <Section title="Call audit"><LeadCallAudits leadId={lead.leadId} /></Section>
       <Section title="History"><History leadId={lead.leadId} /></Section>
     </AuditDialog>

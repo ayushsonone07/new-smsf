@@ -59,3 +59,11 @@ export function daysSince(iso: string, now = new Date()): string {
   const days = Math.max(0, Math.round((startOfDay(now) - startOfDay(new Date(iso))) / DAY))
   return days === 0 ? 'Today' : days === 1 ? '1 day' : `${days} days`
 }
+
+/** "Talked 3 min 20 s", "Calling", "Not connected" */
+export function callResult(call: { overallCallStatus?: string; conversationDurationMs?: number }): string {
+  const seconds = Math.round((call.conversationDurationMs ?? 0) / 1000)
+  if (seconds > 0) return `Talked ${seconds >= 60 ? `${Math.floor(seconds / 60)} min ` : ''}${seconds % 60} s`
+  if (/^(initiated|ringing|in_progress)$/i.test(call.overallCallStatus ?? '')) return 'Calling'
+  return 'Not connected'
+}

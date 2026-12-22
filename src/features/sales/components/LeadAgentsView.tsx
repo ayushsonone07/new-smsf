@@ -8,14 +8,15 @@ import {
   saveLeadAgent,
   type LeadAgent,
 } from '../../../api/lead-import.api'
+import { INPUT, PRIMARY } from '../utils/formStyles'
 import { splitList } from '../utils/leadImport'
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
+import { OldSheetModal } from './OldSheetModal'
 
 const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
 const TD = 'px-4 py-3 text-xs text-slate-700'
-const INPUT =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500'
+const KIND = { LEADS: 'New leads', ATTENDANCE: 'Attendance', OLD_SHEET: 'Old Google Sheet' }
 
 /** A text box for several values, with the ones already used on leads as buttons under it. */
 function ListField({ label, hint, value, known, onChange }: {
@@ -161,7 +162,7 @@ function RecentImports() {
             {data.map((item) => (
               <tr key={item.id}>
                 <td className={`${TD} max-w-[220px] truncate`} title={item.fileName ?? ''}>{item.fileName || '—'}</td>
-                <td className={TD}>{item.kind === 'LEADS' ? 'New leads' : 'Attendance'}</td>
+                <td className={TD}>{KIND[item.kind]}</td>
                 <td className={TD}>{item.uploadedBy}</td>
                 <td className={TD}>{formatAuditTime(item.createdAt)}</td>
                 {[item.totalRows, item.savedRows, item.duplicateRows, item.rejectedRows, item.unassignedRows].map((value, index) => (
@@ -181,6 +182,7 @@ export function LeadAgentsView() {
   const { data, isLoading, error } = useQuery({ queryKey: ['lead-import', 'agents'], queryFn: fetchLeadAgents })
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<LeadAgent | null>(null)
+  const [oldSheet, setOldSheet] = useState(false)
   const term = search.trim().toLowerCase()
   const agents = (data ?? []).filter((agent) =>
     [agent.name, agent.email, ...agent.cities, ...agent.leadGroups].some((text) => text?.toLowerCase().includes(term)),
@@ -189,6 +191,13 @@ export function LeadAgentsView() {
 
   return (
     <div className="space-y-4">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">Old Google Sheet</h2>
+          <p className="mt-0.5 text-xs text-slate-500">Bring the sheet's leads over with their dates, status and sales.</p>
+        </div>
+        <button type="button" className={PRIMARY} onClick={() => setOldSheet(true)}>Import the sheet</button>
+      </section>
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
           <div>
@@ -259,6 +268,7 @@ export function LeadAgentsView() {
         )}
       </section>
       <RecentImports />
+      {oldSheet && <OldSheetModal agents={data ?? []} onClose={() => setOldSheet(false)} />}
       {editing && <AgentForm agent={editing} onClose={() => setEditing(null)} />}
     </div>
   )

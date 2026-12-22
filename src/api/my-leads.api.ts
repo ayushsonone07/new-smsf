@@ -46,6 +46,8 @@ export interface MyLeadsPage {
   page: number
   size: number
   counts: Record<MyLeadsList, number>
+  /** The agent's own number, which Airtel rings first. */
+  myPhone?: string | null
 }
 
 export interface LeadHistoryItem {

@@ -8,10 +8,11 @@ import { fmt } from '../../../components/dash/format'
 import { STATUS_LABEL } from '../utils/myLeads'
 import { PERIODS, average, percent, periodDates, rupees, share, type Period } from '../utils/salesReports'
 import { AgingTable, ConversionTable, PendingTable, SalesTables, TeamTable } from './SalesReportTables'
+import { SalesAlertsPanel } from './SalesAlertsPanel'
 import { SalesTeamPanel } from './SalesTeamPanel'
 import './SalesDashboardView.css'
 
-type Section = 'overview' | 'team' | 'conversion' | 'sales' | 'pending' | 'setup'
+type Section = 'overview' | 'team' | 'conversion' | 'sales' | 'pending' | 'setup' | 'alerts'
 
 const FUNNEL: MyLeadStatus[] = [
   'PENDING', 'NOT_CONNECTED', 'CONNECTED', 'FOLLOW_UP', 'MEETING_SCHEDULED_AT', 'DONE', 'NOT_INTERESTED',
@@ -99,7 +100,7 @@ export function SalesDashboardView() {
     { value: 'conversion', label: 'Conversion' },
     { value: 'sales', label: 'Sales' },
     { value: 'pending', label: 'Needs action' },
-    ...(setup?.scope === 'ALL' ? [{ value: 'setup' as const, label: 'Team setup' }] : []),
+    ...(setup?.scope === 'ALL' ? [{ value: 'setup' as const, label: 'Team setup' }, { value: 'alerts' as const, label: 'Alerts' }] : []),
   ]
   const choice = (
     label: string, all: string, value: string, onChange: (value: string) => void,
@@ -128,6 +129,8 @@ export function SalesDashboardView() {
 
       {section === 'setup' ? (
         <SalesTeamPanel seesSalary={Boolean(setup?.seesSalary)} cities={setup?.cities ?? []} />
+      ) : section === 'alerts' ? (
+        <SalesAlertsPanel />
       ) : (
         <>
           <div className="sales-rep__filters" role="group" aria-label="Filters">

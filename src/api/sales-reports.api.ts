@@ -133,6 +133,35 @@ export interface TeamMember {
 
 export type TeamMemberSettings = Pick<TeamMember, 'city' | 'role' | 'reportsTo' | 'target' | 'salary'>
 
+export type AlertBasis = 'LEAD_AGE' | 'IN_STATUS' | 'CALL_LATE'
+
+export interface AlertRule {
+  enabled: boolean
+  name: string
+  /** Nothing: every open lead. */
+  status?: MyLeadStatus | null
+  basis: AlertBasis
+  days: number
+  toAgent: boolean
+  toManager: boolean
+  toCityHead: boolean
+  extraEmails?: string | null
+}
+
+export interface AlertConfig {
+  enabled: boolean
+  /** Hour of the day in India, 0-23. */
+  hour: number
+  rules: AlertRule[]
+  sentToday: number
+  failedToday: number
+}
+
+export interface AlertPreview {
+  rules: Array<{ rule: string; leads: number }>
+  people: Array<{ name: string; email: string; leads: number }>
+}
+
 const BASE = '/api/sales-reports'
 
 async function request<T>(path = '', init?: RequestInit): Promise<T> {
@@ -156,3 +185,11 @@ export const fetchMyMonth = () => request<MyMonth>('/me')
 export const fetchSalesTeam = () => request<TeamMember[]>('/team')
 export const saveTeamMember = (email: string, settings: TeamMemberSettings) =>
   request<TeamMember>(`/team/${encodeURIComponent(email)}`, { method: 'PUT', body: JSON.stringify(settings) })
+
+export const fetchAlerts = () => request<AlertConfig>('/alerts')
+export const saveAlerts = (config: Pick<AlertConfig, 'enabled' | 'hour' | 'rules'>) =>
+  request<AlertConfig>('/alerts', { method: 'PUT', body: JSON.stringify(config) })
+export const previewAlerts = (rules: AlertRule[]) =>
+  request<AlertPreview>('/alerts/preview', { method: 'POST', body: JSON.stringify(rules) })
+/** Goes to the logged-in person only, with the saved rules. */
+export const sendTestAlert = () => request<number>('/alerts/test', { method: 'POST' })

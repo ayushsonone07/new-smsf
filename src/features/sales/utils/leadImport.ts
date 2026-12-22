@@ -40,3 +40,5 @@ export function webinarText(lead: {
 
 export const splitList = (text: string) =>
   text.split(',').map((part) => part.trim()).filter(Boolean)
+
+export const plural = (count: number, word: string) => `${count.toLocaleString('en-IN')} ${word}${count === 1 ? '' : 's'}`

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Phone, Search } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { isAuditRunning } from '../../../api/sales-audit.api'
 import { fetchMyLeads, type MyLead, type MyLeadsList } from '../../../api/my-leads.api'
 import { fetchMyMonth } from '../../../api/sales-reports.api'
@@ -9,6 +9,7 @@ import { fmt } from '../../../components/dash/format'
 import { formatLeadPrice } from '../utils/leadImport'
 import { LISTS, STATUS_LABEL, daysSince, formatDue, leadTitle } from '../utils/myLeads'
 import { average, percent, rupees, share } from '../utils/salesReports'
+import { LeadCallButton } from './LeadCalls'
 import { MyLeadPanel } from './MyLeadPanel'
 import { AuditStatusBadge } from './SalesAuditResult'
 import { UpdateLeadStatusModal } from './UpdateLeadStatusModal'
@@ -19,7 +20,7 @@ const EMPTY: Partial<Record<MyLeadsList, string>> = {
   STUCK: 'No lead is stuck.',
 }
 
-function LeadCard({ lead, onOpen }: { lead: MyLead; onOpen: () => void }) {
+function LeadCard({ lead, myPhone, onOpen }: { lead: MyLead; myPhone?: string | null; onOpen: () => void }) {
   const details = [lead.city, lead.leadType, formatLeadPrice(lead.leadPrice), lead.leadGroup].filter(Boolean)
   return (
     <li className="flex flex-wrap items-start gap-x-4 gap-y-2 p-4 text-xs sm:flex-nowrap">
@@ -50,13 +51,7 @@ function LeadCard({ lead, onOpen }: { lead: MyLead; onOpen: () => void }) {
         {lead.audit ? <AuditStatusBadge audit={lead.audit} /> : <span className="text-slate-400">No audit</span>}
       </div>
       {lead.contact && (
-        <a
-          href={`tel:${lead.contact}`}
-          aria-label={`Call ${leadTitle(lead)}`}
-          className="ml-auto inline-flex w-32 items-center gap-1.5 font-semibold text-slate-700 hover:text-blue-700"
-        >
-          <Phone className="h-3.5 w-3.5 shrink-0" /> {lead.contact}
-        </a>
+        <div className="ml-auto w-36"><LeadCallButton lead={lead} myPhone={myPhone} /></div>
       )}
     </li>
   )
@@ -176,7 +171,7 @@ export function MyLeadsView() {
           </p>
         ) : (
           <ul className="divide-y divide-slate-100">
-            {data.leads.map((lead) => <LeadCard key={lead.leadId} lead={lead} onOpen={() => setOpen(lead)} />)}
+            {data.leads.map((lead) => <LeadCard key={lead.leadId} lead={lead} myPhone={data.myPhone} onOpen={() => setOpen(lead)} />)}
           </ul>
         )}
         {pages > 1 && (
@@ -204,7 +199,7 @@ export function MyLeadsView() {
 
       {/* Its own copy of the lead: after a save the lead can leave the list behind it. */}
       {open && !winning && (
-        <MyLeadPanel lead={open} onSaved={setOpen} onSaleWon={() => setWinning(open)} onClose={() => setOpen(null)} />
+        <MyLeadPanel lead={open} myPhone={data?.myPhone} onSaved={setOpen} onSaleWon={() => setWinning(open)} onClose={() => setOpen(null)} />
       )}
       {winning && (
         <UpdateLeadStatusModal
