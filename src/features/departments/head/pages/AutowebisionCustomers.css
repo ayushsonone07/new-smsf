@@ -875,4 +875,48 @@
   .autoweb-cl-table {
     min-width: 0 !important;
   }
+
+  .autoweb-cl-table .cl-col-biz {
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
+  .autoweb-cl-table .cl-col-biz .cl-biz-name {
+    max-width: 100% !important;
+  }
+
+  .autoweb-cl-table .cl-td {
+    white-space: normal !important;
+  }
+
+  .autoweb-cl-table .cl-col-status select.cl-status-btn {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .autoweb-cl-wrapper {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  .autoweb-container {
+    gap: 12px;
+  }
+
+  .autoweb-cl-table .cl-td {
+    padding: 8px !important;
+  }
+
+  .autoweb-cl-table .cl-row > .cl-td[data-label='Status'] {
+    padding-left: 0 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .autoweb-cl-table .cl-tab {
+    gap: 5px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
 }

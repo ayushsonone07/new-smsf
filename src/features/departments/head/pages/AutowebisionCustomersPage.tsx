@@ -1435,39 +1435,19 @@ export function AutowebisionCustomersPage({
               <button
                 type="button"
                 onClick={() => setWaitingDetailsOnly((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  waitingDetailsOnly
-                    ? 'border-amber-500 bg-amber-500 text-white'
-                    : waitingDetailsCount > 0
-                      ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                }`}
-                title="Filter customers waiting for Automation details submission"
+                className={`cl-filter-btn${waitingDetailsOnly ? ' is-open' : ''}`}
+                aria-label="Waiting for details submission"
+                aria-pressed={waitingDetailsOnly}
+                title="Waiting for details submission"
               >
-                <Info size={13} />
-                <span>Waiting Details</span>
+                <Clock size={18} />
                 {waitingDetailsCount > 0 ? (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                      waitingDetailsOnly ? 'bg-white/20 text-white' : 'bg-amber-200/80 text-amber-900'
-                    }`}
-                  >
+                  <span className="cl-filter-badge">
                     {waitingDetailsCount}
                   </span>
                 ) : null}
               </button>
             ) : null}
-            <RefreshButton
-              onRefresh={async () => {
-                const [customersResult] = await Promise.all([
-                  customersQuery.refetch(),
-                  countsQuery.refetch(),
-                ])
-                if (customersResult.isSuccess) setLocalStatusMap({})
-              }}
-              isRefreshing={customersQuery.isFetching}
-              label="customers"
-            />
           </div>
         }
         assignees={isAssigneeVisible ? assignees : undefined}
@@ -2574,17 +2554,17 @@ export function AutowebisionCustomersPage({
           onClick={() => setViewingClientRemark(null)}
         >
           <div
-            className="w-full max-w-xl bg-white rounded-2xl p-6 shadow-2xl border border-slate-200"
+            className="w-full max-w-xl max-h-[92dvh] overflow-y-auto bg-white rounded-2xl p-4 sm:p-6 shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-pink-50 text-pink-700 border border-pink-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-pink-50 text-pink-700 border border-pink-200 shrink-0">
                   <MessageSquare size={18} />
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 flex flex-wrap items-center gap-2 break-words">
                     Client Remark - {viewingClientRemark.name}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium">
@@ -2643,7 +2623,7 @@ export function AutowebisionCustomersPage({
                     setIsSubmittingClientRemark(false)
                   }
                 }}
-                className="pt-4 flex gap-2"
+                className="pt-4 flex flex-col sm:flex-row gap-2"
               >
                 <input
                   type="text"
@@ -2651,12 +2631,12 @@ export function AutowebisionCustomersPage({
                   onChange={(e) => setNewClientRemarkText(e.target.value)}
                   placeholder="Add a new client remark..."
                   disabled={isSubmittingClientRemark}
-                  className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 transition-all"
+                  className="flex-1 min-w-0 w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 transition-all"
                 />
                 <button
                   type="submit"
                   disabled={isSubmittingClientRemark || !newClientRemarkText.trim()}
-                  className="px-4 py-2 bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer"
+                  className="w-full sm:w-auto shrink-0 px-4 py-2 bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-all cursor-pointer"
                 >
                   {isSubmittingClientRemark ? 'Adding...' : 'Add'}
                 </button>
@@ -2693,7 +2673,7 @@ export function AutowebisionCustomersPage({
                   className="p-3 rounded-xl border border-pink-100 bg-pink-50/30 hover:bg-pink-50/50 transition-colors"
                 >
                   <p className="text-xs font-medium text-slate-800 whitespace-pre-wrap">{rem.reply}</p>
-                  <div className="flex items-center gap-2 mt-2 pt-2 border-t border-pink-100/60 text-[11px] text-slate-500">
+                  <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-pink-100/60 text-[11px] text-slate-500">
                     {rem.staffName && (
                       <span className="font-semibold text-pink-700 bg-pink-100/80 px-1.5 py-0.5 rounded">
                         {rem.staffName}
@@ -2733,23 +2713,23 @@ export function AutowebisionCustomersPage({
           onClick={() => setViewingInternalRemarks(null)}
         >
           <div
-            className="w-full max-w-xl bg-white rounded-2xl p-6 shadow-2xl border border-slate-200"
+            className="w-full max-w-xl max-h-[92dvh] overflow-y-auto bg-white rounded-2xl p-4 sm:p-6 shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
                 {viewingInternalRemarks.departmentType === 'AUTOMATION_DEPARTMENT' ? (
-                  <div className="p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200">
+                  <div className="p-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 shrink-0">
                     <Bot size={18} />
                   </div>
                 ) : (
-                  <div className="p-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200">
+                  <div className="p-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                     <Globe size={18} />
                   </div>
                 )}
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 flex flex-wrap items-center gap-2 break-words">
                     <MessageSquare size={16} className="text-slate-600" />
                     Internal Remark History - {viewingInternalRemarks.customerName}
                   </h3>
@@ -2827,14 +2807,14 @@ export function AutowebisionCustomersPage({
                         key={rIdx}
                         className="p-3.5 bg-white rounded-xl border border-slate-200 text-xs shadow-xs hover:shadow-md transition-shadow space-y-2"
                       >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
                             <div
                               className={`h-6 w-6 rounded-full flex items-center justify-center ${colorClass} text-white font-bold text-xs flex-shrink-0`}
                             >
                               {rIdx + 1}
                             </div>
-                            <span className="font-bold text-slate-900 text-sm">
+                            <span className="font-bold text-slate-900 text-sm break-words">
                               {r.staffName || 'Staff'}
                             </span>
                           </div>
@@ -2871,7 +2851,7 @@ export function AutowebisionCustomersPage({
           onClick={() => !isAssigningUser && setAssignModalTarget(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl p-6 shadow-2xl border border-slate-200 relative"
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-2xl p-4 sm:p-6 shadow-2xl border border-slate-200 relative"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -2921,7 +2901,7 @@ export function AutowebisionCustomersPage({
             )}
 
             {/* Action Cards matching Screenshot 2 */}
-            <div className="flex items-center justify-center gap-4 mt-6">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 mt-6">
               {/* Automation Card */}
               <button
                 type="button"

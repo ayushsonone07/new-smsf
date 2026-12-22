@@ -1,0 +1,2696 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react'
+import {
+  fetchCustomerTicketsPage,
+  fetchCustomerTicketDetails,
+  createCustomerTicketWithAttachments,
+  lookupBusinessName,
+  TICKET_ATTACHMENT_LIMITS,
+  type BusinessLookupResult,
+  fetchHelpCenterDepartmentsList,
+  fetchActivePriorities,
+  type ActivePriorityItem,
+  fetchActiveStatuses,
+  type ActiveStatusItem,
+  fetchCustomerStatusSummary,
+  fetchCustomerTicketHistory,
+  type CustomerTicketItem,
+  type HelpCenterStatusSummary,
+  type TicketHistoryEntry,
+  type HelpCenterDepartment,
+} from './api/customer-features.api'
+import { RefreshButton } from '../ui/RefreshButton'
+import { TicketAttachmentsView } from './TicketAttachmentsView'
+import { useCustomerSession } from '../../features/customers/hooks/useCustomerSession'
+import {
+  Search,
+  Check,
+  AlertCircle,
+  AlertTriangle,
+  RefreshCw,
+  Lock,
+  Hourglass,
+  CircleDot,
+  X,
+  History,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Ticket,
+  Phone,
+  CalendarCheck,
+  Building2,
+  Eye,
+  EyeOff,
+  Copy,
+  UserCircle2,
+  Megaphone,
+  Cpu,
+  Globe,
+  FileText,
+  CheckCircle,
+  Paperclip,
+  Image as ImageIcon,
+  Video,
+} from 'lucide-react'
+
+// Optional link shown next to the Terms & Conditions checkbox
+const TERMS_URL: string = String(import.meta.env.VITE_TERMS_URL || '').trim()
+
+function formatFileSize(bytes: number) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** Client-side mirror of the backend checks, so the customer gets instant feedback. */
+function checkAttachment(file: File): string | null {
+  const name = file.name.toLowerCase()
+  const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/.test(name)
+  const isImage = file.type.startsWith('image/') && !name.endsWith('.svg')
+  const isDoc = /\.(pdf|doc|docx|xls|xlsx)$/.test(name)
+  if (!isVideo && !isImage && !isDoc) {
+    return `${file.name}: only images, videos (mp4, mov, webm), PDF, Word or Excel files are allowed`
+  }
+  const limit = isVideo ? TICKET_ATTACHMENT_LIMITS.maxVideoBytes : TICKET_ATTACHMENT_LIMITS.maxImageOrDocBytes
+  if (file.size > limit) {
+    return `${file.name} is too large (max ${formatFileSize(limit)})`
+  }
+  return null
+}
+
+// ─── Department Meta & Icon helper ────────────────────────────────────────────
+function getDeptMeta(deptName?: string) {
+  const d = (deptName || '').toUpperCase()
+  if (d.includes('ADS') || d.includes('ADVERTISEMENT') || d.includes('MARKETING')) {
+    return {
+      label: deptName || 'Advertisement',
+      tagClass: 'dept-tag dept-ads',
+      icon: Megaphone,
+      iconBg: '#eef0fd',
+      iconColor: '#4338ca',
+      color: '#7f84e4',
+    }
+  }
+  if (d.includes('AUTO') || d.includes('AUTOMATION')) {
+    return {
+      label: deptName || 'Automation',
+      tagClass: 'dept-tag dept-auto',
+      icon: Cpu,
+      iconBg: '#e6f4f7',
+      iconColor: '#0e7490',
+      color: '#3aa5bd',
+    }
+  }
+  if (d.includes('GOOGLE') || d.includes('GMB')) {
+    return {
+      label: deptName || 'Google',
+      tagClass: 'dept-tag dept-google',
+      icon: Search,
+      iconBg: '#eaf1fe',
+      iconColor: '#3b82f6',
+      color: '#60a5fa',
+    }
+  }
+  if (d.includes('WEB') || d.includes('WEBSITE') || d.includes('SEO')) {
+    return {
+      label: deptName || 'Website',
+      tagClass: 'dept-tag dept-website',
+      icon: Globe,
+      iconBg: '#eef2ff',
+      iconColor: '#6366f1',
+      color: '#818cf8',
+    }
+  }
+  if (d.includes('BILLING') || d.includes('INVOICE') || d.includes('PAYMENT')) {
+    return {
+      label: deptName || 'Billing',
+      tagClass: 'dept-tag dept-billing',
+      icon: FileText,
+      iconBg: '#eef4ff',
+      iconColor: '#60a5fa',
+      color: '#7fb2fb',
+    }
+  }
+  return {
+    label: deptName || 'General Support',
+    tagClass: 'dept-tag dept-general',
+    icon: Ticket,
+    iconBg: '#f5f8fc',
+    iconColor: '#5f6f84',
+    color: '#8a99ae',
+  }
+}
+
+// ─── Status Pill ──────────────────────────────────────────────────────────────
+function StatusPill({ status }: { status?: string }) {
+  const s = (status || '').toUpperCase()
+  if (s === 'RESOLVED' || s === 'SOLVED') {
+    return (
+      <span className="pill pill-resolved">
+        <Check size={10} strokeWidth={3} /> Resolved
+      </span>
+    )
+  }
+  if (s === 'WAITING_ON_CUSTOMER') {
+    return (
+      <span className="pill pill-waiting">
+        <Hourglass size={10} /> Waiting on Customer
+      </span>
+    )
+  }
+  if (s === 'IN_PROGRESS' || s === 'ON PROCESS') {
+    return (
+      <span className="pill pill-progress">
+        <RefreshCw size={10} className="animate-spin" /> In Progress
+      </span>
+    )
+  }
+  if (s === 'OPEN' || s === 'PENDING') {
+    return (
+      <span className="pill pill-open">
+        <CircleDot size={10} /> Open
+      </span>
+    )
+  }
+  if (s === 'CLOSED') {
+    return (
+      <span className="pill pill-closed">
+        <Lock size={10} /> Closed
+      </span>
+    )
+  }
+  if (s === 'ESCALATED') {
+    return (
+      <span className="pill pill-high">
+        <AlertCircle size={10} /> Escalated
+      </span>
+    )
+  }
+  const cleanLabel = (status || 'Unknown').replace(/_/g, ' ')
+  return <span className="pill pill-low">{cleanLabel}</span>
+}
+
+// ─── Priority Pill ────────────────────────────────────────────────────────────
+function PriorityPill({ priority }: { priority?: string }) {
+  const p = (priority || '').toUpperCase()
+  if (p === 'HIGH' || p === 'CRITICAL' || p === 'URGENT') {
+    return <span className="pill pill-high">{priority || 'High'}</span>
+  }
+  if (p === 'MEDIUM') {
+    return <span className="pill pill-medium">Medium</span>
+  }
+  return <span className="pill pill-low">{priority || 'Low'}</span>
+}
+
+// ─── Format time helper ───────────────────────────────────────────────────────
+function formatTimeAgo(dateStr?: string | null) {
+  if (!dateStr) return ''
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return ''
+  const diff = Date.now() - d.getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 1) return 'Just now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  const days = Math.floor(hrs / 24)
+  if (days < 30) return `${days}d ago`
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+function formatDate(dateStr?: string | null): string {
+  if (!dateStr) return 'Invalid Date'
+  try {
+    const d = new Date(dateStr)
+    if (isNaN(d.getTime())) return 'Invalid Date'
+    return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })
+  } catch {
+    return 'Invalid Date'
+  }
+}
+
+// ─── Active Ticket Error Parser ───────────────────────────────────────────────
+export interface ActiveTicketError {
+  ticketNumber: string
+  status: string
+  rawMessage: string
+}
+
+export function parseActiveTicketError(msg?: string): ActiveTicketError | null {
+  if (!msg) return null
+  const ticketMatch = msg.match(/(TICKET\d+)/i)
+  if (
+    ticketMatch &&
+    (msg.toLowerCase().includes('active ticket') ||
+      msg.toLowerCase().includes('resolved or closed') ||
+      msg.toLowerCase().includes('wait for it'))
+  ) {
+    const statusMatch = msg.match(/status[:\s]+([A-Z_]+)/i)
+    return {
+      ticketNumber: ticketMatch[1],
+      status: statusMatch ? statusMatch[1].toUpperCase() : 'OPEN',
+      rawMessage: msg,
+    }
+  }
+  return null
+}
+
+// ─── SVG Donut Chart ──────────────────────────────────────────────────────────
+function DeptDonutChart({ data }: { data: { name: string; count: number; color: string }[] }) {
+  const total = data.reduce((acc, curr) => acc + curr.count, 0)
+  const size = 130
+  const strokeWidth = 16
+  const center = size / 2
+  const radius = center - strokeWidth
+  const circumference = 2 * Math.PI * radius
+
+  let accumulatedOffset = 0
+
+  if (total === 0) {
+    return (
+      <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+          <circle cx={center} cy={center} r={radius} stroke="#e3e9f2" strokeWidth={strokeWidth} fill="transparent" />
+        </svg>
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600 }}>No tickets</span>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={center} cy={center} r={radius} stroke="#eff3f8" strokeWidth={strokeWidth} fill="transparent" />
+        {data.map((item, idx) => {
+          const sliceLength = (item.count / total) * circumference
+          const strokeDashoffset = -accumulatedOffset
+          accumulatedOffset += sliceLength
+          return (
+            <circle
+              key={idx}
+              cx={center}
+              cy={center}
+              r={radius}
+              stroke={item.color}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${sliceLength} ${circumference - sliceLength}`}
+              strokeDashoffset={strokeDashoffset}
+              fill="transparent"
+            />
+          )
+        })}
+      </svg>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+        <span style={{ fontSize: '20px', fontWeight: 800, color: '#0f1b2d', lineHeight: 1 }}>{total}</span>
+        <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600, marginTop: '2px' }}>Tickets</span>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN COMPONENT
+// ─────────────────────────────────────────────────────────────────────────────
+
+export function CustomerHelpSupportView() {
+  const { session } = useCustomerSession()
+  const customerEmail = session?.email || session?.username || ''
+  const customerName = session?.name || session?.company || 'Customer'
+
+  // Loading & State
+  const [loading, setLoading] = useState(true)
+  const [ticketsList, setTicketsList] = useState<CustomerTicketItem[]>([])
+  const [summary, setSummary] = useState<HelpCenterStatusSummary | null>(null)
+  const [ticketDetailsMap, setTicketDetailsMap] = useState<Record<string, CustomerTicketItem>>({})
+  const [expandedTickets, setExpandedTickets] = useState<Set<string>>(new Set())
+
+  // Pagination & Filters
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [priorityFilter, setPriorityFilter] = useState('')
+  const [page, setPage] = useState(0)
+  const [pageSize] = useState(10)
+  const [totalPages, setTotalPages] = useState(1)
+  const [totalRecords, setTotalRecords] = useState(0)
+
+  // Modals
+  const [createOpen, setCreateOpen] = useState(false)
+  const [departments, setDepartments] = useState<HelpCenterDepartment[]>([])
+  const [selectedDeptId, setSelectedDeptId] = useState<string | number>('')
+  const [activePriorities, setActivePriorities] = useState<ActivePriorityItem[]>([])
+  const [activeStatuses, setActiveStatuses] = useState<ActiveStatusItem[]>([])
+  const [newPriority, setNewPriority] = useState('MEDIUM')
+  const [newSubject, setNewSubject] = useState('')
+  const [newDescription, setNewDescription] = useState('')
+  const [newPhone, setNewPhone] = useState('')
+
+  // Pre-fill phone from session when modal opens
+  useEffect(() => {
+    if (createOpen && !newPhone && session?.phone) {
+      setNewPhone(session.phone)
+    }
+  }, [createOpen, session?.phone])
+  // Business name (auto-fetched by email / phone, editable fallback)
+  const [businessName, setBusinessName] = useState('')
+  const [smsbCustomerId, setSmsbCustomerId] = useState<number | null>(null)
+  const [businessOptions, setBusinessOptions] = useState<BusinessLookupResult[]>([])
+  const [businessLookupState, setBusinessLookupState] = useState<'idle' | 'loading' | 'found' | 'none'>('idle')
+  // Attachments + terms
+  const [attachments, setAttachments] = useState<File[]>([])
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [createGeneralError, setCreateGeneralError] = useState<string | null>(null)
+  const [activeTicketAlertBanner, setActiveTicketAlertBanner] = useState<ActiveTicketError | null>(null)
+  const [existingActiveTicket, setExistingActiveTicket] = useState<ActiveTicketError | null>(null)
+
+  // Success Modal
+  const [successTicketId, setSuccessTicketId] = useState<string | null>(null)
+
+  // History Modal
+  const [historyModalTicket, setHistoryModalTicket] = useState<{
+    ticketNumber: string
+    priority?: string
+    status?: string
+  } | null>(null)
+  const [historyEntries, setHistoryEntries] = useState<TicketHistoryEntry[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyRefreshing, setHistoryRefreshing] = useState(false)
+
+  // Toast
+  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
+  const [copiedTicketId, setCopiedTicketId] = useState<string | null>(null)
+
+  const ticketsRef = useRef<HTMLDivElement>(null)
+
+  const showToast = (text: string, type: 'success' | 'error' = 'success') => {
+    setToastMessage({ text, type })
+    setTimeout(() => setToastMessage(null), 3500)
+  }
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text)
+    setCopiedTicketId(text)
+    setTimeout(() => setCopiedTicketId(null), 2000)
+  }
+
+  const initialLoadDone = useRef(false)
+
+  // Load departments & initialize session
+  useEffect(() => {
+    let active = true
+    const init = async () => {
+      if (!customerEmail) return
+      try {
+        const [depts, pris, sts] = await Promise.all([
+          fetchHelpCenterDepartmentsList(),
+          fetchActivePriorities(),
+          fetchActiveStatuses(),
+        ])
+        if (active) {
+          setDepartments(depts)
+          if (depts.length > 0) setSelectedDeptId(depts[0].id)
+          setActivePriorities(pris)
+          setActiveStatuses(sts)
+          const defaultPri = pris.find((p) => p.isDefault) || pris[0]
+          if (defaultPri) setNewPriority(defaultPri.code)
+        }
+        if (active) {
+          await loadData(0)
+        }
+      } catch (err) {
+        console.warn('Help Center init warning:', err)
+        if (active) {
+          await loadData(0)
+        }
+      }
+    }
+    init()
+    return () => { active = false }
+  }, [customerEmail, customerName])
+
+  // Load Status Summary & Tickets
+  // refreshDetails: also re-fetch ticket details already cached (used by the Refresh button).
+  const loadData = async (targetPage = page, refreshDetails = false) => {
+    if (!customerEmail) return
+    setLoading(true)
+    try {
+      const [sumRes, pageRes] = await Promise.all([
+        fetchCustomerStatusSummary(customerEmail),
+        fetchCustomerTicketsPage({
+          email: customerEmail,
+          page: targetPage,
+          size: pageSize,
+          status: statusFilter || undefined,
+          priority: priorityFilter || undefined,
+          search: search || undefined,
+        }),
+      ])
+
+      if (sumRes) setSummary(sumRes)
+
+      // Normalize tickets list
+      let parsedItems: CustomerTicketItem[] = []
+      if (Array.isArray(pageRes.content) && pageRes.content.length > 0) {
+        parsedItems = pageRes.content
+      } else if (pageRes.tickets && typeof pageRes.tickets === 'object') {
+        const rawMap = pageRes.tickets
+        parsedItems = Object.entries(rawMap).map(([ticketNumber, subject]) => {
+          const deptName = pageRes.departments?.[ticketNumber]
+          return {
+            ticketNumber,
+            subject: typeof subject === 'string' ? subject : String((subject as any)?.subject || ticketNumber),
+            departmentName: deptName,
+            status: 'OPEN',
+            priority: 'MEDIUM',
+          }
+        })
+      }
+
+      setTicketsList(parsedItems)
+      setTotalRecords(pageRes.totalRecords || parsedItems.length)
+      setTotalPages(pageRes.totalPages || 1)
+      setPage(targetPage)
+
+      // Eagerly pre-fetch details for visible tickets
+      parsedItems.forEach((t) => {
+        if (refreshDetails || !ticketDetailsMap[t.ticketNumber]) {
+          fetchCustomerTicketDetails(t.ticketNumber, customerEmail).then((res) => {
+            if (res) {
+              setTicketDetailsMap((prev) => ({ ...prev, [t.ticketNumber]: res }))
+            }
+          })
+        }
+      })
+    } catch {
+      // keep fallback
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!initialLoadDone.current) {
+      initialLoadDone.current = true
+      return
+    }
+    loadData(0)
+  }, [statusFilter, priorityFilter])
+
+  // Toggle Accordion View
+  const toggleTicketView = (ticketNumber: string) => {
+    setExpandedTickets((prev) => {
+      const next = new Set(prev)
+      if (next.has(ticketNumber)) {
+        next.delete(ticketNumber)
+      } else {
+        next.add(ticketNumber)
+        if (!ticketDetailsMap[ticketNumber]) {
+          fetchCustomerTicketDetails(ticketNumber, customerEmail).then((res) => {
+            if (res) setTicketDetailsMap((m) => ({ ...m, [ticketNumber]: res }))
+          })
+        }
+      }
+      return next
+    })
+  }
+
+  // View History
+  const handleOpenHistory = async (ticketNumber: string, priority?: string, status?: string) => {
+    setHistoryModalTicket({ ticketNumber, priority, status })
+    setHistoryLoading(true)
+    try {
+      const entries = await fetchCustomerTicketHistory(ticketNumber, 0, 20)
+      setHistoryEntries(entries)
+    } catch {
+      setHistoryEntries([])
+    } finally {
+      setHistoryLoading(false)
+    }
+  }
+
+  // Refresh icon in the history modal: re-reads only this ticket's timeline, keeping it on screen meanwhile.
+  const refreshHistory = async () => {
+    if (!historyModalTicket) return
+    setHistoryRefreshing(true)
+    try {
+      const entries = await fetchCustomerTicketHistory(historyModalTicket.ticketNumber, 0, 20)
+      setHistoryEntries(entries)
+    } catch {
+      // keep the current timeline
+    } finally {
+      setHistoryRefreshing(false)
+    }
+  }
+
+  // ── Business name lookup: by 10-digit phone if typed, otherwise by account email ──
+  useEffect(() => {
+    if (!createOpen) return
+    const digits = newPhone.replace(/\D/g, '')
+    const phone = digits.length >= 10 ? digits.slice(-10) : ''
+    const email = customerEmail && customerEmail.includes('@') ? customerEmail : ''
+
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      if (!phone && !email) {
+        setBusinessLookupState('none')
+        return
+      }
+      setBusinessLookupState('loading')
+      const list = await lookupBusinessName(phone ? { phone } : { email })
+      if (cancelled) return
+      setBusinessOptions(list)
+      if (list.length > 0) {
+        setBusinessLookupState('found')
+        // keep the current choice if it is still in the list, otherwise pick the first
+        const keep = list.find((b) => b.customerId != null && b.customerId === smsbCustomerId)
+        const pick = keep || list[0]
+        setBusinessName(pick.businessName)
+        setSmsbCustomerId(pick.customerId)
+      } else {
+        setBusinessLookupState('none')
+        setSmsbCustomerId(null)
+        // not found / lookup unavailable → editable field, prefilled from the account if empty
+        setBusinessName((prev) => prev || (session?.company ? String(session.company) : ''))
+      }
+    }, 500)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+    // smsbCustomerId intentionally omitted: it is an output of this effect
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createOpen, newPhone, customerEmail])
+
+  const handleFilesPicked = (picked: FileList | null) => {
+    if (!picked || picked.length === 0) return
+    const incoming = Array.from(picked)
+    const errors: string[] = []
+    const next = [...attachments]
+    for (const f of incoming) {
+      const err = checkAttachment(f)
+      if (err) {
+        errors.push(err)
+        continue
+      }
+      if (next.some((x) => x.name === f.name && x.size === f.size)) continue
+      if (next.length >= TICKET_ATTACHMENT_LIMITS.maxFiles) {
+        errors.push(`You can attach up to ${TICKET_ATTACHMENT_LIMITS.maxFiles} files`)
+        break
+      }
+      next.push(f)
+    }
+    setAttachments(next)
+    setAttachmentError(errors.length ? errors.join(' • ') : null)
+    if (fileInputRef.current) fileInputRef.current.value = '' // allow picking the same file again
+  }
+
+  const removeAttachment = (index: number) => {
+    setAttachments((prev) => prev.filter((_, i) => i !== index))
+    setAttachmentError(null)
+  }
+
+  const resetCreateForm = () => {
+    setNewSubject('')
+    setNewDescription('')
+    setNewPhone(session?.phone || '')
+    setBusinessName('')
+    setSmsbCustomerId(null)
+    setBusinessOptions([])
+    setBusinessLookupState('idle')
+    setAttachments([])
+    setAttachmentError(null)
+    setTermsAccepted(false)
+  }
+
+  // Create Ticket Submit
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newSubject.trim() || !newDescription.trim()) return
+    if (!selectedDeptId) {
+      setCreateGeneralError('Please select a department.')
+      return
+    }
+    if (!termsAccepted) {
+      setCreateGeneralError('Please accept the Terms & Conditions to create a ticket.')
+      return
+    }
+
+    setIsSubmitting(true)
+    setCreateGeneralError(null)
+
+    try {
+      const res = await createCustomerTicketWithAttachments({
+        email: customerEmail,
+        phoneNumber: newPhone.trim() || undefined,
+        subject: newSubject.trim(),
+        description: newDescription.trim(),
+        departmentId: selectedDeptId,
+        priority: newPriority,
+        businessName: businessName.trim() || undefined,
+        smsbCustomerId,
+        termsAccepted,
+        files: attachments,
+      })
+
+      setCreateOpen(false)
+      setCreateGeneralError(null)
+      setActiveTicketAlertBanner(null)
+      resetCreateForm()
+      setSuccessTicketId(res.ticketNumber)
+      if (res.failedFiles.length > 0) {
+        showToast(`Ticket #${res.ticketNumber} created, but ${res.failedFiles.length} file(s) could not be uploaded.`, 'error')
+      } else {
+        showToast(`Ticket #${res.ticketNumber} created successfully!`)
+      }
+      await loadData(0)
+    } catch (err: any) {
+      const rawMsg = err?.message || 'Failed to create ticket'
+      const activeErr = parseActiveTicketError(rawMsg)
+      if (activeErr) {
+        setCreateOpen(false)
+        setCreateGeneralError(null)
+        setExistingActiveTicket(activeErr)
+        setActiveTicketAlertBanner(activeErr)
+      } else {
+        setCreateGeneralError(rawMsg)
+      }
+      showToast(rawMsg, 'error')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // Handle viewing and jumping to an active ticket
+  const handleViewActiveTicket = async (ticketNumber: string) => {
+    setCreateOpen(false)
+    setExistingActiveTicket(null)
+    setCreateGeneralError(null)
+
+    // Clear filters if active so ticket is guaranteed visible
+    if (statusFilter || priorityFilter || search) {
+      setStatusFilter('')
+      setPriorityFilter('')
+      setSearch('')
+      await loadData(0)
+    }
+
+    // Expand this ticket
+    setExpandedTickets((prev) => new Set(prev).add(ticketNumber))
+    if (!ticketDetailsMap[ticketNumber]) {
+      fetchCustomerTicketDetails(ticketNumber, customerEmail).then((res) => {
+        if (res) setTicketDetailsMap((m) => ({ ...m, [ticketNumber]: res }))
+      })
+    }
+
+    setTimeout(() => {
+      ticketsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 200)
+
+    showToast(`Focused on active ticket #${ticketNumber}`)
+  }
+
+  // ─── Monthly Tickets Calculations ──────────────────────────────────────────
+  const now = new Date()
+  const currentMonthName = now.toLocaleDateString('en-US', { month: 'long' })
+  const currentYear = now.getFullYear()
+  const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+  const nextMonthShort = nextMonthDate.toLocaleDateString('en-US', { month: 'short' })
+  const resetDateLabel = `${currentMonthName} ${currentYear} · resets ${nextMonthShort} 1`
+
+  const monthlyLimit = summary?.monthlyLimit ?? 10
+  const monthlyUsed = summary?.monthlyUsed ?? ticketsList.length
+  const effectiveRemaining = summary?.monthlyRemaining ?? Math.max(0, monthlyLimit - monthlyUsed)
+
+  const getZone = (remaining: number) => {
+    if (remaining >= 7) return { text: '#0e7490', bg: '#0e7490' }
+    if (remaining >= 4) return { text: '#60a5fa', bg: '#60a5fa' }
+    return { text: '#4338ca', bg: '#4338ca' }
+  }
+  const zone = getZone(effectiveRemaining)
+
+  // ─── KPI Strip Counts ──────────────────────────────────────────────────────
+  const statusCounts = summary?.statusCounts || {}
+  const totalCount = summary?.totalCount ?? totalRecords
+  const openCount = statusCounts.OPEN ?? ticketsList.filter((t) => (t.status || '').toUpperCase() === 'OPEN').length
+  const inProgressCount =
+    statusCounts.IN_PROGRESS ?? ticketsList.filter((t) => (t.status || '').toUpperCase().includes('PROGRESS')).length
+  const resolvedCount =
+    statusCounts.RESOLVED ?? ticketsList.filter((t) => ['RESOLVED', 'CLOSED'].includes((t.status || '').toUpperCase())).length
+  const closedCount = statusCounts.CLOSED ?? ticketsList.filter((t) => (t.status || '').toUpperCase() === 'CLOSED').length
+
+  // Distinct departments
+  const distinctDeptsCount = useMemo(() => {
+    const s = new Set<string>()
+    ticketsList.forEach((t) => {
+      const d = ticketDetailsMap[t.ticketNumber]?.department?.name || t.departmentName
+      if (d) s.add(d)
+    })
+    return Math.max(1, s.size)
+  }, [ticketsList, ticketDetailsMap])
+
+  // ─── Analytics: By Department & Priority Mix ──────────────────────────────
+  const departmentChartData = useMemo(() => {
+    const counts: Record<string, number> = {}
+    ticketsList.forEach((t) => {
+      const detail = ticketDetailsMap[t.ticketNumber]
+      const rawDept = detail?.department?.name || t.departmentName || 'General Support'
+      const meta = getDeptMeta(rawDept)
+      counts[meta.label] = (counts[meta.label] || 0) + 1
+    })
+
+    return Object.entries(counts).map(([name, count]) => {
+      const meta = getDeptMeta(name)
+      return { name, count, color: meta.color }
+    })
+  }, [ticketsList, ticketDetailsMap])
+
+  const priorityCounts = useMemo(() => {
+    let high = 0
+    let medium = 0
+    let low = 0
+    ticketsList.forEach((t) => {
+      const pri = (ticketDetailsMap[t.ticketNumber]?.priority || t.priority || 'MEDIUM').toUpperCase()
+      if (pri === 'HIGH' || pri === 'CRITICAL' || pri === 'URGENT') high++
+      else if (pri === 'MEDIUM') medium++
+      else low++
+    })
+    const total = ticketsList.length || 1
+    return {
+      high,
+      medium,
+      low,
+      highPct: Math.round((high / total) * 100),
+      mediumPct: Math.round((medium / total) * 100),
+      lowPct: Math.round((low / total) * 100),
+      total: ticketsList.length,
+    }
+  }, [ticketsList, ticketDetailsMap])
+
+  return (
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f5f8fc', color: '#0f1b2d' }}>
+      {/* Embedded CSS matching SMSF 1:1 */}
+      <style>{`
+        .kpi-card { transition: all .2s ease; }
+        .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -12px rgba(30,64,175,.18); }
+        .chart-card { background: #fff; border-radius: 16px; border: 1px solid #e3e9f2; }
+        .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+        .pill-medium { background: #dbe7fd; color: #1e4fa8; }
+        .pill-high { background: #e0e3fb; color: #3730a3; }
+        .pill-low { background: #eff3f8; color: #4a5a6f; }
+        .pill-resolved { background: #cfe9ef; color: #155e75; }
+        .pill-waiting { background: #eaf1fe; color: #1d4ed8; }
+        .pill-open { background: #d3e2fd; color: #1d4ed8; }
+        .pill-closed { background: #eff3f8; color: #4a5a6f; }
+        .pill-progress { background: #dbe7fd; color: #1e4fa8; }
+        .dept-tag { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 3px 9px; border-radius: 6px; }
+        .dept-ads { background: #eef0fd; color: #3730a3; }
+        .dept-auto { background: #e6f4f7; color: #155e75; }
+        .dept-google { background: #eaf1fe; color: #1d4ed8; }
+        .dept-website { background: #eef2ff; color: #4338ca; }
+        .dept-billing { background: #eef4ff; color: #1e4fa8; }
+        .dept-general { background: #f5f8fc; color: #4a5a6f; }
+        .ticket-view { max-height: 0; overflow: hidden; transition: max-height .35s cubic-bezier(0.4, 0, 0.2, 1); }
+        .ticket-view.open { max-height: 500px; }
+      `}</style>
+
+      {/* Toast */}
+      {toastMessage && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 9999,
+            padding: '12px 20px',
+            borderRadius: '8px',
+            background: toastMessage.type === 'success' ? '#0e7490' : '#4338ca',
+            color: '#ffffff',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            fontWeight: 500,
+            fontSize: '14px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          {toastMessage.type === 'success' ? <Check size={18} /> : <AlertCircle size={18} />}
+          {toastMessage.text}
+        </div>
+      )}
+
+      {/* ══════ HERO BANNER ══════ */}
+      <div
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: '16px',
+          background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #1d4ed8 100%)',
+          padding: '24px 28px',
+          boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.25)',
+          color: '#ffffff',
+          marginBottom: '24px',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: '-64px',
+            right: '-40px',
+            width: '256px',
+            height: '256px',
+            borderRadius: '50%',
+            background: 'rgba(255, 255, 255, 0.1)',
+            filter: 'blur(48px)',
+            pointerEvents: 'none',
+          }}
+        />
+
+        <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+          <div>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '11px',
+                fontWeight: 700,
+                letterSpacing: '0.1em',
+                color: '#d3e2fd',
+                background: 'rgba(255, 255, 255, 0.15)',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                marginBottom: '8px',
+                textTransform: 'uppercase',
+              }}
+            >
+              MBG CARD
+            </span>
+            <h2 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 2px 0' }}>Help &amp; Support</h2>
+            <p style={{ fontSize: '13px', color: '#bcd2fb', margin: 0 }}>Raise tickets and manage your support requests.</p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => {
+                setCreateGeneralError(null)
+                setCreateOpen(true)
+              }}
+              style={{
+                background: '#ffffff',
+                color: '#1d4ed8',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+              }}
+            >
+              <Plus size={14} /> Create New Ticket
+            </button>
+
+            <button
+              onClick={() => ticketsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                color: '#ffffff',
+                fontSize: '12px',
+                fontWeight: 600,
+                padding: '8px 14px',
+                borderRadius: '8px',
+                cursor: 'pointer',
+                backdropFilter: 'blur(4px)',
+              }}
+            >
+              <Ticket size={14} /> View Tickets
+            </button>
+
+            <a
+              href="tel:18001037"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: 'rgba(255, 255, 255, 0.15)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                color: '#ffffff',
+                fontSize: '12px',
+                fontWeight: 600,
+                padding: '8px 14px',
+                borderRadius: '8px',
+                textDecoration: 'none',
+                backdropFilter: 'blur(4px)',
+              }}
+            >
+              <Phone size={14} /> Support: 1800 1037
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* ══════ MONTHLY TICKETS + KPI STRIP ROW ══════ */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '20px', marginBottom: '24px' }}>
+        {/* Monthly Tickets Widget */}
+        <div
+          className="chart-card"
+          style={{
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+              <div>
+                <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>
+                  Monthly Tickets
+                </h3>
+                <p style={{ margin: 0, fontSize: '11px', color: '#5f6f84' }}>{resetDateLabel}</p>
+              </div>
+              <CalendarCheck size={18} color="#8a99ae" />
+            </div>
+
+            {/* Big Number */}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginBottom: '16px' }}>
+              <span style={{ fontSize: '36px', fontWeight: 800, color: zone.text, lineHeight: 1 }}>
+                {effectiveRemaining}
+              </span>
+              <span style={{ fontSize: '14px', color: '#5f6f84', fontWeight: 500 }}>remaining</span>
+            </div>
+
+            {/* 10 Segmented Slots */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: '4px', marginBottom: '14px' }}>
+              {Array.from({ length: 10 }).map((_, i) => {
+                const isUsed = i < monthlyUsed
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      height: '32px',
+                      borderRadius: '6px',
+                      background: isUsed ? '#e3e9f2' : zone.bg,
+                      transition: 'all 0.3s ease',
+                    }}
+                    title={isUsed ? `Used ticket #${i + 1}` : `Available slot #${i + 1}`}
+                  />
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Zones legend */}
+          <div style={{ paddingTop: '12px', borderTop: '1px solid #eff3f8', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#0e7490' }} />
+                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>10 → 7 remaining</span>
+              </div>
+              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Safe</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#60a5fa' }} />
+                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>6 → 4 remaining</span>
+              </div>
+              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Low</span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#4338ca' }} />
+                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>3 → 0 remaining</span>
+              </div>
+              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Critical</span>
+            </div>
+          </div>
+        </div>
+
+        {/* KPI Strip (6 Cards in 3x2 Grid) */}
+        <div className="cdb-stat-row-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+          {/* Total */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Ticket size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{totalCount}</div>
+          </div>
+
+          {/* Open */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eaf1fe', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <CircleDot size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{openCount}</div>
+          </div>
+
+          {/* In Progress */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>In Progress</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef4ff', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <RefreshCw size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{inProgressCount}</div>
+          </div>
+
+          {/* Resolved */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Resolved</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#e6f4f7', color: '#0e7490', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Check size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{resolvedCount}</div>
+          </div>
+
+          {/* Closed */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Closed</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Lock size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{closedCount}</div>
+          </div>
+
+          {/* Depts */}
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Depts</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef2ff', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Building2 size={14} />
+              </div>
+            </div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{distinctDeptsCount}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* ══════ ANALYTICS ROW (By Department + Priority Mix) ══════ */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: '20px', marginBottom: '24px' }}>
+        {/* By Department Card */}
+        <div className="chart-card" style={{ padding: '20px' }}>
+          <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>By Department</h3>
+          <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
+            Your {ticketsList.length} tickets across departments
+          </p>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+            <DeptDonutChart data={departmentChartData} />
+
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '160px', overflowY: 'auto' }}>
+              {departmentChartData.length === 0 ? (
+                <p style={{ fontSize: '12px', color: '#8a99ae', fontStyle: 'italic', margin: 0 }}>No department tickets to display</p>
+              ) : (
+                departmentChartData.map((item, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: item.color }} />
+                      <span style={{ color: '#4a5a6f', fontWeight: 600 }}>{item.name}</span>
+                    </div>
+                    <span style={{ fontWeight: 700, color: '#0f1b2d' }}>{item.count}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Priority Mix Card */}
+        <div className="chart-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>Priority Mix</h3>
+            <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
+              From your {ticketsList.length} tickets
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {/* High / Critical */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: 600, color: '#4338ca', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#4338ca' }} />
+                    High / Critical
+                  </span>
+                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                    {priorityCounts.high} {priorityCounts.high === 1 ? 'ticket' : 'tickets'} ({priorityCounts.highPct}%)
+                  </span>
+                </div>
+                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(to right, #4338ca, #4338ca)',
+                      width: `${priorityCounts.highPct}%`,
+                      transition: 'width 0.4s ease',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Medium */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: 600, color: '#3b82f6', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#3b82f6' }} />
+                    Medium
+                  </span>
+                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                    {priorityCounts.medium} {priorityCounts.medium === 1 ? 'ticket' : 'tickets'} ({priorityCounts.mediumPct}%)
+                  </span>
+                </div>
+                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(to right, #7fb2fb, #60a5fa)',
+                      width: `${priorityCounts.mediumPct}%`,
+                      transition: 'width 0.4s ease',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Low */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
+                  <span style={{ fontWeight: 600, color: '#5f6f84', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#8a99ae' }} />
+                    Low
+                  </span>
+                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                    {priorityCounts.low} {priorityCounts.low === 1 ? 'ticket' : 'tickets'} ({priorityCounts.lowPct}%)
+                  </span>
+                </div>
+                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      borderRadius: '999px',
+                      background: 'linear-gradient(to right, #cfd9e6, #8a99ae)',
+                      width: `${priorityCounts.lowPct}%`,
+                      transition: 'width 0.4s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Active Ticket Alert Banner (Main Page) ── */}
+      {activeTicketAlertBanner && (
+        <div
+          style={{
+            marginBottom: '16px',
+            borderRadius: '14px',
+            border: '1.5px solid #c7dbfd',
+            background: 'linear-gradient(135deg, #eef4ff 0%, #eef4ff 100%)',
+            padding: '14px 18px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+            boxShadow: '0 2px 10px -2px rgba(59, 130, 246, 0.08)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '260px' }}>
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
+                background: '#dbe7fd',
+                color: '#3b82f6',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <AlertTriangle size={18} />
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: '#1e3a8a' }}>
+                  Active Support Ticket in Progress
+                </span>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: 700,
+                    fontSize: '11px',
+                    color: '#0f1b2d',
+                    background: '#ffffff',
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                    border: '1px solid #c7dbfd',
+                  }}
+                >
+                  #{activeTicketAlertBanner.ticketNumber}
+                </span>
+                <StatusPill status={activeTicketAlertBanner.status} />
+              </div>
+              <p style={{ margin: '3px 0 0 0', fontSize: '12px', color: '#1e4fa8' }}>
+                You already have an active ticket being processed. Please wait for it to be resolved or closed before creating a new one.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              onClick={() => handleViewActiveTicket(activeTicketAlertBanner.ticketNumber)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#3b82f6',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 2px 4px rgba(59, 130, 246, 0.2)',
+              }}
+            >
+              <Eye size={13} /> View Active Ticket
+            </button>
+            <button
+              onClick={() => setActiveTicketAlertBanner(null)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#1e3a8a',
+                cursor: 'pointer',
+                padding: '4px',
+                display: 'flex',
+                borderRadius: '4px',
+              }}
+              title="Dismiss"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ══════ MY TICKETS SECTION ══════ */}
+      <div ref={ticketsRef} className="chart-card" style={{ overflow: 'hidden' }}>
+        {/* Section Top Controls */}
+        <div
+          style={{
+            padding: '18px 20px',
+            borderBottom: '1px solid #eff3f8',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+          }}
+        >
+          <div>
+            <h3 style={{ margin: '0 0 2px 0', fontSize: '15px', fontWeight: 700, color: '#0f1b2d' }}>My tickets</h3>
+            <p style={{ margin: 0, fontSize: '11px', color: '#5f6f84' }}>
+              {totalRecords > 0 ? `${totalRecords} tickets · ` : ''}
+              {currentMonthName} {currentYear}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Search Input */}
+            <div style={{ position: 'relative', width: '220px' }}>
+              <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: '#8a99ae' }} />
+              <input
+                type="text"
+                placeholder="Search tickets..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') loadData(0)
+                }}
+                style={{
+                  width: '100%',
+                  padding: '7px 10px 7px 32px',
+                  borderRadius: '8px',
+                  border: '1px solid #cfd9e6',
+                  background: '#f5f8fc',
+                  fontSize: '12px',
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
+
+            {/* Status Dropdown */}
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(0)
+              }}
+              style={{
+                padding: '7px 12px',
+                borderRadius: '8px',
+                border: '1px solid #cfd9e6',
+                background: '#ffffff',
+                fontSize: '12px',
+                color: '#3d4b5f',
+              }}
+            >
+              <option value="">All Statuses</option>
+              {activeStatuses.length === 0 ? (
+                <>
+                  <option value="OPEN">Open</option>
+                  <option value="IN_PROGRESS">In Progress</option>
+                  <option value="WAITING_ON_CUSTOMER">Waiting on Customer</option>
+                  <option value="RESOLVED">Resolved</option>
+                  <option value="CLOSED">Closed</option>
+                  <option value="ESCALATED">Escalated</option>
+                </>
+              ) : (
+                activeStatuses.map((st) => (
+                  <option key={st.code} value={st.code}>
+                    {st.name}
+                  </option>
+                ))
+              )}
+            </select>
+
+            {/* Priority Dropdown */}
+            <select
+              value={priorityFilter}
+              onChange={(e) => {
+                setPriorityFilter(e.target.value)
+                setPage(0)
+              }}
+              style={{
+                padding: '7px 12px',
+                borderRadius: '8px',
+                border: '1px solid #cfd9e6',
+                background: '#ffffff',
+                fontSize: '12px',
+                color: '#3d4b5f',
+              }}
+            >
+              <option value="">All Priorities</option>
+              {activePriorities.map((p) => (
+                <option key={p.code} value={p.code}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+
+            {/* Refresh Button */}
+            <button
+              onClick={() => loadData(page, true)}
+              disabled={loading}
+              title="Refresh tickets"
+              style={{
+                padding: '7px 10px',
+                borderRadius: '8px',
+                border: '1px solid #cfd9e6',
+                background: '#f5f8fc',
+                cursor: 'pointer',
+                color: '#4a5a6f',
+              }}
+            >
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            </button>
+          </div>
+        </div>
+
+        {/* Tickets Cards List */}
+        {loading ? (
+          <div style={{ padding: '48px 0', textAlign: 'center', color: '#5f6f84' }}>
+            <Loader2 size={28} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
+            <span>Loading tickets...</span>
+          </div>
+        ) : ticketsList.length === 0 ? (
+          <div style={{ padding: '48px 0', textAlign: 'center', color: '#8a99ae' }}>
+            <Ticket size={36} style={{ margin: '0 auto 10px', display: 'block' }} />
+            <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', color: '#1b2738' }}>No tickets found</h4>
+            <p style={{ margin: 0, fontSize: '13px' }}>
+              {statusFilter || priorityFilter || search ? 'No tickets match your filters' : 'Create a new ticket to get started'}
+            </p>
+          </div>
+        ) : (
+          <div>
+            {ticketsList.map((ticket) => {
+              const isExpanded = expandedTickets.has(ticket.ticketNumber)
+              const detail = ticketDetailsMap[ticket.ticketNumber]
+              const rawDept = detail?.department?.name || ticket.departmentName || 'General Support'
+              const deptMeta = getDeptMeta(rawDept)
+              const DeptIconComp = deptMeta.icon
+              const timeAgo = formatTimeAgo(detail?.updatedAt || detail?.createdAt)
+
+              return (
+                <div key={ticket.ticketNumber} style={{ borderBottom: '1px solid #eff3f8' }}>
+                  {/* Ticket Front Row */}
+                  <div
+                    style={{
+                      padding: '16px 20px',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '14px',
+                      flexWrap: 'wrap',
+                      transition: 'background 0.15s ease',
+                    }}
+                  >
+                    {/* Icon Box */}
+                    <div
+                      style={{
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '10px',
+                        background: deptMeta.iconBg,
+                        color: deptMeta.iconColor,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <DeptIconComp size={18} />
+                    </div>
+
+                    {/* Title and tags */}
+                    <div style={{ flex: 1, minWidth: '220px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                        <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f1b2d' }}>
+                          {ticket.subject || '(no subject)'}
+                        </span>
+                        <span className={deptMeta.tagClass}>{rawDept}</span>
+                        <PriorityPill priority={detail?.priority || ticket.priority} />
+                        <StatusPill status={detail?.status || ticket.status} />
+                      </div>
+
+                      <div style={{ fontSize: '11px', color: '#8a99ae', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span>{ticket.ticketNumber}</span>
+                        {timeAgo && (
+                          <>
+                            <span>·</span>
+                            <span>Updated {timeAgo}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <button
+                        onClick={() => toggleTicketView(ticket.ticketNumber)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #cfd9e6',
+                          background: '#f5f8fc',
+                          color: '#3d4b5f',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isExpanded ? <EyeOff size={13} /> : <Eye size={13} />}
+                        {isExpanded ? 'Hide' : 'View'}
+                      </button>
+
+                      <button
+                        onClick={() =>
+                          handleOpenHistory(
+                            ticket.ticketNumber,
+                            detail?.priority || ticket.priority,
+                            detail?.status || ticket.status
+                          )
+                        }
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #cfd9e6',
+                          background: '#f5f8fc',
+                          color: '#3d4b5f',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <History size={13} /> History
+                      </button>
+
+                      <button
+                        onClick={() => copyToClipboard(ticket.ticketNumber)}
+                        title="Copy ticket ID"
+                        style={{
+                          padding: '7px',
+                          borderRadius: '8px',
+                          border: '1px solid #e3e9f2',
+                          background: '#ffffff',
+                          color: copiedTicketId === ticket.ticketNumber ? '#0e7490' : '#8a99ae',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {copiedTicketId === ticket.ticketNumber ? <Check size={14} /> : <Copy size={14} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Collapsible Expanded Details (Image 1) */}
+                  <div className={`ticket-view ${isExpanded ? 'open' : ''}`} style={{ background: '#f5f8fc', borderTop: '1px solid #eff3f8' }}>
+                    <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      {/* Description Box */}
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
+                          DESCRIPTION
+                        </span>
+                        <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #cfd9e6', padding: '12px 14px' }}>
+                          <p style={{ margin: 0, fontSize: '13px', color: '#3d4b5f', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                            {detail?.description || 'Only for Help Center Testing'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Business name + attachments (customer form, V26) */}
+                      {detail?.businessName && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#3d4b5f' }}>
+                          <Building2 size={13} color="#5f6f84" />
+                          <span style={{ fontWeight: 700 }}>Business:</span> {detail.businessName}
+                        </div>
+                      )}
+                      <TicketAttachmentsView attachments={detail?.attachments} />
+
+                      {/* 6-Item Meta Grid */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
+                        {/* Raised by */}
+                        <div>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                            RAISED BY
+                          </span>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f1b2d' }}>
+                            {detail?.userDto?.name || customerName}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#5f6f84' }}>
+                            {detail?.userDto?.email || customerEmail}
+                          </div>
+                        </div>
+
+                        {/* Assigned to */}
+                        <div>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                            ASSIGNED TO
+                          </span>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f1b2d' }}>
+                            {detail?.assignedToName || detail?.assignedTo || 'Unassigned'}
+                          </div>
+                        </div>
+
+                        {/* Full Ticket ID */}
+                        <div>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                            FULL TICKET ID
+                          </span>
+                          <div
+                            style={{
+                              display: 'inline-block',
+                              background: '#ffffff',
+                              border: '1px solid #cfd9e6',
+                              borderRadius: '6px',
+                              padding: '4px 10px',
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              color: '#3d4b5f',
+                            }}
+                          >
+                            {ticket.ticketNumber}
+                          </div>
+                        </div>
+
+                        {/* Created */}
+                        <div>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                            CREATED
+                          </span>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#4a5a6f' }}>
+                            {formatDate(detail?.createdAt)}
+                          </div>
+                        </div>
+
+                        {/* Resolved */}
+                        <div>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                            RESOLVED
+                          </span>
+                          <div style={{ fontSize: '12px', fontWeight: 700, color: '#0e7490' }}>
+                            {formatDate(detail?.resolvedAt)}
+                          </div>
+                        </div>
+
+                        {/* Last Updated */}
+                        <div>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                            LAST UPDATED
+                          </span>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#4a5a6f' }}>
+                            {formatDate(detail?.updatedAt)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div style={{ padding: '14px 20px', borderTop: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '12px', color: '#5f6f84' }}>
+                  Showing page {page + 1} of {totalPages}
+                </span>
+
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    disabled={page === 0}
+                    onClick={() => loadData(page - 1)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #cfd9e6',
+                      background: '#ffffff',
+                      cursor: page === 0 ? 'not-allowed' : 'pointer',
+                      opacity: page === 0 ? 0.5 : 1,
+                    }}
+                  >
+                    <ChevronLeft size={14} />
+                  </button>
+
+                  <button
+                    disabled={page >= totalPages - 1}
+                    onClick={() => loadData(page + 1)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #cfd9e6',
+                      background: '#ffffff',
+                      cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer',
+                      opacity: page >= totalPages - 1 ? 0.5 : 1,
+                    }}
+                  >
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ────────────────────────────────────────────────────────────── */}
+      {/* TICKET HISTORY MODAL (Matching Image 2 1:1) */}
+      {/* ────────────────────────────────────────────────────────────── */}
+      {historyModalTicket && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 27, 45, 0.6)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+          onClick={() => setHistoryModalTicket(null)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '20px',
+              maxWidth: '640px',
+              width: '100%',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
+              overflow: 'hidden',
+              border: '1px solid #e3e9f2',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    background: '#eaf1fe',
+                    color: '#2563eb',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <History size={20} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Ticket History</h3>
+                  <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#5f6f84', fontFamily: 'var(--font-mono)' }}>
+                    {historyModalTicket.ticketNumber}
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {historyModalTicket.status && <StatusPill status={historyModalTicket.status} />}
+                {historyModalTicket.priority && <PriorityPill priority={historyModalTicket.priority} />}
+                <RefreshButton
+                  onRefresh={refreshHistory}
+                  isRefreshing={historyLoading || historyRefreshing}
+                  label="ticket history"
+                />
+                <button
+                  onClick={() => setHistoryModalTicket(null)}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae', padding: '4px' }}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            {/* Timeline Body */}
+            <div
+              style={{
+                padding: '24px',
+                overflowY: 'auto',
+                flex: 1,
+                transition: 'opacity 150ms',
+                ...(historyRefreshing ? { opacity: 0.6, pointerEvents: 'none' as const } : {}),
+              }}
+              aria-busy={historyRefreshing}
+            >
+              {historyLoading ? (
+                <div style={{ padding: '48px 0', textAlign: 'center', color: '#5f6f84' }}>
+                  <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
+                  <span>Loading timeline...</span>
+                </div>
+              ) : historyEntries.length === 0 ? (
+                <div style={{ padding: '40px 0', textAlign: 'center', color: '#8a99ae' }}>
+                  <History size={32} style={{ margin: '0 auto 8px', display: 'block' }} />
+                  <p style={{ margin: 0, fontSize: '13px' }}>No status changes recorded yet.</p>
+                </div>
+              ) : (
+                <div style={{ position: 'relative', paddingLeft: '32px' }}>
+                  {/* Vertical connecting line */}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '11px',
+                      top: '12px',
+                      bottom: '12px',
+                      width: '2px',
+                      background: '#e3e9f2',
+                    }}
+                  />
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {historyEntries.map((entry, idx) => {
+                      const s = (entry.status || '').toUpperCase()
+                      const isResolved = s === 'RESOLVED' || s === 'SOLVED'
+                      const isWaiting = s === 'WAITING_ON_CUSTOMER'
+                      const isOpen = s === 'OPEN' || s === 'PENDING'
+
+                      const nodeBg = isResolved ? '#cfe9ef' : isWaiting ? '#d3e2fd' : isOpen ? '#d3e2fd' : '#dbe7fd'
+                      const nodeColor = isResolved ? '#155e75' : isWaiting ? '#1d4ed8' : isOpen ? '#1d4ed8' : '#1e4fa8'
+
+                      return (
+                        <div key={`${entry.id}-${idx}`} style={{ position: 'relative' }}>
+                          {/* Circular status node */}
+                          <div
+                            style={{
+                              position: 'absolute',
+                              left: '-32px',
+                              top: '2px',
+                              width: '24px',
+                              height: '24px',
+                              borderRadius: '50%',
+                              background: nodeBg,
+                              color: nodeColor,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              boxShadow: '0 0 0 4px #ffffff',
+                            }}
+                          >
+                            {isResolved ? (
+                              <Check size={12} strokeWidth={3} />
+                            ) : isWaiting ? (
+                              <Hourglass size={12} />
+                            ) : isOpen ? (
+                              <CircleDot size={12} />
+                            ) : (
+                              <RefreshCw size={12} />
+                            )}
+                          </div>
+
+                          {/* Entry card */}
+                          <div style={{ background: '#f5f8fc', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '14px 16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                              <StatusPill status={entry.status} />
+                              <span style={{ fontSize: '11px', color: '#8a99ae' }}>
+                                {new Date(entry.updatedAt).toLocaleString(undefined, {
+                                  month: '2-digit',
+                                  day: '2-digit',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            </div>
+
+                            {entry.previousStatus && (
+                              <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#4a5a6f' }}>
+                                Status changed from{' '}
+                                <strong style={{ color: '#0f1b2d', textTransform: 'uppercase' }}>
+                                  {entry.previousStatus.replace(/_/g, ' ')}
+                                </strong>{' '}
+                                <span style={{ color: '#8a99ae' }}>→</span>{' '}
+                                <strong style={{ color: nodeColor, textTransform: 'uppercase' }}>
+                                  {entry.status.replace(/_/g, ' ')}
+                                </strong>
+                              </p>
+                            )}
+
+                            {entry.remark && (
+                              <div
+                                style={{
+                                  background: '#ffffff',
+                                  borderRadius: '8px',
+                                  border: '1px solid #cfd9e6',
+                                  padding: '10px 12px',
+                                  fontSize: '13px',
+                                  color: '#3d4b5f',
+                                  marginBottom: '10px',
+                                }}
+                              >
+                                {entry.remark}
+                              </div>
+                            )}
+
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#5f6f84', paddingTop: '6px', borderTop: '1px solid #e3e9f2' }}>
+                              <span>
+                                <UserCircle2 size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px', color: '#3b82f6' }} />
+                                Updated by <strong style={{ color: '#1b2738' }}>{entry.updatedBy || 'System'}</strong>
+                              </span>
+                              {entry.assignedTo && <span style={{ fontFamily: 'var(--font-mono)', color: '#8a99ae' }}>{entry.assignedTo}</span>}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div style={{ padding: '14px 24px', borderTop: '1px solid #eff3f8', background: '#f5f8fc', display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setHistoryModalTicket(null)}
+                style={{
+                  padding: '8px 20px',
+                  borderRadius: '8px',
+                  border: '1px solid #cfd9e6',
+                  background: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#3d4b5f',
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────────── */}
+      {/* CREATE TICKET MODAL */}
+      {/* ────────────────────────────────────────────────────────────── */}
+      {createOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 27, 45, 0.6)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+          onClick={() => setCreateOpen(false)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '20px',
+              maxWidth: '640px',
+              width: '100%',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
+              overflow: 'hidden',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ padding: '18px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Create New Ticket</h3>
+                <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#5f6f84' }}>
+                  Fill in the details to raise a support request
+                </p>
+              </div>
+              <button
+                onClick={() => setCreateOpen(false)}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSubmit} style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
+              {/* ── General Error Banner ── */}
+              {createGeneralError && (
+                <div
+                  style={{
+                    marginBottom: '16px',
+                    borderRadius: '10px',
+                    border: '1px solid #c7cbf6',
+                    background: '#eef0fd',
+                    padding: '12px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <AlertCircle size={16} color="#4338ca" style={{ flexShrink: 0 }} />
+                    <span style={{ fontSize: '12px', color: '#312e81', fontWeight: 600 }}>
+                      {createGeneralError}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCreateGeneralError(null)}
+                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#312e81', padding: '2px' }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              {/* Information box */}
+              <div style={{ background: '#eaf1fe', borderRadius: '12px', border: '1px solid #bcd2fb', padding: '14px', marginBottom: '18px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#1e40af', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>
+                  Your Account Information
+                </span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  <div>
+                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Email</label>
+                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {customerEmail}
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Account Name</label>
+                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600 }}>{customerName}</div>
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Customer ID</label>
+                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600 }}>{session?.customerId || '—'}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Subject */}
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  Subject <span style={{ color: '#4338ca' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newSubject}
+                  onChange={(e) => setNewSubject(e.target.value)}
+                  placeholder="Brief description of your issue"
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cfd9e6',
+                    fontSize: '13px',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              {/* Optional Phone Number */}
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  Phone Number <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(Optional)</span>
+                </label>
+                <input
+                  type="tel"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  placeholder="Optional contact number"
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cfd9e6',
+                    fontSize: '13px',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              {/* Business Name — auto-fetched from your email / phone */}
+              <div style={{ marginBottom: '16px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  <Building2 size={14} color="#5f6f84" />
+                  Business Name
+                  {businessLookupState === 'loading' && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>
+                      <Loader2 size={12} className="animate-spin" /> Fetching…
+                    </span>
+                  )}
+                </label>
+
+                {businessLookupState === 'found' && businessOptions.length > 1 ? (
+                  <select
+                    value={smsbCustomerId != null ? String(smsbCustomerId) : ''}
+                    onChange={(e) => {
+                      const picked = businessOptions.find((b) => String(b.customerId) === e.target.value)
+                      if (picked) {
+                        setSmsbCustomerId(picked.customerId)
+                        setBusinessName(picked.businessName)
+                      }
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cfd9e6',
+                      fontSize: '13px',
+                      background: '#ffffff',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {businessOptions.map((b) => (
+                      <option key={`${b.customerId}-${b.businessName}`} value={b.customerId != null ? String(b.customerId) : ''}>
+                        {b.businessName}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={businessName}
+                    readOnly={businessLookupState === 'found'}
+                    maxLength={255}
+                    onChange={(e) => {
+                      setBusinessName(e.target.value)
+                      setSmsbCustomerId(null)
+                    }}
+                    placeholder={businessLookupState === 'loading' ? 'Fetching your business…' : 'Enter your business name'}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cfd9e6',
+                      fontSize: '13px',
+                      boxSizing: 'border-box',
+                      background: businessLookupState === 'found' ? '#f5f8fc' : '#ffffff',
+                    }}
+                  />
+                )}
+
+                <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#5f6f84' }}>
+                  {businessLookupState === 'found'
+                    ? businessOptions.length > 1
+                      ? 'We found multiple businesses on your account — pick the one this ticket is about.'
+                      : 'Fetched automatically from your account.'
+                    : businessLookupState === 'none'
+                      ? "We couldn't fetch your business name — please enter it."
+                      : 'Fetched automatically from your email or phone number.'}
+                </p>
+              </div>
+
+              {/* Department & Priority */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                    Department <span style={{ color: '#4338ca' }}>*</span>
+                  </label>
+                  <select
+                    value={selectedDeptId}
+                    onChange={(e) => setSelectedDeptId(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cfd9e6',
+                      fontSize: '13px',
+                      background: '#ffffff',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {departments.length === 0 && <option value="">No departments available</option>}
+                    {departments.map((dept) => (
+                      <option key={dept.id} value={dept.id}>
+                        {dept.name}
+                      </option>
+                    ))}
+                  </select>
+                  {departments.length === 0 && (
+                    <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#4338ca' }}>
+                      Couldn't load departments. Please refresh the page and try again.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                    Priority <span style={{ color: '#4338ca' }}>*</span>
+                  </label>
+                  <select
+                    value={newPriority}
+                    onChange={(e) => setNewPriority(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cfd9e6',
+                      fontSize: '13px',
+                      background: '#ffffff',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {activePriorities.length === 0 ? (
+                      <>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Critical</option>
+                      </>
+                    ) : (
+                      activePriorities.map((p) => (
+                        <option key={p.code} value={p.code}>
+                          {p.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  Description <span style={{ color: '#4338ca' }}>*</span>
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={newDescription}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                  placeholder="Describe your issue or request in detail..."
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cfd9e6',
+                    fontSize: '13px',
+                    boxSizing: 'border-box',
+                    resize: 'none',
+                  }}
+                />
+              </div>
+
+              {/* Attachments (optional) */}
+              <div style={{ marginBottom: '18px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  Attachments <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(Optional)</span>
+                </label>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept={TICKET_ATTACHMENT_LIMITS.accept}
+                  onChange={(e) => handleFilesPicked(e.target.files)}
+                  style={{ display: 'none' }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={attachments.length >= TICKET_ATTACHMENT_LIMITS.maxFiles}
+                  style={{
+                    width: '100%',
+                    padding: '14px',
+                    borderRadius: '10px',
+                    border: '1.5px dashed #cfd9e6',
+                    background: '#f5f8fc',
+                    color: '#4a5a6f',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: attachments.length >= TICKET_ATTACHMENT_LIMITS.maxFiles ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Paperclip size={14} /> Add images, videos or documents
+                  </span>
+                  <span style={{ fontSize: '11px', fontWeight: 400, color: '#8a99ae' }}>
+                    Up to {TICKET_ATTACHMENT_LIMITS.maxFiles} files · images & documents max 10 MB · videos max 50 MB
+                  </span>
+                </button>
+
+                {attachmentError && (
+                  <p style={{ margin: '6px 0 0', fontSize: '11px', color: '#4338ca', fontWeight: 600 }}>{attachmentError}</p>
+                )}
+
+                {attachments.length > 0 && (
+                  <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {attachments.map((f, i) => {
+                      const Icon = f.type.startsWith('image/') ? ImageIcon : f.type.startsWith('video/') ? Video : FileText
+                      return (
+                        <li
+                          key={`${f.name}-${f.size}-${i}`}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '7px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid #e3e9f2',
+                            background: '#ffffff',
+                          }}
+                        >
+                          <Icon size={14} color="#5f6f84" style={{ flexShrink: 0 }} />
+                          <span style={{ flex: 1, fontSize: '12px', color: '#0f1b2d', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {f.name}
+                          </span>
+                          <span style={{ fontSize: '11px', color: '#8a99ae', flexShrink: 0 }}>{formatFileSize(f.size)}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeAttachment(i)}
+                            aria-label={`Remove ${f.name}`}
+                            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae', padding: '2px', display: 'flex' }}
+                          >
+                            <X size={14} />
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              {/* Terms & Conditions */}
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                  marginBottom: '20px',
+                  fontSize: '12px',
+                  color: '#3d4b5f',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => {
+                    setTermsAccepted(e.target.checked)
+                    if (e.target.checked) setCreateGeneralError(null)
+                  }}
+                  style={{ marginTop: '2px', width: '15px', height: '15px', cursor: 'pointer', flexShrink: 0 }}
+                />
+                <span>
+                  I agree to the{' '}
+                  {TERMS_URL ? (
+                    <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontWeight: 600 }}>
+                      Terms &amp; Conditions
+                    </a>
+                  ) : (
+                    <strong>Terms &amp; Conditions</strong>
+                  )}{' '}
+                  and confirm the details and files shared above are accurate.{' '}
+                  <span style={{ color: '#4338ca' }}>*</span>
+                </span>
+              </label>
+
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    border: '1px solid #cfd9e6',
+                    background: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#4a5a6f',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !termsAccepted}
+                  title={!termsAccepted ? 'Please accept the Terms & Conditions' : undefined}
+                  style={{
+                    padding: '8px 20px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    opacity: isSubmitting || !termsAccepted ? 0.55 : 1,
+                    cursor: isSubmitting || !termsAccepted ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : null}
+                  {isSubmitting ? 'Creating...' : 'Create Ticket'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────────── */}
+      {/* ACTIVE TICKET ALREADY EXISTS MODAL */}
+      {/* ────────────────────────────────────────────────────────────── */}
+      {existingActiveTicket && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 27, 45, 0.65)',
+            backdropFilter: 'blur(5px)',
+            zIndex: 10000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+          onClick={() => setExistingActiveTicket(null)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '24px',
+              maxWidth: '480px',
+              width: '100%',
+              padding: '32px 28px',
+              textAlign: 'center',
+              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
+              position: 'relative',
+              overflow: 'hidden',
+              animation: 'fadeIn 0.2s ease-out',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top Close Icon */}
+            <button
+              onClick={() => setExistingActiveTicket(null)}
+              style={{
+                position: 'absolute',
+                top: '18px',
+                right: '18px',
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer',
+                color: '#8a99ae',
+                padding: '4px',
+                borderRadius: '6px',
+                display: 'flex',
+              }}
+              title="Close"
+            >
+              <X size={20} />
+            </button>
+
+            {/* Circular Amber/Orange Icon Badge */}
+            <div
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '50%',
+                background: '#eef4ff',
+                border: '2px solid #c7dbfd',
+                color: '#3b82f6',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 18px',
+                boxShadow: '0 10px 20px -4px rgba(59, 130, 246, 0.2)',
+              }}
+            >
+              <AlertTriangle size={32} />
+            </div>
+
+            {/* Title & Subtitle */}
+            <h3 style={{ fontSize: '19px', fontWeight: 800, color: '#0f1b2d', margin: '0 0 6px 0' }}>
+              Active Ticket Already Exists
+            </h3>
+            <p style={{ fontSize: '12px', color: '#5f6f84', margin: '0 0 20px 0' }}>
+              Only one active support ticket can be processed at a time
+            </p>
+
+            {/* Structured Ticket Badge & Status Pill Card */}
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #eef4ff 0%, #eef4ff 100%)',
+                border: '1.5px solid #c7dbfd',
+                borderRadius: '12px',
+                padding: '12px 16px',
+                marginBottom: '20px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Ticket size={16} color="#3b82f6" />
+                <span style={{ fontSize: '12px', fontWeight: 600, color: '#5f6f84' }}>Active Ticket:</span>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontWeight: 800,
+                    fontSize: '13px',
+                    color: '#0f1b2d',
+                    background: '#ffffff',
+                    padding: '3px 9px',
+                    borderRadius: '6px',
+                    border: '1px solid #c7dbfd',
+                  }}
+                >
+                  #{existingActiveTicket.ticketNumber}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: '#5f6f84' }}>Status:</span>
+                <StatusPill status={existingActiveTicket.status} />
+              </div>
+            </div>
+
+            {/* User-friendly message */}
+            <p style={{ fontSize: '13px', lineHeight: '1.6', color: '#4a5a6f', margin: '0 0 26px 0', textAlign: 'center' }}>
+              You already have ticket <strong style={{ color: '#0f1b2d' }}>#{existingActiveTicket.ticketNumber}</strong> open with status <strong style={{ color: '#0f1b2d' }}>{existingActiveTicket.status}</strong>.
+              Our support team is actively assisting you. Please wait for this ticket to be <strong>resolved</strong> or <strong>closed</strong> before creating a new one.
+            </p>
+
+            {/* Action Buttons */}
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+              <button
+                type="button"
+                onClick={() => handleViewActiveTicket(existingActiveTicket.ticketNumber)}
+                style={{
+                  padding: '10px 22px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  background: '#2563eb',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 14px -2px rgba(37, 99, 235, 0.35)',
+                }}
+              >
+                <Eye size={16} /> View Active Ticket
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setExistingActiveTicket(null)}
+                style={{
+                  padding: '10px 18px',
+                  borderRadius: '10px',
+                  border: '1px solid #cfd9e6',
+                  background: '#ffffff',
+                  color: '#4a5a6f',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────────── */}
+      {/* SUCCESS MODAL */}
+      {/* ────────────────────────────────────────────────────────────── */}
+      {successTicketId && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 27, 45, 0.6)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+          onClick={() => setSuccessTicketId(null)}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              borderRadius: '20px',
+              maxWidth: '440px',
+              width: '100%',
+              padding: '28px',
+              textAlign: 'center',
+              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '50%',
+                background: '#cfe9ef',
+                color: '#155e75',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 16px',
+              }}
+            >
+              <CheckCircle size={32} />
+            </div>
+
+            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f1b2d', margin: '0 0 6px 0' }}>
+              Ticket Created Successfully!
+            </h3>
+            <p style={{ fontSize: '13px', color: '#5f6f84', margin: '0 0 16px 0' }}>
+              Your ticket <strong style={{ color: '#0f1b2d' }}>#{successTicketId}</strong> has been assigned to our support team.
+            </p>
+
+            <button
+              onClick={() => setSuccessTicketId(null)}
+              style={{
+                padding: '9px 24px',
+                borderRadius: '8px',
+                border: 'none',
+                background: '#0f1b2d',
+                color: '#ffffff',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Back to Dashboard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────────── */}
+      {/* DIRECT CONTACT SUPPORT MODAL */}
+      {/* ────────────────────────────────────────────────────────────── */}
+      {/* (Accessible via the 1800 helpline button in banner) */}
+    </div>
+  )
+}

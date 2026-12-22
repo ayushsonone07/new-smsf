@@ -2109,19 +2109,12 @@ export function CustomersListModal({
                           setIsAddingRemark(false)
                         }
                       }}
-                      style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}
+                      className="cl-drawer__remark-form"
                     >
                       <input
                         name="newRemark"
                         type="text"
                         placeholder="Add internal remark..."
-                        style={{
-                          flex: 1,
-                          padding: '8px 12px',
-                          borderRadius: '6px',
-                          border: '1px solid #cfd9e6',
-                          fontSize: '13px',
-                        }}
                         disabled={isAddingRemark}
                       />
                       <Button type="submit" disabled={isAddingRemark}>
@@ -2169,19 +2162,12 @@ export function CustomersListModal({
                           setIsAddingClientRemark(false)
                         }
                       }}
-                      style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}
+                      className="cl-drawer__remark-form"
                     >
                       <input
                         name="newClientRemark"
                         type="text"
                         placeholder="Add client remark..."
-                        style={{
-                          flex: 1,
-                          padding: '8px 12px',
-                          borderRadius: '6px',
-                          border: '1px solid #cfd9e6',
-                          fontSize: '13px',
-                        }}
                         disabled={isAddingClientRemark}
                       />
                       <Button type="submit" disabled={isAddingClientRemark}>

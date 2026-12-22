@@ -35,6 +35,7 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Plus,
   Ticket,
   Phone,
@@ -52,6 +53,7 @@ import {
   Paperclip,
   Image as ImageIcon,
   Video,
+  MapPin,
 } from 'lucide-react'
 
 // Optional link shown next to the Terms & Conditions checkbox
@@ -339,6 +341,26 @@ export function CustomerHelpSupportView() {
   const [createOpen, setCreateOpen] = useState(false)
   const [departments, setDepartments] = useState<HelpCenterDepartment[]>([])
   const [selectedDeptId, setSelectedDeptId] = useState<string | number>('')
+  const [deptDropdownOpen, setDeptDropdownOpen] = useState(false)
+  const [deptSearch, setDeptSearch] = useState('')
+  const deptDropdownRef = useRef<HTMLDivElement | null>(null)
+  const [priorityDropdownOpen, setPriorityDropdownOpen] = useState(false)
+  const [prioritySearch, setPrioritySearch] = useState('')
+  const priorityDropdownRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!deptDropdownOpen && !priorityDropdownOpen) return
+    const handleClickOutside = (event: MouseEvent) => {
+      if (deptDropdownRef.current && !deptDropdownRef.current.contains(event.target as Node)) {
+        setDeptDropdownOpen(false)
+      }
+      if (priorityDropdownRef.current && !priorityDropdownRef.current.contains(event.target as Node)) {
+        setPriorityDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [deptDropdownOpen, priorityDropdownOpen])
   const [activePriorities, setActivePriorities] = useState<ActivePriorityItem[]>([])
   const [activeStatuses, setActiveStatuses] = useState<ActiveStatusItem[]>([])
   const [newPriority, setNewPriority] = useState('MEDIUM')
@@ -361,7 +383,61 @@ export function CustomerHelpSupportView() {
   const [attachments, setAttachments] = useState<File[]>([])
   const [attachmentError, setAttachmentError] = useState<string | null>(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [locationCoords, setLocationCoords] = useState<{ latitude: number; longitude: number } | null>(null)
+  const [locationAddress, setLocationAddress] = useState('')
+  const [locationStatus, setLocationStatus] = useState<'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported'>('idle')
+  const [locationError, setLocationError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const requestCustomerLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationStatus('unsupported')
+      setLocationError('Location is not supported by your browser.')
+      return
+    }
+    setLocationStatus('requesting')
+    setLocationError(null)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const latitude = Number(pos.coords.latitude.toFixed(6))
+        const longitude = Number(pos.coords.longitude.toFixed(6))
+        setLocationCoords({ latitude, longitude })
+        setLocationStatus('granted')
+        setLocationError(null)
+        setCreateGeneralError(null)
+        try {
+          const resp = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`,
+            { headers: { Accept: 'application/json' } },
+          )
+          if (resp.ok) {
+            const data = (await resp.json()) as { display_name?: string }
+            if (data?.display_name) {
+              setLocationAddress(data.display_name.slice(0, 490))
+            }
+          }
+        } catch {
+          // Reverse geocoding is best-effort; coordinates are enough
+        }
+      },
+      (err) => {
+        setLocationCoords(null)
+        setLocationStatus('denied')
+        if (err.code === err.PERMISSION_DENIED) {
+          setLocationError('Location permission denied. Please allow location in your browser and click Allow Location.')
+        } else {
+          setLocationError('Unable to detect your location. Please check GPS/location settings and try again.')
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
+
+  useEffect(() => {
+    if (createOpen && !locationCoords && locationStatus === 'idle') {
+      requestCustomerLocation()
+    }
+  }, [createOpen])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [createGeneralError, setCreateGeneralError] = useState<string | null>(null)
   const [activeTicketAlertBanner, setActiveTicketAlertBanner] = useState<ActiveTicketError | null>(null)
@@ -639,6 +715,10 @@ export function CustomerHelpSupportView() {
       setCreateGeneralError('Please accept the Terms & Conditions to create a ticket.')
       return
     }
+    if (!locationCoords) {
+      setCreateGeneralError('Location access is required. Please allow location to create a ticket.')
+      return
+    }
 
     setIsSubmitting(true)
     setCreateGeneralError(null)
@@ -654,6 +734,9 @@ export function CustomerHelpSupportView() {
         businessName: businessName.trim() || undefined,
         smsbCustomerId,
         termsAccepted,
+        latitude: locationCoords.latitude,
+        longitude: locationCoords.longitude,
+        locationAddress: locationAddress || undefined,
         files: attachments,
       })
 
@@ -1994,9 +2077,9 @@ export function CustomerHelpSupportView() {
             style={{
               background: '#ffffff',
               borderRadius: '20px',
-              maxWidth: '640px',
+              maxWidth: '980px',
               width: '100%',
-              maxHeight: '90vh',
+              maxHeight: '92vh',
               display: 'flex',
               flexDirection: 'column',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
@@ -2004,7 +2087,7 @@ export function CustomerHelpSupportView() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Create New Ticket</h3>
                 <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#5f6f84' }}>
@@ -2019,7 +2102,31 @@ export function CustomerHelpSupportView() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
+            <form
+              onSubmit={handleCreateSubmit}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'minmax(0, 1.2fr) minmax(300px, 0.8fr)',
+                flex: 1,
+                minHeight: 0,
+                overflow: 'hidden',
+              }}
+            >
+              {/* ── LEFT COLUMN: FORM INPUTS ── */}
+              <div style={{ background: '#f8fafc', padding: '12px 18px', borderRight: '1px solid #e2e8f0', overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1d4ed8' }}>
+                  Ticket details
+                </div>
+
+                <div
+                  style={{
+                    background: '#ffffff',
+                    borderRadius: '14px',
+                    border: '1px solid #e2e8f0',
+                    padding: '14px 16px',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                  }}
+                >
               {/* ── General Error Banner ── */}
               {createGeneralError && (
                 <div
@@ -2051,31 +2158,8 @@ export function CustomerHelpSupportView() {
                 </div>
               )}
 
-              {/* Information box */}
-              <div style={{ background: '#eaf1fe', borderRadius: '12px', border: '1px solid #bcd2fb', padding: '14px', marginBottom: '18px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 700, color: '#1e40af', textTransform: 'uppercase', display: 'block', marginBottom: '8px' }}>
-                  Your Account Information
-                </span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Email</label>
-                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {customerEmail}
-                    </div>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Account Name</label>
-                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600 }}>{customerName}</div>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '11px', color: '#1d4ed8', fontWeight: 600 }}>Customer ID</label>
-                    <div style={{ fontSize: '12px', color: '#0f1b2d', fontWeight: 600 }}>{session?.customerId || '—'}</div>
-                  </div>
-                </div>
-              </div>
-
               {/* Subject */}
-              <div style={{ marginBottom: '16px' }}>
+              <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                   Subject <span style={{ color: '#4338ca' }}>*</span>
                 </label>
@@ -2096,76 +2180,17 @@ export function CustomerHelpSupportView() {
                 />
               </div>
 
-              {/* Optional Phone Number */}
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-                  Phone Number <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(Optional)</span>
-                </label>
-                <input
-                  type="tel"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="Optional contact number"
-                  style={{
-                    width: '100%',
-                    padding: '9px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #cfd9e6',
-                    fontSize: '13px',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-
-              {/* Business Name — auto-fetched from your email / phone */}
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-                  <Building2 size={14} color="#5f6f84" />
-                  Business Name
-                  {businessLookupState === 'loading' && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>
-                      <Loader2 size={12} className="animate-spin" /> Fetching…
-                    </span>
-                  )}
-                </label>
-
-                {businessLookupState === 'found' && businessOptions.length > 1 ? (
-                  <select
-                    value={smsbCustomerId != null ? String(smsbCustomerId) : ''}
-                    onChange={(e) => {
-                      const picked = businessOptions.find((b) => String(b.customerId) === e.target.value)
-                      if (picked) {
-                        setSmsbCustomerId(picked.customerId)
-                        setBusinessName(picked.businessName)
-                      }
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cfd9e6',
-                      fontSize: '13px',
-                      background: '#ffffff',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    {businessOptions.map((b) => (
-                      <option key={`${b.customerId}-${b.businessName}`} value={b.customerId != null ? String(b.customerId) : ''}>
-                        {b.businessName}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
+              {/* Phone Number & Business Name side-by-side */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                    Phone number <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(optional)</span>
+                  </label>
                   <input
-                    type="text"
-                    value={businessName}
-                    readOnly={businessLookupState === 'found'}
-                    maxLength={255}
-                    onChange={(e) => {
-                      setBusinessName(e.target.value)
-                      setSmsbCustomerId(null)
-                    }}
-                    placeholder={businessLookupState === 'loading' ? 'Fetching your business…' : 'Enter your business name'}
+                    type="tel"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    placeholder="Optional contact number"
                     style={{
                       width: '100%',
                       padding: '9px 12px',
@@ -2173,48 +2198,212 @@ export function CustomerHelpSupportView() {
                       border: '1px solid #cfd9e6',
                       fontSize: '13px',
                       boxSizing: 'border-box',
-                      background: businessLookupState === 'found' ? '#f5f8fc' : '#ffffff',
                     }}
                   />
-                )}
+                </div>
 
-                <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#5f6f84' }}>
-                  {businessLookupState === 'found'
-                    ? businessOptions.length > 1
-                      ? 'We found multiple businesses on your account — pick the one this ticket is about.'
-                      : 'Fetched automatically from your account.'
-                    : businessLookupState === 'none'
-                      ? "We couldn't fetch your business name — please enter it."
-                      : 'Fetched automatically from your email or phone number.'}
-                </p>
+                {/* Business Name — auto-fetched from your email / phone */}
+                <div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                    <Building2 size={14} color="#5f6f84" />
+                    Business name
+                    {businessLookupState === 'loading' && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>
+                        <Loader2 size={12} className="animate-spin" />
+                      </span>
+                    )}
+                  </label>
+
+                  {businessLookupState === 'found' && businessOptions.length > 1 ? (
+                    <select
+                      value={smsbCustomerId != null ? String(smsbCustomerId) : ''}
+                      onChange={(e) => {
+                        const picked = businessOptions.find((b) => String(b.customerId) === e.target.value)
+                        if (picked) {
+                          setSmsbCustomerId(picked.customerId)
+                          setBusinessName(picked.businessName)
+                        }
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cfd9e6',
+                        fontSize: '13px',
+                        background: '#ffffff',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      {businessOptions.map((b) => (
+                        <option key={`${b.customerId}-${b.businessName}`} value={b.customerId != null ? String(b.customerId) : ''}>
+                          {b.businessName}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={businessName}
+                      readOnly={businessLookupState === 'found'}
+                      maxLength={255}
+                      onChange={(e) => {
+                        setBusinessName(e.target.value)
+                        setSmsbCustomerId(null)
+                      }}
+                      placeholder={businessLookupState === 'loading' ? 'Fetching…' : 'Enter business name'}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #cfd9e6',
+                        fontSize: '13px',
+                        boxSizing: 'border-box',
+                        background: businessLookupState === 'found' ? '#f5f8fc' : '#ffffff',
+                      }}
+                    />
+                  )}
+                </div>
               </div>
 
               {/* Department & Priority */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
-                <div>
+                <div ref={deptDropdownRef} style={{ position: 'relative' }}>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                     Department <span style={{ color: '#4338ca' }}>*</span>
                   </label>
-                  <select
-                    value={selectedDeptId}
-                    onChange={(e) => setSelectedDeptId(e.target.value)}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeptDropdownOpen((prev) => !prev)
+                      setDeptSearch('')
+                    }}
                     style={{
                       width: '100%',
-                      padding: '9px 12px',
+                      padding: '8px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #cfd9e6',
+                      border: deptDropdownOpen ? '1px solid #2563eb' : '1px solid #cfd9e6',
                       fontSize: '13px',
                       background: '#ffffff',
-                      boxSizing: 'border-box',
+                      color: selectedDeptId ? '#0f172a' : '#64748b',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      cursor: 'pointer',
+                      boxShadow: deptDropdownOpen ? '0 0 0 3px rgba(37, 99, 235, 0.1)' : 'none',
+                      textAlign: 'left',
                     }}
                   >
-                    {departments.length === 0 && <option value="">No departments available</option>}
-                    {departments.map((dept) => (
-                      <option key={dept.id} value={dept.id}>
-                        {dept.name}
-                      </option>
-                    ))}
-                  </select>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {departments.find((d) => String(d.id) === String(selectedDeptId))?.name ||
+                        (departments.length === 0 ? 'No departments available' : 'Select department')}
+                    </span>
+                    <ChevronDown
+                      size={15}
+                      color="#64748b"
+                      style={{
+                        flexShrink: 0,
+                        transform: deptDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.15s ease',
+                      }}
+                    />
+                  </button>
+
+                  {deptDropdownOpen && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 6px)',
+                        left: 0,
+                        right: 0,
+                        zIndex: 60,
+                        background: '#ffffff',
+                        borderRadius: '10px',
+                        border: '1px solid #cbd5e1',
+                        boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.16)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '6px', background: '#f8fafc' }}>
+                        <Search size={14} color="#64748b" style={{ flexShrink: 0 }} />
+                        <input
+                          type="text"
+                          autoFocus
+                          value={deptSearch}
+                          onChange={(e) => setDeptSearch(e.target.value)}
+                          placeholder="Search department..."
+                          style={{
+                            width: '100%',
+                            border: 'none',
+                            outline: 'none',
+                            background: 'transparent',
+                            fontSize: '12px',
+                            color: '#0f172a',
+                          }}
+                        />
+                        {deptSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setDeptSearch('')}
+                            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8', padding: 0, display: 'flex' }}
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{ maxHeight: '190px', overflowY: 'auto', padding: '4px' }}>
+                        {(() => {
+                          const filtered = departments.filter((d) =>
+                            d.name.toLowerCase().includes(deptSearch.trim().toLowerCase()),
+                          )
+                          if (filtered.length === 0) {
+                            return (
+                              <div style={{ padding: '12px', textAlign: 'center', fontSize: '12px', color: '#94a3b8' }}>
+                                No departments found
+                              </div>
+                            )
+                          }
+                          return filtered.map((dept) => {
+                            const isSelected = String(dept.id) === String(selectedDeptId)
+                            return (
+                              <button
+                                key={dept.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedDeptId(dept.id)
+                                  setDeptDropdownOpen(false)
+                                  setDeptSearch('')
+                                }}
+                                style={{
+                                  width: '100%',
+                                  padding: '8px 10px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: isSelected ? '#eff6ff' : 'transparent',
+                                  color: isSelected ? '#1d4ed8' : '#334155',
+                                  fontSize: '12.5px',
+                                  fontWeight: isSelected ? 600 : 500,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '8px',
+                                  cursor: 'pointer',
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {dept.name}
+                                </span>
+                                {isSelected && <Check size={14} color="#2563eb" style={{ flexShrink: 0 }} />}
+                              </button>
+                            )
+                          })
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
                   {departments.length === 0 && (
                     <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#4338ca' }}>
                       Couldn't load departments. Please refresh the page and try again.
@@ -2222,52 +2411,170 @@ export function CustomerHelpSupportView() {
                   )}
                 </div>
 
-                <div>
+                <div ref={priorityDropdownRef} style={{ position: 'relative' }}>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                     Priority <span style={{ color: '#4338ca' }}>*</span>
                   </label>
-                  <select
-                    value={newPriority}
-                    onChange={(e) => setNewPriority(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cfd9e6',
-                      fontSize: '13px',
-                      background: '#ffffff',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    {activePriorities.length === 0 ? (
+                  {(() => {
+                    const priorityList =
+                      activePriorities.length > 0
+                        ? activePriorities
+                        : [
+                            { code: 'LOW', name: 'Low' },
+                            { code: 'MEDIUM', name: 'Medium' },
+                            { code: 'HIGH', name: 'High' },
+                            { code: 'CRITICAL', name: 'Critical' },
+                          ]
+                    const selectedPriorityLabel =
+                      priorityList.find((p) => p.code === newPriority)?.name || newPriority
+                    const filteredPriorities = priorityList.filter((p) =>
+                      p.name.toLowerCase().includes(prioritySearch.trim().toLowerCase()),
+                    )
+
+                    return (
                       <>
-                        <option value="LOW">Low</option>
-                        <option value="MEDIUM">Medium</option>
-                        <option value="HIGH">High</option>
-                        <option value="CRITICAL">Critical</option>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPriorityDropdownOpen((prev) => !prev)
+                            setPrioritySearch('')
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: priorityDropdownOpen ? '1px solid #2563eb' : '1px solid #cfd9e6',
+                            fontSize: '13px',
+                            background: '#ffffff',
+                            color: '#0f172a',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '8px',
+                            cursor: 'pointer',
+                            boxShadow: priorityDropdownOpen ? '0 0 0 3px rgba(37, 99, 235, 0.1)' : 'none',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {selectedPriorityLabel}
+                          </span>
+                          <ChevronDown
+                            size={15}
+                            color="#64748b"
+                            style={{
+                              flexShrink: 0,
+                              transform: priorityDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                              transition: 'transform 0.15s ease',
+                            }}
+                          />
+                        </button>
+
+                        {priorityDropdownOpen && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: 'calc(100% + 6px)',
+                              left: 0,
+                              right: 0,
+                              zIndex: 60,
+                              background: '#ffffff',
+                              borderRadius: '10px',
+                              border: '1px solid #cbd5e1',
+                              boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.16)',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <div style={{ padding: '8px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '6px', background: '#f8fafc' }}>
+                              <Search size={14} color="#64748b" style={{ flexShrink: 0 }} />
+                              <input
+                                type="text"
+                                autoFocus
+                                value={prioritySearch}
+                                onChange={(e) => setPrioritySearch(e.target.value)}
+                                placeholder="Search priority..."
+                                style={{
+                                  width: '100%',
+                                  border: 'none',
+                                  outline: 'none',
+                                  background: 'transparent',
+                                  fontSize: '12px',
+                                  color: '#0f172a',
+                                }}
+                              />
+                              {prioritySearch && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPrioritySearch('')}
+                                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94a3b8', padding: 0, display: 'flex' }}
+                                >
+                                  <X size={13} />
+                                </button>
+                              )}
+                            </div>
+
+                            <div style={{ maxHeight: '190px', overflowY: 'auto', padding: '4px' }}>
+                              {filteredPriorities.length === 0 ? (
+                                <div style={{ padding: '12px', textAlign: 'center', fontSize: '12px', color: '#94a3b8' }}>
+                                  No priorities found
+                                </div>
+                              ) : (
+                                filteredPriorities.map((p) => {
+                                  const isSelected = newPriority === p.code
+                                  return (
+                                    <button
+                                      key={p.code}
+                                      type="button"
+                                      onClick={() => {
+                                        setNewPriority(p.code)
+                                        setPriorityDropdownOpen(false)
+                                        setPrioritySearch('')
+                                      }}
+                                      style={{
+                                        width: '100%',
+                                        padding: '8px 10px',
+                                        borderRadius: '6px',
+                                        border: 'none',
+                                        background: isSelected ? '#eff6ff' : 'transparent',
+                                        color: isSelected ? '#1d4ed8' : '#334155',
+                                        fontSize: '12.5px',
+                                        fontWeight: isSelected ? 600 : 500,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '8px',
+                                        cursor: 'pointer',
+                                        textAlign: 'left',
+                                      }}
+                                    >
+                                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                        {p.name}
+                                      </span>
+                                      {isSelected && <Check size={14} color="#2563eb" style={{ flexShrink: 0 }} />}
+                                    </button>
+                                  )
+                                })
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </>
-                    ) : (
-                      activePriorities.map((p) => (
-                        <option key={p.code} value={p.code}>
-                          {p.name}
-                        </option>
-                      ))
-                    )}
-                  </select>
+                    )
+                  })()}
                 </div>
               </div>
 
               {/* Description */}
-              <div style={{ marginBottom: '20px' }}>
+              <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
                   Description <span style={{ color: '#4338ca' }}>*</span>
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   required
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  placeholder="Describe your issue or request in detail..."
+                  placeholder="What happened, and what did you expect?"
                   style={{
                     width: '100%',
                     padding: '10px 12px',
@@ -2278,6 +2585,9 @@ export function CustomerHelpSupportView() {
                     resize: 'none',
                   }}
                 />
+                <div style={{ textAlign: 'right', fontSize: '11px', color: '#64748b', marginTop: '3px' }}>
+                  {newDescription.length} chars
+                </div>
               </div>
 
               {/* Attachments (optional) */}
@@ -2399,7 +2709,11 @@ export function CustomerHelpSupportView() {
                 </span>
               </label>
 
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', gap: '10px', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '11px', color: '#64748b' }}>
+                  Fields marked <span style={{ color: '#4338ca' }}>*</span> are required.
+                </span>
+                <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
@@ -2419,8 +2733,14 @@ export function CustomerHelpSupportView() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting || !termsAccepted}
-                  title={!termsAccepted ? 'Please accept the Terms & Conditions' : undefined}
+                  disabled={isSubmitting || !termsAccepted || !locationCoords}
+                  title={
+                    !locationCoords
+                      ? 'Please allow location access to create a ticket'
+                      : !termsAccepted
+                        ? 'Please accept the Terms & Conditions'
+                        : undefined
+                  }
                   style={{
                     padding: '8px 20px',
                     borderRadius: '8px',
@@ -2429,8 +2749,8 @@ export function CustomerHelpSupportView() {
                     color: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 700,
-                    opacity: isSubmitting || !termsAccepted ? 0.55 : 1,
-                    cursor: isSubmitting || !termsAccepted ? 'not-allowed' : 'pointer',
+                    opacity: isSubmitting || !termsAccepted || !locationCoords ? 0.55 : 1,
+                    cursor: isSubmitting || !termsAccepted || !locationCoords ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
@@ -2439,6 +2759,148 @@ export function CustomerHelpSupportView() {
                   {isSubmitting ? <Loader2 size={14} className="animate-spin" /> : null}
                   {isSubmitting ? 'Creating...' : 'Create Ticket'}
                 </button>
+                </div>
+              </div>
+                </div>
+              </div>
+
+              {/* ── RIGHT COLUMN: LIVE TICKET PREVIEW + LOCATION ACCESS ── */}
+              <div style={{ background: '#f4f7fc', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', minHeight: 0 }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1d4ed8' }}>
+                  Ticket preview
+                </div>
+
+                <div
+                  style={{
+                    background: '#ffffff',
+                    borderRadius: '14px',
+                    border: '1px solid #e2e8f0',
+                    padding: '14px 16px',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                    <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>New ticket</span>
+                    <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 700 }}>Draft</span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        background: '#e0e7ff',
+                        color: '#3730a3',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {departments.find((d) => String(d.id) === String(selectedDeptId))?.name || 'Department'}
+                    </span>
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {(activePriorities.find((p) => p.code === newPriority)?.name || newPriority.charAt(0) + newPriority.slice(1).toLowerCase())} priority
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: newSubject.trim() ? '#0f172a' : '#94a3b8', marginBottom: '6px', wordBreak: 'break-word' }}>
+                    {newSubject.trim() || 'Ticket subject appears here...'}
+                  </div>
+                  <div style={{ fontSize: '12px', color: newDescription.trim() ? '#475569' : '#94a3b8', lineHeight: 1.5, marginBottom: '16px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                    {newDescription.trim() || 'Your description appears here as you type.'}
+                  </div>
+
+                  <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '12px', display: 'grid', gridTemplateColumns: '92px 1fr', rowGap: '8px', columnGap: '10px', fontSize: '12px' }}>
+                    <span style={{ color: '#64748b' }}>Attachment</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500 }}>
+                      {attachments.length > 0 ? `${attachments.length} file(s) attached` : 'None'}
+                    </span>
+
+                    <span style={{ color: '#64748b' }}>Account</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500, wordBreak: 'break-word' }}>{customerName || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Customer ID</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500 }}>{session?.customerId || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Email</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500, wordBreak: 'break-all' }}>{customerEmail || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Business</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500, wordBreak: 'break-word' }}>{businessName.trim() || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Phone</span>
+                    <span style={{ color: '#0f172a', fontWeight: 500 }}>{newPhone.trim() || '—'}</span>
+
+                    <span style={{ color: '#64748b' }}>Location</span>
+                    <span style={{ color: locationCoords ? '#15803d' : '#dc2626', fontWeight: 600, wordBreak: 'break-word' }}>
+                      {locationCoords
+                        ? locationAddress || `${locationCoords.latitude.toFixed(4)}, ${locationCoords.longitude.toFixed(4)}`
+                        : 'Required'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Mandatory Location Access Card (Right Side) */}
+                <div
+                  style={{
+                    background: locationCoords ? '#f0fdf4' : '#ffffff',
+                    borderRadius: '14px',
+                    border: locationCoords ? '1px solid #bbf7d0' : '1px solid #dbe4f0',
+                    padding: '14px 16px',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <MapPin size={15} color={locationCoords ? '#15803d' : '#2563eb'} style={{ flexShrink: 0 }} />
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
+                        Location Access <span style={{ color: '#4338ca' }}>*</span>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={requestCustomerLocation}
+                      disabled={locationStatus === 'requesting'}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '8px',
+                        border: `1px solid ${locationCoords ? '#86efac' : '#2563eb'}`,
+                        background: locationCoords ? '#ffffff' : '#2563eb',
+                        color: locationCoords ? '#15803d' : '#ffffff',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: locationStatus === 'requesting' ? 'not-allowed' : 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {locationStatus === 'requesting'
+                        ? 'Detecting...'
+                        : locationCoords
+                          ? 'Refresh'
+                          : 'Allow Location'}
+                    </button>
+                  </div>
+                  <div style={{ fontSize: '11px', color: locationCoords ? '#15803d' : '#64748b', lineHeight: 1.45, wordBreak: 'break-word' }}>
+                    {locationStatus === 'requesting'
+                      ? 'Detecting your current location...'
+                      : locationCoords
+                        ? `${locationCoords.latitude.toFixed(4)}, ${locationCoords.longitude.toFixed(4)}`
+                        : 'Location permission is required to submit a ticket.'}
+                  </div>
+                  {locationError && (
+                    <div style={{ marginTop: '6px', fontSize: '11px', color: '#dc2626', fontWeight: 500 }}>
+                      {locationError}
+                    </div>
+                  )}
+                </div>
               </div>
             </form>
           </div>

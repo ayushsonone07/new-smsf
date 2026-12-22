@@ -10,7 +10,6 @@ import {
   markUserAbsent,
 } from '../../../../api/attendance.api'
 import { getSession } from '../../../../app/auth/session'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { CheckCircle2, AlertCircle, X, AlertTriangle } from 'lucide-react'
 
 function formatTimeString(timeStr?: string | null): string | null {
@@ -246,9 +245,7 @@ export function AttendancePage() {
     checkInMutation.isPending || checkOutMutation.isPending || markLeaveMutation.isPending
 
   return (
-    // UI fix: was `p-6 max-w-7xl` without mx-auto (page hugged the left edge on wide screens) and a
-    // flat 24px gutter on phones on top of the shell padding.
-    <div className="relative mx-auto max-w-7xl p-3 sm:p-5 lg:p-6">
+    <div className="relative mx-auto w-full max-w-[1600px] min-w-0 p-3 sm:p-5 lg:px-8 lg:py-6">
       {/* Toast Popup Notification */}
       {toast && (
         <div className="fixed top-6 right-6 z-50 flex items-start gap-3.5 bg-white border border-slate-200/90 rounded-2xl p-4 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.16)] max-w-sm w-full animate-in fade-in slide-in-from-top-4 duration-200">
@@ -291,46 +288,36 @@ export function AttendancePage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="flex flex-col gap-2">
-          <div className="flex justify-end">
-            <RefreshButton
-              onRefresh={() => todayQuery.refetch()}
-              isRefreshing={todayQuery.isFetching}
-              label="today's attendance"
-            />
-          </div>
-          <DailyAttendanceCard
-            date={dateLabel}
-            checkInTime={checkInFormatted}
-            checkOutTime={checkOutFormatted}
-            isPresent={isPresent}
-            statusText={statusText}
-            isWorking={isWorking}
-            stats={stats}
-            isLoading={isActionLoading}
-            onCheckIn={handleCheckIn}
-            onCheckOut={handleCheckOut}
-            onMarkLeave={handleMarkLeave}
-          />
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600">People</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Attendance</h1>
+          <p className="mt-1 text-sm text-slate-500">Record today’s attendance and review the month at a glance.</p>
         </div>
+      </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="flex justify-end">
-            <RefreshButton
-              onRefresh={() => historyQuery.refetch()}
-              isRefreshing={historyQuery.isFetching}
-              label="attendance history"
-            />
-          </div>
-          <AttendanceCalendar
-            month={currentMonth}
-            year={currentYear}
-            absentDays={absentDays}
-            presentDays={presentDays}
-            currentDay={currentDay}
-          />
-        </div>
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-6">
+        <DailyAttendanceCard
+          date={dateLabel}
+          checkInTime={checkInFormatted}
+          checkOutTime={checkOutFormatted}
+          isPresent={isPresent}
+          statusText={statusText}
+          isWorking={isWorking}
+          stats={stats}
+          isLoading={isActionLoading}
+          onCheckIn={handleCheckIn}
+          onCheckOut={handleCheckOut}
+          onMarkLeave={handleMarkLeave}
+        />
+
+        <AttendanceCalendar
+          month={currentMonth}
+          year={currentYear}
+          absentDays={absentDays}
+          presentDays={presentDays}
+          currentDay={currentDay}
+        />
       </div>
     </div>
   )
