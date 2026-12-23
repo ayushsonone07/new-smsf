@@ -4,7 +4,6 @@ import {
   Mail,
   ChevronLeft,
   ChevronRight,
-  RefreshCw,
   ArrowLeft,
   AlertCircle,
   Loader2,
@@ -233,15 +232,6 @@ export function DepartmentUsersTicketsView({
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => loadMembers(true)}
-              disabled={isLoadingMembers}
-              className="flex h-[38px] flex-shrink-0 items-center gap-[7px] rounded-[9px] border border-[#e3e8f0] bg-white px-3.5 text-[13px] font-semibold text-[#344461] hover:bg-[#f7f8fd] disabled:opacity-60"
-            >
-              <RefreshCw className={`h-[15px] w-[15px] ${isLoadingMembers ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
           </div>
         </div>
 

@@ -13,7 +13,7 @@ import type { OnboardingSummaryKpis } from '../../types/onboarding-dashboard.typ
 import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDepartmentColumnPermissions'
 import { resolveDeptFromPath, buildDepartmentRoute } from '../utils/routeUtils'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, RotateCw } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import {
   fetchAutomationCount,
   fetchLightAutowebisionCustomers,
@@ -201,7 +201,6 @@ function AutowebsionUserDashboard({ rawDepartment }: { rawDepartment: string }) 
 
   const activeEntry = tab === 'WEBSITE' ? webEntry : tab === 'AUTOMATION' ? autoEntry : allEntry
   const completionRate = pct(activeEntry.completed, activeEntry.total)
-  const refreshing = query.isFetching || userCustomersQuery.isFetching
   // Light "refreshing" state for the sections fed by the counts query.
   const countsDimClass = query.isFetching ? 'hd-busy' : 'hd-idle'
   const scopeLabel = hasBoth ? 'Website & Automation' : hasAutomationAssigned ? 'Automation' : 'Website'
@@ -241,19 +240,6 @@ function AutowebsionUserDashboard({ rawDepartment }: { rawDepartment: string }) 
             ]}
           />
         )}
-        <button
-          type="button"
-          className="dash-icon-btn"
-          title="Refresh"
-          aria-label="Refresh dashboard data"
-          onClick={() => {
-            void query.refetch()
-            void userCustomersQuery.refetch()
-          }}
-          disabled={refreshing}
-        >
-          <RotateCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-        </button>
       </DashHeader>
 
       <div className={countsDimClass} aria-busy={query.isFetching}>

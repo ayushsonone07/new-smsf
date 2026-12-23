@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { ArrowDown, ArrowUp, Loader2, Plus } from 'lucide-react'
+import { fetchCrmLists, saveCrmList, type CrmListKind, type CrmListOption } from '../../../api/crm-lists.api'
+import { fetchPlanAmounts } from '../../../api/plan.api'
+import { CRM_LISTS_KEY } from '../../sales/utils/crmLists'
+
+type Notify = (msg: string, type?: 'success' | 'error') => void
+type Section = 'PACKAGE' | CrmListKind
+type Row = CrmListOption & { key: string }
+
+const SECTIONS: Array<{ id: Section; label: string; note: string }> = [
+  { id: 'PACKAGE', label: 'Packages', note: 'Packages are the plans. A plan that is on can be sold.' },
+  { id: 'LEAD_TYPE', label: 'Lead types', note: 'Chosen when a lead is added or imported, and in the filters.' },
+  { id: 'LEAD_GROUP', label: 'Lead groups', note: 'Decides which agent a new lead goes to. Without a group, the lead price counts as the group.' },
+  { id: 'CATEGORY', label: 'Business categories', note: 'The kind of business of the customer.' },
+]
+
+const MOVE = 'cursor-pointer rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40'
+const PRIMARY = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50'
+const PLAIN = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50'
+
+const toRows = (options: CrmListOption[]): Row[] => options.map((option) => ({ ...option, key: String(option.id ?? `lead-${option.name}`) }))
+
+function ListForm({ kind, saved, onNotify }: { kind: CrmListKind; saved: CrmListOption[]; onNotify: Notify }) {
+  const queryClient = useQueryClient()
+  const [rows, setRows] = useState(() => toRows(saved))
+  const [added, setAdded] = useState(0)
+  const save = useMutation({
+    mutationFn: () => saveCrmList(kind, rows),
+    onSuccess: (lists) => {
+      setRows(toRows(lists[kind]))
+      queryClient.setQueryData(CRM_LISTS_KEY, lists)
+      // A new name is on the leads and in the reports too.
+      ;['sales-reports', 'my-leads', 'lead-import'].forEach((key) => void queryClient.invalidateQueries({ queryKey: [key] }))
+      onNotify('List saved. The team sees it after opening a page again.')
+    },
+    onError: (error: Error) => onNotify(error.message, 'error'),
+  })
+  const change = (index: number, part: Partial<Row>) => setRows(rows.map((row, at) => (at === index ? { ...row, ...part } : row)))
+  const swap = (index: number, other: number) => {
+    const next = [...rows]
+    ;[next[index], next[other]] = [next[other], next[index]]
+    setRows(next)
+  }
+  const add = () => {
+    setRows([{ key: `new-${added}`, id: null, name: '', active: true, used: false }, ...rows])
+    setAdded(added + 1)
+  }
+  const buttons = (
+    <>
+      <button type="submit" disabled={save.isPending} className={PRIMARY}>{save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save</button>
+      <button type="button" className={PLAIN} onClick={add}><Plus className="h-3.5 w-3.5" /> Add</button>
+    </>
+  )
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); save.mutate() }}>
+      <div className="flex gap-2 border-b border-slate-100 p-4">{buttons}</div>
+      <ul className="divide-y divide-slate-100">
+        {rows.map((row, index) => (
+          <li key={row.key} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+            <span className="flex gap-1">
+              <button type="button" className={MOVE} aria-label={`Move ${row.name} up`} disabled={index === 0} onClick={() => swap(index, index - 1)}><ArrowUp className="h-3.5 w-3.5" /></button>
+              <button type="button" className={MOVE} aria-label={`Move ${row.name} down`} disabled={index === rows.length - 1} onClick={() => swap(index, index + 1)}><ArrowDown className="h-3.5 w-3.5" /></button>
+            </span>
+            <label className="min-w-40 flex-1">
+              <span className="sr-only">Name</span>
+              <input
+                required
+                autoFocus={row.key === `new-${added - 1}`}
+                maxLength={100}
+                value={row.name}
+                onChange={(event) => change(index, { name: event.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            <label className="flex w-32 cursor-pointer items-center gap-2 text-xs text-slate-600">
+              <input type="checkbox" className="h-4 w-4" checked={row.active} onChange={(event) => change(index, { active: event.target.checked })} />
+              Can be chosen
+            </label>
+            <span className="w-24 text-xs text-slate-500">{row.used ? 'On leads' : 'Not used yet'}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex gap-2 border-t border-slate-100 p-4">{buttons}</div>
+    </form>
+  )
+}
+
+function Packages() {
+  const { data, error } = useQuery({ queryKey: ['plan-amounts'], queryFn: fetchPlanAmounts })
+  return (
+    <>
+      {!data ? <p role={error ? 'alert' : undefined} className="p-4 text-xs text-slate-500">{error ? error.message : 'Loading...'}</p> : (
+        <ul className="divide-y divide-slate-100">
+          {data.map((plan) => {
+            const price = plan.finalPrice || plan.amount
+            return (
+              <li key={plan.planTypeId} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                <span className="min-w-40 flex-1 text-slate-800">{plan.planName}</span>
+                <span className="w-28 text-xs text-slate-600">{price ? `₹${price.toLocaleString('en-IN')}` : 'No price set'}</span>
+                <span className="w-20 text-xs text-slate-500">{plan.enabled ? 'On' : 'Off'}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <div className="border-t border-slate-100 p-4"><Link to="/admin/plans" className={`${PRIMARY} text-white!`}>Add or change plans</Link></div>
+    </>
+  )
+}
+
+/** Super admin only: the choices the sales team has for a lead. */
+export function CrmListsTab({ onNotify }: { onNotify: Notify }) {
+  const [section, setSection] = useState<Section>('PACKAGE')
+  const { data, error, refetch } = useQuery({ queryKey: CRM_LISTS_KEY, queryFn: fetchCrmLists })
+  const shown = SECTIONS.find((item) => item.id === section)!
+  return (
+    <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="CRM lists">
+        {SECTIONS.map(({ id, label }) => (
+          <button
+            key={id} type="button" role="tab" aria-selected={id === section} onClick={() => setSection(id)}
+            className={`cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold ${id === section ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
+        {shown.note}{section !== 'PACKAGE' && ' A new name also changes the leads that have it. One that is off cannot be chosen; leads that have it keep it.'}
+      </p>
+      {section === 'PACKAGE' ? <Packages />
+        : data ? <ListForm key={section} kind={section} saved={data[section]} onNotify={onNotify} />
+          : error ? (
+            <p role="alert" className="p-4 text-xs text-rose-600">
+              {error.message} <button type="button" className="cursor-pointer font-semibold underline" onClick={() => void refetch()}>Try again</button>
+            </p>
+          ) : <p className="p-4 text-xs text-slate-500">Loading...</p>}
+    </section>
+  )
+}

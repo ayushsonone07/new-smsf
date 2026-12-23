@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { getSession } from '../../../../app/auth/session'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import type { FeaturePermission } from '../../../permissions/types/permission.types'
 import {
   getMyAirtelCalls,
@@ -40,10 +39,12 @@ const PAGE_SIZE_DEFAULT = 10
 // ── Component ─────────────────────────────────────────────────────────────────
 
 interface Props {
-  feature: FeaturePermission
+  feature?: FeaturePermission
+  /** Only the list, for these dates: the page around it has the dates and the totals. */
+  dates?: { from?: string; to?: string }
 }
 
-export function MyAirtelCallsPage({ feature: _feature }: Props) {
+export function MyAirtelCallsPage({ dates }: Props) {
   const session = getSession()
   const user = session?.user
   const isHead = user?.role === 'HEAD' || user?.role === 'ADMIN'
@@ -73,6 +74,8 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
   const [endDate, setEndDate] = useState<Date | undefined>()
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(PAGE_SIZE_DEFAULT)
+  const fromDate = dates ? dates.from : toYmd(startDate)
+  const toDate = dates ? dates.to : toYmd(endDate)
 
   // Detail modal
   const [detailOpen, setDetailOpen] = useState(false)
@@ -82,7 +85,7 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
 
   useEffect(() => {
     setPage((p) => (p === 0 ? p : 0))
-  }, [debouncedSearch, status, callType, startDate, endDate])
+  }, [debouncedSearch, status, callType, fromDate, toDate])
 
   const callsQuery = useQuery({
     queryKey: [
@@ -93,8 +96,8 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
       debouncedSearch,
       status,
       callType,
-      toYmd(startDate),
-      toYmd(endDate),
+      fromDate,
+      toDate,
       page,
       pageSize,
     ],
@@ -103,8 +106,8 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
         search: debouncedSearch.trim() || undefined,
         status: status === 'ALL' ? undefined : status,
         callType: callType === 'ALL' ? undefined : callType,
-        fromDate: toYmd(startDate),
-        toDate: toYmd(endDate),
+        fromDate,
+        toDate,
         page,
         size: pageSize,
         sortBy: 'callTimestamp',
@@ -128,22 +131,23 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
       debouncedSearch,
       status,
       callType,
-      toYmd(startDate),
-      toYmd(endDate),
+      fromDate,
+      toDate,
     ],
     queryFn: () => {
       const aq: AirtelCallsQuery = {
         search: debouncedSearch.trim() || undefined,
         status: status === 'ALL' ? undefined : status,
         callType: callType === 'ALL' ? undefined : callType,
-        fromDate: toYmd(startDate),
-        toDate: toYmd(endDate),
+        fromDate,
+        toDate,
         contextType: 'DEPARTMENT',
       }
       return isHead && departmentType
         ? getDepartmentAirtelAnalytics(aq, departmentType)
         : getMyAirtelAnalytics(aq)
     },
+    enabled: !dates,
     staleTime: 30_000,
   })
 
@@ -190,25 +194,16 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
   const scopeLabel = isHead ? `${formatDepartmentLabel(departmentType)} · non-ticket` : 'Direct & department · non-ticket'
 
   return (
-    <div className="dash-page airtel-page">
+    <div className={dates ? 'space-y-3' : 'dash-page airtel-page'}>
+      {!dates && (<>
       <DashHeader
         title={isHead ? 'Department Airtel calls' : 'My Airtel calls'}
         meta={`${scopeLabel} · ${dateRangeLabel(startDate, endDate)}`}
-      >
-        <RefreshButton
-          onRefresh={() => {
-            void callsQuery.refetch()
-            void analyticsQueryData.refetch()
-          }}
-          isRefreshing={isFetching}
-          label="calls"
-          size={16}
-          className="airtel-refresh"
-        />
-      </DashHeader>
+      />
 
       <AirtelKpis analytics={analytics} loading={loading} totalLabel={`${prefix} calls`} />
       <AirtelOutcome analytics={analytics} loading={loading} />
+      </>)}
 
       <AirtelFilters
         search={search}
@@ -219,7 +214,7 @@ export function MyAirtelCallsPage({ feature: _feature }: Props) {
         onCallType={setCallType}
         startDate={startDate}
         endDate={endDate}
-        onDates={(s, e) => {
+        onDates={dates ? undefined : (s, e) => {
           setStartDate(s)
           setEndDate(e)
         }}

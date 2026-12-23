@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { statusLabel } from '../utils/myLeads'
 import { UserPlus, X, AlertCircle, Loader2 } from 'lucide-react'
 import {
   createLead,
@@ -13,7 +14,11 @@ interface AddLeadModalProps {
   funnels: FunnelItem[]
   leadStatusOptions: string[]
   platformOptions: string[]
+  groupOptions: string[]
+  categoryOptions: string[]
   assignableUsers: AssignableUser[]
+  /** Who gets the lead when no name is chosen. */
+  nobody?: string
 }
 
 interface LeadForm {
@@ -62,13 +67,6 @@ function emptyForm(): LeadForm {
   }
 }
 
-function formatStatus(status: string) {
-  return status
-    .split('_')
-    .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
-    .join(' ')
-}
-
 const inputClass =
   'w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all'
 
@@ -102,7 +100,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   funnels,
   leadStatusOptions,
   platformOptions,
+  groupOptions,
+  categoryOptions,
   assignableUsers,
+  nobody = 'Not Assigned',
 }) => {
   const [form, setForm] = useState<LeadForm>(emptyForm)
   const [errors, setErrors] = useState<Partial<Record<keyof LeadForm, string>>>({})
@@ -127,7 +128,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     const next: Partial<Record<keyof LeadForm, string>> = {}
     if (!form.ownerName.trim()) next.ownerName = 'Owner name is required'
     if (!form.businessName.trim()) next.businessName = 'Business name is required'
-    if (!form.platform) next.platform = 'Select a platform'
+    if (!form.platform) next.platform = 'Select a lead type'
     if (!form.funnelType) next.funnelType = 'Select a funnel type'
     if (form.contact.replace(/\D/g, '').length < 10) next.contact = 'Enter at least 10 digits'
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
@@ -243,9 +244,9 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 <input type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" className={inputClass} />
               </Field>
 
-              <Field label="Platform" required error={errors.platform}>
+              <Field label="Lead Type" required error={errors.platform}>
                 <select value={form.platform} onChange={set('platform')} className={inputClass}>
-                  <option value="">Select platform</option>
+                  <option value="">Select lead type</option>
                   {platformOptions.map((p) => (
                     <option key={p} value={p}>
                       {p}
@@ -258,14 +259,17 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 <select value={form.leadStatus} onChange={set('leadStatus')} className={inputClass}>
                   {leadStatusOptions.map((st) => (
                     <option key={st} value={st}>
-                      {formatStatus(st)}
+                      {statusLabel(st)}
                     </option>
                   ))}
                 </select>
               </Field>
 
               <Field label="Category">
-                <input value={form.category} onChange={set('category')} placeholder="e.g. Restaurant" className={inputClass} />
+                <select value={form.category} onChange={set('category')} className={inputClass}>
+                  <option value="">Select category</option>
+                  {categoryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
               </Field>
 
               <Field label="City">
@@ -299,12 +303,15 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </Field>
 
               <Field label="Lead Group">
-                <input value={form.leadGroup} onChange={set('leadGroup')} maxLength={100} placeholder="e.g. 999" className={inputClass} />
+                <select value={form.leadGroup} onChange={set('leadGroup')} className={inputClass}>
+                  <option value="">Select lead group</option>
+                  {groupOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
               </Field>
 
               <Field label="Assigned To">
                 <select value={form.assignedUser} onChange={set('assignedUser')} className={inputClass}>
-                  <option value="">Not Assigned</option>
+                  <option value="">{nobody}</option>
                   {assignableUsers.map((user) => {
                     const value = user.email || user.username
                     return (

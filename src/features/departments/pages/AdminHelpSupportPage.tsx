@@ -37,6 +37,7 @@ import { CallsHistoryModal } from '../../../components/head/helpCenter/CallsHist
 import { PhoneCall } from 'lucide-react'
 import { triggerManualObdAckCall } from '../../../api/help-center-config.api'
 import { TimeRangeFilter, TimeRangeFilterValue } from '../../../components/head/helpCenter/TimeRangeFilter'
+import { AllDepartmentsTicketAnalytics } from '../../../components/head/helpCenter/AllDepartmentsTicketAnalytics'
 import { getSession } from '../../../app/auth/session'
 import type {
   CustomerHistoryTicket,
@@ -2369,10 +2370,6 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
               ) : (
                 // Level 1: List of all departments
                 <div>
-                  <div className="mb-5">
-                    <StatKPISection counts={overall} />
-                  </div>
-
                   {departments.length === 0 ? (
                     <div className="bg-white border border-[#e3e9f2] rounded-2xl p-12 text-center shadow-sm">
                       <strong className="block text-base font-bold text-[#1b2738]">
@@ -2383,18 +2380,16 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
                       </span>
                     </div>
                   ) : (
-                    <>
-                      <PerformanceAndOverview departments={departments} overall={overall} />
-
-                      <DepartmentComparisonTable
-                        departments={departments}
-                        attentionId={attentionDeptId}
-                        onViewDepartment={(id) => {
-                          setSelectedDeptId(id)
-                          setSelectedMember(null)
-                        }}
-                      />
-                    </>
+                    <AllDepartmentsTicketAnalytics
+                      departments={departments}
+                      overall={overall}
+                      rawUsers={analyticsQuery.data?.users ?? []}
+                      animSeed={analyticsQuery.dataUpdatedAt}
+                      onViewDepartment={(id) => {
+                        setSelectedDeptId(id)
+                        setSelectedMember(null)
+                      }}
+                    />
                   )}
                 </div>
               )}

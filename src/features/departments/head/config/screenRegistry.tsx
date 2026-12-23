@@ -33,6 +33,8 @@ const AutowebisionCustomersPage = lazyScreen(() => import('../pages/Autowebision
 const DeliveredCustomersPage = lazyScreen(() => import('../pages/DeliveredCustomersPage'), 'DeliveredCustomersPage')
 const RecurringDashboardPage = lazyScreen(() => import('../pages/RecurringDashboardPage'), 'RecurringDashboardPage')
 const LeadsManagementPage = lazyScreen(() => import('../../../sales/pages/LeadsManagementPage'), 'LeadsManagementPage')
+const salesScreen = (name: keyof typeof import('../../../sales/pipeline')) =>
+  lazy(async () => ({ default: (await import('../../../sales/pipeline'))[name] as ComponentType<{ feature: FeaturePermission }> }))
 const FieldTrackingPage = lazyScreen(() => import('../../../field-sales/pages/FieldTrackingPage'), 'FieldTrackingPage')
 const PlanManagementPage = lazyScreen(() => import('../../../plans/pages/PlanManagementPage'), 'PlanManagementPage')
 const ConfirmationPreviewPage = lazy(() =>
@@ -82,10 +84,18 @@ export const SCREEN_REGISTRY: Record<HeadScreenKey, ScreenEntry> = {
   leads: { component: LeadsManagementPage as any, title: 'Manage Leads' },
   'manage-leads': { component: LeadsManagementPage as any, title: 'Manage Leads' },
   'sales-leads': { component: LeadsManagementPage as any, title: 'Manage Leads' },
-  'sales-summary': { component: LeadsManagementPage as any, title: 'Sales Summary' },
-  'customer-payments': { component: LeadsManagementPage as any, title: 'Customer Payments' },
-  'customer-payment': { component: LeadsManagementPage as any, title: 'Customer Payments' },
-  'sales-dashboard': { component: LeadsManagementPage as any, title: 'Sales Dashboard' },
+  'sales-summary': { component: salesScreen('SalesSummaryPage'), title: 'Sales Summary' },
+  'customer-payments': { component: salesScreen('CustomerPaymentsPage'), title: 'Customer Payments' },
+  'customer-payment': { component: salesScreen('CustomerPaymentsPage'), title: 'Customer Payments' },
+  'sales-dashboard': { component: salesScreen('SalesNumbersPage'), title: 'Sales Dashboard' },
+  'lead-agents': { component: salesScreen('LeadAgentsPage'), title: 'Lead Agents' },
+  'team-performance': { component: salesScreen('TeamPerformancePage'), title: 'Team performance' },
+  'ai-audit': { component: salesScreen('SalesAuditPage'), title: 'AI audit' },
+  'sales-reports': { component: salesScreen('SalesReportsPage'), title: 'Reports' },
+  'sales-calls': { component: salesScreen('SalesCallsPage'), title: 'Calls' },
+  'sales-meetings': { component: salesScreen('SalesMeetingsPage'), title: 'Meetings' },
+  'sales-setup': { component: salesScreen('SalesSetupPage'), title: 'Offices and targets' },
+  'my-target': { component: salesScreen('SalesTargetPage'), title: 'Target' },
   'field-tracking': { component: FieldTrackingPage, title: 'Field Tracking' },
   plans: { component: PlanManagementPage as any, title: 'Plan Management' },
   'manage-plans': { component: PlanManagementPage as any, title: 'Plan Management' },

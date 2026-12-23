@@ -72,8 +72,9 @@
 }
 
 .onboarding-confirmation__card.is-success .onboarding-confirmation__icon {
-  background: #cfe9ef;
-  color: #0e7490;
+  background: #dcfce7;
+  color: #16a34a;
+  box-shadow: 0 8px 20px -6px rgb(22 163 74 / 28%);
 }
 
 .onboarding-confirmation__card.is-failure .onboarding-confirmation__icon {
@@ -111,8 +112,8 @@
   margin-top: 6px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: #e6f4f7;
-  border: 1px solid #a5d8e3;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
 }
 
 .onboarding-confirmation__summary span {

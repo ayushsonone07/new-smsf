@@ -50,6 +50,9 @@ const AdminTimelinesPage = lazy(() =>
 const NotificationHistoryPage = lazy(() =>
   import('../features/notifications/pages/NotificationHistoryPage').then((module) => ({ default: module.NotificationHistoryPage })),
 )
+const AnnouncementsPage = lazy(() =>
+  import('../features/announcements/pages/AnnouncementsPage').then((module) => ({ default: module.AnnouncementsPage })),
+)
 const AdminApprovalsPage = lazy(() =>
   import('../features/departments/pages/AdminApprovalsPage').then((module) => ({ default: module.AdminApprovalsPage })),
 )
@@ -627,6 +630,13 @@ const adminNotificationHistoryRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminAnnouncementsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/announcements',
+  component: AnnouncementsPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const manageLeadsRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/manage-leads',
@@ -745,6 +755,16 @@ const adminSalesAuditRoute = createRoute({
   component: SalesAuditPage,
   beforeLoad: requireRole('ADMIN'),
 })
+
+const salesPage = <P extends string>(path: P, name: 'TeamPerformancePage' | 'SalesNumbersPage' | 'LeadAgentsPage') => ({
+  getParentRoute: () => authedLayoutRoute,
+  path,
+  component: lazy(async () => ({ default: (await import('../features/sales/pipeline'))[name] })),
+  beforeLoad: requireRole('ADMIN'),
+})
+const adminTeamPerformanceRoute = createRoute(salesPage('/admin/team-performance', 'TeamPerformancePage'))
+const adminSalesDashboardRoute = createRoute(salesPage('/admin/sales-dashboard', 'SalesNumbersPage'))
+const adminLeadAgentsRoute = createRoute(salesPage('/admin/lead-agents', 'LeadAgentsPage'))
 
 const adminBulkEmailRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
@@ -1149,6 +1169,7 @@ const routeTree = rootRoute.addChildren([
     adminCustomerDetailsRoute,
     adminDepartmentImportRoute,
     adminNotificationHistoryRoute,
+    adminAnnouncementsRoute,
     adminFieldSalesRoute,
     manageLeadsRoute,
     adminLeadsRoute,
@@ -1188,6 +1209,9 @@ const routeTree = rootRoute.addChildren([
     manageCustomerPaymentsRoute,
     adminSalesSummaryRoute,
   adminSalesAuditRoute,
+  adminTeamPerformanceRoute,
+  adminSalesDashboardRoute,
+  adminLeadAgentsRoute,
     adminBulkEmailRoute,
     salesSummaryAliasRoute,
     adminPlansRoute,

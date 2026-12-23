@@ -16,8 +16,14 @@ export interface SalesAuditRow {
   submittedBy: string
   status: AuditStatus
   score?: number | null
+  /** Percent of the company information the customer needed that they were told. */
+  coverage?: number | null
   mistakeCount: number
   errorMessage?: string | null
+  /** Written down from a phone recording, not pasted by the agent. */
+  fromRecording?: boolean
+  /** A meeting, not a phone call. */
+  meeting?: boolean
   createdAt: string
   analyzedAt?: string | null
 }
@@ -31,14 +37,49 @@ export interface SalesAuditCheck {
   suggestion?: string | null
 }
 
+/** One fact about the company or its packages, and what the agent should say about it. */
+export interface SalesAuditTopic {
+  topic: string
+  result: 'TOLD' | 'PARTIAL' | 'WRONG' | 'NOT_TOLD'
+  said?: string | null
+  shouldSay?: string | null
+}
+
+export interface AuditPoint {
+  title: string
+  count: number
+  /** What to say instead; only for mistakes. */
+  advice?: string | null
+}
+
+/** The audited calls and meetings of one person. */
+export interface AuditPoints {
+  agentEmail: string
+  agentName?: string | null
+  calls: number
+  meetings: number
+  score?: number | null
+  callScore?: number | null
+  meetingScore?: number | null
+  coverage?: number | null
+  mistakes: number
+  /** Mails about mistakes. */
+  warnings: number
+  good: AuditPoint[]
+  bad: AuditPoint[]
+}
+
 export interface SalesAuditDetail {
   audit: SalesAuditRow
   transcript: string
+  transcriptEnglish?: string | null
   analysis?: {
     summary?: string | null
     strengths: string[]
     improvements: string[]
     checks: SalesAuditCheck[]
+    /** Missing in older audits. */
+    topics?: SalesAuditTopic[] | null
   } | null
 }
 
@@ -56,6 +97,9 @@ export interface SalesAuditAgent {
 export interface SalesAuditAlert {
   id: number
   auditId: number
+  /** LEAD: many mistakes in the call and meeting of one lead. */
+  kind: 'REPEATED' | 'LEAD'
+  leadName?: string | null
   ruleTitle: string
   agentEmail: string
   agentName?: string | null
@@ -82,6 +126,40 @@ export interface SalesAuditSettings {
   founderEmails?: string | null
   repeatLimit: number
   windowDays: number
+  /** The same mistake on so many different days is reported too. */
+  repeatDays: number
+  /** More mistakes than this in the call and meeting of one lead are reported. */
+  leadMistakeLimit: number
+  coachingEnabled: boolean
+  /** Hour of the day in India, 0-23. */
+  coachingHour: number
+}
+
+export interface SalesAuditProblem {
+  kind: 'RECORDING' | 'AUDIT'
+  id: number
+  leadName?: string | null
+  agentEmail: string
+  message?: string | null
+  /** It will be tried again without anyone doing anything. */
+  retrying: boolean
+  createdAt: string
+}
+
+export interface SalesAuditHealth {
+  recordingsEnabled: boolean
+  speechServiceSet: boolean
+  minSeconds: number
+  dailyLimit: number
+  usedToday: number
+  days: number
+  recordings: Record<string, number>
+  audits: Record<string, number>
+  lastTranscriptAt?: string | null
+  lastAuditAt?: string | null
+  coachingSentToday: number
+  coachingFailedToday: number
+  problems: SalesAuditProblem[]
 }
 
 export interface PageOf<T> {
@@ -103,8 +181,15 @@ async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T>
 export const isAuditRunning = (audit?: Pick<SalesAuditRow, 'status'> | null) =>
   audit?.status === 'PENDING' || audit?.status === 'PROCESSING'
 
-export const submitTranscript = (leadId: string, transcript: string) =>
-  call<SalesAuditRow>(`/leads/${encodeURIComponent(leadId)}/transcripts`, 'POST', { transcript })
+export const submitTranscript = (leadId: string, transcript: string, meeting: boolean) =>
+  call<SalesAuditRow>(`/leads/${encodeURIComponent(leadId)}/transcripts`, 'POST', { transcript, meeting })
+
+/** The text of a voice recording. It is not saved: read it first, then submit it. */
+export async function writeDownVoice(leadId: string, file: File): Promise<string> {
+  const body = new FormData()
+  body.append('file', file)
+  return (await authedApiRequest<{ data: string }>(`${BASE}/leads/${encodeURIComponent(leadId)}/voice`, { method: 'POST', body })).data
+}
 
 export const fetchLeadAudits = (leadId: string) =>
   call<SalesAuditRow[]>(`/leads/${encodeURIComponent(leadId)}`)
@@ -121,6 +206,23 @@ export const fetchAudits = (params: { agent?: string; page: number; size?: numbe
 export const fetchAudit = (id: number) => call<SalesAuditDetail>(`/audits/${id}`)
 
 export const retryAudit = (id: number) => call<SalesAuditRow>(`/audits/${id}/retry`, 'POST')
+
+/** The English text, or null while it is still being made: ask again after a few seconds. */
+export const translateAudit = (id: number) => call<string | null>(`/audits/${id}/translate`, 'POST')
+
+/** `ai`: its key is set. `phoneCalls`: recorded calls become text by themselves. `voice`: a voice file can become text. */
+export const fetchAuditSetup = () => call<{ ai: boolean; phoneCalls: boolean; voice: boolean }>('/setup')
+
+export function fetchAuditPoints({ from, to }: { from?: string; to?: string }) {
+  const query = new URLSearchParams()
+  if (from) query.set('from', from)
+  if (to) query.set('to', to)
+  return call<AuditPoints[]>(`/points?${query}`)
+}
+
+export const fetchAuditHealth = () => call<SalesAuditHealth>('/health')
+
+export const retryRecording = (id: number) => call<null>(`/recordings/${id}/retry`, 'POST')
 
 /** Admin only: the agent can then add a new transcript to the lead. */
 export const removeAudit = (id: number) => call<null>(`/audits/${id}`, 'DELETE')

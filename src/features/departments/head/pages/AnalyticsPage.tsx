@@ -126,17 +126,6 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
             />
           </div>
         </div>
-
-        <div className="meeting-actions">
-          <button
-            type="button"
-            className="meeting-action-btn"
-            onClick={handleRefresh}
-            title="Refresh analytics"
-          >
-            ↻ Refresh
-          </button>
-        </div>
       </motion.div>
 
       {/* ── Content ── */}

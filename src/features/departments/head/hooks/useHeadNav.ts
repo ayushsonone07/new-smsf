@@ -20,7 +20,8 @@ import {
   resolveDeptFromPath,
 } from '../utils/routeUtils'
 import { SCREEN_REGISTRY } from '../config/screenRegistry'
-import { isFieldSalesDepartment } from '../../../../utils/departmentFamilies'
+import { isFieldSalesDepartment, isSalesFamilyDepartment } from '../../../../utils/departmentFamilies'
+import { salesMenu, withSalesScreens } from '../../../sales/salesNav'
 import {
   buildFieldTrackingFeature,
   FIELD_TRACKING_SLUG,
@@ -238,6 +239,7 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
   })
 
   const isFieldSales = !isGoogle && !isOnboarding && isFieldSalesDepartment(effectiveDeptType)
+  const isSales = !isGoogle && !isOnboarding && isSalesFamilyDepartment(effectiveDeptType)
 
   const baseFeatures = useMemo<FeaturePermission[]>(() => {
     if (isGoogle) {
@@ -566,6 +568,7 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
   // named `field_sales/field-tracking` is mapped onto the same screen; when no DB
   // route exists the built-in entry is appended unless the admin disabled it.
   const features = useMemo<FeaturePermission[]>(() => {
+    if (isSales && !isFieldSales) return withSalesScreens(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled)
     if (!isFieldSales) return baseFeatures
     let hasFieldTracking = false
     const mapped = baseFeatures.map((feature) => {
@@ -580,8 +583,8 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
     if (!hasFieldTracking && routePerms.isRouteEnabled(FIELD_TRACKING_SLUG)) {
       mapped.push(buildFieldTrackingFeature(departmentId, mapped.length))
     }
-    return mapped
-  }, [baseFeatures, isFieldSales, routePerms, departmentId])
+    return withSalesScreens(mapped, departmentId, isUser, routePerms.isMasterDisabled)
+  }, [baseFeatures, isFieldSales, isSales, isUser, routePerms, departmentId])
 
   const items = useMemo<HeadNavItem[]>(() => {
     if (isGoogle) {
@@ -615,7 +618,7 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
         }))
     }
 
-    return features
+    const menu = features
       .filter((feature) => feature.slug !== 'fetch-rc')
       .map((feature) => ({
         key: feature.slug,
@@ -625,7 +628,8 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
           ? buildOnboardingRoute(feature.slug, role)
           : buildDepartmentRoute(feature.slug, effectiveDeptType, role),
       }))
-  }, [isGoogle, isUser, isAutowebsion, features, basePath, isOnboarding, role, routePerms, effectiveDeptType])
+    return isSales ? salesMenu(menu, isUser) : menu
+  }, [isSales, isGoogle, isUser, isAutowebsion, features, basePath, isOnboarding, role, routePerms, effectiveDeptType])
 
   const PROFILE_MENU_SCREENS: Record<
     string,

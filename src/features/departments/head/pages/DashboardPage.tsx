@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
+import { isSalesFamilyDepartment } from '../../../../utils/departmentFamilies'
+import { lazy, useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { DashboardHeader } from '../../../../components/head/dashboard/DashboardHeader'
 import { OnboardingTrend } from '../../../../components/head/dashboard/OnboardingTrend'
@@ -95,6 +96,8 @@ function departmentLabel(departmentType: string): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase()) + ' Department'
 }
 
+const SalesDashboardPage = lazy(async () => ({ default: (await import('../../../sales/pipeline')).SalesDashboardPage }))
+
 const AUTOWEBSION_HEAD_TABS = [
   { key: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
   { key: 'AUTOMATION_DEPARTMENT', label: 'Automation' },
@@ -144,6 +147,10 @@ export function DashboardPage() {
       window.location.pathname.includes('automation')
     ))
   )
+
+  if (isSalesFamilyDepartment(rawDepartment)) {
+    return <SalesDashboardPage />
+  }
 
   if (session?.user.role === 'USER') {
     return <UserDashboardPage />

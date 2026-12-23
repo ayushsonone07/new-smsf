@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   X,
   Crown,
@@ -15,6 +16,7 @@ import {
   DollarSign,
 } from 'lucide-react'
 import { generateLeadPaymentLink, type LeadInfo } from '../../../api/leads.api'
+import { fetchGatewayChoices, type GatewayId } from '../../../api/payment-gateways.api'
 import payULogo from '../../../assets/payU.png'
 import easebuzzLogo from '../../../assets/easebuzz.webp'
 
@@ -66,7 +68,7 @@ const PACKAGE_PLANS: Record<string, PackagePlan> = {
 }
 
 interface GatewayItem {
-  id: 'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE'
+  id: GatewayId
   name: string
   description: string
   logoUrl?: string
@@ -135,8 +137,17 @@ export const GeneratePaymentModal: React.FC<GeneratePaymentModalProps> = ({
   const [customInputAmount, setCustomInputAmount] = useState<string>('')
 
   // Gateway selection
-  const [selectedGateway, setSelectedGateway] = useState<'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE'>('RAZORPAY')
+  const [selectedGateway, setSelectedGateway] = useState<GatewayId>('RAZORPAY')
   const [expandedGateway, setExpandedGateway] = useState<string | null>('RAZORPAY')
+
+  const { data: choices } = useQuery({
+    queryKey: ['payment-gateways', 'choices'],
+    queryFn: fetchGatewayChoices,
+    enabled: isOpen,
+  })
+  // Until the answer is here, or if it does not come, every gateway can be tried: the server decides.
+  const choiceOf = (id: GatewayId) => choices?.find((choice) => choice.id === id)
+  const isReady = (id: GatewayId) => !choices || Boolean(choiceOf(id)?.ready)
 
   // Summary options
   const [includeGST, setIncludeGST] = useState<boolean>(true)
@@ -202,12 +213,13 @@ export const GeneratePaymentModal: React.FC<GeneratePaymentModalProps> = ({
     setError(null)
   }
 
-  const handleGatewayCardClick = (gwId: 'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE') => {
+  const handleGatewayCardClick = (gwId: GatewayId) => {
+    if (!isReady(gwId)) return
     setSelectedGateway(gwId)
     setExpandedGateway(expandedGateway === gwId ? null : gwId)
   }
 
-  const handleProceedToSummary = (gwId?: 'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE') => {
+  const handleProceedToSummary = (gwId?: GatewayId) => {
     if (gwId) setSelectedGateway(gwId)
     setStep('summary')
     setError(null)
@@ -236,7 +248,7 @@ export const GeneratePaymentModal: React.FC<GeneratePaymentModalProps> = ({
 
     setLoading(true)
     try {
-      const res = await generateLeadPaymentLink({
+      const res = await generateLeadPaymentLink(selectedGateway, {
         leadId: lead.leadId,
         amount: totalAmount,
         customerName: lead.ownerName || lead.businessName || 'Customer',
@@ -439,15 +451,17 @@ export const GeneratePaymentModal: React.FC<GeneratePaymentModalProps> = ({
             {/* Gateway Stacked Options */}
             <div className="space-y-3 mb-6">
               {GATEWAYS.map((gw) => {
-                const isSelected = selectedGateway === gw.id
-                const isExpanded = expandedGateway === gw.id
+                const ready = isReady(gw.id)
+                const isSelected = ready && selectedGateway === gw.id
+                const isExpanded = ready && expandedGateway === gw.id
                 const Icon = gw.icon
 
                 return (
                   <div
                     key={gw.id}
                     onClick={() => handleGatewayCardClick(gw.id)}
-                    className={`rounded-2xl border-2 transition-all duration-200 p-3.5 cursor-pointer bg-white ${
+                    aria-disabled={!ready}
+                    className={`rounded-2xl border-2 transition-all duration-200 p-3.5 bg-white ${ready ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'} ${
                       gw.borderColor
                     } ${gw.hoverBorder} ${
                       isSelected ? 'ring-2 ring-blue-500/30 shadow-sm' : 'hover:shadow-xs'
@@ -469,7 +483,17 @@ export const GeneratePaymentModal: React.FC<GeneratePaymentModalProps> = ({
                         )}
                         <h3 className={`text-sm font-bold ${gw.color} flex items-center gap-2`}>
                           <span>{gw.name}</span>
-                          {gw.recommended && (
+                          {!ready && (
+                            <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-semibold">
+                              Not set up
+                            </span>
+                          )}
+                          {ready && choiceOf(gw.id)?.test && (
+                            <span className="text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-semibold">
+                              Test mode
+                            </span>
+                          )}
+                          {ready && gw.recommended && (
                             <span className="text-[11px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-semibold">
                               Recommended
                             </span>

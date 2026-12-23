@@ -50,6 +50,30 @@ export interface AttendanceResult {
   }>
 }
 
+export interface OldSheetResult {
+  saved: boolean
+  totalRows: number
+  added: number
+  updated: number
+  same: number
+  /** Changed in TaskCRM since the last import, so the sheet does not overwrite them. */
+  changedHere: number
+  alreadyThere: number
+  rejected: number
+  /** Of the whole file, to compare with the sheet. */
+  sales: number
+  revenue: number
+  agents: Array<{
+    name: string
+    email?: string | null
+    matchedName?: string | null
+    leads: number
+    open: number
+    sales: number
+  }>
+  issues: LeadImportIssue[]
+}
+
 export interface LeadAgent {
   email: string
   name?: string | null
@@ -64,7 +88,7 @@ export interface LeadAgent {
 
 export interface LeadImportLog {
   id: number
-  kind: 'LEADS' | 'ATTENDANCE'
+  kind: 'LEADS' | 'ATTENDANCE' | 'OLD_SHEET'
   fileName?: string | null
   uploadedBy: string
   totalRows: number
@@ -98,6 +122,17 @@ export const importAttendance = (
   options: { funnelType?: string; webinarMinutes?: string },
   preview: boolean,
 ) => request<AttendanceResult>('/attendance', { method: 'POST', body: form(file, { ...options, preview }) })
+
+/** `agents`: name in the sheet to the email of the agent who takes over the leads. */
+export const importOldSheet = (
+  file: File,
+  options: { funnelType?: string; agents: Record<string, string> },
+  preview: boolean,
+) =>
+  request<OldSheetResult>('/old-sheet', {
+    method: 'POST',
+    body: form(file, { funnelType: options.funnelType, agents: JSON.stringify(options.agents), preview }),
+  })
 
 export const fetchLeadChoices = () => request<{ cities: string[]; leadGroups: string[] }>('/choices')
 

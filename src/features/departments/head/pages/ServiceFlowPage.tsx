@@ -306,31 +306,6 @@ export function ServiceFlowPage(_props?: { feature?: FeaturePermission }) {
             <Icon name="plus" size={15} strokeWidth={2.5} />
             <span>Add Service Flow</span>
           </button>
-          <button
-            type="button"
-            className="meeting-action-btn"
-            onClick={handleRefresh}
-            title="Refresh service flows"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              height: 38,
-              padding: '0 14px',
-              borderRadius: 8,
-              fontSize: 13,
-              fontWeight: 500,
-              cursor: 'pointer',
-              border: '1px solid #cfd9e6',
-              background: '#ffffff',
-              color: '#3d4b5f',
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Icon name="refresh" size={14} strokeWidth={2} />
-            <span>Refresh</span>
-          </button>
         </div>
       </motion.div>
 

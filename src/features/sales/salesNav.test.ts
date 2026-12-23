@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import type { HeadNavItem } from '../departments/head/types/head.types'
+import { salesMenu, withSalesScreens } from './salesNav'
+
+const item = (key: string, label = key): HeadNavItem => ({ key, label, icon: 'grid', to: `/${key}` })
+const slugs = (isUser: boolean, off: string[] = []) => withSalesScreens([], '1', isUser, (slug) => off.includes(slug)).map((feature) => feature.slug)
+
+describe('sales menu', () => {
+  it('gives head and agent their own pages', () => {
+    expect(slugs(false)).toContain('team-performance')
+    expect(slugs(false)).toEqual(expect.arrayContaining(['sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']))
+    expect(slugs(false)).not.toContain('my-target')
+    expect(slugs(true)).not.toContain('lead-agents')
+    expect(slugs(false)).not.toContain('sales-analytics')
+    expect(slugs(true)).toEqual(['airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'my-target'])
+  })
+
+  it('leaves out a page the admin turned off', () => {
+    expect(slugs(false, ['ai-audit'])).not.toContain('ai-audit')
+  })
+
+  it('keeps the pages the admin added and orders them in groups', () => {
+    const menu = salesMenu([item('history'), item('sales-reports'), item('users'), item('manage-leads'), item('dashboard'), item('analytics')], false)
+    expect(menu.map(({ key, label, group }) => [key, label, group])).toEqual([
+      ['dashboard', 'dashboard', undefined], ['manage-leads', 'All leads', undefined], ['sales-reports', 'sales-reports', 'Team and reports'],
+      ['history', 'history', 'Daily work'], ['users', 'Sales team', 'Manage'],
+    ])
+  })
+})

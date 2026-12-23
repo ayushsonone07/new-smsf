@@ -4,7 +4,6 @@ import { Button } from '../../../../components/ui/Button'
 import { Pill } from '../../../../components/ui/Pill'
 import { ConfirmDialog } from '../../../../components/ui/ConfirmDialog'
 import { Modal } from '../../../../components/ui/Modal'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { SearchBar } from '../../../../components/head/shared/SearchBar'
 import { SectionCard } from '../../../../components/head/shared/SectionCard'
 import { LearningButton } from '../../../../components/head/shared/LearningButton'
@@ -471,11 +470,6 @@ export function DepartmentUsersPage() {
 
   const users = isAutowebsionDept ? autowebUsersList : apiUsersList
 
-  // Reloads only the visible users list (and its tab counts for Autowebsion).
-  const handleRefreshUsers = () =>
-    isAutowebsionDept
-      ? Promise.all([autowebUsersQuery.refetch(), autowebTabCountsQuery.refetch()])
-      : departmentUsersQuery.refetch()
   const isUsersRefreshing = isAutowebsionDept
     ? autowebUsersQuery.isFetching || autowebTabCountsQuery.isFetching
     : departmentUsersQuery.isFetching
@@ -1003,12 +997,6 @@ export function DepartmentUsersPage() {
             <Pill tone="success" size="sm">
               {presentToday} present today
             </Pill>
-
-            <RefreshButton
-              onRefresh={handleRefreshUsers}
-              isRefreshing={isUsersRefreshing}
-              label="users"
-            />
           </>
         }
         hint="Attendance & achievement · this month"

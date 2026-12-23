@@ -127,8 +127,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1 1 260px;
-  min-width: 0;
+  flex: 1 1 170px;
+  max-width: 280px;
+  min-width: 140px;
   height: var(--cl-control-h);
   padding: 0 14px;
   border: 1px solid #bcd2fb;
@@ -572,8 +573,8 @@
 }
 
 .cl-copy-button--copied {
-  color: #0e7490;
-  background: #e6f4f7;
+  color: #16a34a;
+  background: #f0fdf4;
 }
 
 .cl-copy-feedback {
@@ -754,13 +755,13 @@
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
-  color: #0e7490;
+  color: #16a34a;
   flex-shrink: 0;
   transition: background 0.12s;
 }
 
 .cl-call-icon:hover {
-  background: #e6f4f7;
+  background: #f0fdf4;
 }
 
 .cl-contact-pill {
@@ -776,8 +777,8 @@
 }
 
 .cl-contact-pill--connected {
-  background: #e6f4f7;
-  color: #0e7490;
+  background: #f0fdf4;
+  color: #16a34a;
 }
 
 .cl-contact-pill--not-answered {
@@ -792,7 +793,7 @@
   flex-shrink: 0;
 }
 
-.cl-contact-dot--connected   { background: #0e7490; }
+.cl-contact-dot--connected   { background: #16a34a; }
 .cl-contact-dot--not-answered { background: #4338ca; }
 
 /* ── Status dropdown ──────────────────────────────────────── */
@@ -874,8 +875,8 @@
 
 .cl-toast--success {
   border-color: #6fc0d1;
-  background: #e6f4f7;
-  color: #155e75;
+  background: #f0fdf4;
+  color: #15803d;
 }
 
 .cl-toast--error {
@@ -995,12 +996,12 @@
 }
 
 .cl-status-opt--ready {
-  color: #155e75;
-  background: #e6f4f7;
+  color: #15803d;
+  background: #f0fdf4;
 }
 
 .cl-status-opt--ready:hover {
-  background: #cfe9ef;
+  background: #dcfce7;
 }
 
 /* ── Assign To ────────────────────────────────────────────── */
@@ -1577,9 +1578,9 @@
 }
 
 .cl-drawer__spill--status.cl-drawer__spill--completed {
-  border: 1px solid #a5d8e3;
-  background: #cfe9ef;
-  color: #155e75;
+  border: 1px solid #86efac;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .cl-drawer__spill--info {
@@ -2053,9 +2054,9 @@
 }
 
 .cl-drawer__service-pill--completed {
-  border: 1px solid #a5d8e3;
-  background: #e6f4f7;
-  color: #155e75;
+  border: 1px solid #86efac;
+  background: #f0fdf4;
+  color: #15803d;
 }
 
 .cl-drawer__service-pill--unavailable {
@@ -2088,8 +2089,8 @@
 }
 
 .cl-drawer__form-badge.is-submitted {
-  background: #cfe9ef;
-  color: #155e75;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .cl-drawer__form-rows {
@@ -2279,7 +2280,7 @@
 }
 
 .cl-drawer__progress-card .cl-drawer__card-head strong:last-child {
-  color: #155e75;
+  color: #15803d;
 }
 
 .cl-drawer__progress-track {
@@ -2293,7 +2294,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #0e7490;
+  background: #16a34a;
   transition: width 0.2s ease;
 }
 
@@ -2547,12 +2548,12 @@
 }
 
 .cl-drawer__timeline-item.is-completed .cl-drawer__timeline-icon {
-  background: #cfe9ef;
-  color: #0e7490;
+  background: #dcfce7;
+  color: #16a34a;
 }
 
 .cl-drawer__timeline-item.is-completed strong {
-  color: #155e75;
+  color: #15803d;
 }
 
 .cl-drawer__timeline-item.is-call .cl-drawer__timeline-icon {
@@ -2643,7 +2644,7 @@
 }
 
 .cl-drawer__stat:nth-child(1) .cl-drawer__stat-label {
-  color: #0e7490;
+  color: #16a34a;
 }
 
 .cl-drawer__stat:nth-child(3) .cl-drawer__stat-label {
@@ -2656,7 +2657,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 16px;
+  gap: 10px;
   width: 100%;
 }
 
@@ -2666,7 +2667,7 @@
   gap: 8px;
   flex-shrink: 0;
   height: var(--cl-control-h);
-  padding: 0 18px;
+  padding: 0 14px;
   border: 1px solid #bcd2fb;
   border-radius: 12px;
   background: #eaf1fe;
@@ -2734,7 +2735,7 @@
 }
 
 .cl-range__title--green {
-  color: #0e7490;
+  color: #16a34a;
 }
 
 .cl-range__reset {
@@ -3432,13 +3433,13 @@
 /* Specific Sub-Service / SOP Badge status classes */
 .cl-service-type-badge.cl-service-pill--completed,
 .cl-service-pill--completed {
-  background: #e6f4f7 !important;
-  border: 1px solid #a5d8e3 !important;
-  color: #155e75 !important;
+  background: #f0fdf4 !important;
+  border: 1px solid #86efac !important;
+  color: #15803d !important;
 }
 .cl-service-type-badge.cl-service-pill--completed:hover,
 .cl-service-pill--completed:hover {
-  background: #cfe9ef !important;
+  background: #dcfce7 !important;
   border-color: #6fc0d1 !important;
   color: #134e5e !important;
 }
@@ -3484,12 +3485,12 @@
 
 /* Draft Pill Styles */
 .cl-draft-pill--sent {
-  background: #e6f4f7 !important;
-  border: 1px solid #a5d8e3 !important;
-  color: #155e75 !important;
+  background: #f0fdf4 !important;
+  border: 1px solid #86efac !important;
+  color: #15803d !important;
 }
 .cl-draft-pill--sent:hover {
-  background: #cfe9ef !important;
+  background: #dcfce7 !important;
   border-color: #6fc0d1 !important;
   color: #134e5e !important;
 }
@@ -3509,7 +3510,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #0e7490;
+  background: #16a34a;
 }
 
 /* ── Google Info Pill ─────────────────────────────────────── */
@@ -3563,9 +3564,9 @@
 }
 
 .cl-drawer__remarks-summary-pill--onboarding {
-  background: #e6f4f7;
-  color: #155e75;
-  border: 1px solid #a5d8e3;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #86efac;
 }
 
 .cl-drawer__remark-section {
@@ -3659,8 +3660,8 @@
   align-items: center;
   padding: 2px 9px;
   border-radius: 9999px;
-  background: #e6f4f7;
-  border: 1px solid #a5d8e3;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
   color: #134e5e;
   font-size: 11.5px;
   font-weight: 700;
@@ -3735,7 +3736,7 @@
 }
 
 .cl-sf-dot--completed {
-  background: #0e7490;
+  background: #16a34a;
 }
 
 .cl-sf-dot--progress {
@@ -3815,9 +3816,9 @@
 }
 
 .cl-sf-badge--completed {
-  background: #e6f4f7;
-  border: 1px solid #a5d8e3;
-  color: #155e75;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #15803d;
 }
 
 .cl-sf-badge--progress {
@@ -4299,9 +4300,9 @@
   border: 1px solid #fecaca;
 }
 .cl-drawer__bill-notice--success {
-  background: #e6f4f7;
-  color: #155e75;
-  border: 1px solid #a5d8e3;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #86efac;
 }
 
 .cl-drawer__bill-progress {
@@ -4492,7 +4493,7 @@
 }
 
 .cl-drawer__export-menu-icon--excel {
-  background: #e6f4f7;
+  background: #f0fdf4;
 }
 
 .cl-drawer__export-menu-icon--pdf {

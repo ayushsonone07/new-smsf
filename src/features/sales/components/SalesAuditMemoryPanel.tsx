@@ -180,12 +180,16 @@ function MemoryList({
   )
 }
 
-function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
+function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
   const queryClient = useQueryClient()
   const [form, setForm] = useState({
     founderEmails: initial.founderEmails ?? '',
     repeatLimit: String(initial.repeatLimit),
     windowDays: String(initial.windowDays),
+    repeatDays: String(initial.repeatDays),
+    leadMistakeLimit: String(initial.leadMistakeLimit),
+    coachingEnabled: initial.coachingEnabled,
+    coachingHour: initial.coachingHour,
   })
   const save = useMutation({
     mutationFn: () =>
@@ -193,6 +197,10 @@ function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
         founderEmails: form.founderEmails,
         repeatLimit: Number(form.repeatLimit),
         windowDays: Number(form.windowDays),
+        repeatDays: Number(form.repeatDays),
+        leadMistakeLimit: Number(form.leadMistakeLimit),
+        coachingEnabled: form.coachingEnabled,
+        coachingHour: form.coachingHour,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sales-audit', 'settings'] }),
   })
@@ -205,12 +213,12 @@ function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
       }}
       className="rounded-2xl border border-slate-200 bg-white p-4"
     >
-      <h3 className="text-sm font-bold text-slate-900">Repeated mistake email</h3>
+      <h3 className="text-sm font-bold text-slate-900">Mistake email</h3>
       <p className="mt-0.5 text-xs text-slate-500">
-        When an agent breaks the same rule this many times, the founder and the agent’s manager get an email with
-        the agent’s details.
+        The founder and the agent’s manager get an email when one lead’s call and meeting together have more mistakes
+        than the limit, or when an agent makes the same mistake on that many days or that many times. The agent sees it too.
       </p>
-      <div className="mt-3 grid gap-3 text-xs font-semibold text-slate-700 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
+      <div className="mt-3 grid gap-3 text-xs font-semibold text-slate-700 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr] lg:items-end">
         <label>
           Founder email
           <input
@@ -218,6 +226,30 @@ function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
             maxLength={500}
             onChange={(event) => setForm({ ...form, founderEmails: event.target.value })}
             placeholder="Separate more than one with a comma"
+            className={FIELD}
+          />
+        </label>
+        <label>
+          Mistakes on one lead, more than
+          <input
+            type="number"
+            min={1}
+            max={40}
+            required
+            value={form.leadMistakeLimit}
+            onChange={(event) => setForm({ ...form, leadMistakeLimit: event.target.value })}
+            className={FIELD}
+          />
+        </label>
+        <label>
+          Same mistake, days
+          <input
+            type="number"
+            min={2}
+            max={30}
+            required
+            value={form.repeatDays}
+            onChange={(event) => setForm({ ...form, repeatDays: event.target.value })}
             className={FIELD}
           />
         </label>
@@ -245,20 +277,49 @@ function AlertSettings({ initial }: { initial: SalesAuditSettings }) {
             className={FIELD}
           />
         </label>
-        <button type="submit" disabled={save.isPending} className={PRIMARY}>Save</button>
       </div>
       {!initial.founderEmails && (
         <p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">
           No founder email is set, so only the manager gets the email.
         </p>
       )}
+
+      <h3 className="mt-5 border-t border-slate-100 pt-4 text-sm font-bold text-slate-900">Daily coaching email</h3>
+      <p className="mt-0.5 text-xs text-slate-500">
+        Each agent gets one email a day about their own checked calls: the score, the mistakes to work on and what to
+        say instead. No checked calls, no email.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs font-semibold text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={form.coachingEnabled}
+            onChange={(event) => setForm({ ...form, coachingEnabled: event.target.checked })}
+            className="h-4 w-4"
+          />
+          Send it every day
+        </label>
+        <label className="flex items-center gap-2">
+          After
+          <select
+            value={form.coachingHour}
+            onChange={(event) => setForm({ ...form, coachingHour: Number(event.target.value) })}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-normal text-slate-800"
+          >
+            {Array.from({ length: 24 }, (_, hour) => (
+              <option key={hour} value={hour}>{`${hour % 12 || 12}:00 ${hour < 12 ? 'am' : 'pm'}`}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <button type="submit" disabled={save.isPending} className={`${PRIMARY} mt-4`}>Save</button>
       {save.error && <p role="alert" className="mt-2 text-xs text-rose-600">{(save.error as Error).message}</p>}
       {save.isSuccess && <p role="status" className="mt-2 text-xs text-emerald-700">Saved.</p>}
     </form>
   )
 }
 
-/** Admin only: what the AI knows, what it scores, and who is told about repeated mistakes. */
+/** Super admin only: what the AI knows, what it scores, and who is told about repeated mistakes. */
 export function SalesAuditMemoryPanel() {
   const memory = useQuery({ queryKey: ['sales-audit', 'memory'], queryFn: fetchAuditMemory })
   const settings = useQuery({ queryKey: ['sales-audit', 'settings'], queryFn: fetchAuditSettings })
@@ -274,17 +335,17 @@ export function SalesAuditMemoryPanel() {
   }
   return (
     <div className="space-y-4">
-      <AlertSettings initial={settings.data} />
+      <EmailSettings initial={settings.data} />
       <MemoryList
         kind="KNOWLEDGE"
         title="Knowledge"
-        hint="Facts the AI needs: package prices, offers, sales script, common questions."
+        hint="Facts the AI needs: company, packages, prices, offers, common questions. It checks how much of this the customer was told."
         items={memory.data.filter((item) => item.kind === 'KNOWLEDGE')}
       />
       <MemoryList
         kind="RULE"
         title="Rules"
-        hint="Every call is scored on each of these. A rule the agent breaks is a mistake."
+        hint="Every call and meeting is scored on each of these. A rule the agent breaks is a mistake."
         items={memory.data.filter((item) => item.kind === 'RULE')}
       />
     </div>

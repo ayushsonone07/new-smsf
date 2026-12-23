@@ -176,7 +176,8 @@ export function AirtelFilters({
   onCallType: (value: string) => void
   startDate?: Date
   endDate?: Date
-  onDates: (start?: Date, end?: Date) => void
+  /** Left out when the page has its own dates. */
+  onDates?: (start?: Date, end?: Date) => void
   onReset: () => void
 }) {
   return (
@@ -211,14 +212,16 @@ export function AirtelFilters({
         <option value="INBOUND">Inbound</option>
         <option value="OUTBOUND">Outbound</option>
       </select>
-      <div className="airtel-filters__dates">
-        <DepartmentDateRangePicker
-          startDate={startDate}
-          endDate={endDate}
-          onDateChange={(s, e) => onDates(s, e)}
-          onReset={() => onDates(undefined, undefined)}
-        />
-      </div>
+      {onDates && (
+        <div className="airtel-filters__dates">
+          <DepartmentDateRangePicker
+            startDate={startDate}
+            endDate={endDate}
+            onDateChange={(s, e) => onDates(s, e)}
+            onReset={() => onDates(undefined, undefined)}
+          />
+        </div>
+      )}
       <Button variant="ghost" size="md" leftIcon={<RotateCcw size={15} aria-hidden="true" />} onClick={onReset}>
         Reset
       </Button>

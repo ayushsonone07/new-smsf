@@ -78,17 +78,6 @@ export function MemberFlowPage(_props?: { feature?: FeaturePermission }) {
             placeholder="Search member by name or email..."
           />
         </div>
-
-        <div className="meeting-actions">
-          <button
-            type="button"
-            className="meeting-action-btn"
-            onClick={handleRefresh}
-            title="Refresh members performance"
-          >
-            ↻ Refresh
-          </button>
-        </div>
       </motion.div>
 
       {/* ── Content ── */}

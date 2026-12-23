@@ -33,6 +33,8 @@ import { ErrorState } from '../../../../components/ui/ErrorState'
 import { TablePagination } from '../../../../components/ui/TablePagination'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { CustomersListModal } from '../../../../components/head/customers-list/CustomersListModal'
+import { StatusDropdown } from '../../../../components/head/customers-list/StatusDropdown'
+import { ExportDropdownButton } from '../../../../components/head/customers-list/ExportDropdownButton'
 import { ServiceFlowModal } from '../../../../components/head/customers-list/ServiceFlowModal'
 import { AutomationDetailsModal } from '../../../../components/head/customers-list/AutomationDetailsModal'
 import { ServiceTagsModal } from '../../../../components/head/customers-list/ServiceTagsModal'
@@ -1431,6 +1433,34 @@ export function AutowebisionCustomersPage({
         }
         actionsSlot={
           <div className="flex items-center gap-2">
+            {isHead ||
+            session?.user?.role?.toUpperCase() === 'ADMIN' ||
+            session?.user?.role?.toUpperCase() === 'SUPERADMIN' ? (
+              <ExportDropdownButton
+                getRows={() =>
+                  displayedRows.map((customer) => {
+                    const isAuto = activeSubTab === 'AUTOMATION'
+                    const assignedName = isAuto
+                      ? customer.automationAssignedUserName || customer.assignedUserName || ''
+                      : customer.websiteAssignedUserName || customer.assignedUserName || ''
+                    return {
+                      Business: customer.businessName || '',
+                      'Contact Name': customer.ownerName || '',
+                      Email: customer.email || '',
+                      Phone: customer.phoneNumber || '',
+                      Service: isAuto ? 'Automation' : 'Website',
+                      Status: customer.mainStatus || '',
+                      'Assigned To': assignedName,
+                      Created: customer.createdAt ? String(customer.createdAt) : '',
+                      'Internal Remark': customer.internalRemark || '',
+                    }
+                  })
+                }
+                rowCount={displayedRows.length}
+                filename={activeSubTab === 'AUTOMATION' ? 'automation-customers' : 'website-customers'}
+                title={activeSubTab === 'AUTOMATION' ? 'Automation Customers' : 'Website Customers'}
+              />
+            ) : null}
             {activeSubTab !== 'WEBSITE' ? (
               <button
                 type="button"
@@ -1605,20 +1635,11 @@ export function AutowebisionCustomersPage({
                           <span>Waiting for details submission</span>
                         </button>
                       ) : canEditStatus && !isCompleted ? (
-                        <div className="relative inline-flex items-center">
-                          <Icon size={11} className={`absolute left-2.5 pointer-events-none ${getStatusIconColor(status)}`} />
-                          <select
-                            className={`cl-status-btn ${getClStatusClass(status)} pl-6 pr-6 cursor-pointer appearance-none`}
-                            value={status}
-                            disabled={updatingStatusId === customerId}
-                            onChange={(e) => handleStatusChange(customer, e.target.value, serviceType)}
-                          >
-                            <option value="PENDING">Pending</option>
-                            <option value="IN_PROGRESS">In Progress</option>
-                            <option value="COMPLETED">Completed</option>
-                          </select>
-                          <ChevronsUpDown size={10} className="absolute right-2 pointer-events-none opacity-60" />
-                        </div>
+                        <StatusDropdown
+                          value={status}
+                          disabled={updatingStatusId === customerId}
+                          onChange={(nextStatus) => handleStatusChange(customer, nextStatus, serviceType)}
+                        />
                       ) : (
                         <div
                           className={`cl-status-btn ${getClStatusClass(status)} cl-status-btn--locked select-none`}
