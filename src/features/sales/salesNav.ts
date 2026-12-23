@@ -18,7 +18,6 @@ const ACCOUNT = 'My account'
 const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'team-performance', label: 'Team performance', icon: 'perf', group: TEAM },
   { slug: 'ai-audit', label: 'AI audit', icon: 'bot', group: TEAM },
-  { slug: 'sales-analytics', label: 'Analytics', icon: 'bar', group: TEAM },
   { slug: 'sales-reports', label: 'Reports', icon: 'book', group: TEAM },
   { slug: 'airtel-calls', label: 'Calls', icon: 'phone', group: WORK },
   { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
@@ -29,13 +28,14 @@ const HEAD_SCREENS: SalesScreen[] = [
 const AGENT_SCREENS: SalesScreen[] = [
   { slug: 'airtel-calls', label: 'My calls', icon: 'phone', group: WORK },
   { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
+  { slug: 'ai-audit', label: 'My audit', icon: 'bot', group: ACCOUNT },
   { slug: 'my-target', label: 'Target', icon: 'trend', group: ACCOUNT },
 ]
 
-export const SALES_SCREENS = ['team-performance', 'ai-audit', 'sales-analytics', 'sales-reports', 'sales-meetings', 'sales-setup', 'my-target']
+export const SALES_SCREENS = ['team-performance', 'ai-audit', 'sales-reports', 'sales-meetings', 'sales-setup', 'my-target']
 
 /** Older pages whose numbers are now on the sales pages. Their address still works. */
-const REPLACED = ['analytics', 'member-performance']
+const REPLACED = ['analytics', 'sales-analytics', 'member-performance']
 
 const LEADS = ['manage-leads', 'leads', 'sales-leads']
 

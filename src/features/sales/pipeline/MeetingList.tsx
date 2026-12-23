@@ -6,12 +6,14 @@ import { formatDue } from '../utils/myLeads'
 import type { Dates, PipelineFilter } from '../utils/pipeline'
 import { Badge, Card, Empty, StatusBadge, Waiting } from './parts'
 
+const SHOWN = 6
+
 export const meetingName = (meeting: SalesMeeting) => meeting.business || meeting.name || meeting.contact || 'Lead'
 
-export function useMeetings(dates: Dates, ready: boolean, filter: Pick<PipelineFilter, 'office' | 'agent'>) {
+export function useMeetings(dates: Dates, ready: boolean, filter: Pick<PipelineFilter, 'office' | 'agent'>, size?: number) {
   return useQuery({
-    queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.agent],
-    queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, agent: filter.agent }),
+    queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.agent, size],
+    queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, agent: filter.agent, size }),
     enabled: ready,
   })
 }
@@ -24,18 +26,18 @@ export function MeetingList({ dates, ready, filter, onAll, className }: {
   onAll: () => void
   className?: string
 }) {
-  const { data, error, refetch } = useMeetings(dates, ready, filter)
+  const { data, error, refetch } = useMeetings(dates, ready, filter, SHOWN)
   const rows = data
     ? [
         ...data.comingUp.slice(0, 3).map((meeting) => ({ meeting, badge: <Badge tone="blue">Coming up</Badge>, next: true })),
         ...data.waiting.slice(0, 3).map((meeting) => ({ meeting, badge: <Badge tone="red">No result</Badge>, next: true })),
         ...data.done.map((meeting) => ({ meeting, badge: meeting.result ? <StatusBadge status={meeting.result} /> : null, next: false })),
-      ].slice(0, 6)
+      ].slice(0, SHOWN)
     : []
   return (
     <Card
       title="Meetings"
-      note={data && `${fmt(data.doneTotal)} done, ${fmt(data.comingUp.length)} coming up, ${fmt(data.waiting.length)} without a result`}
+      note={data && `${fmt(data.doneTotal)} done, ${fmt(data.comingUpTotal)} coming up, ${fmt(data.waitingTotal)} without a result`}
       className={className}
     >
       {!data ? <Waiting error={error} onRetry={() => void refetch()} />

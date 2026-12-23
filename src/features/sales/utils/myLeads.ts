@@ -1,3 +1,4 @@
+import type { LeadStatusSetting } from '../../../api/lead-statuses.api'
 import type { MyLead, MyLeadsList, MyLeadStatus } from '../../../api/my-leads.api'
 
 export const STATUS_LABEL: Record<MyLeadStatus, string> = {
@@ -23,6 +24,25 @@ export const LISTS: Array<{ id: MyLeadsList; label: string }> = [
   { id: 'NOT_INTERESTED', label: STATUS_LABEL.NOT_INTERESTED },
   { id: 'ALL', label: 'All' },
 ]
+
+const turnedOff = new Set<string>()
+
+/** Takes over the names, the order and the use of the statuses that the super admin has set. */
+export function applyStatuses(rows: LeadStatusSetting[]) {
+  const labels: Partial<Record<MyLeadStatus, string>> = STATUS_LABEL
+  turnedOff.clear()
+  rows.forEach(({ status, label, active }) => {
+    if (!(status in labels)) return
+    delete labels[status] // added again below, so that the order is the new one
+    labels[status] = label
+    if (!active) turnedOff.add(status)
+  })
+  LISTS.forEach((list) => { list.label = labels[list.id as MyLeadStatus] ?? list.label })
+}
+
+/** The statuses that can be chosen; the one the lead has now is always there. */
+export const statusChoices = (current?: string | null) =>
+  Object.entries(STATUS_LABEL).filter(([status]) => status === current || !turnedOff.has(status))
 
 export const statusLabel = (status?: string | null) =>
   status ? (STATUS_LABEL[status as MyLeadStatus] ?? status.replace(/_/g, ' ').toLowerCase()) : ''

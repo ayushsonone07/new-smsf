@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { FileSpreadsheet, Loader2 } from 'lucide-react'
+import { Download, FileSpreadsheet, Loader2 } from 'lucide-react'
 import {
   fetchLeadChoices,
   importAttendance,
@@ -11,7 +11,7 @@ import {
 } from '../../../api/lead-import.api'
 import type { AssignableUser } from '../../../api/leads.api'
 import { INPUT, LINK, PLAIN, PRIMARY } from '../utils/formStyles'
-import { downloadCsv, plural, SAMPLE_LEADS } from '../utils/leadImport'
+import { downloadCsv, LEAD_SHEET, plural } from '../utils/leadImport'
 import { AuditDialog } from './AuditDialog'
 import { Field, Numbers, Rows } from './ImportParts'
 
@@ -73,8 +73,8 @@ function LeadsOutcome({ result }: { result: LeadImportResult }) {
       )}
       <Rows
         title="Rows that are not added"
-        head={['Row', 'Name', 'Phone', 'Reason']}
-        rows={result.issues.map((issue) => [issue.row, issue.name, issue.phone, issue.reason])}
+        head={['Row', 'Lead_Name', 'Phone_Number', 'Dup_Check', 'Result']}
+        rows={result.issues.map((issue) => [issue.row, issue.name, issue.phone, issue.kind === 'DUPLICATE' ? 'Duplicate' : 'OK', issue.reason])}
         fileName="leads-not-added.csv"
       />
     </>
@@ -236,6 +236,24 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, a
             ))}
           </div>
 
+          {kind === 'leads' && (
+            <ol className="grid gap-2 text-xs text-slate-600 sm:grid-cols-3">
+              <li className="rounded-xl border border-slate-200 p-3">
+                <b className="block text-slate-900">1. Download the sheet</b>
+                <button type="button" className={LINK} onClick={() => downloadCsv('lead-sheet.csv', [LEAD_SHEET])}>
+                  <Download className="h-3.5 w-3.5" /> Lead sheet
+                </button>
+              </li>
+              <li className="rounded-xl border border-slate-200 p-3">
+                <b className="block text-slate-900">2. Fill in the leads</b>
+                Name and phone are needed, the rest can stay empty.
+              </li>
+              <li className="rounded-xl border border-slate-200 p-3">
+                <b className="block text-slate-900">3. Upload it here</b>
+                It is checked first; you confirm after that.
+              </li>
+            </ol>
+          )}
           <div>
             <button
               type="button"
@@ -260,12 +278,16 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, a
               }}
             />
             {kind === 'leads' ? (
-              <p className="mt-2 text-xs text-slate-500">
-                Name and phone are needed; the columns can be in any order.{' '}
-                <button type="button" className={LINK} onClick={() => downloadCsv('lead-import-sample.csv', SAMPLE_LEADS)}>
-                  Download a sample
-                </button>
-              </p>
+              <details className="mt-2 text-xs text-slate-500">
+                <summary className="cursor-pointer font-semibold text-blue-600">What to write in each column</summary>
+                <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                  <li>Webinar_Attended and Token_Paid: Yes or No. Webinar_Watch_Pct: for example 80.</li>
+                  <li>Token_Amount: what the lead paid, for example 999. With Token_Paid No it only sets the group.</li>
+                  <li>Admin_Initial_Tag: Hot or Cold. Other words are kept as a remark.</li>
+                  <li>Override_City and Override_Agent (email): only when this lead must go to that city or person.</li>
+                  <li>Lead_Group: empty means the Token_Amount is the group. Dup_Check and Result stay empty.</li>
+                </ul>
+              </details>
             ) : (
               <p className="mt-2 text-xs text-slate-500">
                 Use the participant report from Zoho Meeting. People are matched to leads by email or phone.
@@ -315,7 +337,7 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, a
                   <Field label="Lead type">
                     <input className={INPUT} list="lead-import-types" value={values.leadType} onChange={set('leadType')} />
                   </Field>
-                  <Field label="Funnel type">
+                  <Field label="Funnel type" hint="The lead sheet has no funnel column, so choose it here">
                     <input className={INPUT} list="lead-import-funnels" value={values.funnelType} onChange={set('funnelType')} />
                   </Field>
                   <Field label="Lead price (₹)" hint="What the lead paid to join, for example 999">

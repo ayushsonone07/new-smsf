@@ -1,19 +1,5 @@
 import { authedApiRequest } from './client'
 
-export interface TelecallerItem {
-  id?: number | string
-  username?: string
-  name?: string
-  totalLeads?: number
-  pendingLeads?: number
-  completedLeads?: number
-  followUpLeads?: number
-  notInterestedLeads?: number
-  notConnectedLeads?: number
-  revenue?: number
-  conversionRate?: number
-}
-
 export interface SalesHeadSummaryResponse {
   totalLeads: number
   pendingLeads: number
@@ -29,9 +15,9 @@ export interface SalesHeadSummaryResponse {
   lastMonthRevenue?: number
   currentMonthRevenue?: number
   overallRevenue?: number
+  /** Won in the asked time, also from leads that came earlier. */
+  salesWon?: number
   departmentUsers?: string[]
-  telecallers?: TelecallerItem[]
-  telecaller?: TelecallerItem[]
 }
 
 export interface FetchSalesHeadSummaryParams {

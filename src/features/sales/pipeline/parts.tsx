@@ -8,9 +8,9 @@ import './pipeline.css'
 
 export type Tone = 'blue' | 'green' | 'amber' | 'red' | 'grey'
 
-export function Page({ title, meta, actions, loading, children }: {
-  title: ReactNode
-  meta?: ReactNode
+/** One page. Its title is in the top bar, so the page starts with one row of filters and dates. */
+export function Page({ filters, actions, loading, children }: {
+  filters?: ReactNode
   actions?: ReactNode
   /** New numbers are on their way; the old ones stay on screen. */
   loading?: boolean
@@ -18,13 +18,12 @@ export function Page({ title, meta, actions, loading, children }: {
 }) {
   return (
     <div className={`sp${loading ? ' is-loading' : ''}`} aria-busy={loading}>
-      <header className="sp-head">
-        <div>
-          <h1>{title}</h1>
-          <p>{meta}{loading && <Loader2 aria-label="Loading" className="ml-2 inline h-3.5 w-3.5 animate-spin" />}</p>
+      {(filters || actions) && (
+        <div className="sp-bar">
+          {filters}
+          <div className="sp-row sp-bar__end">{loading && <Loader2 aria-label="Loading" size={16} className="animate-spin" />}{actions}</div>
         </div>
-        {actions && <div className="sp-row">{actions}</div>}
-      </header>
+      )}
       <div className="sp-body">{children}</div>
     </div>
   )
@@ -220,6 +219,10 @@ export function Waiting({ error, onRetry }: { error?: Error | null; onRetry: () 
     </div>
   )
 }
+
+/** Part of the numbers that comes on its own; the rest of the page does not wait for it. */
+export const Part = ({ state, children }: { state: { ready: boolean; error: Error | null; retry: () => void }; children: ReactNode }) =>
+  state.ready ? <>{children}</> : <Waiting error={state.error} onRetry={state.retry} />
 
 export function Pager({ page, size, total, onPage, onSize, sizes = [10, 25, 50] }: {
   page: number

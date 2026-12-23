@@ -134,6 +134,10 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
   )
 
   if (isSalesDepartment && Screen && SALES_SCREENS.includes(targetSlug)) return <Screen feature={feature} />
+  if (isSalesDepartment && targetSlug === 'airtel-calls') {
+    const SalesCalls = SCREEN_REGISTRY['sales-calls'].component
+    return <SalesCalls feature={feature} />
+  }
 
   const isSalesScreen =
     feature.screen === 'leads' ||

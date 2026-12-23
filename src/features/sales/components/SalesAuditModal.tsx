@@ -3,7 +3,7 @@ import { fetchLeadAudits } from '../../../api/sales-audit.api'
 import { AuditDialog } from './AuditDialog'
 import { LeadCallAudits } from './LeadCallAudits'
 
-/** The lead's calls: the form until a transcript is added, then only the results. */
+/** The lead's calls and meeting: the form until transcripts are added, then only the results. */
 export function SalesAuditModal({
   leadId,
   leadName,
@@ -18,7 +18,7 @@ export function SalesAuditModal({
     queryFn: () => fetchLeadAudits(leadId),
   })
   return (
-    <AuditDialog title={audits?.length ? 'Call audit' : 'Add transcript'} subtitle={leadName} onClose={onClose}>
+    <AuditDialog title={audits?.length ? 'Call and meeting audit' : 'Add transcript'} subtitle={leadName} onClose={onClose}>
       <LeadCallAudits leadId={leadId} />
     </AuditDialog>
   )

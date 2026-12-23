@@ -184,6 +184,12 @@ export interface PipelineCell {
   priced: number
   revenue: number
   meetings: number
+  /** Of the sales: the ones with money that came in, and how much. */
+  paid: number
+  received: number
+  /** Of the sales: the ones with money still to come, and how much. */
+  unpaid: number
+  due: number
 }
 
 export interface PipelinePerson {
@@ -198,6 +204,9 @@ export interface PipelinePerson {
   calls?: number
   answered?: number
   talkMs?: number
+  missed?: number
+  recorded?: number
+  incoming?: number
 }
 
 export interface PersonCalls {
@@ -205,6 +214,11 @@ export interface PersonCalls {
   calls: number
   answered: number
   talkMs: number
+  missed: number
+  /** Calls with a recording. */
+  recorded: number
+  /** Calls from customers. The others were made by the team. */
+  incoming: number
 }
 
 /** `complete` is false when the calls of some people could not be read; those are left out. */
@@ -236,6 +250,20 @@ export interface Pipeline {
   days: PipelineDay[]
   byWeek: boolean
   targets: LeadTarget[]
+}
+
+/** As it is sent: numbers that are zero are left out. */
+export type Sent<T extends { type: string; funnel: string; agent: string }> =
+  Pick<T, Extract<keyof T, 'type' | 'funnel' | 'agent' | 'status' | 'day'>> & Partial<T>
+
+export interface PipelineCounts extends Omit<Pipeline, 'cells' | 'days' | 'byWeek'> {
+  /** `called`, `talked` and `met` only by the status of now. */
+  cells: Array<Sent<PipelineCell>>
+}
+
+export interface PipelineTrend {
+  byWeek: boolean
+  days: Array<Sent<PipelineDay>>
 }
 
 export type LeadView = 'OPEN' | 'TODO' | 'NEW' | 'LATE' | 'TODAY' | 'FOLLOW_UP' | 'MEETING' | 'TALKING' | 'WON'
@@ -285,7 +313,12 @@ export interface SalesMeetings {
   /** The time has passed and nobody has written what happened. */
   waiting: SalesMeeting[]
   done: SalesMeeting[]
+  /** The totals count all, the lists have an end. */
+  comingUpTotal: number
+  waitingTotal: number
   doneTotal: number
+  /** Meetings that became a sale right away. */
+  wonTotal: number
 }
 
 export interface PeopleFilter {
@@ -322,10 +355,13 @@ export const fetchSalesReport = (filter: ReportFilter) => request<SalesReport>(s
 export const fetchPendingLeads = ({ city, leadType, manager }: ReportFilter, page: number) =>
   request<PendingPage>(`/pending${search({ city, leadType, manager, page })}`)
 export const fetchMyMonth = () => request<MyMonth>('/me')
-export const fetchPipeline = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<Pipeline>(`/pipeline${search(dates)}`)
+export const fetchPipeline = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<PipelineCounts>(`/pipeline${search(dates)}`)
+/** Leads that once got further than their status says. Added to the cells they give how far the leads ever got. */
+export const fetchFurther = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<Array<Sent<PipelineCell>>>(`/pipeline/further${search(dates)}`)
+export const fetchTrend = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<PipelineTrend>(`/pipeline/trend${search(dates)}`)
 export const fetchSalesCalls = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<SalesCalls>(`/calls${search(dates)}`)
 export const fetchPipelineLeads = (filter: LeadListFilter) => request<PipelineLeadPage>(`/leads${search(filter)}`)
-export const fetchSalesMeetings = (filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter) =>
+export const fetchSalesMeetings = (filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter & { size?: number }) =>
   request<SalesMeetings>(`/meetings${search(filter)}`)
 /** Zero takes the target away. */
 export const saveLeadTarget = (target: LeadTarget) =>

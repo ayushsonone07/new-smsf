@@ -67,22 +67,14 @@ import { canOpenDashboard } from '../utils/salesReports'
 import { fetchReportSetup } from '../../../api/sales-reports.api'
 import { SalesAuditView } from '../components/SalesAuditView'
 import { SalesAuditModal } from '../components/SalesAuditModal'
-import { AuditStatusBadge } from '../components/SalesAuditResult'
+import { AuditNote, AuditStatusBadge } from '../components/SalesAuditResult'
+import { withStatusNames } from '../components/StatusNames'
+import { STATUS_LABEL, statusChoices, statusLabel } from '../utils/myLeads'
 import { fetchLatestAudits, isAuditRunning } from '../../../api/sales-audit.api'
 import { LeadCustomerCell } from '../components/LeadCustomerCell'
 import { CustomerPaymentView } from '../../payment/components/CustomerPaymentView'
 import { ScrollableSelect } from '../../../components/ui/ScrollableSelect'
 import '../../customers/pages/AdminCustomersPage.css'
-
-const LEAD_STATUS_OPTIONS = [
-  'PENDING',
-  'CONNECTED',
-  'FOLLOW_UP',
-  'MEETING_SCHEDULED_AT',
-  'NOT_CONNECTED',
-  'NOT_INTERESTED',
-  'DONE',
-]
 
 const TELECALLER_STATUS_OPTIONS = [
   'PENDING',
@@ -359,15 +351,20 @@ interface FilterDropdownOption {
   dotColor?: string
 }
 
-const SALES_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
+const STATUS_DOT: Record<string, string> = {
+  PENDING: 'bg-amber-500',
+  CONNECTED: 'bg-teal-500',
+  FOLLOW_UP: 'bg-indigo-500',
+  MEETING_SCHEDULED_AT: 'bg-cyan-500',
+  NOT_CONNECTED: 'bg-rose-500',
+  NOT_INTERESTED: 'bg-slate-400',
+  DONE: 'bg-emerald-500',
+}
+
+/** With the names and the order the super admin has set. */
+const salesStatusFilterOptions = (): FilterDropdownOption[] => [
   { value: 'all', label: 'All Statuses' },
-  { value: 'PENDING', label: 'PENDING', dotColor: 'bg-amber-500' },
-  { value: 'CONNECTED', label: 'CONNECTED', dotColor: 'bg-teal-500' },
-  { value: 'FOLLOW_UP', label: 'FOLLOW UP', dotColor: 'bg-indigo-500' },
-  { value: 'MEETING_SCHEDULED_AT', label: 'MEETING SCHEDULED AT', dotColor: 'bg-cyan-500' },
-  { value: 'NOT_CONNECTED', label: 'NOT CONNECTED', dotColor: 'bg-rose-500' },
-  { value: 'NOT_INTERESTED', label: 'NOT INTERESTED', dotColor: 'bg-slate-400' },
-  { value: 'DONE', label: 'SALE WON', dotColor: 'bg-emerald-500' },
+  ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label, dotColor: STATUS_DOT[value] })),
 ]
 
 const TELECALLER_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
@@ -1010,7 +1007,7 @@ function LeadSource({ lead }: { lead: LeadInfo }) {
   )
 }
 
-export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {}) {
+function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
   // An agent starts with their own work. The full table is refused for field sales agents, so they do not get it.
   const user = getSession()?.user
   const isFieldSales = isFieldSalesDepartment(user?.departmentType)
@@ -1146,11 +1143,12 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     () => new Map((latestAudits ?? []).map((audit) => [audit.leadId, audit])),
     [latestAudits],
   )
-  // Only admins and heads may set up agents; for everyone else this is refused and the tab stays hidden.
+  // Only admins and heads may set up agents; for everyone else the tab stays hidden.
   const queryClient = useQueryClient()
   const { data: leadAgents } = useQuery({
     queryKey: ['lead-import', 'agents'],
     queryFn: fetchLeadAgents,
+    enabled: user?.role !== 'USER',
     retry: false,
   })
   const canManageAgents = leadAgents !== undefined
@@ -1443,7 +1441,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   }
 
   return (
-    <div className="space-y-4 px-3 py-4 font-sans sm:px-5 lg:px-6 xl:px-8">
+    <div className="space-y-3 px-0 py-1 font-sans sm:px-2">
       {/* Toast Notification */}
       {toast && (
         <div className="fixed top-6 right-6 z-50 flex items-start gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-xl max-w-sm animate-in fade-in slide-in-from-top-4">
@@ -1516,7 +1514,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
       {activeMainTab === 'leads' && (
         <section className="content-card admin-customers-card border border-slate-200/80 rounded-2xl bg-white shadow-xs overflow-visible">
           {/* Card Heading with Title, Subtitle & Action Toolbar */}
-          <div className="admin-customers-card__heading flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 pb-3">
+          <div className="admin-customers-card__heading flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 pb-3">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Customers</h2>
               <p className="text-xs text-slate-500 mt-0.5">{totalElements.toLocaleString('en-IN')} customer accounts</p>
@@ -1670,7 +1668,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                       setSelectedLeadStatus(val)
                       setCurrentPage(0)
                     }}
-                    options={SALES_STATUS_FILTER_OPTIONS}
+                    options={salesStatusFilterOptions()}
                     allLabel="All Statuses"
                   />
                 </div>
@@ -1849,7 +1847,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                       (lead.leadStatus || '').toUpperCase() === 'DONE' ||
                       (lead.leadStatus || '').toUpperCase() === 'SALE_WON' ||
                       (lead.leadStatus || '').toUpperCase() === 'SALE WON'
-                    const displayStatus = isDone ? 'SALE WON' : (lead.leadStatus || 'PENDING')
+                    const displayStatus = statusLabel(isDone ? 'DONE' : lead.leadStatus || 'PENDING')
 
                     return (
                       <tr
@@ -1907,12 +1905,15 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                           </button>
                         </td>
 
-                        {/* One transcript per lead: add it, then only view its result */}
+                        {/* The call and the meeting of the lead: add a transcript, then view its result */}
                         {showAudit && (
                           <td className="py-3 px-4 text-center">
                             <div className="inline-flex flex-col items-center gap-1.5">
                               {auditByLead.has(lead.leadId) && (
-                                <AuditStatusBadge audit={auditByLead.get(lead.leadId)!} />
+                                <>
+                                  <AuditStatusBadge audit={auditByLead.get(lead.leadId)!} />
+                                  <AuditNote audit={auditByLead.get(lead.leadId)!} />
+                                </>
                               )}
                               <button
                                 type="button"
@@ -2124,7 +2125,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           void fetchLeadsData()
         }}
         funnels={funnels}
-        leadStatusOptions={LEAD_STATUS_OPTIONS}
+        leadStatusOptions={statusChoices().map(([status]) => status)}
         platformOptions={LEAD_TYPE_OPTIONS}
         assignableUsers={assignableUsers}
         nobody={isAgent ? 'Me' : 'Not Assigned'}
@@ -2257,3 +2258,5 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     </div>
   )
 }
+
+export const LeadsManagementPage = withStatusNames(LeadsManagement)

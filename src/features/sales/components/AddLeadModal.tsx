@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { statusLabel } from '../utils/myLeads'
 import { UserPlus, X, AlertCircle, Loader2 } from 'lucide-react'
 import {
   createLead,
@@ -62,13 +63,6 @@ function emptyForm(): LeadForm {
     leadGroup: '',
     assignedUser: '',
   }
-}
-
-function formatStatus(status: string) {
-  return status
-    .split('_')
-    .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
-    .join(' ')
 }
 
 const inputClass =
@@ -261,7 +255,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 <select value={form.leadStatus} onChange={set('leadStatus')} className={inputClass}>
                   {leadStatusOptions.map((st) => (
                     <option key={st} value={st}>
-                      {formatStatus(st)}
+                      {statusLabel(st)}
                     </option>
                   ))}
                 </select>
