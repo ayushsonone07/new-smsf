@@ -1,178 +1,362 @@
-import React, { useState, useRef } from 'react'
-import { Upload, X, FileSpreadsheet, AlertCircle, Check, Loader2 } from 'lucide-react'
-import { uploadLeadsExcel } from '../../../api/leads.api'
+import { useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { FileSpreadsheet, Loader2 } from 'lucide-react'
+import {
+  fetchLeadChoices,
+  importAttendance,
+  importLeads,
+  type AttendanceResult,
+  type LeadAssignMode,
+  type LeadImportResult,
+} from '../../../api/lead-import.api'
+import type { AssignableUser } from '../../../api/leads.api'
+import { INPUT, LINK, PLAIN, PRIMARY } from '../utils/formStyles'
+import { downloadCsv, plural, SAMPLE_LEADS } from '../utils/leadImport'
+import { AuditDialog } from './AuditDialog'
+import { Field, Numbers, Rows } from './ImportParts'
 
-interface UploadLeadModalProps {
-  isOpen: boolean
+interface Props {
   onClose: () => void
-  onSuccess: () => void
+  onImported: () => void
+  funnelNames: string[]
+  leadTypes: string[]
+  assignableUsers: AssignableUser[]
 }
 
-export const UploadLeadModal: React.FC<UploadLeadModalProps> = ({
-  isOpen,
-  onClose,
-  onSuccess,
-}) => {
+type Kind = 'leads' | 'attendance'
+
+const MODES: Array<{ value: LeadAssignMode; title: string; text: string }> = [
+  { value: 'AUTO', title: 'Automatic', text: 'Shared equally by city and lead group' },
+  { value: 'AGENT', title: 'One agent', text: 'All leads go to the agent you choose' },
+  { value: 'FILE', title: 'As in the file', text: 'Leads without an agent stay unassigned' },
+]
+
+function Options({ id, values }: { id: string; values: string[] }) {
+  return (
+    <datalist id={id}>
+      {values.map((value) => <option key={value} value={value} />)}
+    </datalist>
+  )
+}
+
+function LeadsOutcome({ result }: { result: LeadImportResult }) {
+  return (
+    <>
+      <Numbers
+        items={[
+          { label: result.saved ? 'Added' : 'Ready to add', value: result.ready },
+          { label: 'Already there', value: result.duplicates },
+          { label: 'Need fixing', value: result.rejected },
+          { label: 'Without an agent', value: result.unassigned },
+        ]}
+      />
+      {result.shares.length > 0 && (
+        <section>
+          <h4 className="mb-2 text-xs font-bold text-slate-900">Who gets the leads</h4>
+          <ul className="max-h-44 divide-y divide-slate-100 overflow-auto rounded-xl border border-slate-200 text-xs text-slate-700">
+            {result.shares.map((share) => (
+              <li key={share.agentEmail} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span className="truncate" title={share.agentEmail}>{share.agentName || share.agentEmail}</span>
+                <span className="font-semibold tabular-nums">{share.leads}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {result.unassignedReasons.length > 0 && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          <h4 className="font-bold">These leads get no agent</h4>
+          {result.unassignedReasons.map((item) => (
+            <p key={item.reason} className="mt-1">{item.reason}: {plural(item.leads, 'lead')}</p>
+          ))}
+        </section>
+      )}
+      <Rows
+        title="Rows that are not added"
+        head={['Row', 'Name', 'Phone', 'Reason']}
+        rows={result.issues.map((issue) => [issue.row, issue.name, issue.phone, issue.reason])}
+        fileName="leads-not-added.csv"
+      />
+    </>
+  )
+}
+
+function AttendanceOutcome({ result }: { result: AttendanceResult }) {
+  return (
+    <>
+      <Numbers
+        items={[
+          { label: 'People who attended', value: result.attended },
+          { label: result.saved ? 'Leads updated' : 'Leads matched', value: result.leadsUpdated },
+          { label: 'Marked not attended', value: result.leadsAbsent },
+          { label: 'Not in your leads', value: result.notFound.length },
+        ]}
+      />
+      {result.skippedRows > 0 && (
+        <p className="text-xs text-slate-500">
+          {plural(result.skippedRows, 'row')} had no email or phone, so nobody could be matched.
+        </p>
+      )}
+      <Rows
+        title="Attended, but not in your leads"
+        head={['Row', 'Name', 'Email', 'Phone', 'Minutes']}
+        rows={result.notFound.map((person) => [person.row, person.name, person.email, person.phone, person.minutes])}
+        fileName="attendees-not-in-leads.csv"
+      />
+    </>
+  )
+}
+
+/** Checks the file first and shows what would happen; nothing is saved until the second step. */
+export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, assignableUsers }: Props) {
+  const [kind, setKind] = useState<Kind>('leads')
   const [file, setFile] = useState<File | null>(null)
-  const [isDragging, setIsDragging] = useState(false)
-  const [uploading, setUploading] = useState(false)
+  const [mode, setMode] = useState<LeadAssignMode>('AUTO')
+  const [agentEmail, setAgentEmail] = useState('')
+  const [values, setValues] = useState({ leadType: '', funnelType: '', leadPrice: '', leadGroup: '', city: '', webinarMinutes: '' })
+  const [leadResult, setLeadResult] = useState<LeadImportResult | null>(null)
+  const [attendance, setAttendance] = useState<AttendanceResult | null>(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const { data: choices } = useQuery({ queryKey: ['lead-import', 'choices'], queryFn: fetchLeadChoices })
 
-  if (!isOpen) return null
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(true)
+  const result = kind === 'leads' ? leadResult : attendance
+  const saved = result?.saved ?? false
+  const count = kind === 'leads' ? leadResult?.ready ?? 0 : (attendance?.leadsUpdated ?? 0) + (attendance?.leadsAbsent ?? 0)
+  const set = (key: keyof typeof values) => (event: { target: { value: string } }) => {
+    const { value } = event.target
+    setValues((current) => ({ ...current, [key]: value }))
   }
 
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(false)
-  }
-
-  const validateAndSetFile = (f: File) => {
+  const back = () => {
+    setLeadResult(null)
+    setAttendance(null)
     setError(null)
-    const validExtensions = ['.xlsx', '.xls', '.csv']
-    const hasValidExt = validExtensions.some((ext) => f.name.toLowerCase().endsWith(ext))
-    if (!hasValidExt) {
-      setError('Please select an Excel (.xlsx, .xls) or CSV file.')
+  }
+
+  const choose = (chosen?: File) => {
+    if (!chosen) return
+    if (!/\.(xlsx|xls|csv)$/i.test(chosen.name)) {
+      setError('Choose an Excel (.xlsx, .xls) or CSV file.')
       return
     }
-    setFile(f)
+    setError(null)
+    setFile(chosen)
   }
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(false)
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      validateAndSetFile(e.dataTransfer.files[0])
-    }
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      validateAndSetFile(e.target.files[0])
-    }
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!file) {
-      setError('Please choose a file to upload.')
-      return
-    }
-
-    setUploading(true)
+  const send = async (preview: boolean) => {
+    if (!file) return setError('Choose a file first.')
+    if (kind === 'leads' && mode === 'AGENT' && !agentEmail) return setError('Choose the agent who gets these leads.')
+    setBusy(true)
     setError(null)
     try {
-      const res = await uploadLeadsExcel(file)
-      if (res.success) {
-        setFile(null)
-        onSuccess()
-        onClose()
+      if (kind === 'leads') {
+        const { leadType, funnelType, leadPrice, leadGroup, city } = values
+        const agent = mode === 'AGENT' ? agentEmail : undefined
+        setLeadResult(
+          await importLeads(file, { mode, agentEmail: agent, leadType, funnelType, leadPrice, leadGroup, city }, preview),
+        )
       } else {
-        setError(res.message || 'Upload failed. Please check file format.')
+        setAttendance(
+          await importAttendance(file, { funnelType: values.funnelType, webinarMinutes: values.webinarMinutes }, preview),
+        )
       }
-    } catch (err: any) {
-      setError(err?.message || 'Failed to upload leads. Please try again.')
+      if (!preview) onImported()
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'The file could not be sent. Try again.')
     } finally {
-      setUploading(false)
+      setBusy(false)
     }
+  }
+
+  const drop = (event: DragEvent) => {
+    event.preventDefault()
+    choose(event.dataTransfer.files[0])
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    void send(true)
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-100 overflow-hidden">
-        {/* Header */}
-        <div className="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">Import Leads</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Upload an Excel (.xlsx, .xls) file. Funnel types in the sheet will be automatically registered into filters.
+    <AuditDialog
+      title="Import leads"
+      subtitle={result ? file?.name : 'The file is checked first. Nothing is saved until you confirm.'}
+      onClose={() => {
+        if (!busy) onClose()
+      }}
+    >
+      {error && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">{error}</p>
+      )}
+
+      {result ? (
+        <>
+          {saved && (
+            <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800">
+              {kind === 'leads' ? `${plural(count, 'lead')} added.` : 'Attendance saved.'}
             </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={uploading}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6">
-          {error && (
-            <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>{error}</span>
-            </div>
           )}
+          {leadResult && kind === 'leads' && <LeadsOutcome result={leadResult} />}
+          {attendance && kind === 'attendance' && <AttendanceOutcome result={attendance} />}
+          <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+            {saved ? (
+              <button type="button" className={PRIMARY} onClick={onClose}>Done</button>
+            ) : (
+              <>
+                <button type="button" className={PLAIN} disabled={busy} onClick={back}>Back</button>
+                <button type="button" className={PRIMARY} disabled={busy || count === 0} onClick={() => void send(false)}>
+                  {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {busy ? 'Saving…' : kind === 'leads' ? `Add ${plural(count, 'lead')}` : `Update ${plural(count, 'lead')}`}
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <div role="group" aria-label="What is in the file" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            {([['leads', 'New leads'], ['attendance', 'Webinar attendance']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={kind === value}
+                onClick={() => {
+                  setKind(value)
+                  setError(null)
+                }}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  kind === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-          <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${
-              isDragging
-                ? 'border-blue-500 bg-blue-50/50'
-                : 'border-slate-200 hover:border-blue-400 hover:bg-slate-50/50'
-            }`}
-          >
+          <div>
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={drop}
+              className="flex w-full cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-slate-200 p-6 text-center hover:border-blue-400 hover:bg-slate-50"
+            >
+              <FileSpreadsheet className="mb-2 h-6 w-6 text-blue-600" />
+              <span className="text-sm font-semibold text-slate-800">{file ? file.name : 'Choose a file or drop it here'}</span>
+              <span className="mt-0.5 text-xs text-slate-500">.xlsx, .xls or .csv, up to 10,000 rows</span>
+            </button>
             <input
-              ref={fileInputRef}
+              ref={input}
               type="file"
               accept=".xlsx,.xls,.csv"
-              onChange={handleFileChange}
+              aria-label="Lead file"
               className="hidden"
+              onChange={(event) => {
+                choose(event.target.files?.[0])
+                event.target.value = '' // the same file can be chosen again after it is corrected
+              }}
             />
-
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
-              <Upload className="w-6 h-6" />
-            </div>
-
-            <p className="text-sm font-semibold text-slate-800 mb-1">
-              {file ? file.name : 'Click to browse or drag & drop file here'}
-            </p>
-            <p className="text-xs text-slate-400">
-              Supports .xlsx, .xls, .csv (Maximum file size 25MB)
-            </p>
-
-            {file && (
-              <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-medium border border-emerald-200">
-                <Check className="w-3.5 h-3.5" />
-                <span>Selected: {file.name}</span>
-              </div>
+            {kind === 'leads' ? (
+              <p className="mt-2 text-xs text-slate-500">
+                Name and phone are needed; the columns can be in any order.{' '}
+                <button type="button" className={LINK} onClick={() => downloadCsv('lead-import-sample.csv', SAMPLE_LEADS)}>
+                  Download a sample
+                </button>
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-slate-500">
+                Use the participant report from Zoho Meeting. People are matched to leads by email or phone.
+              </p>
             )}
           </div>
 
-          <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={uploading}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!file || uploading}
-              className={`px-5 py-2 text-xs font-semibold text-white rounded-xl transition-colors flex items-center gap-2 shadow-sm ${
-                !file || uploading
-                  ? 'bg-slate-300 cursor-not-allowed'
-                  : 'bg-blue-600 hover:bg-blue-700 cursor-pointer'
-              }`}
-            >
-              {uploading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>{uploading ? 'Uploading...' : 'Import Leads'}</span>
+          {kind === 'leads' ? (
+            <>
+              <fieldset>
+                <legend className="mb-1.5 text-xs font-semibold text-slate-700">Who gets the leads</legend>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {MODES.map((item) => (
+                    <label
+                      key={item.value}
+                      className={`cursor-pointer rounded-xl border px-3 py-2.5 text-xs ${
+                        mode === item.value ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-semibold text-slate-900">
+                        <input
+                          type="radio"
+                          name="lead-assign-mode"
+                          checked={mode === item.value}
+                          onChange={() => setMode(item.value)}
+                        />
+                        {item.title}
+                      </span>
+                      <span className="mt-1 block text-slate-600">{item.text}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {mode === 'AGENT' && (
+                <Field label="Agent">
+                  <select className={INPUT} value={agentEmail} onChange={(event) => setAgentEmail(event.target.value)}>
+                    <option value="">Choose an agent</option>
+                    {assignableUsers.map((user) => (
+                      <option key={user.email} value={user.email}>{user.username} ({user.email})</option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <fieldset>
+                <legend className="text-xs font-semibold text-slate-700">For rows where the file leaves it empty</legend>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <Field label="Lead type">
+                    <input className={INPUT} list="lead-import-types" value={values.leadType} onChange={set('leadType')} />
+                  </Field>
+                  <Field label="Funnel type">
+                    <input className={INPUT} list="lead-import-funnels" value={values.funnelType} onChange={set('funnelType')} />
+                  </Field>
+                  <Field label="Lead price (₹)" hint="What the lead paid to join, for example 999">
+                    <input className={INPUT} inputMode="decimal" value={values.leadPrice} onChange={set('leadPrice')} />
+                  </Field>
+                  <Field label="Lead group" hint="Empty: the lead price is used as the group">
+                    <input className={INPUT} list="lead-import-groups" value={values.leadGroup} onChange={set('leadGroup')} />
+                  </Field>
+                  <Field label="City">
+                    <input className={INPUT} list="lead-import-cities" value={values.city} onChange={set('city')} />
+                  </Field>
+                </div>
+              </fieldset>
+            </>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Webinar (funnel type)" hint="Leads of this funnel who are not in the file are marked as not attended">
+                <select className={INPUT} value={values.funnelType} onChange={set('funnelType')}>
+                  <option value="">All leads</option>
+                  {funnelNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </Field>
+              <Field label="Webinar length (minutes)" hint="Used to work out how much of it each person watched">
+                <input className={INPUT} type="number" min={1} max={1440} value={values.webinarMinutes} onChange={set('webinarMinutes')} />
+              </Field>
+            </div>
+          )}
+          <Options id="lead-import-types" values={leadTypes} />
+          <Options id="lead-import-funnels" values={funnelNames} />
+          <Options id="lead-import-groups" values={choices?.leadGroups ?? []} />
+          <Options id="lead-import-cities" values={choices?.cities ?? []} />
+
+          <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+            <button type="button" className={PLAIN} disabled={busy} onClick={onClose}>Cancel</button>
+            <button type="submit" className={PRIMARY} disabled={!file || busy}>
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {busy ? 'Checking…' : 'Check file'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      )}
+    </AuditDialog>
   )
 }

@@ -1,10 +1,10 @@
 /**
  * Values SMSB appends when it redirects to /payment/success or /payment/failure after a
- * CashFree or PayU callback (CashFreeService / PayuService). SMSB has already verified and
+ * CashFree, PayU or Easebuzz callback. SMSB has already verified and
  * recorded the payment by then, so these pages only show the result: nothing is sent back.
  */
 export interface GatewayRedirect {
-  gateway: 'CashFree' | 'PayU' | null
+  gateway: 'CashFree' | 'PayU' | 'Easebuzz' | null
   /** Gateway order / transaction id shown to the customer. */
   orderId: string
   referenceId: string
@@ -16,12 +16,14 @@ export interface GatewayRedirect {
   reason: string
 }
 
-/** Reads a CashFree / PayU redirect; null when the query string holds neither (e.g. a Razorpay callback). */
+/** Reads a CashFree, PayU or Easebuzz redirect; null when the query string holds neither (e.g. a Razorpay callback). */
 export function readGatewayRedirect(search: string): GatewayRedirect | null {
   const params = new URLSearchParams(search)
   const value = (key: string) => (params.get(key) ?? '').trim()
 
-  const gateway = value('cashfree_verified') ? 'CashFree' : value('payu_verified') ? 'PayU' : null
+  const gateway = value('cashfree_verified') ? 'CashFree'
+    : value('payu_verified') ? 'PayU'
+      : value('easebuzz_verified') ? 'Easebuzz' : null
   const reason = value('reason')
   if (!gateway && !reason) return null
 

@@ -88,18 +88,24 @@ export function CustomerMetaAdsScriptView() {
       const result = await generateMetaAdsScriptAi({
         businessName,
         businessType,
+        businessCategory: businessType,
         city,
         targetCustomer,
         speakerGender,
         speakerType,
         coreService,
         offer,
+        keyOffer: offer,
+        mainProblem: competitorPain || coreService,
         tonePreference,
         language,
         usp,
         competitorPain,
       })
-      setRawResult(result)
+      const sections = [
+        `Script:\n${result.fullScript || [result.hook, result.problem, result.solution, result.cta].filter(Boolean).join('\n\n')}`,
+      ]
+      setRawResult(sections.join('\n\n'))
     } catch (err) {
       setRawResult('')
       setError(

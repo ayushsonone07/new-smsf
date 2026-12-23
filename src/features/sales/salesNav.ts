@@ -1,0 +1,90 @@
+import type { IconName } from '../../components/head/shared/iconPaths'
+import type { FeaturePermission, HeadScreenKey } from '../permissions/types/permission.types'
+import type { HeadNavItem } from '../departments/head/types/head.types'
+
+interface SalesScreen {
+  slug: string
+  label: string
+  icon: IconName
+  group: string
+}
+
+const TEAM = 'Team and reports'
+const WORK = 'Daily work'
+const MANAGE = 'Manage'
+const ACCOUNT = 'My account'
+
+/** Pages every sales department has. The admin can still turn one off with a route of the same name. */
+const HEAD_SCREENS: SalesScreen[] = [
+  { slug: 'team-performance', label: 'Team performance', icon: 'perf', group: TEAM },
+  { slug: 'ai-audit', label: 'AI audit', icon: 'bot', group: TEAM },
+  { slug: 'sales-analytics', label: 'Analytics', icon: 'bar', group: TEAM },
+  { slug: 'sales-reports', label: 'Reports', icon: 'book', group: TEAM },
+  { slug: 'airtel-calls', label: 'Calls', icon: 'phone', group: WORK },
+  { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
+  { slug: 'sales-setup', label: 'Offices and targets', icon: 'settings', group: MANAGE },
+  { slug: 'salary-management', label: 'Salary Management', icon: 'trend', group: MANAGE },
+]
+
+const AGENT_SCREENS: SalesScreen[] = [
+  { slug: 'airtel-calls', label: 'My calls', icon: 'phone', group: WORK },
+  { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
+  { slug: 'my-target', label: 'Target', icon: 'trend', group: ACCOUNT },
+]
+
+export const SALES_SCREENS = ['team-performance', 'ai-audit', 'sales-analytics', 'sales-reports', 'sales-meetings', 'sales-setup', 'my-target']
+
+/** Older pages whose numbers are now on the sales pages. Their address still works. */
+const REPLACED = ['analytics', 'member-performance']
+
+const LEADS = ['manage-leads', 'leads', 'sales-leads']
+
+/** Adds the sales pages to what the admin has turned on for the department. */
+export function withSalesScreens(features: FeaturePermission[], departmentId: string, isUser: boolean, isOff: (slug: string) => boolean): FeaturePermission[] {
+  const added = (isUser ? AGENT_SCREENS : HEAD_SCREENS)
+    .filter(({ slug }) => !isOff(slug) && !features.some((feature) => feature.slug === slug))
+    .map(({ slug, label, icon }, index): FeaturePermission => ({
+      id: `sales-feat-${slug}`,
+      departmentId,
+      name: label,
+      description: label,
+      enabled: true,
+      userVisible: true,
+      roleAPermission: 'CAN_EDIT',
+      roleBPermission: 'CAN_READ',
+      screen: slug as HeadScreenKey,
+      slug,
+      icon,
+      order: features.length + index,
+      category: 'screens',
+      kind: 'screen',
+    }))
+  return [...features, ...added]
+}
+
+const LABELS: Record<string, string> = { users: 'Sales team', 'department-user': 'Sales team', attendance: 'Attendance', 'field-tracking': 'Field Sales' }
+
+function place(slug: string, isUser: boolean): { group?: string; order: number } {
+  if (slug === 'dashboard') return { order: 0 }
+  if (LEADS.includes(slug)) return { order: 1 }
+  const screens = isUser ? AGENT_SCREENS : HEAD_SCREENS
+  const index = screens.findIndex((screen) => screen.slug === slug)
+  if (index >= 0) return { group: screens[index].group, order: index }
+  if (slug === 'attendance') return { group: isUser ? ACCOUNT : MANAGE, order: 1 }
+  if (slug === 'users' || slug === 'department-user') return { group: isUser ? ACCOUNT : MANAGE, order: 0 }
+  return { group: WORK, order: 50 }
+}
+
+/** The sales menu in the order and groups of the design. */
+export function salesMenu(items: HeadNavItem[], isUser: boolean): HeadNavItem[] {
+  const groups = [undefined, TEAM, WORK, MANAGE, ACCOUNT]
+  return items
+    .filter((item) => !REPLACED.includes(item.key))
+    .map((item, index) => ({
+      item: { ...item, label: LEADS.includes(item.key) ? (isUser ? 'Manage Leads' : 'All leads') : (!isUser && LABELS[item.key]) || item.label },
+      ...place(item.key, isUser),
+      index,
+    }))
+    .sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || a.order - b.order || a.index - b.index)
+    .map(({ item, group }) => ({ ...item, group }))
+}

@@ -74,7 +74,10 @@ export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
     setIsSubmitting(true)
     setError(null)
     try {
-      if (isBulk) {
+      if (isBulk && assignmentType === 'telesales') {
+        // The bulk endpoint sets only the sales agent.
+        for (const lead of leads) await assignLeadToUser(lead.leadId, selectedUserEmail, assignmentType)
+      } else if (isBulk) {
         // Bulk transfer
         const leadIds = leads.map((l) => l.leadId)
         await bulkAssignLeads({

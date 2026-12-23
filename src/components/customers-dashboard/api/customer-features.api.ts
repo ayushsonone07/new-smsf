@@ -316,7 +316,7 @@ export async function uploadBillingScreenshot(file: File): Promise<{ url: string
 export async function generateOffersAi(payload: {
   businessName: string
   category: string
-  month: string
+  month?: string
   campaignTheme?: string
 }): Promise<string[]> {
   const headers = getAuthHeaders()
@@ -341,7 +341,7 @@ export async function generateOffersAi(payload: {
   }
 
   // Graceful fallback offers
-  const { businessName, category, month } = payload
+  const { businessName, category, month = 'this month' } = payload
   return [
     `🔥 This ${month} only! Get an exclusive 25% discount on all ${category} services with ${businessName}. DM us 'SPECIAL25' to claim now!`,
     `✨ Thinking of upgrading your ${category} this ${month}? Book with ${businessName} before Sunday and receive a free consultation worth ₹2,999!`,
@@ -356,19 +356,31 @@ export async function generateOffersAi(payload: {
   ]
 }
 
-export async function generateMetaAdsScriptAi(payload: {
-  businessName: string
-  businessCategory: string
-  language: string
-  mainProblem: string
-  keyOffer: string
-}): Promise<{
+export interface MetaAdsScriptResult {
   hook: string
   problem: string
   solution: string
   cta: string
   fullScript: string
-}> {
+}
+
+export async function generateMetaAdsScriptAi(payload: {
+  businessName: string
+  businessCategory?: string
+  businessType?: string
+  city?: string
+  targetCustomer?: string
+  speakerGender?: string
+  speakerType?: string
+  coreService?: string
+  offer?: string
+  tonePreference?: string
+  language: string
+  mainProblem?: string
+  keyOffer?: string
+  usp?: string
+  competitorPain?: string
+}): Promise<MetaAdsScriptResult> {
   const headers = getAuthHeaders()
   try {
     const res = await apiRequest<{
@@ -401,7 +413,10 @@ export async function generateMetaAdsScriptAi(payload: {
     console.warn('AI Meta ads script fallback:', err)
   }
 
-  const { businessName, businessCategory, language, mainProblem, keyOffer } = payload
+  const businessCategory = payload.businessCategory || payload.businessType || 'business'
+  const keyOffer = payload.keyOffer || payload.offer || 'a special offer'
+  const mainProblem = payload.mainProblem || payload.competitorPain || `finding the right ${payload.coreService || businessCategory}`
+  const { businessName, language } = payload
   const isHindi = language.toLowerCase().includes('hindi')
   const isHinglish = language.toLowerCase().includes('hinglish')
 
