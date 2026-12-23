@@ -10,6 +10,7 @@ import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { TablePagination } from '../../../../components/ui/TablePagination'
 import { DepartmentDateRangePicker } from '../components/DepartmentDateRangePicker'
 import { formatDateTime, formatMs } from './airtelFormat'
+import { CallCheck, CallScore } from './CallCheck'
 import './AirtelCalls.css'
 
 /*
@@ -267,7 +268,7 @@ export function AirtelCallsTable({
   if (loading) {
     body = Array.from({ length: Math.min(pageSize, 10) }, (_, i) => (
       <tr key={i}>
-        <td colSpan={7}>
+        <td colSpan={8}>
           <span className="dash-skel airtel-table__skel" />
         </td>
       </tr>
@@ -275,7 +276,7 @@ export function AirtelCallsTable({
   } else if (error) {
     body = (
       <tr>
-        <td colSpan={7} className="airtel-table__message airtel-table__message--error" role="alert">
+        <td colSpan={8} className="airtel-table__message airtel-table__message--error" role="alert">
           {error}
         </td>
       </tr>
@@ -283,7 +284,7 @@ export function AirtelCallsTable({
   } else if (calls.length === 0) {
     body = (
       <tr>
-        <td colSpan={7} className="airtel-table__message">
+        <td colSpan={8} className="airtel-table__message">
           <b>No calls found</b>
           <span>Change the filters or dates.</span>
         </td>
@@ -322,6 +323,9 @@ export function AirtelCallsTable({
             </span>
           )}
         </td>
+        <td>
+          <CallScore call={c} />
+        </td>
         <td className="is-center airtel-legs">{c.participantCount ?? 0}</td>
         <td className="is-center">
           <IconButton label="View call details" icon={<Eye size={16} aria-hidden="true" />} onClick={() => onView(c.id)} />
@@ -343,6 +347,7 @@ export function AirtelCallsTable({
               <th scope="col" className="is-center">
                 Rec
               </th>
+              <th scope="col">Score</th>
               <th scope="col" className="is-center">
                 Legs
               </th>
@@ -451,6 +456,10 @@ export function AirtelCallDetailModal({
                   <Play size={14} aria-hidden="true" /> Play
                 </a>
               </div>
+            ) : null}
+
+            {(detail.overallCallStatus || '').toLowerCase() === 'answered' ? (
+              <CallCheck key={detail.id} callId={detail.id} hasRecording={Boolean(detail.recordingUrl)} />
             ) : null}
 
             {(detail.participants?.length ?? 0) > 0 ? (

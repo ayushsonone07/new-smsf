@@ -1,3 +1,4 @@
+import { CallScore } from '../../departments/pages/airtel/CallCheck'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Phone, Play } from 'lucide-react'
 import { getDepartmentAirtelCalls, getMyAirtelCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
@@ -72,6 +73,7 @@ export function LeadCalls({ contact, department }: { contact: string; department
             {department && call.callerName && <span className="text-slate-500"> · {call.callerName}</span>}
           </span>
           <span className="text-slate-500">{call.callTimestamp || call.createdAt ? formatAuditTime(call.callTimestamp ?? call.createdAt!) : ''}</span>
+          {call.analysisStatus && <CallScore call={call} />}
           {call.hasRecording && call.recordingUrl && (
             <a href={call.recordingUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline">
               <Play className="h-3.5 w-3.5" /> Recording
