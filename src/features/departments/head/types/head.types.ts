@@ -8,6 +8,8 @@ export interface HeadNavItem {
   key: string
   label: string
   icon: IconName
+  /** Small heading over the items of one group. */
+  group?: string
   /** Route path. Omit for items without a page yet. */
   to?: string
 }

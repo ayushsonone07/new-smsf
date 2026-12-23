@@ -1,0 +1,83 @@
+/* Sales dashboard. Uses the shared --dash-* tokens from components/dash/dash.css. */
+.sales-rep__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sales-rep__filters select,
+.sales-rep__filters input {
+  height: 36px;
+  max-width: 220px;
+  padding: 0 10px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: 13px;
+}
+.sales-rep__filters .is-set { border-color: var(--dash-brand); color: var(--dash-brand); }
+.sales-rep__clear,
+.sales-rep__link {
+  border: 0;
+  background: transparent;
+  color: var(--dash-brand);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sales-rep__link:hover,
+.sales-rep__clear:hover { text-decoration: underline; }
+.sales-rep__note { margin: 0; color: var(--dash-ink-3); font-size: 12px; }
+
+.sales-rep__scroll { margin: 0 -4px; overflow-x: auto; }
+.sales-rep__table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sales-rep__table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dash-line);
+  color: var(--dash-ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+.sales-rep__table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--dash-line);
+  color: var(--dash-ink-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.sales-rep__table .is-text { text-align: left; }
+.sales-rep__table .is-strong { color: var(--dash-ink); font-weight: 600; }
+.sales-rep__table .is-late { color: var(--dash-late); font-weight: 600; }
+.sales-rep__table tbody tr:last-child td { border-bottom: 0; }
+/* The name stays in view while a wide table is scrolled. */
+.sales-rep__table th:first-child,
+.sales-rep__table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  max-width: 220px;
+  overflow: hidden;
+  background: var(--dash-surface);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.sales-rep__table small { display: block; color: var(--dash-ink-3); font-size: 12px; font-weight: 400; }
+.sales-rep__meter { display: inline-grid; grid-template-columns: 70px 6ch; align-items: center; gap: 8px; }
+.sales-rep__pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 12px; font-size: 13px; }
+.sales-rep__pager button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  cursor: pointer;
+}
+.sales-rep__pager button:disabled { opacity: 0.45; cursor: default; }
+.sales-rep.is-loading .sales-rep__body { opacity: 0.6; }
+
+@media (max-width: 639px) {
+  .sales-rep__filters select { flex: 1 1 140px; max-width: none; }
+  .sales-rep__table th:first-child,
+  .sales-rep__table td:first-child { max-width: 140px; }
+  .sales-rep .dash-kpi__value { font-size: 18px; line-height: 24px; white-space: nowrap; }
+}

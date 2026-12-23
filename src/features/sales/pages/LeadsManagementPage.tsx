@@ -1,5 +1,6 @@
+import type { MyLead } from '../../../api/my-leads.api'
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageTabs } from '../../../components/ui/PageTabs'
 import { createPortal } from 'react-dom'
 import {
@@ -18,12 +19,15 @@ import {
   Loader2,
   TrendingUp,
   LayoutGrid,
+  ListChecks,
   CreditCard,
   UserPlus,
   ChevronDown,
   RotateCcw,
   Clock,
   ClipboardCheck,
+  Users,
+  BarChart3,
 } from 'lucide-react'
 import {
   getLeads,
@@ -38,6 +42,13 @@ import {
 } from '../../../api/leads.api'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import { UploadLeadModal } from '../components/UploadLeadModal'
+import { LeadAgentsView } from '../components/LeadAgentsView'
+import { MyLeadsView } from '../components/MyLeadsView'
+import { getSession } from '../../../app/auth/session'
+import { SALES_DEPARTMENT, isFieldSalesDepartment } from '../../../utils/departmentFamilies'
+import { normalizeDepartmentTypeName } from '../../../api/dynamic-permission.api'
+import { fetchLeadAgents } from '../../../api/lead-import.api'
+import { formatLeadPrice, webinarText } from '../utils/leadImport'
 import { AddLeadModal } from '../components/AddLeadModal'
 import { LeadDetailsModal } from '../components/LeadDetailsModal'
 import { TelecallerActionModal } from '../components/TelecallerActionModal'
@@ -51,6 +62,9 @@ import {
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
 import { SalesSummaryView } from '../components/SalesSummaryView'
+import { SalesDashboardView } from '../components/SalesDashboardView'
+import { canOpenDashboard } from '../utils/salesReports'
+import { fetchReportSetup } from '../../../api/sales-reports.api'
 import { SalesAuditView } from '../components/SalesAuditView'
 import { SalesAuditModal } from '../components/SalesAuditModal'
 import { AuditStatusBadge } from '../components/SalesAuditResult'
@@ -62,6 +76,7 @@ import '../../customers/pages/AdminCustomersPage.css'
 
 const LEAD_STATUS_OPTIONS = [
   'PENDING',
+  'CONNECTED',
   'FOLLOW_UP',
   'MEETING_SCHEDULED_AT',
   'NOT_CONNECTED',
@@ -347,6 +362,7 @@ interface FilterDropdownOption {
 const SALES_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
   { value: 'all', label: 'All Statuses' },
   { value: 'PENDING', label: 'PENDING', dotColor: 'bg-amber-500' },
+  { value: 'CONNECTED', label: 'CONNECTED', dotColor: 'bg-teal-500' },
   { value: 'FOLLOW_UP', label: 'FOLLOW UP', dotColor: 'bg-indigo-500' },
   { value: 'MEETING_SCHEDULED_AT', label: 'MEETING SCHEDULED AT', dotColor: 'bg-cyan-500' },
   { value: 'NOT_CONNECTED', label: 'NOT CONNECTED', dotColor: 'bg-rose-500' },
@@ -979,19 +995,41 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
   )
 }
 
+/** Price, group and webinar attendance, each only when it is known. */
+function LeadSource({ lead }: { lead: LeadInfo }) {
+  const price = formatLeadPrice(lead.leadPrice)
+  // The group usually repeats the price (999), so it is shown only when it says something else.
+  const group = lead.leadGroup && lead.leadGroup !== String(lead.leadPrice ?? '') ? lead.leadGroup : ''
+  const webinar = webinarText(lead)
+  if (!price && !group && !webinar) return null
+  return (
+    <div className="mt-1.5 space-y-0.5 text-xs text-slate-600">
+      {(price || group) && <p>{[price, group].filter(Boolean).join(' · ')}</p>}
+      {webinar && <p className={lead.webinarAttended ? 'text-emerald-700' : ''}>{webinar}</p>}
+    </div>
+  )
+}
+
 export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {}) {
-  const [activeMainTab, setActiveMainTab] = useState<'leads' | 'summary' | 'payments' | 'audit'>(() => {
-    if (initialTab) return initialTab
+  // An agent starts with their own work. The full table is refused for field sales agents, so they do not get it.
+  const user = getSession()?.user
+  const isFieldSales = isFieldSalesDepartment(user?.departmentType)
+  const isAgent =
+    user?.role === 'USER' &&
+    (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
+  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
+    if (initialTab) return initialTab === 'leads' && isAgent ? 'mine' : initialTab
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const t = params.get('tab')?.toLowerCase()
       if (t === 'summary' || t === 'sales-summary') return 'summary'
       if (t === 'payments' || t === 'payment') return 'payments'
       if (t === 'audit') return 'audit'
+      if (t === 'dashboard') return 'dashboard'
       if (window.location.pathname.includes('payment')) return 'payments'
       if (window.location.pathname.includes('sales-summary')) return 'summary'
     }
-    return 'leads'
+    return isAgent ? 'mine' : 'leads'
   })
 
   const [leads, setLeads] = useState<LeadInfo[]>([])
@@ -1108,7 +1146,17 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     () => new Map((latestAudits ?? []).map((audit) => [audit.leadId, audit])),
     [latestAudits],
   )
-  const showAudit = latestAudits !== undefined || activeMainTab === 'audit'
+  // Only admins and heads may set up agents; for everyone else this is refused and the tab stays hidden.
+  const queryClient = useQueryClient()
+  const { data: leadAgents } = useQuery({
+    queryKey: ['lead-import', 'agents'],
+    queryFn: fetchLeadAgents,
+    retry: false,
+  })
+  const canManageAgents = leadAgents !== undefined
+  const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, retry: false })
+  const showDashboard = canOpenDashboard(reportSetup)
+  const showAudit = isAgent || latestAudits !== undefined || activeMainTab === 'audit'
   const tableColumns = showAudit ? 9 : 8
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
   const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
@@ -1211,8 +1259,9 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   // Load funnels and assignable users once
   useEffect(() => {
     fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
-    fetchAssignableUsers().then((data) => setAssignableUsers(data)).catch(() => {})
-  }, [])
+    // An agent cannot give leads to others, and the server refuses the list.
+    if (!isAgent) fetchAssignableUsers().then((data) => setAssignableUsers(data)).catch(() => {})
+  }, [isAgent])
 
   // Load leads
   const fetchLeadsData = useCallback(async (isManualRefresh = false) => {
@@ -1372,6 +1421,27 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const start = totalElements === 0 ? 0 : currentPage * pageSize + 1
   const end = Math.min((currentPage + 1) * pageSize, totalElements)
 
+  /** Opens a payment popup for a lead of My Leads, with the payment link it may already have. */
+  const openMyLead = async (lead: MyLead, select: (lead: LeadInfo) => void, open: (isOpen: boolean) => void) => {
+    // Field sales agents may not read the full table; they start without the old link.
+    const found = lead.contact ? await getLeads({ search: lead.contact, size: 50 }).catch(() => null) : null
+    select(found?.leads.find((row) => row.leadId === lead.leadId) ?? {
+      leadId: lead.leadId,
+      ownerName: lead.ownerName ?? '',
+      businessName: lead.businessName ?? '',
+      leadType: lead.leadType ?? '',
+      leadStatus: lead.status,
+      category: lead.category ?? '',
+      city: lead.city ?? undefined,
+      businessEmail: lead.email ?? undefined,
+      contact: lead.contact ?? undefined,
+      funnelType: lead.funnelType ?? undefined,
+      leadPrice: lead.leadPrice,
+      leadGroup: lead.leadGroup,
+    })
+    open(true)
+  }
+
   return (
     <div className="space-y-4 px-3 py-4 font-sans sm:px-5 lg:px-6 xl:px-8">
       {/* Toast Notification */}
@@ -1410,18 +1480,38 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         value={activeMainTab}
         onChange={setActiveMainTab}
         tabs={[
-          { value: 'leads', label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> },
+          ...(isAgent
+            ? [{ value: 'mine' as const, label: 'My Leads', icon: <ListChecks className="w-4 h-4" /> }]
+            : []),
+          ...(isAgent && isFieldSales
+            ? []
+            : [{ value: 'leads' as const, label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> }]),
+          ...(showDashboard
+            ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }]
+            : []),
           { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
           { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
           ...(showAudit
             ? [{ value: 'audit' as const, label: 'Sales Audit', icon: <ClipboardCheck className="w-4 h-4" /> }]
             : []),
+          ...(canManageAgents
+            ? [{ value: 'agents' as const, label: 'Lead Agents', icon: <Users className="w-4 h-4" /> }]
+            : []),
         ]}
       />
 
+      {activeMainTab === 'mine' && (
+        <div className="sp-in"><MyLeadsView
+          onAddLead={() => setAddLeadModalOpen(true)}
+          onPay={(lead) => void openMyLead(lead, setSelectedLeadForPayment, setPaymentModalOpen)}
+          onBuyPlan={(lead) => void openMyLead(lead, setSelectedLeadForBuyPlan, setBuyPlanModalOpen)}
+        /></div>
+      )}
+      {activeMainTab === 'dashboard' && showDashboard && <SalesDashboardView />}
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
       {activeMainTab === 'audit' && <SalesAuditView />}
+      {activeMainTab === 'agents' && <LeadAgentsView />}
 
       {activeMainTab === 'leads' && (
         <section className="content-card admin-customers-card border border-slate-200/80 rounded-2xl bg-white shadow-xs overflow-visible">
@@ -1454,6 +1544,26 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                   </button>
                 )}
               </div>
+
+              {selectedLeads.length > 0 && canManageAgents && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Leads ticked on another page are not loaded here; assigning needs only their id.
+                    const loaded = new Map(leads.map((lead) => [lead.leadId, lead]))
+                    setLeadsToTransfer(
+                      selectedLeads.map((leadId) => loaded.get(leadId) ?? {
+                        leadId, ownerName: '', businessName: '', leadType: '', leadStatus: '', category: '',
+                      }),
+                    )
+                    setTransferModalOpen(true)
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-blue-700 border border-blue-200 hover:bg-blue-50 cursor-pointer flex items-center gap-1.5 shadow-xs"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Assign ({selectedLeads.length})</span>
+                </button>
+              )}
 
               {selectedLeads.length > 0 && (
                 <button
@@ -1768,6 +1878,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100/80">
                             {lead.funnelType || 'General'}
                           </span>
+                          <LeadSource lead={lead} />
                         </td>
 
                         {/* Status matching admin-customer-status */}
@@ -2009,23 +2120,29 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         onClose={() => setAddLeadModalOpen(false)}
         onSuccess={() => {
           showToast('Lead added successfully!', 'success')
+          void queryClient.invalidateQueries({ queryKey: ['my-leads'] })
           void fetchLeadsData()
         }}
         funnels={funnels}
         leadStatusOptions={LEAD_STATUS_OPTIONS}
         platformOptions={LEAD_TYPE_OPTIONS}
         assignableUsers={assignableUsers}
+        nobody={isAgent ? 'Me' : 'Not Assigned'}
       />
 
-      <UploadLeadModal
-        isOpen={uploadModalOpen}
-        onClose={() => setUploadModalOpen(false)}
-        onSuccess={() => {
-          showToast('Leads Excel imported successfully!', 'success')
-          fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
-          void fetchLeadsData()
-        }}
-      />
+      {uploadModalOpen && (
+        <UploadLeadModal
+          onClose={() => setUploadModalOpen(false)}
+          onImported={() => {
+            fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
+            void queryClient.invalidateQueries({ queryKey: ['lead-import'] })
+            void fetchLeadsData()
+          }}
+          funnelNames={Array.from(new Set(funnels.map((f) => f.funnelName || f.funnelType || '').filter(Boolean)))}
+          leadTypes={LEAD_TYPE_OPTIONS}
+          assignableUsers={assignableUsers}
+        />
+      )}
 
       <LeadDetailsModal
         isOpen={detailsModalOpen}

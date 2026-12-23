@@ -7,6 +7,7 @@ import {
   isAuditRunning,
   removeAudit,
   retryAudit,
+  translateAudit,
   type CheckResult,
   type SalesAuditDetail,
   type SalesAuditRow,
@@ -118,6 +119,50 @@ function RemoveTranscript({ auditId, onRemoved }: { auditId: number; onRemoved?:
   )
 }
 
+/** What was said, and the same in English once someone asks for it. */
+function Transcript({ auditId, text, english }: { auditId: number; text: string; english?: string | null }) {
+  const queryClient = useQueryClient()
+  const [wanted, setWanted] = useState(false)
+  const translation = useQuery({
+    queryKey: ['sales-audit', 'english', auditId],
+    queryFn: async () => {
+      const made = await translateAudit(auditId)
+      if (made) {
+        queryClient.setQueryData<SalesAuditDetail>(['sales-audit', 'detail', auditId], (detail) =>
+          detail && { ...detail, transcriptEnglish: made })
+      }
+      return made
+    },
+    enabled: wanted && !english,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) => (query.state.data === null && !query.state.error ? POLL_MS : false),
+  })
+  const waiting = wanted && !english && !translation.error
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        disabled={waiting}
+        onClick={() => {
+          if (wanted && translation.error) void translation.refetch()
+          else setWanted((value) => !value)
+        }}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-default disabled:opacity-60"
+      >
+        {waiting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+        {waiting ? 'Translating, this can take a minute' : wanted && english ? 'Show original' : 'Show in English'}
+      </button>
+      {wanted && translation.error && !english && (
+        <p role="alert" className="text-xs text-rose-600">{(translation.error as Error).message}</p>
+      )}
+      <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 font-sans text-xs text-slate-700">
+        {wanted && english ? english : text}
+      </pre>
+    </div>
+  )
+}
+
 /** One audited call: score, what went wrong, and how to improve. Looks again by itself while the AI works. */
 export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRemoved?: () => void }) {
   const queryClient = useQueryClient()
@@ -171,6 +216,7 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
         )}
         <span className="text-xs text-slate-500">
           {audit.agentName || audit.agentEmail} · {formatAuditTime(audit.createdAt)}
+          {audit.fromRecording && ' · From the phone recording'}
         </span>
       </div>
 
@@ -241,9 +287,7 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
         {getSession()?.user.role === 'ADMIN' && <RemoveTranscript auditId={auditId} onRemoved={onRemoved} />}
       </div>
       {showTranscript && (
-        <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3 font-sans text-xs text-slate-700">
-          {transcript}
-        </pre>
+        <Transcript auditId={auditId} text={transcript} english={data.transcriptEnglish} />
       )}
     </div>
   )

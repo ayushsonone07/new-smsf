@@ -22,6 +22,7 @@ export interface SalesHeadSummaryResponse {
   notInterestedLeads: number
   completedLeads: number
   notConnectedLeads: number
+  connectedLeads?: number
   doneLeads: number
   assignedUser?: string
   totalRevenue?: number

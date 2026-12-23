@@ -15,6 +15,12 @@ import {
   MapPinned,
   Receipt,
   ContactRound,
+  Trophy,
+  Sparkles,
+  FileText,
+  MessagesSquare,
+  UserCog,
+  Building2,
   type LucideIcon,
 } from 'lucide-react'
 import type { HeadNavItem } from '../../../features/departments/head/types/head.types'
@@ -48,6 +54,18 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   '15 days meeting': CalendarDays,
   'field tracking': MapPinned,
   billing: Receipt,
+  // Sales pages
+  'all leads': Target,
+  'team performance': Trophy,
+  'ai audit': Sparkles,
+  reports: FileText,
+  calls: PhoneCall,
+  'my calls': PhoneCall,
+  meetings: MessagesSquare,
+  'sales team': UserCog,
+  'offices and targets': Building2,
+  target: Target,
+  'field sales': MapPinned,
   '': CircleHelp,
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Settings,
+  CreditCard,
   Mail,
   Server,
   FileText,
@@ -25,6 +26,7 @@ import { DepartmentManagementTab } from './tabs/DepartmentManagementTab'
 import { TutorialsTab } from './tabs/TutorialsTab'
 import { WebhooksTab } from './tabs/WebhooksTab'
 import { SecurityTab } from './tabs/SecurityTab'
+import { PaymentGatewaysTab } from './tabs/PaymentGatewaysTab'
 
 type ConfigTabKey =
   | 'smtp'
@@ -37,6 +39,7 @@ type ConfigTabKey =
   | 'tutorials'
   | 'webhooks'
   | 'security'
+  | 'payment-gateways'
 
 interface TabOption {
   key: ConfigTabKey
@@ -54,6 +57,7 @@ const TAB_OPTIONS: TabOption[] = [
   { key: 'department-management', label: 'Department Management', icon: Building2 },
   { key: 'tutorials', label: 'Tutorials', icon: GraduationCap },
   { key: 'webhooks', label: 'Webhooks', icon: WebhookIcon },
+  { key: 'payment-gateways', label: 'Payment gateways', icon: CreditCard },
   { key: 'security', label: 'Security Settings', icon: ShieldAlert },
 ]
 
@@ -155,6 +159,7 @@ export function ConfigPage() {
         {activeTab === 'department-management' && <DepartmentManagementTab onNotify={showNotification} />}
         {activeTab === 'tutorials' && <TutorialsTab onNotify={showNotification} />}
         {activeTab === 'webhooks' && <WebhooksTab onNotify={showNotification} />}
+        {activeTab === 'payment-gateways' && <PaymentGatewaysTab onNotify={showNotification} />}
         {activeTab === 'security' && <SecurityTab onNotify={showNotification} />}
       </div>
     </div>

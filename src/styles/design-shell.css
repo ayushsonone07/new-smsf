@@ -179,6 +179,14 @@
   margin-top: 12px;
 }
 
+/* Named groups of a department menu (Sales) are written like a sentence. */
+.head-sidebar-v2 .hnav__group {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .admin-sidebar-v2 .nav-item,
 .app-shell .admin-sidebar-v2 .nav-item,
 .head-sidebar-v2 .hnav__item {
