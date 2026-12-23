@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    { "source": "/payment-link", "destination": "https://taskcrm.vercel.app/payment-link", "permanent": false },
+    { "source": "/payment/:page(payu|razorpay|easebuzz|cashfree)", "destination": "https://taskcrm.vercel.app/payment/:page", "permanent": false },
+    { "source": "/payment/cancel", "destination": "/payment/failure", "permanent": false },
+    { "source": "/customer/delivery/:id", "destination": "https://taskcrm.vercel.app/customer/delivery/:id", "permanent": false },
+    { "source": "/face/enroll", "destination": "https://taskcrm.vercel.app/face/enroll", "permanent": false }
+  ],
   "rewrites": [
     {
       "source": "/hrm-api/:path*",
