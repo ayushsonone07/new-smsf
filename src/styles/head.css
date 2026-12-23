@@ -656,10 +656,10 @@
 .hnotify-item:disabled { cursor: default; }
 
 .hnotify-item.is-unread { background: #f3f7ff; }
-.hnotify-item.is-completed { background: #e6f4f7; border-color: #cfe9ef; }
-.hnotify-item.is-completed .hnotify-item__icon { background: #e6f4f7; color: #0e7490; }
-.hnotify-item.is-call { background: #e6f4f7; border-color: #a5d8e3; }
-.hnotify-item.is-call .hnotify-item__icon { background: #e6f4f7; color: #0e7490; }
+.hnotify-item.is-completed { background: #f0fdf4; border: 1px solid #86efac; }
+.hnotify-item.is-completed .hnotify-item__icon { background: #dcfce7; color: #15803d; }
+.hnotify-item.is-call { background: #eff6ff; border: 1px solid #93c5fd; }
+.hnotify-item.is-call .hnotify-item__icon { background: #dbeafe; color: #1d4ed8; }
 .hnotify-item.is-pending { background: #eef4ff; border-color: #a3c4fb; }
 .hnotify-item.is-pending .hnotify-item__icon { background: #c7dbfd; color: #1e4fa8; }
 .hnotify-item__icon {
