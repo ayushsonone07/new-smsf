@@ -628,7 +628,14 @@
   font-size: 13px;
 }
 
-.hnotify-drawer__list { flex: 1; overflow-y: auto; padding: 10px; }
+.hnotify-drawer__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+}
 
 .hnotify-item {
   display: flex;
