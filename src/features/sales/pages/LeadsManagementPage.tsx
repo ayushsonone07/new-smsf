@@ -1509,6 +1509,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
 
           <section className="sp-card lt-card" aria-label="Leads">
             <div className="lt-filters">
+              <SearchBox label="Search name, business or phone" value={searchTerm} onChange={setSearchTerm} />
               <div className="lt-filter">
                 <FunnelFilterSelect value={selectedFunnels} options={cleanFunnelOptions} onChange={(val) => { setSelectedFunnels(val); setCurrentPage(0) }} />
               </div>
@@ -1584,8 +1585,6 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
                 </div>
               </div>
             )}
-
-            <SearchBox label="Search name, business or phone" value={searchTerm} onChange={setSearchTerm} />
 
             <div className="lt-views">
               <Seg<LeadTableView>
