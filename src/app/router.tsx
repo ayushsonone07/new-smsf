@@ -50,6 +50,9 @@ const AdminTimelinesPage = lazy(() =>
 const NotificationHistoryPage = lazy(() =>
   import('../features/notifications/pages/NotificationHistoryPage').then((module) => ({ default: module.NotificationHistoryPage })),
 )
+const AnnouncementsPage = lazy(() =>
+  import('../features/announcements/pages/AnnouncementsPage').then((module) => ({ default: module.AnnouncementsPage })),
+)
 const AdminApprovalsPage = lazy(() =>
   import('../features/departments/pages/AdminApprovalsPage').then((module) => ({ default: module.AdminApprovalsPage })),
 )
@@ -627,6 +630,13 @@ const adminNotificationHistoryRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminAnnouncementsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/announcements',
+  component: AnnouncementsPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const manageLeadsRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/manage-leads',
@@ -1149,6 +1159,7 @@ const routeTree = rootRoute.addChildren([
     adminCustomerDetailsRoute,
     adminDepartmentImportRoute,
     adminNotificationHistoryRoute,
+    adminAnnouncementsRoute,
     adminFieldSalesRoute,
     manageLeadsRoute,
     adminLeadsRoute,

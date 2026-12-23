@@ -40,6 +40,7 @@ export type NavPath =
   | '/admin/timelines'
   | '/admin/service-flow'
   | '/admin/notification-history'
+  | '/admin/announcements'
   | '/admin/bulk-email'
   | '/admin/voice-campaigns'
   | '/admin/voice-campaigns/cloud-settings'
@@ -214,6 +215,14 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['ADMIN'],
     isActive: (pathname) =>
       pathname.startsWith('/admin/notification-history'),
+  },
+  {
+    to: '/admin/announcements',
+    label: 'Announcements',
+    icon: Megaphone,
+    roles: ['ADMIN'],
+    isActive: (pathname) =>
+      pathname.startsWith('/admin/announcements'),
   },
   {
     to: '/admin/voice-campaigns',

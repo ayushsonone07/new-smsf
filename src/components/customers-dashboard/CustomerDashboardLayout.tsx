@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CustomerDashboardSidebar } from './CustomerDashboardSidebar'
 import { CustomerDashboardTopbar } from './CustomerDashboardTopbar'
 import { NotificationCenter } from '../head/layout/NotificationCenter'
+import { AnnouncementBanner } from '../head/layout/AnnouncementBanner'
 import { getCustomerAccountSession, getCustomerSession, selectCustomerBusiness } from '../../features/customers/hooks/useCustomerSession'
 import { apiRequest } from '../../api/client'
 import type { HeadNotification } from '../../features/departments/head/types/head.types'
@@ -176,6 +177,7 @@ export function CustomerDashboardLayout({
             </div>
           ) : null}
         />
+        {isCustomerAuthenticated ? <AnnouncementBanner /> : null}
         {children}
       </main>
     </div>
