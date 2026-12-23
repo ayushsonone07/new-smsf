@@ -386,6 +386,7 @@ export function CustomerHelpSupportView() {
   const [locationCoords, setLocationCoords] = useState<{ latitude: number; longitude: number } | null>(null)
   const [locationAddress, setLocationAddress] = useState('')
   const [locationStatus, setLocationStatus] = useState<'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported'>('idle')
+  const [locationPermissionBlocked, setLocationPermissionBlocked] = useState(false)
   const [locationError, setLocationError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -403,6 +404,7 @@ export function CustomerHelpSupportView() {
         const longitude = Number(pos.coords.longitude.toFixed(6))
         setLocationCoords({ latitude, longitude })
         setLocationStatus('granted')
+        setLocationPermissionBlocked(false)
         setLocationError(null)
         setCreateGeneralError(null)
         try {
@@ -424,7 +426,8 @@ export function CustomerHelpSupportView() {
         setLocationCoords(null)
         setLocationStatus('denied')
         if (err.code === err.PERMISSION_DENIED) {
-          setLocationError('Location permission denied. Please allow location in your browser and click Allow Location.')
+          setLocationPermissionBlocked(true)
+          setLocationError('Location permission is blocked in your browser.')
         } else {
           setLocationError('Unable to detect your location. Please check GPS/location settings and try again.')
         }
@@ -434,8 +437,53 @@ export function CustomerHelpSupportView() {
   }
 
   useEffect(() => {
-    if (createOpen && !locationCoords && locationStatus === 'idle') {
-      requestCustomerLocation()
+    if (!createOpen) return
+    let permStatus: PermissionStatus | null = null
+    let cancelled = false
+
+    const setupPermissionWatcher = async () => {
+      if (typeof navigator === 'undefined' || !navigator.permissions?.query) {
+        if (!locationCoords && locationStatus === 'idle') {
+          requestCustomerLocation()
+        }
+        return
+      }
+      try {
+        permStatus = await navigator.permissions.query({ name: 'geolocation' as PermissionName })
+        if (cancelled) return
+        if (permStatus.state === 'denied') {
+          setLocationCoords(null)
+          setLocationStatus('denied')
+          setLocationPermissionBlocked(true)
+          setLocationError('Location permission is blocked in your browser.')
+        } else if (!locationCoords) {
+          setLocationPermissionBlocked(false)
+          requestCustomerLocation()
+        }
+
+        permStatus.onchange = () => {
+          if (cancelled || !permStatus) return
+          if (permStatus.state === 'granted') {
+            setLocationPermissionBlocked(false)
+            requestCustomerLocation()
+          } else if (permStatus.state === 'denied') {
+            setLocationCoords(null)
+            setLocationStatus('denied')
+            setLocationPermissionBlocked(true)
+            setLocationError('Location permission is blocked in your browser.')
+          }
+        }
+      } catch {
+        if (!locationCoords && locationStatus === 'idle') {
+          requestCustomerLocation()
+        }
+      }
+    }
+
+    setupPermissionWatcher()
+    return () => {
+      cancelled = true
+      if (permStatus) permStatus.onchange = null
     }
   }, [createOpen])
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -2851,16 +2899,20 @@ export function CustomerHelpSupportView() {
                 {/* Mandatory Location Access Card (Right Side) */}
                 <div
                   style={{
-                    background: locationCoords ? '#f0fdf4' : '#ffffff',
+                    background: locationCoords ? '#f0fdf4' : locationPermissionBlocked ? '#fef2f2' : '#ffffff',
                     borderRadius: '14px',
-                    border: locationCoords ? '1px solid #bbf7d0' : '1px solid #dbe4f0',
+                    border: locationCoords
+                      ? '1px solid #bbf7d0'
+                      : locationPermissionBlocked
+                        ? '1px solid #fecaca'
+                        : '1px solid #dbe4f0',
                     padding: '14px 16px',
                     boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <MapPin size={15} color={locationCoords ? '#15803d' : '#2563eb'} style={{ flexShrink: 0 }} />
+                      <MapPin size={15} color={locationCoords ? '#15803d' : locationPermissionBlocked ? '#dc2626' : '#2563eb'} style={{ flexShrink: 0 }} />
                       <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>
                         Location Access <span style={{ color: '#4338ca' }}>*</span>
                       </span>
@@ -2872,8 +2924,8 @@ export function CustomerHelpSupportView() {
                       style={{
                         padding: '5px 11px',
                         borderRadius: '8px',
-                        border: `1px solid ${locationCoords ? '#86efac' : '#2563eb'}`,
-                        background: locationCoords ? '#ffffff' : '#2563eb',
+                        border: `1px solid ${locationCoords ? '#86efac' : locationPermissionBlocked ? '#dc2626' : '#2563eb'}`,
+                        background: locationCoords ? '#ffffff' : locationPermissionBlocked ? '#dc2626' : '#2563eb',
                         color: locationCoords ? '#15803d' : '#ffffff',
                         fontSize: '11px',
                         fontWeight: 600,
@@ -2885,7 +2937,9 @@ export function CustomerHelpSupportView() {
                         ? 'Detecting...'
                         : locationCoords
                           ? 'Refresh'
-                          : 'Allow Location'}
+                          : locationPermissionBlocked
+                            ? 'Retry'
+                            : 'Allow Location'}
                     </button>
                   </div>
                   <div style={{ fontSize: '11px', color: locationCoords ? '#15803d' : '#64748b', lineHeight: 1.45, wordBreak: 'break-word' }}>
@@ -2893,11 +2947,33 @@ export function CustomerHelpSupportView() {
                       ? 'Detecting your current location...'
                       : locationCoords
                         ? `${locationCoords.latitude.toFixed(4)}, ${locationCoords.longitude.toFixed(4)}`
-                        : 'Location permission is required to submit a ticket.'}
+                        : locationPermissionBlocked
+                          ? 'Location is currently blocked by your browser.'
+                          : 'Location permission is required to submit a ticket.'}
                   </div>
                   {locationError && (
                     <div style={{ marginTop: '6px', fontSize: '11px', color: '#dc2626', fontWeight: 500 }}>
                       {locationError}
+                    </div>
+                  )}
+                  {locationPermissionBlocked && (
+                    <div
+                      style={{
+                        marginTop: '8px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        background: '#ffffff',
+                        border: '1px solid #fecaca',
+                        fontSize: '11px',
+                        color: '#475569',
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, color: '#991b1b', marginBottom: '3px' }}>
+                        How to unblock location:
+                      </div>
+                      <div>1. Click the <strong>Lock / Site Settings</strong> icon at the left of the address bar.</div>
+                      <div>2. Set <strong>Location</strong> to <strong>Allow</strong> (auto-detects once enabled).</div>
                     </div>
                   )}
                 </div>

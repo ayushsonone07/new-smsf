@@ -7,12 +7,15 @@ import {
   deleteTicketPriority,
   deleteTicketStatusConfig,
   createTicketPriority,
+  fetchSlaAlertConfig,
   fetchTicketPriorities,
   fetchTicketStatuses,
   setTicketConfigActive,
+  updateSlaAlertConfig,
   updateTicketPriority,
   updateTicketStatusConfig,
   type HelpCenterConfigItem,
+  type SlaAlertConfig,
 } from '../../../api/help-center-config.api'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { PageLayout } from '../../../components/layout/PageLayout'
@@ -113,6 +116,34 @@ export function HelpSupportConfigPage({ type }: HelpSupportConfigPageProps) {
     queryFn: isStatus ? fetchTicketStatuses : fetchTicketPriorities,
     staleTime: 0,
     refetchOnWindowFocus: true,
+  })
+
+  const slaAlertQuery = useQuery({
+    queryKey: ['help-center-config', 'sla-alerts'],
+    queryFn: fetchSlaAlertConfig,
+    enabled: !isStatus,
+    staleTime: 0,
+  })
+
+  const slaAlertMutation = useMutation({
+    mutationFn: updateSlaAlertConfig,
+    onMutate: async (next) => {
+      await queryClient.cancelQueries({ queryKey: ['help-center-config', 'sla-alerts'] })
+      const previous = queryClient.getQueryData<SlaAlertConfig>(['help-center-config', 'sla-alerts'])
+      queryClient.setQueryData<SlaAlertConfig>(['help-center-config', 'sla-alerts'], (old) => ({
+        ...old,
+        ...next,
+      }))
+      return { previous }
+    },
+    onError: (_err, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(['help-center-config', 'sla-alerts'], context.previous)
+      }
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['help-center-config', 'sla-alerts'], saved)
+    },
   })
 
   const toggleActiveMutation = useMutation({
@@ -410,6 +441,43 @@ export function HelpSupportConfigPage({ type }: HelpSupportConfigPageProps) {
               </button>
           </div>
         </div>
+
+        {!isStatus && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2.5">
+            <div>
+              <p className="text-xs font-bold text-slate-800">SLA Alert Recipients (80% Follow-up &amp; Resolve)</p>
+              <p className="text-[11px] text-slate-500">Control who receives Email &amp; WhatsApp alerts across all priorities.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-5">
+              <div className="flex items-center gap-2">
+                <ActiveToggleSwitch
+                  active={slaAlertQuery.data?.notifyDepartmentUser !== false}
+                  isPending={slaAlertMutation.isPending}
+                  onChange={(nextVal) =>
+                    slaAlertMutation.mutate({
+                      notifyDepartmentUser: nextVal,
+                      notifyDepartmentHead: slaAlertQuery.data?.notifyDepartmentHead !== false,
+                    })
+                  }
+                />
+                <span className="text-xs font-semibold text-slate-700">Dept User</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <ActiveToggleSwitch
+                  active={slaAlertQuery.data?.notifyDepartmentHead !== false}
+                  isPending={slaAlertMutation.isPending}
+                  onChange={(nextVal) =>
+                    slaAlertMutation.mutate({
+                      notifyDepartmentUser: slaAlertQuery.data?.notifyDepartmentUser !== false,
+                      notifyDepartmentHead: nextVal,
+                    })
+                  }
+                />
+                <span className="text-xs font-semibold text-slate-700">Dept Head</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {query.isLoading ? (
           <div className="py-14"><LoadingState message={`Loading ticket ${pluralLabel}...`} /></div>
