@@ -147,6 +147,7 @@
 }
 
 .dept-pill-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -154,11 +155,11 @@
   font-weight: 600;
   padding: 0.35rem 0.75rem;
   border-radius: 0.5rem;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: #5f6f84;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .dept-pill-btn:hover {
@@ -166,10 +167,25 @@
 }
 
 .dept-pill-btn.is-active {
-  background: #eaf1fe;
   color: #2563eb;
+}
+
+.dept-pill-slider {
+  position: absolute;
+  inset: -1px;
+  border-radius: 0.5rem;
+  background: #eaf1fe;
   border: 1px solid #bcd2fb;
-  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.06);
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.08);
+  z-index: 0;
+}
+
+.dept-pill-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .dept-pill-count {

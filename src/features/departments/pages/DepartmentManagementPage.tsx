@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { motion } from 'framer-motion'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   RotateCw,
@@ -78,7 +79,7 @@ function departmentLabel(type: string): string {
 export function DepartmentManagementPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
+  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE')
   const [viewMode, setViewMode] = useState<'TABLE' | 'ANALYTICS'>('TABLE')
   const [analyticsAnimKey, setAnalyticsAnimKey] = useState(0)
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null)
@@ -323,7 +324,7 @@ export function DepartmentManagementPage() {
 
     return enrichedList.filter((item) => {
       // Status filter
-      if (statusFilter !== 'ALL' && item.status !== statusFilter) {
+      if (item.status !== statusFilter) {
         return false
       }
 
@@ -343,7 +344,6 @@ export function DepartmentManagementPage() {
   }, [enrichedList, search, statusFilter])
 
   // Status counts for pills
-  const totalCount = enrichedList.length
   const activeCount = enrichedList.filter((d) => d.status === 'ACTIVE').length
   const inactiveCount = enrichedList.filter((d) => d.status === 'INACTIVE').length
 
@@ -501,7 +501,14 @@ export function DepartmentManagementPage() {
                   className={`dept-pill-btn ${viewMode === 'TABLE' ? 'is-active' : ''}`}
                   onClick={() => setViewMode('TABLE')}
                 >
-                  Table
+                  {viewMode === 'TABLE' ? (
+                    <motion.span
+                      layoutId="dept-view-pill"
+                      className="dept-pill-slider"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
+                  <span className="dept-pill-label">Table</span>
                 </button>
                 <button
                   type="button"
@@ -511,7 +518,14 @@ export function DepartmentManagementPage() {
                     setAnalyticsAnimKey((k) => k + 1)
                   }}
                 >
-                  Analytics
+                  {viewMode === 'ANALYTICS' ? (
+                    <motion.span
+                      layoutId="dept-view-pill"
+                      className="dept-pill-slider"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
+                  <span className="dept-pill-label">Analytics</span>
                 </button>
               </div>
 
@@ -519,24 +533,35 @@ export function DepartmentManagementPage() {
               <div className="dept-status-pills">
                 <button
                   type="button"
-                  className={`dept-pill-btn ${statusFilter === 'ALL' ? 'is-active' : ''}`}
-                  onClick={() => setStatusFilter('ALL')}
-                >
-                  All <span className="dept-pill-count">{totalCount}</span>
-                </button>
-                <button
-                  type="button"
                   className={`dept-pill-btn ${statusFilter === 'ACTIVE' ? 'is-active' : ''}`}
                   onClick={() => setStatusFilter('ACTIVE')}
                 >
-                  Active <span className="dept-pill-count">{activeCount}</span>
+                  {statusFilter === 'ACTIVE' ? (
+                    <motion.span
+                      layoutId="dept-status-pill"
+                      className="dept-pill-slider"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
+                  <span className="dept-pill-label">
+                    Active <span className="dept-pill-count">{activeCount}</span>
+                  </span>
                 </button>
                 <button
                   type="button"
                   className={`dept-pill-btn ${statusFilter === 'INACTIVE' ? 'is-active' : ''}`}
                   onClick={() => setStatusFilter('INACTIVE')}
                 >
-                  Inactive <span className="dept-pill-count">{inactiveCount}</span>
+                  {statusFilter === 'INACTIVE' ? (
+                    <motion.span
+                      layoutId="dept-status-pill"
+                      className="dept-pill-slider"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
+                  <span className="dept-pill-label">
+                    Inactive <span className="dept-pill-count">{inactiveCount}</span>
+                  </span>
                 </button>
               </div>
 

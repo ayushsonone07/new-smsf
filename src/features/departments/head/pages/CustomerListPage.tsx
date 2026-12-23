@@ -71,6 +71,7 @@ import { getCustomerFormUrl } from '../../../../utils/urlEncryption'
 import type { UpdateCustomerRequest } from '../../types/customer.types'
 import { initiateAirtelClickToCall } from '../../../../api/airtel.api'
 import { recordCustomerActivity } from '../../../../utils/customerActivity'
+import { ExportDropdownButton } from '../../../../components/head/customers-list/ExportDropdownButton'
 
 /**
  * Head panel â€” Customer List. Renders the customers-list UI
@@ -1280,6 +1281,29 @@ export function CustomerListPage() {
   }
 
   const showRoundRobinToggle = useRowsEndpoint && !isDeptUser && !isUser
+  const canExportCustomers =
+    role === 'ADMIN' ||
+    role === 'SUPERADMIN' ||
+    role === 'HEAD' ||
+    role === 'DEPARTMENT_HEAD' ||
+    (!isDeptUser && !isUser)
+
+  function getVisibleExportRows() {
+    return filteredCustomers.map((c) => {
+      const assigned = assignees.find((a) => a.id === c.assigneeId)?.name || ''
+      return {
+        Business: c.businessName || '',
+        'Contact Name': c.contactName || '',
+        Email: c.email || '',
+        Phone: c.phone || '',
+        Status: c.status || '',
+        'Assigned To': assigned,
+        Created: c.createdAt || c.contactDate || '',
+        Completed: c.onboardingCompletedAt || '',
+        'Internal Remark': c.remark || '',
+      }
+    })
+  }
 
   function handleConfirmRoundRobin() {
     setRoundRobinError(null)
@@ -1309,19 +1333,31 @@ export function CustomerListPage() {
           />
         }
         actionsSlot={
-          showRoundRobinToggle ? (
-            <button
-              type="button"
-              className={`cl-filter-btn${roundRobinEnabled ? ' is-open' : ''}`}
-              title={roundRobinEnabled ? 'Disable round robin assignment' : 'Enable round robin assignment'}
-              onClick={() => {
-                setRoundRobinError(null)
-                setRoundRobinDialogOpen(true)
-              }}
-              disabled={roundRobinQuery.isPending}
-            >
-              â‡„ Round Robin: {roundRobinQuery.isPending ? 'â€¦' : roundRobinEnabled ? 'ON' : 'OFF'}
-            </button>
+          canExportCustomers || showRoundRobinToggle ? (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {canExportCustomers ? (
+                <ExportDropdownButton
+                  getRows={getVisibleExportRows}
+                  rowCount={filteredCustomers.length}
+                  filename={`${resolvedDept || 'department'}-customers`}
+                  title={`${resolvedDept ? resolvedDept.replace(/_/g, ' ') : 'Department'} Customer List`}
+                />
+              ) : null}
+              {showRoundRobinToggle ? (
+                <button
+                  type="button"
+                  className={`cl-filter-btn${roundRobinEnabled ? ' is-open' : ''}`}
+                  title={roundRobinEnabled ? 'Disable round robin assignment' : 'Enable round robin assignment'}
+                  onClick={() => {
+                    setRoundRobinError(null)
+                    setRoundRobinDialogOpen(true)
+                  }}
+                  disabled={roundRobinQuery.isPending}
+                >
+                  â‡„ Round Robin: {roundRobinQuery.isPending ? 'â€¦' : roundRobinEnabled ? 'ON' : 'OFF'}
+                </button>
+              ) : null}
+            </div>
           ) : undefined
         }
         assignees={assignees}

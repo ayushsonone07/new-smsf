@@ -408,34 +408,38 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--c-border);
+  width: 34px;
+  height: 34px;
+  border: 0;
   border-radius: 9px;
-  background: #fff;
-  color: var(--c-text);
+  background: transparent;
+  color: #0f1b2d;
+  cursor: pointer;
 }
 
 .hbell__btn:hover {
-  border-color: #c7d6ff;
+  background: #eff3f8;
   color: var(--c-blue-dark);
 }
 
 .hbell__badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  display: grid;
-  place-items: center;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  border: 2px solid #fff;
-  border-radius: 8px;
-  background: var(--c-yellow);
-  color: #3b2a00;
+  top: 1px;
+  right: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5c5032;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .hbell__menu {
@@ -628,7 +632,14 @@
   font-size: 13px;
 }
 
-.hnotify-drawer__list { flex: 1; overflow-y: auto; padding: 10px; }
+.hnotify-drawer__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+}
 
 .hnotify-item {
   display: flex;
@@ -649,10 +660,10 @@
 .hnotify-item:disabled { cursor: default; }
 
 .hnotify-item.is-unread { background: #f3f7ff; }
-.hnotify-item.is-completed { background: #e6f4f7; border-color: #cfe9ef; }
-.hnotify-item.is-completed .hnotify-item__icon { background: #e6f4f7; color: #0e7490; }
-.hnotify-item.is-call { background: #e6f4f7; border-color: #a5d8e3; }
-.hnotify-item.is-call .hnotify-item__icon { background: #e6f4f7; color: #0e7490; }
+.hnotify-item.is-completed { background: #f0fdf4; border: 1px solid #86efac; }
+.hnotify-item.is-completed .hnotify-item__icon { background: #dcfce7; color: #15803d; }
+.hnotify-item.is-call { background: #eff6ff; border: 1px solid #93c5fd; }
+.hnotify-item.is-call .hnotify-item__icon { background: #dbeafe; color: #1d4ed8; }
 .hnotify-item.is-pending { background: #eef4ff; border-color: #a3c4fb; }
 .hnotify-item.is-pending .hnotify-item__icon { background: #c7dbfd; color: #1e4fa8; }
 .hnotify-item__icon {
