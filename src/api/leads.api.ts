@@ -1,4 +1,6 @@
+import { getSession } from '../app/auth/session'
 import { apiRequest, authedApiRequest } from './client'
+import type { GatewayId } from './payment-gateways.api'
 import {
   isSalesFamilyDepartment,
   LEAD_ASSIGNABLE_SALES_DEPARTMENTS,
@@ -410,51 +412,79 @@ export interface PaymentLinkGeneratePayload {
   plan?: string
 }
 
-/**
- * Generate payment link for lead: POST /api/payment/generatePaymentLink
- */
+/** The 10 digits every gateway wants. */
+const tenDigits = (phone: string) => String(phone || '').replace(/\D/g, '').slice(-10)
+
+/** Each gateway has its own endpoint, its own field names and its own way to write amount and time. */
+export function paymentLinkRequest(
+  gateway: GatewayId,
+  payload: PaymentLinkGeneratePayload,
+  seller: string,
+  now = Date.now(),
+): { path: string; body: Record<string, unknown> } {
+  const phone = tenDigits(payload.customerPhone)
+  const name = payload.customerName || 'Customer'
+  const email = payload.customerEmail || ''
+  const description = payload.description || `Payment for ${payload.plan || 'Service Plan'}`
+  const hours = payload.expireInHours || 24
+  const minutes = Math.max(1, Math.round(hours * 60))
+  const rupees = payload.amount.toFixed(2)
+
+  switch (gateway) {
+    case 'PAYU':
+      return {
+        path: '/api/payu/create',
+        body: {
+          leadId: payload.leadId, amount: rupees, customerName: name, email, phone,
+          linkExpiryMinutes: minutes, productInfo: description,
+        },
+      }
+    case 'EASEBUZZ':
+      return {
+        path: '/api/easebuzz/initiatePayment',
+        body: {
+          leadId: payload.leadId, amount: rupees, customerName: name, customerEmail: email, customerMobile: phone,
+          productName: description, purpose: payload.plan || '', linkExpireAt: String(hours),
+        },
+      }
+    case 'CASHFREE':
+      return {
+        path: '/api/cashfree/createLink',
+        body: {
+          leadId: payload.leadId, amount: Number(rupees), currency: 'INR', customerName: name, customerEmail: email,
+          customerPhone: phone, linkExpiryMinutes: String(minutes), description,
+        },
+      }
+    default:
+      return {
+        path: '/api/payment/generatePaymentLink',
+        body: {
+          amount: Math.round(payload.amount * 100), // paise
+          lead_id: payload.leadId,
+          customer_name: name,
+          customer_email: email,
+          customer_phone: phone.length === 10 ? `+91${phone}` : payload.customerPhone,
+          description,
+          reference_id: `LEAD_${payload.leadId.substring(0, 8)}_${now}`,
+          expire_in_hours: hours,
+          payment_reference: seller,
+          notes: { business_name: name, customer_name: name },
+        },
+      }
+  }
+}
+
+/** Creates the link at the chosen gateway. The sale counts for the person who makes the link. */
 export async function generateLeadPaymentLink(
+  gateway: GatewayId,
   payload: PaymentLinkGeneratePayload,
 ): Promise<{ shortUrl: string; id?: string }> {
-  const cleanPhone = String(payload.customerPhone || '')
-    .trim()
-    .replace(/\D/g, '')
-    .slice(-10)
-
-  // Razorpay requires amount in paise (1 INR = 100 paise)
-  const amountInPaise = Math.round(payload.amount * 100)
-
-  const body = {
-    amount: amountInPaise,
-    lead_id: payload.leadId,
-    customer_name: payload.customerName || 'Customer',
-    customer_email: payload.customerEmail || '',
-    customer_phone: cleanPhone.length === 10 ? `+91${cleanPhone}` : payload.customerPhone,
-    description: payload.description || `Payment for ${payload.plan || 'Service Plan'}`,
-    reference_id: `LEAD_${payload.leadId.substring(0, 8)}_${Date.now()}`,
-    expire_in_hours: payload.expireInHours || 24,
-    payment_reference: 'sales@mbgcard.com',
-    notes: {
-      business_name: payload.customerName,
-      customer_name: payload.customerName,
-    },
-  }
-
-  const res = await authedApiRequest<any>('/api/payment/generatePaymentLink', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-
+  const { path, body } = paymentLinkRequest(gateway, payload, getSession()?.user.email || '')
+  const res = await authedApiRequest<any>(path, { method: 'POST', body: JSON.stringify(body) })
   const data = res?.data || res
-  const shortUrl = data?.short_url || data?.shortUrl || data?.paymentLink
-  if (!shortUrl) {
-    throw new Error(res?.message || 'Failed to generate payment link')
-  }
-
-  return {
-    shortUrl,
-    id: data?.id,
-  }
+  const shortUrl = data?.short_url || data?.shortUrl || data?.paymentLink || data?.paymentUrl
+  if (!shortUrl) throw new Error(res?.message || 'The payment link could not be made.')
+  return { shortUrl, id: data?.id }
 }
 
 export interface SalesPackageOption {

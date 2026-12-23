@@ -50,9 +50,9 @@ beforeEach(() => {
 
 it('opens on what to do today and marks a late call', async () => {
   show()
-  expect(await screen.findByText(/^Late: /)).toBeInTheDocument()
+  expect(await screen.findByText(/days late$/)).toBeInTheDocument()
   expect(fetchMyLeads).toHaveBeenCalledWith({ view: 'TODAY', search: '', page: 0 })
-  expect(screen.getByRole('button', { name: 'To do today (1)' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: /^Call today/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 it('saves a remark alone without moving the follow-up', async () => {

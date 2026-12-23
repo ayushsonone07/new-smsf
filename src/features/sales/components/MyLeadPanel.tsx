@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { Link2, Loader2, ShoppingCart } from 'lucide-react'
 import { updateLeadStatus } from '../../../api/leads.api'
 import { fetchLeadHistory, type MyLead, type MyLeadStatus } from '../../../api/my-leads.api'
 import { formatLeadPrice, webinarText } from '../utils/leadImport'
@@ -9,20 +9,28 @@ import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
 import { LeadCallAudits } from './LeadCallAudits'
 import { LeadCallButton, LeadCalls } from './LeadCalls'
+import { Badge, StatusBadge } from '../pipeline/parts'
 
 const FIELD =
   'mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500'
 
+export interface LeadActions {
+  /** Makes a payment link for the customer. */
+  onPay?: (lead: MyLead) => void
+  onBuyPlan?: (lead: MyLead) => void
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-t border-slate-100 pt-4">
-      <h4 className="mb-3 text-sm font-bold text-slate-900">{title}</h4>
+    <section className="sp-box">
+      <h3>{title}</h3>
       {children}
     </section>
   )
 }
 
-function Facts({ lead, myPhone }: { lead: MyLead; myPhone?: string | null }) {
+function Facts({ lead }: { lead: MyLead }) {
+  const day = (at: string) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
   const facts: Array<[string, string | null | undefined]> = [
     ['Business', lead.businessName],
     ['City', lead.city],
@@ -34,19 +42,18 @@ function Facts({ lead, myPhone }: { lead: MyLead; myPhone?: string | null }) {
     ['Group', lead.leadGroup],
     ['Webinar', webinarText(lead)],
     ['Interested in', lead.interest],
+    ['Came in', day(lead.createdAt)],
+    ['Last change', day(lead.statusSince)],
   ]
   return (
-    <div className="space-y-3">
-      {lead.contact && <LeadCallButton lead={lead} myPhone={myPhone} />}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-3">
-        {facts.filter(([, value]) => value?.trim()).map(([name, value]) => (
-          <div key={name} className="min-w-0">
-            <dt className="text-slate-500">{name}</dt>
-            <dd className="break-words font-semibold text-slate-800">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+      {facts.filter(([, value]) => value?.trim()).map(([name, value]) => (
+        <div key={name} className="min-w-0">
+          <dt className="text-[13px] text-slate-500">{name}</dt>
+          <dd className="break-words font-medium text-slate-900">{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -178,32 +185,41 @@ function History({ leadId }: { leadId: string }) {
 }
 
 /** Everything an agent does with one lead, in one place. */
-export function MyLeadPanel({
-  lead,
-  myPhone,
-  onSaved,
-  onSaleWon,
-  onClose,
-}: {
+export function LeadDetail({ lead, myPhone, onSaved, onSaleWon, onPay, onBuyPlan }: LeadActions & {
   lead: MyLead
   myPhone?: string | null
   onSaved: (lead: MyLead) => void
   onSaleWon: () => void
-  onClose: () => void
 }) {
   return (
-    <AuditDialog
-      title={leadTitle(lead)}
-      subtitle={`${STATUS_LABEL[lead.status]}${lead.followUpAt ? ` · ${formatDue(lead.followUpAt)}` : ''}`}
-      onClose={onClose}
-    >
-      <Facts lead={lead} myPhone={myPhone} />
-      <Section title="Update">
+    <>
+      <div className="sp-row">
+        <StatusBadge status={lead.status} />
+        {lead.late && <Badge tone="red">Late</Badge>}
+        {lead.leadType && <Badge tone="grey">{lead.leadType}</Badge>}
+        {lead.followUpAt && <span className={lead.late ? 'is-late' : undefined}>{formatDue(lead.followUpAt)}</span>}
+      </div>
+      <div className="sp-row" style={{ marginTop: 14 }}>
+        {lead.contact && <LeadCallButton lead={lead} myPhone={myPhone} />}
+        {onPay && <button type="button" className="sp-btn" onClick={() => onPay(lead)}><Link2 size={16} /> Generate link</button>}
+        {onBuyPlan && <button type="button" className="sp-btn" onClick={() => onBuyPlan(lead)}><ShoppingCart size={16} /> Buy Plan</button>}
+      </div>
+      <Section title="Status and follow-up">
         <UpdateForm lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
       </Section>
+      <Section title="Lead details"><Facts lead={lead} /></Section>
       {lead.contact && <Section title="Calls"><LeadCalls contact={lead.contact} /></Section>}
-      <Section title="Call audit"><LeadCallAudits leadId={lead.leadId} /></Section>
+      <Section title="Call audit and transcript"><LeadCallAudits leadId={lead.leadId} /></Section>
       <Section title="History"><History leadId={lead.leadId} /></Section>
+    </>
+  )
+}
+
+/** The same in a window, for a phone. */
+export function MyLeadPanel({ onClose, ...detail }: Parameters<typeof LeadDetail>[0] & { onClose: () => void }) {
+  return (
+    <AuditDialog title={leadTitle(detail.lead)} subtitle={[detail.lead.businessName, detail.lead.city].filter(Boolean).join(', ')} onClose={onClose}>
+      <div className="sp" style={{ padding: 0 }}><LeadDetail {...detail} /></div>
     </AuditDialog>
   )
 }

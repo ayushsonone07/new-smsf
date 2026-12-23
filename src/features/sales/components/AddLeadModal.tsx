@@ -14,6 +14,8 @@ interface AddLeadModalProps {
   leadStatusOptions: string[]
   platformOptions: string[]
   assignableUsers: AssignableUser[]
+  /** Who gets the lead when no name is chosen. */
+  nobody?: string
 }
 
 interface LeadForm {
@@ -103,6 +105,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   leadStatusOptions,
   platformOptions,
   assignableUsers,
+  nobody = 'Not Assigned',
 }) => {
   const [form, setForm] = useState<LeadForm>(emptyForm)
   const [errors, setErrors] = useState<Partial<Record<keyof LeadForm, string>>>({})
@@ -304,7 +307,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
 
               <Field label="Assigned To">
                 <select value={form.assignedUser} onChange={set('assignedUser')} className={inputClass}>
-                  <option value="">Not Assigned</option>
+                  <option value="">{nobody}</option>
                   {assignableUsers.map((user) => {
                     const value = user.email || user.username
                     return (

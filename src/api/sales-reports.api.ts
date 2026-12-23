@@ -162,6 +162,146 @@ export interface AlertPreview {
   people: Array<{ name: string; email: string; leads: number }>
 }
 
+/**
+ * One lead type, funnel, agent and status. `came` to `won`: the leads that came in the period and how far they
+ * got. `now`, `late` and `today`: as it is now. `sales`, `revenue` and `meetings`: done in the period.
+ */
+export interface PipelineCell {
+  type: string
+  funnel: string
+  /** Empty: not given to anyone. */
+  agent: string
+  status: MyLeadStatus
+  came: number
+  called: number
+  talked: number
+  met: number
+  won: number
+  now: number
+  late: number
+  today: number
+  sales: number
+  priced: number
+  revenue: number
+  meetings: number
+}
+
+export interface PipelinePerson {
+  email: string
+  name: string
+  office?: string | null
+  active: boolean
+  /** Sale value for a month. */
+  target?: number | null
+  auditScore?: number | null
+  /** Airtel calls; missing while they are not known. */
+  calls?: number
+  answered?: number
+  talkMs?: number
+}
+
+export interface PersonCalls {
+  email: string
+  calls: number
+  answered: number
+  talkMs: number
+}
+
+/** `complete` is false when the calls of some people could not be read; those are left out. */
+export interface SalesCalls {
+  complete: boolean
+  people: PersonCalls[]
+}
+
+export interface PipelineDay {
+  /** The day, or the Monday of its week when `byWeek`. */
+  day: string
+  agent: string
+  type: string
+  funnel: string
+  came: number
+  sales: number
+  revenue: number
+}
+
+export interface LeadTarget {
+  leadType: string
+  monthly: number
+}
+
+export interface Pipeline {
+  scope: ReportSetup['scope']
+  cells: PipelineCell[]
+  people: PipelinePerson[]
+  days: PipelineDay[]
+  byWeek: boolean
+  targets: LeadTarget[]
+}
+
+export type LeadView = 'OPEN' | 'TODO' | 'NEW' | 'LATE' | 'TODAY' | 'FOLLOW_UP' | 'MEETING' | 'TALKING' | 'WON'
+
+export interface PipelineLead {
+  leadId: string
+  name?: string | null
+  business?: string | null
+  contact?: string | null
+  type: string
+  funnel: string
+  city?: string | null
+  agentEmail: string
+  agent: string
+  office?: string | null
+  status: MyLeadStatus
+  /** Days since the status changed. */
+  days: number
+  followUpAt?: string | null
+  late: boolean
+}
+
+export interface PipelineLeadPage {
+  leads: PipelineLead[]
+  total: number
+  page: number
+  size: number
+}
+
+export interface SalesMeeting {
+  leadId: string
+  name?: string | null
+  business?: string | null
+  contact?: string | null
+  agentEmail: string
+  agent: string
+  office?: string | null
+  at?: string | null
+  /** The status after the meeting; nothing while it has not been entered. */
+  result?: MyLeadStatus | null
+  remark?: string | null
+  link?: string | null
+}
+
+export interface SalesMeetings {
+  comingUp: SalesMeeting[]
+  /** The time has passed and nobody has written what happened. */
+  waiting: SalesMeeting[]
+  done: SalesMeeting[]
+  doneTotal: number
+}
+
+export interface PeopleFilter {
+  office?: string
+  agent?: string
+}
+
+export interface LeadListFilter extends PeopleFilter {
+  view: LeadView
+  search?: string
+  type?: string
+  funnel?: string
+  page: number
+  size: number
+}
+
 const BASE = '/api/sales-reports'
 
 async function request<T>(path = '', init?: RequestInit): Promise<T> {
@@ -182,6 +322,14 @@ export const fetchSalesReport = (filter: ReportFilter) => request<SalesReport>(s
 export const fetchPendingLeads = ({ city, leadType, manager }: ReportFilter, page: number) =>
   request<PendingPage>(`/pending${search({ city, leadType, manager, page })}`)
 export const fetchMyMonth = () => request<MyMonth>('/me')
+export const fetchPipeline = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<Pipeline>(`/pipeline${search(dates)}`)
+export const fetchSalesCalls = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<SalesCalls>(`/calls${search(dates)}`)
+export const fetchPipelineLeads = (filter: LeadListFilter) => request<PipelineLeadPage>(`/leads${search(filter)}`)
+export const fetchSalesMeetings = (filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter) =>
+  request<SalesMeetings>(`/meetings${search(filter)}`)
+/** Zero takes the target away. */
+export const saveLeadTarget = (target: LeadTarget) =>
+  request<LeadTarget[]>('/lead-targets', { method: 'PUT', body: JSON.stringify(target) })
 export const fetchSalesTeam = () => request<TeamMember[]>('/team')
 export const saveTeamMember = (email: string, settings: TeamMemberSettings) =>
   request<TeamMember>(`/team/${encodeURIComponent(email)}`, { method: 'PUT', body: JSON.stringify(settings) })

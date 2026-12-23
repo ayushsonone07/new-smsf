@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { isAuditRunning } from '../../../api/sales-audit.api'
 import { fetchMyLeads, type MyLead, type MyLeadsList } from '../../../api/my-leads.api'
 import { fetchMyMonth } from '../../../api/sales-reports.api'
 import { Kpi, KpiRow } from '../../../components/dash/Dash'
 import { fmt } from '../../../components/dash/format'
-import { formatLeadPrice } from '../utils/leadImport'
-import { LISTS, STATUS_LABEL, daysSince, formatDue, leadTitle } from '../utils/myLeads'
+import { LISTS, daysSince, formatDue, leadTitle } from '../utils/myLeads'
 import { average, percent, rupees, share } from '../utils/salesReports'
-import { LeadCallButton } from './LeadCalls'
-import { MyLeadPanel } from './MyLeadPanel'
+import { lateText } from '../utils/pipeline'
+import { Choice, Empty, Page, Pager, SearchBox, Seg, StatusBadge, Waiting } from '../pipeline/parts'
+import { LeadDetail, MyLeadPanel, type LeadActions } from './MyLeadPanel'
 import { AuditStatusBadge } from './SalesAuditResult'
 import { UpdateLeadStatusModal } from './UpdateLeadStatusModal'
 
@@ -20,39 +20,38 @@ const EMPTY: Partial<Record<MyLeadsList, string>> = {
   STUCK: 'No lead is stuck.',
 }
 
-function LeadCard({ lead, myPhone, onOpen }: { lead: MyLead; myPhone?: string | null; onOpen: () => void }) {
-  const details = [lead.city, lead.leadType, formatLeadPrice(lead.leadPrice), lead.leadGroup].filter(Boolean)
+/** The lists with a button of their own; the others are in the menu beside them. */
+const MAIN: MyLeadsList[] = ['TODAY', 'PENDING', 'LATE', 'ALL']
+const MAIN_LABEL: Partial<Record<MyLeadsList, string>> = { TODAY: 'Call today' }
+
+const WIDE = '(min-width: 1024px)'
+
+/** Room for the list and one lead side by side. */
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia?.(WIDE).matches ?? false)
+  useEffect(() => {
+    const query = window.matchMedia?.(WIDE)
+    if (!query) return
+    const change = () => setWide(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
+  return wide
+}
+
+function LeadLine({ lead, active, onOpen }: { lead: MyLead; active: boolean; onOpen: () => void }) {
+  const title = leadTitle(lead)
   return (
-    <li className="flex flex-wrap items-start gap-x-4 gap-y-2 p-4 text-xs sm:flex-nowrap">
-      <div className="min-w-0 flex-1">
-        <button
-          type="button"
-          onClick={onOpen}
-          className="max-w-full cursor-pointer truncate text-left text-sm font-semibold text-blue-700 hover:underline"
-        >
-          {leadTitle(lead)}
-        </button>
-        {details.length > 0 && <p className="mt-0.5 text-slate-500">{details.join(' · ')}</p>}
-        {lead.remark && <p className="mt-1 line-clamp-2 break-words text-slate-700">{lead.remark}</p>}
-      </div>
-      <div className="w-full sm:w-44">
-        <p className="font-semibold text-slate-800">{STATUS_LABEL[lead.status]}</p>
-        {lead.followUpAt ? (
-          <p className={lead.late ? 'font-semibold text-rose-600' : 'text-slate-600'}>
-            {lead.late && 'Late: '}{formatDue(lead.followUpAt)}
-          </p>
-        ) : (
-          <p className={lead.stuck ? 'font-semibold text-amber-700' : 'text-slate-500'}>
-            {lead.stuck ? 'Stuck for' : 'Since:'} {daysSince(lead.statusSince)}
-          </p>
-        )}
-      </div>
-      <div className="w-24">
-        {lead.audit ? <AuditStatusBadge audit={lead.audit} /> : <span className="text-slate-400">No audit</span>}
-      </div>
-      {lead.contact && (
-        <div className="ml-auto w-36"><LeadCallButton lead={lead} myPhone={myPhone} /></div>
-      )}
+    <li>
+      <button type="button" className={`sp-lead${active ? ' is-on' : ''}`} aria-current={active || undefined} aria-label={title} onClick={onOpen}>
+        <b>{title}</b>
+        <span><StatusBadge status={lead.status} /></span>
+        <small>{[lead.businessName !== title && lead.businessName, lead.city].filter(Boolean).join(', ') || lead.leadType || ' '}</small>
+        <small className={lead.late ? 'is-late' : undefined}>
+          {lead.late ? lateText(lead.followUpAt) : lead.followUpAt ? formatDue(lead.followUpAt) : lead.stuck ? `Stuck for ${daysSince(lead.statusSince)}` : daysSince(lead.statusSince)}
+        </small>
+        {lead.audit && <small><AuditStatusBadge audit={lead.audit} /></small>}
+      </button>
     </li>
   )
 }
@@ -81,8 +80,9 @@ function MonthRow() {
   )
 }
 
-/** An agent's own leads: what to do today first, and everything about one lead behind its name. */
-export function MyLeadsView() {
+/** An agent's own leads: what to do today first, with everything about one lead beside the list. */
+export function MyLeadsView({ onAddLead, ...actions }: LeadActions & { onAddLead?: () => void } = {}) {
+  const wide = useWide()
   const queryClient = useQueryClient()
   const [view, setView] = useState<MyLeadsList>('TODAY')
   const [page, setPage] = useState(0)
@@ -106,101 +106,55 @@ export function MyLeadsView() {
     // A call becomes late while the page is open.
     refetchInterval: (query) => (query.state.data?.leads.some((lead) => isAuditRunning(lead.audit)) ? 10_000 : 60_000),
   })
-  const pages = data ? Math.ceil(data.total / data.size) : 0
+  const show = (next: MyLeadsList) => {
+    setView(next)
+    setPage(0)
+    setOpen(null)
+  }
+  // The rest of the list stays in use while a lead is open, also after a save moves that lead out of it.
+  const current = open ?? (wide ? data?.leads[0] : undefined)
+  const detail = current && {
+    lead: current, myPhone: data?.myPhone, onSaved: setOpen, onSaleWon: () => setWinning(current), ...actions,
+  }
 
   return (
-    <div className="space-y-4 font-sans">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-          My leads {isFetching && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
-        </h2>
-        <div className="relative w-72 max-w-full">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            aria-label="Search my leads"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            placeholder="Name, business, phone or city"
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+    <Page
+      title="My leads"
+      meta={data ? `${fmt(data.counts.TODAY)} ${data.counts.TODAY === 1 ? 'call' : 'calls'} for today` : ''}
+      loading={isFetching && Boolean(data)}
+      actions={onAddLead && <button type="button" className="sp-btn is-primary" onClick={onAddLead}><Plus size={16} /> Add Lead</button>}
+    >
+      <div className="mb-4"><MonthRow /></div>
+      <div className="sp-tools">
+        <Seg<MyLeadsList>
+          label="Lists" value={view} onChange={show}
+          options={MAIN.map((id) => ({ value: id, label: MAIN_LABEL[id] ?? LISTS.find((list) => list.id === id)!.label, count: data?.counts[id] }))}
+        />
+        <Choice
+          label="Other lists" all="Other lists" value={MAIN.includes(view) ? '' : view} onChange={(next) => show((next || 'TODAY') as MyLeadsList)}
+          options={LISTS.filter(({ id }) => !MAIN.includes(id)).map(({ id, label }) => ({ value: id, label: data ? `${label} (${fmt(data.counts[id])})` : label }))}
+        />
+        <SearchBox label="Name, business, phone or city" value={typed} onChange={setTyped} />
+      </div>
+
+      <div className="sp-split">
+        <div className="sp-leads">
+          {!data ? <Waiting error={error} onRetry={() => void refetch()} />
+            : data.leads.length === 0 ? <Empty title={search ? 'No lead matches this search in this list.' : EMPTY[view] ?? 'No leads here.'} />
+              : <ul>{data.leads.map((lead) => <LeadLine key={lead.leadId} lead={lead} active={wide && lead.leadId === current?.leadId} onOpen={() => setOpen(lead)} />)}</ul>}
+          {data && data.total > data.size && <Pager page={page} size={data.size} total={data.total} onPage={(next) => { setPage(next); setOpen(null) }} />}
         </div>
-      </div>
-
-      <MonthRow />
-
-      <div role="group" aria-label="Lists" className="flex flex-wrap gap-2">
-        {LISTS.map(({ id, label }) => {
-          const count = data?.counts[id]
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              onClick={() => {
-                setView(id)
-                setPage(0)
-              }}
-              className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                view === id
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : id === 'LATE' && count
-                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {label} {count !== undefined && <span className="tabular-nums">({count})</span>}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {error ? (
-          <p role="alert" className="flex flex-wrap items-center gap-3 p-6 text-xs text-rose-600">
-            {(error as Error).message}
-            <button type="button" onClick={() => void refetch()} className="cursor-pointer font-semibold text-blue-600 hover:underline">
-              Try again
-            </button>
-          </p>
-        ) : !data ? (
-          <p className="p-6 text-xs text-slate-500">Loading...</p>
-        ) : data.leads.length === 0 ? (
-          <p className="p-6 text-xs text-slate-500">
-            {search ? 'No lead matches this search in this list.' : EMPTY[view] ?? 'No leads here.'}
-          </p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {data.leads.map((lead) => <LeadCard key={lead.leadId} lead={lead} myPhone={data.myPhone} onOpen={() => setOpen(lead)} />)}
-          </ul>
-        )}
-        {pages > 1 && (
-          <div className="flex items-center justify-end gap-3 border-t border-slate-100 p-3 text-xs text-slate-600">
-            <button
-              type="button"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-              className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <span>Page {page + 1} of {pages}</span>
-            <button
-              type="button"
-              disabled={page + 1 >= pages}
-              onClick={() => setPage(page + 1)}
-              className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
+        {wide && detail && (
+          <article className="sp-detail" key={detail.lead.leadId} aria-label={leadTitle(detail.lead)}>
+            <h2 style={{ fontSize: 20 }}>{leadTitle(detail.lead)}</h2>
+            <p style={{ color: 'var(--sp-soft)', marginBottom: 12 }}>{[detail.lead.businessName, detail.lead.city].filter(Boolean).join(', ')}</p>
+            <LeadDetail {...detail} />
+          </article>
         )}
       </div>
 
       {/* Its own copy of the lead: after a save the lead can leave the list behind it. */}
-      {open && !winning && (
-        <MyLeadPanel lead={open} myPhone={data?.myPhone} onSaved={setOpen} onSaleWon={() => setWinning(open)} onClose={() => setOpen(null)} />
-      )}
+      {!wide && detail && !winning && <MyLeadPanel key={detail.lead.leadId} {...detail} onClose={() => setOpen(null)} />}
       {winning && (
         <UpdateLeadStatusModal
           isOpen
@@ -215,6 +169,6 @@ export function MyLeadsView() {
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }

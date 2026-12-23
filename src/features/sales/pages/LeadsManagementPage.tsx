@@ -1,3 +1,4 @@
+import type { MyLead } from '../../../api/my-leads.api'
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageTabs } from '../../../components/ui/PageTabs'
@@ -1258,8 +1259,9 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   // Load funnels and assignable users once
   useEffect(() => {
     fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
-    fetchAssignableUsers().then((data) => setAssignableUsers(data)).catch(() => {})
-  }, [])
+    // An agent cannot give leads to others, and the server refuses the list.
+    if (!isAgent) fetchAssignableUsers().then((data) => setAssignableUsers(data)).catch(() => {})
+  }, [isAgent])
 
   // Load leads
   const fetchLeadsData = useCallback(async (isManualRefresh = false) => {
@@ -1419,6 +1421,27 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const start = totalElements === 0 ? 0 : currentPage * pageSize + 1
   const end = Math.min((currentPage + 1) * pageSize, totalElements)
 
+  /** Opens a payment popup for a lead of My Leads, with the payment link it may already have. */
+  const openMyLead = async (lead: MyLead, select: (lead: LeadInfo) => void, open: (isOpen: boolean) => void) => {
+    // Field sales agents may not read the full table; they start without the old link.
+    const found = lead.contact ? await getLeads({ search: lead.contact, size: 50 }).catch(() => null) : null
+    select(found?.leads.find((row) => row.leadId === lead.leadId) ?? {
+      leadId: lead.leadId,
+      ownerName: lead.ownerName ?? '',
+      businessName: lead.businessName ?? '',
+      leadType: lead.leadType ?? '',
+      leadStatus: lead.status,
+      category: lead.category ?? '',
+      city: lead.city ?? undefined,
+      businessEmail: lead.email ?? undefined,
+      contact: lead.contact ?? undefined,
+      funnelType: lead.funnelType ?? undefined,
+      leadPrice: lead.leadPrice,
+      leadGroup: lead.leadGroup,
+    })
+    open(true)
+  }
+
   return (
     <div className="space-y-4 px-3 py-4 font-sans sm:px-5 lg:px-6 xl:px-8">
       {/* Toast Notification */}
@@ -1477,7 +1500,13 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         ]}
       />
 
-      {activeMainTab === 'mine' && <MyLeadsView />}
+      {activeMainTab === 'mine' && (
+        <div className="sp-in"><MyLeadsView
+          onAddLead={() => setAddLeadModalOpen(true)}
+          onPay={(lead) => void openMyLead(lead, setSelectedLeadForPayment, setPaymentModalOpen)}
+          onBuyPlan={(lead) => void openMyLead(lead, setSelectedLeadForBuyPlan, setBuyPlanModalOpen)}
+        /></div>
+      )}
       {activeMainTab === 'dashboard' && showDashboard && <SalesDashboardView />}
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
@@ -2091,12 +2120,14 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         onClose={() => setAddLeadModalOpen(false)}
         onSuccess={() => {
           showToast('Lead added successfully!', 'success')
+          void queryClient.invalidateQueries({ queryKey: ['my-leads'] })
           void fetchLeadsData()
         }}
         funnels={funnels}
         leadStatusOptions={LEAD_STATUS_OPTIONS}
         platformOptions={LEAD_TYPE_OPTIONS}
         assignableUsers={assignableUsers}
+        nobody={isAgent ? 'Me' : 'Not Assigned'}
       />
 
       {uploadModalOpen && (

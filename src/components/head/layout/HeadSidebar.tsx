@@ -273,9 +273,11 @@ export function HeadSidebar({
         aria-label="Main navigation"
         aria-busy={isLoading}
       >
-        <p className="hnav__heading" aria-hidden={!open}>
-          MAIN MENU
-        </p>
+        {!items.some((item) => item.group) && (
+          <p className="hnav__heading" aria-hidden={!open}>
+            MAIN MENU
+          </p>
+        )}
 
         {isLoading ? (
           <div
@@ -305,7 +307,15 @@ export function HeadSidebar({
           </div>
         ) : (
           <>
-            {items.map(renderItem)}
+            {items.map((item, index) => {
+              if (!item.group || item.group === items[index - 1]?.group) return renderItem(item)
+              return (
+                <Fragment key={`group-${item.key}`}>
+                  <div className="hnav__group" aria-hidden={!open}>{item.group}</div>
+                  {renderItem(item)}
+                </Fragment>
+              )
+            })}
 
             {secondaryItems.length > 0 && (
               <>

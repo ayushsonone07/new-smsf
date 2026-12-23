@@ -15,6 +15,7 @@ import {
 import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.api'
 import { AutowebisionCustomersPage } from './AutowebisionCustomersPage'
 import { DeliveredCustomersPage } from './DeliveredCustomersPage'
+import { SALES_SCREENS } from '../../../sales/salesNav'
 import { LeadsManagementPage } from '../../../sales/pages/LeadsManagementPage'
 import {
   isFieldSalesDepartment,
@@ -131,6 +132,8 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
       effectiveDepartmentType.toUpperCase().includes('SALES')
     ),
   )
+
+  if (isSalesDepartment && Screen && SALES_SCREENS.includes(targetSlug)) return <Screen feature={feature} />
 
   const isSalesScreen =
     feature.screen === 'leads' ||

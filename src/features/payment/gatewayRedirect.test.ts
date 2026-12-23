@@ -19,6 +19,12 @@ describe('readGatewayRedirect', () => {
     expect(redirect).toMatchObject({ gateway: 'PayU', orderId: '403993715', referenceId: 'REF-7', description: 'Bank declined' })
   })
 
+  it('reads an Easebuzz redirect', () => {
+    expect(readGatewayRedirect(
+      '?easebuzz_verified=true&order_id=TXN1&reference_id=E22&amount=500.0&customer_name=Asha&description=Gold',
+    )).toMatchObject({ gateway: 'Easebuzz', orderId: 'TXN1', referenceId: 'E22', amount: '500.0', customerName: 'Asha' })
+  })
+
   it('reads a bare failure reason and hides the generic "Error"', () => {
     expect(readGatewayRedirect('?reason=Payment%20link%20has%20expired')?.reason).toBe('Payment link has expired')
     expect(readGatewayRedirect('?reason=Error')).toMatchObject({ gateway: null, reason: '' })

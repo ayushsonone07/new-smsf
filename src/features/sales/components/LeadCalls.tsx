@@ -6,7 +6,10 @@ import { callResult, leadTitle } from '../utils/myLeads'
 import { formatAuditTime } from '../utils/salesAudit'
 
 /** Calls through Airtel: the agent's phone rings first, then the customer's. Recorded, unlike a call from the phone itself. */
-export function LeadCallButton({ lead, myPhone }: { lead: MyLead; myPhone?: string | null }) {
+export function LeadCallButton({ lead, myPhone }: {
+  lead: Pick<MyLead, 'ownerName' | 'businessName' | 'contact'>
+  myPhone?: string | null
+}) {
   const queryClient = useQueryClient()
   const wait = useAirtelCallCooldown()
   const call = useMutation({
