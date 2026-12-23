@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { AlertTriangle, Check } from 'lucide-react'
 import type { AuditPoints } from '../../../api/sales-audit.api'
 import { fmt } from '../../../components/dash/format'
 import { WideOnly } from '../../../components/ui/WideOnly'
-import { known, type PersonRow, personRows, type Score, scoreOf, shortRupees, talkTime, topNames, workOf } from '../utils/pipeline'
+import { add, known, NO_OFFICE, officesOf, type PersonRow, personRows, type Score, scoreOf, shortRupees, talkTime, topNames, workOf } from '../utils/pipeline'
 import { percent, rupees, share } from '../utils/salesReports'
 import { Ring } from './Ring'
-import { useAuditPoints, usePipeline } from './data'
+import { useAuditPoints, usePipeline, useSalesPages } from './data'
 import { Filters } from './Filters'
-import { PersonDialog } from './PersonDialog'
-import { Card, Empty, Meter, Page, RangePicker, Table, Tabs, Waiting, scoreTone, useRange, type Col } from './parts'
+import { PersonView } from './PersonView'
+import { withStatusNames } from '../components/StatusNames'
+import { Card, Empty, Meter, Page, RangePicker, SearchBox, Table, Tabs, Waiting, scoreTone, useRange, type Col } from './parts'
 
 type Tab = 'scores' | 'table' | 'effort' | 'followups'
 type Row = PersonRow & ReturnType<typeof workOf> & { score: Score; types: string; funnels: string; points?: AuditPoints }
@@ -50,7 +51,7 @@ const FOLLOW_UPS: Array<Col<Row>> = [
 ]
 
 const HEAD = {
-  table: { title: 'Leads, meetings and payments', note: 'Leads that came in this period and where they stand now, meetings and payments of this period. Click a name for lead types, money and audit.' },
+  table: { title: 'Leads, meetings and payments', note: 'Leads that came in this period and where they stand now, meetings and payments of this period. Click a name to see all their leads.' },
   effort: { title: 'Calls and meetings', note: 'In this period' },
   followups: { title: 'Load now', note: 'As of now, not only for these dates' },
 }
@@ -84,16 +85,18 @@ function ScoreCard({ row, rank, onOpen }: { row: Row; rank: number; onOpen: () =
           {row.points.bad[0] && <li><AlertTriangle size={15} className="is-late" aria-label="To improve" />{row.points.bad[0].title}</li>}
         </ul>
       )}
-      <button type="button" className="sp-toggle sp-link" style={{ margin: 'auto auto 0' }} onClick={onOpen}>See details</button>
+      <button type="button" className="sp-toggle sp-link" style={{ margin: 'auto auto 0' }} onClick={onOpen}>See all leads</button>
     </section>
   )
 }
 
-export function TeamPerformancePage() {
+/** Everyone with their score. A click on a person, or choosing one in the filter, shows all about them. */
+export const TeamPerformancePage = withStatusNames(function TeamPerformancePage() {
   const range = useRange()
   const [tab, setTab] = useState<Tab>('scores')
   const [shown, setShown] = useState(PAGE)
-  const [open, setOpen] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const { user, go } = useSalesPages()
   const { data, view, filter, setFilter, error, refetch, isPlaceholderData, months, steps } = usePipeline(range)
   const { byPerson } = useAuditPoints(range)
   const rows = useMemo<Row[]>(() => {
@@ -105,36 +108,54 @@ export function TeamPerformancePage() {
       })
       .sort((a, b) => (b.score.total ?? -1) - (a.score.total ?? -1) || b.came - a.came)
   }, [view, months, byPerson])
+  const setOpen = useCallback((agent: string) => {
+    setFilter((current) => ({ ...current, agent }))
+    window.scrollTo({ top: 0 })
+  }, [setFilter])
   const cols = useMemo(() => {
     const person: Col<Row> = {
       ...PERSON,
       cell: (row) => <><button type="button" className="sp-link sp-name" title={row.name} onClick={() => setOpen(row.email)}><b>{row.name}</b></button><small>{row.office}</small></>,
     }
     return { table: [person, ...TABLE], effort: [person, ...EFFORT], followups: [person, ...FOLLOW_UPS] }
-  }, [])
-  const opened = rows.find((row) => row.email === open)
+  }, [setOpen])
+  // Someone without numbers in this view can still be opened, for example to choose other dates.
+  const person = data?.people.find((one) => one.email && one.email === filter.agent)
+  const opened = person && (rows.find((row) => row.email === person.email) ?? { ...person, ...add([]) })
+  const words = search.trim().toLowerCase()
+  const found = words ? rows.filter((row) => [row.name, row.email, row.office].some((text) => text?.toLowerCase().includes(words))) : rows
+  const noCities = data && user?.role === 'HEAD' && officesOf(data.people).every((office) => office.name === NO_OFFICE)
 
   return (
     <Page loading={isPlaceholderData} filters={data && <Filters data={data} filter={filter} onChange={setFilter} />} actions={<RangePicker value={range} />}>
-      <Tabs<Tab> label="Team performance" value={tab} onChange={setTab}
-        tabs={[{ value: 'scores', label: 'Score cards' }, { value: 'table', label: 'Table' }, { value: 'effort', label: 'Effort' }, { value: 'followups', label: 'Follow-ups' }]} />
-      {!data ? <Card><Waiting error={error} onRetry={() => void refetch()} /></Card>
-        : !steps.ready && tab !== 'followups' ? <Card><Waiting error={steps.error} onRetry={steps.retry} /></Card>
-        : rows.length === 0 ? <Card><Empty title="Nobody has numbers in this view" /></Card>
-          : tab === 'scores' ? (
-            <>
-              <div className="sp-scores">{rows.slice(0, shown).map((row, index) => <ScoreCard key={row.email} row={row} rank={index + 1} onOpen={() => setOpen(row.email)} />)}</div>
-              {rows.length > shown && <button type="button" className="sp-btn" onClick={() => setShown(shown + PAGE)}>Show more ({fmt(rows.length - shown)} left)</button>}
-              <p className="sp-pager">The score is the average of the lines on the card. A line is left out when there is nothing to count, for example without a target.</p>
-            </>
-          ) : (
-            <WideOnly>
-              <Card {...HEAD[tab]}>
-                <Table key={tab} rows={rows} cols={cols[tab]} rowKey={(row) => row.email} first={tab === 'followups' ? 'late' : 'came'} pageSize={25} />
-              </Card>
-            </WideOnly>
-          )}
-      {opened && view && <PersonDialog row={opened} cells={view.cells} points={opened.points} onClose={() => setOpen(null)} />}
+      {opened && view ? (
+        <PersonView key={opened.email} row={opened} cells={view.cells} points={byPerson.get(opened.email)} dates={range.dates} ready={range.ready} filter={filter} onBack={() => setOpen('')} />
+      ) : (
+        <>
+          <Tabs<Tab> label="Team performance" value={tab} onChange={setTab}
+            tabs={[{ value: 'scores', label: 'Score cards' }, { value: 'table', label: 'Table' }, { value: 'effort', label: 'Effort' }, { value: 'followups', label: 'Follow-ups' }]} />
+          <div className="sp-tools">
+            <SearchBox label="Search sales person or city" value={search} onChange={setSearch} />
+            {noCities && <span>No one has a city yet. <button type="button" className="sp-link" onClick={() => go('sales-setup')}>Set the cities</button> to filter by city.</span>}
+          </div>
+          {!data ? <Card><Waiting error={error} onRetry={() => void refetch()} /></Card>
+            : !steps.ready && tab !== 'followups' ? <Card><Waiting error={steps.error} onRetry={steps.retry} /></Card>
+            : found.length === 0 ? <Card><Empty title={words ? 'Nobody matches this search' : 'Nobody has numbers in this view'} /></Card>
+              : tab === 'scores' ? (
+                <>
+                  <div className="sp-scores">{found.slice(0, shown).map((row) => <ScoreCard key={row.email} row={row} rank={rows.indexOf(row) + 1} onOpen={() => setOpen(row.email)} />)}</div>
+                  {found.length > shown && <button type="button" className="sp-btn" onClick={() => setShown(shown + PAGE)}>Show more ({fmt(found.length - shown)} left)</button>}
+                  <p className="sp-pager">The score is the average of the lines on the card. A line is left out when there is nothing to count, for example without a target.</p>
+                </>
+              ) : (
+                <WideOnly>
+                  <Card {...HEAD[tab]}>
+                    <Table key={tab} rows={found} cols={cols[tab]} rowKey={(row) => row.email} first={tab === 'followups' ? 'late' : 'came'} pageSize={25} />
+                  </Card>
+                </WideOnly>
+              )}
+        </>
+      )}
     </Page>
   )
-}
+})

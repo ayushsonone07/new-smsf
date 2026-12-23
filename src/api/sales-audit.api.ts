@@ -59,6 +59,8 @@ export interface AuditPoints {
   calls: number
   meetings: number
   score?: number | null
+  callScore?: number | null
+  meetingScore?: number | null
   coverage?: number | null
   mistakes: number
   /** Mails about mistakes. */

@@ -50,8 +50,8 @@ export const SalesReportsPage = withStatusNames(function SalesReportsPage() {
   const { data, view, filter, setFilter, error, refetch, isPlaceholderData, months, steps } = usePipeline(range)
   const points = useAuditPoints(range)
   const packages = useQuery({
-    queryKey: ['sales-reports', 'report', { ...range.dates, leadType: filter.type, city: filter.office }],
-    queryFn: () => fetchSalesReport({ ...range.dates, leadType: filter.type, city: filter.office }),
+    queryKey: ['sales-reports', 'report', { ...range.dates, leadType: filter.type, city: filter.office, group: filter.group, category: filter.category }],
+    queryFn: () => fetchSalesReport({ ...range.dates, leadType: filter.type, city: filter.office, group: filter.group, category: filter.category }),
     enabled: range.ready && tab === 'package',
     placeholderData: keepPreviousData,
   })
@@ -161,7 +161,7 @@ export const SalesReportsPage = withStatusNames(function SalesReportsPage() {
         {!report ? <Waiting error={failed} onRetry={() => { void refetch(); if (tab === 'package') void packages.refetch(); else if (tab === 'points') void points.refetch(); else steps.retry() }} />
           : <Table key={tab} rows={report.rows} cols={cols} rowKey={(row) => String(row[0]) + String(row[1])} pageSize={25}
             empty={tab === 'points' ? 'No call or meeting was audited in these dates' : undefined} />}
-        {tab === 'points' && (filter.type || filter.funnel) && <p className="sp-pager">The audits are not counted by lead type or funnel, so those filters do not change this table.</p>}
+        {tab === 'points' && (filter.type || filter.funnel || filter.group || filter.category) && <p className="sp-pager">The audits are not counted by lead type or funnel, so those filters do not change this table.</p>}
         {tab === 'package' && filter.funnel && <p className="sp-pager">Packages are not counted by funnel type, so that filter does not change this table.</p>}
       </Card></WideOnly>
     </Page>

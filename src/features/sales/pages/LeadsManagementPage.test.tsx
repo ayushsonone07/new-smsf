@@ -23,7 +23,7 @@ vi.mock('../../../api/sales-audit.api', async (importOriginal) => ({
 function renderLeads() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <LeadsManagementPage initialTab="leads" />
+      <LeadsManagementPage />
     </QueryClientProvider>,
   )
 }
@@ -102,7 +102,8 @@ it('shows the score and only a View result button once a lead has a transcript',
   const row = within((await screen.findByText('62')).closest('tr')!)
   expect(row.getByRole('button', { name: 'View result' })).toBeInTheDocument()
   expect(row.queryByRole('button', { name: 'Add transcript' })).toBeNull()
-  expect(screen.getByRole('tab', { name: 'Sales Audit' })).toBeInTheDocument()
+  // The other sales pages are in the menu; this page has only the leads.
+  expect(screen.queryByRole('tab')).toBeNull()
 })
 
 it('offers Add transcript on a lead without one', async () => {
@@ -120,7 +121,6 @@ it('hides the sales audit from a department that may not use it', async () => {
 
   await screen.findByText('Audit Customer')
   expect(screen.queryByRole('button', { name: 'Add transcript' })).toBeNull()
-  expect(screen.queryByRole('tab', { name: 'Sales Audit' })).toBeNull()
 })
 
 it('opens a quick list, sorts, and keeps the counts on the tabs', async () => {

@@ -82,6 +82,8 @@ export interface FetchLeadsParams {
   startDate?: string | null
   endDate?: string | null
   assignedUser?: string | null
+  leadGroup?: string
+  category?: string
   view?: LeadTableView
   payment?: LeadPaymentFilter | ''
   sort?: LeadSort
@@ -169,6 +171,8 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
   if (params.leadStatus && params.leadStatus !== 'all') query.set('leadStatus', params.leadStatus)
   if (params.telecallerStatus && params.telecallerStatus !== 'all') query.set('telecallerStatus', params.telecallerStatus)
   if (params.leadType && params.leadType !== 'all') query.set('leadType', params.leadType)
+  if (params.leadGroup && params.leadGroup !== 'all') query.set('leadGroup', params.leadGroup)
+  if (params.category && params.category !== 'all') query.set('category', params.category)
   if (params.funnelType && params.funnelType !== 'all') query.set('funnelType', params.funnelType)
   if (params.startDate) query.set('startDate', params.startDate)
   if (params.endDate) query.set('endDate', params.endDate)

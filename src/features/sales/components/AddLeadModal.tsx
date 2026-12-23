@@ -14,6 +14,8 @@ interface AddLeadModalProps {
   funnels: FunnelItem[]
   leadStatusOptions: string[]
   platformOptions: string[]
+  groupOptions: string[]
+  categoryOptions: string[]
   assignableUsers: AssignableUser[]
   /** Who gets the lead when no name is chosen. */
   nobody?: string
@@ -98,6 +100,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   funnels,
   leadStatusOptions,
   platformOptions,
+  groupOptions,
+  categoryOptions,
   assignableUsers,
   nobody = 'Not Assigned',
 }) => {
@@ -124,7 +128,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     const next: Partial<Record<keyof LeadForm, string>> = {}
     if (!form.ownerName.trim()) next.ownerName = 'Owner name is required'
     if (!form.businessName.trim()) next.businessName = 'Business name is required'
-    if (!form.platform) next.platform = 'Select a platform'
+    if (!form.platform) next.platform = 'Select a lead type'
     if (!form.funnelType) next.funnelType = 'Select a funnel type'
     if (form.contact.replace(/\D/g, '').length < 10) next.contact = 'Enter at least 10 digits'
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
@@ -240,9 +244,9 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 <input type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" className={inputClass} />
               </Field>
 
-              <Field label="Platform" required error={errors.platform}>
+              <Field label="Lead Type" required error={errors.platform}>
                 <select value={form.platform} onChange={set('platform')} className={inputClass}>
-                  <option value="">Select platform</option>
+                  <option value="">Select lead type</option>
                   {platformOptions.map((p) => (
                     <option key={p} value={p}>
                       {p}
@@ -262,7 +266,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </Field>
 
               <Field label="Category">
-                <input value={form.category} onChange={set('category')} placeholder="e.g. Restaurant" className={inputClass} />
+                <select value={form.category} onChange={set('category')} className={inputClass}>
+                  <option value="">Select category</option>
+                  {categoryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
               </Field>
 
               <Field label="City">
@@ -296,7 +303,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </Field>
 
               <Field label="Lead Group">
-                <input value={form.leadGroup} onChange={set('leadGroup')} maxLength={100} placeholder="e.g. 999" className={inputClass} />
+                <select value={form.leadGroup} onChange={set('leadGroup')} className={inputClass}>
+                  <option value="">Select lead group</option>
+                  {groupOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
               </Field>
 
               <Field label="Assigned To">

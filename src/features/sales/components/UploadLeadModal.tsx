@@ -20,6 +20,7 @@ interface Props {
   onImported: () => void
   funnelNames: string[]
   leadTypes: string[]
+  leadGroups: string[]
   assignableUsers: AssignableUser[]
 }
 
@@ -108,7 +109,7 @@ function AttendanceOutcome({ result }: { result: AttendanceResult }) {
 }
 
 /** Checks the file first and shows what would happen; nothing is saved until the second step. */
-export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, assignableUsers }: Props) {
+export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, leadGroups, assignableUsers }: Props) {
   const [kind, setKind] = useState<Kind>('leads')
   const [file, setFile] = useState<File | null>(null)
   const [mode, setMode] = useState<LeadAssignMode>('AUTO')
@@ -335,7 +336,10 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, a
                 <legend className="text-xs font-semibold text-slate-700">For rows where the file leaves it empty</legend>
                 <div className="mt-2 grid gap-3 sm:grid-cols-2">
                   <Field label="Lead type">
-                    <input className={INPUT} list="lead-import-types" value={values.leadType} onChange={set('leadType')} />
+                    <select className={INPUT} value={values.leadType} onChange={set('leadType')}>
+                      <option value="">Not set</option>
+                      {leadTypes.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
                   </Field>
                   <Field label="Funnel type" hint="The lead sheet has no funnel column, so choose it here">
                     <input className={INPUT} list="lead-import-funnels" value={values.funnelType} onChange={set('funnelType')} />
@@ -344,7 +348,10 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, a
                     <input className={INPUT} inputMode="decimal" value={values.leadPrice} onChange={set('leadPrice')} />
                   </Field>
                   <Field label="Lead group" hint="Empty: the lead price is used as the group">
-                    <input className={INPUT} list="lead-import-groups" value={values.leadGroup} onChange={set('leadGroup')} />
+                    <select className={INPUT} value={values.leadGroup} onChange={set('leadGroup')}>
+                      <option value="">Not set</option>
+                      {leadGroups.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
                   </Field>
                   <Field label="City">
                     <input className={INPUT} list="lead-import-cities" value={values.city} onChange={set('city')} />
@@ -365,9 +372,7 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, a
               </Field>
             </div>
           )}
-          <Options id="lead-import-types" values={leadTypes} />
           <Options id="lead-import-funnels" values={funnelNames} />
-          <Options id="lead-import-groups" values={choices?.leadGroups ?? []} />
           <Options id="lead-import-cities" values={choices?.cities ?? []} />
 
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">

@@ -20,20 +20,21 @@ export interface PartState {
  */
 export function usePipeline({ dates, ready }: { dates: Dates; ready: boolean }, parts: { steps?: boolean; trend?: boolean } = {}) {
   const [filter, setFilter] = useState<PipelineFilter>(NO_FILTER)
+  const asked = { ...dates, group: filter.group, category: filter.category }
   const query = useQuery({
-    queryKey: ['sales-reports', 'pipeline', dates],
-    queryFn: () => fetchPipeline(dates),
+    queryKey: ['sales-reports', 'pipeline', asked],
+    queryFn: () => fetchPipeline(asked),
     enabled: ready,
     placeholderData: keepPreviousData,
   })
   const further = useQuery({
-    queryKey: ['sales-reports', 'further', dates],
-    queryFn: () => fetchFurther(dates),
+    queryKey: ['sales-reports', 'further', asked],
+    queryFn: () => fetchFurther(asked),
     enabled: ready && parts.steps !== false,
   })
   const byDay = useQuery({
-    queryKey: ['sales-reports', 'trend', dates],
-    queryFn: () => fetchTrend(dates),
+    queryKey: ['sales-reports', 'trend', asked],
+    queryFn: () => fetchTrend(asked),
     enabled: ready && Boolean(parts.trend),
   })
   // Another service keeps the calls. The page does not wait for it; without an answer the calls show "–".

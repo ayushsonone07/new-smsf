@@ -56,7 +56,9 @@
 }
 
 /* Table -------------------------------------------------------------- */
+/* The hidden text in the table is placed in here, not on the page, so a phone does not scroll sideways. */
 .pay-view__table-wrap {
+  position: relative;
   margin: 0 -4px;
   overflow-x: auto;
 }

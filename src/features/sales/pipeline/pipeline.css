@@ -279,3 +279,11 @@
 .sp .airtel-filters__search { height: 40px; border-color: #cbd5e3; border-radius: 10px; }
 /* A name that is an email must not take the room of the numbers. */
 .sp .sp-name { display: block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+/* One person of Team performance */
+.sp-person { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.sp-person > div { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.sp-person small { font-size: 12px; color: var(--sp-soft); }
+.sp-wait { opacity: 0.6; transition: opacity 0.15s; }
+.sp-wait .sp-card, .sp-person ~ .sp-card { margin-bottom: 12px; }
+.sp-boxes--audit { margin: 0 0 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.sp-tools .sp-seg { max-width: 100%; }

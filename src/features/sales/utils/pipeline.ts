@@ -59,9 +59,12 @@ export interface PipelineFilter {
   funnel: string
   /** Email of one person. */
   agent: string
+  /** The server filters by these two, so the numbers come again. */
+  group: string
+  category: string
 }
 
-export const NO_FILTER: PipelineFilter = { office: '', type: '', funnel: '', agent: '' }
+export const NO_FILTER: PipelineFilter = { office: '', type: '', funnel: '', agent: '', group: '', category: '' }
 
 type Counts = Omit<PipelineCell, 'type' | 'funnel' | 'agent' | 'status'>
 
