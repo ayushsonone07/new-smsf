@@ -8,6 +8,7 @@ import {
   saveLeadAgent,
   type LeadAgent,
 } from '../../../api/lead-import.api'
+import { uniqueNames, useCrmLists } from '../utils/crmLists'
 import { INPUT, PRIMARY } from '../utils/formStyles'
 import { splitList } from '../utils/leadImport'
 import { formatAuditTime } from '../utils/salesAudit'
@@ -66,6 +67,7 @@ function ListField({ label, hint, value, known, onChange }: {
 function AgentForm({ agent, onClose }: { agent: LeadAgent; onClose: () => void }) {
   const client = useQueryClient()
   const { data: choices } = useQuery({ queryKey: ['lead-import', 'choices'], queryFn: fetchLeadChoices })
+  const lists = useCrmLists()
   const [autoAssign, setAutoAssign] = useState(agent.autoAssign)
   const [cities, setCities] = useState(agent.cities.join(', '))
   const [groups, setGroups] = useState(agent.leadGroups.join(', '))
@@ -110,7 +112,7 @@ function AgentForm({ agent, onClose }: { agent: LeadAgent; onClose: () => void }
           label="Lead groups"
           hint="For example 999, 299. Empty: every group."
           value={groups}
-          known={choices?.leadGroups ?? []}
+          known={uniqueNames([...lists.filters.groups, ...(choices?.leadGroups ?? [])])}
           onChange={setGroups}
         />
         <label className="block text-xs font-semibold text-slate-700">

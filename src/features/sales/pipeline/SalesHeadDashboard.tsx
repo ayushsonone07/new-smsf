@@ -49,7 +49,7 @@ export function SalesHeadDashboard() {
   const meetings = status('MEETING_SCHEDULED_AT')
   const unassigned = add(data.cells.filter((cell) => cell.agent === '' && cell.status === 'PENDING')).now
   // A lead target is for the whole department.
-  const wanted = filter.office || filter.agent || filter.funnel || data.scope !== 'ALL'
+  const wanted = filter.office || filter.agent || filter.funnel || filter.group || filter.category || data.scope !== 'ALL'
     ? []
     : expected(cells, data.targets.filter((row) => !filter.type || row.leadType === filter.type), months)
   const goal = wanted.reduce((sum, row) => sum + (row.goal ?? 0), 0)

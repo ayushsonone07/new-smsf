@@ -746,6 +746,16 @@ const adminSalesAuditRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const salesPage = <P extends string>(path: P, name: 'TeamPerformancePage' | 'SalesNumbersPage' | 'LeadAgentsPage') => ({
+  getParentRoute: () => authedLayoutRoute,
+  path,
+  component: lazy(async () => ({ default: (await import('../features/sales/pipeline'))[name] })),
+  beforeLoad: requireRole('ADMIN'),
+})
+const adminTeamPerformanceRoute = createRoute(salesPage('/admin/team-performance', 'TeamPerformancePage'))
+const adminSalesDashboardRoute = createRoute(salesPage('/admin/sales-dashboard', 'SalesNumbersPage'))
+const adminLeadAgentsRoute = createRoute(salesPage('/admin/lead-agents', 'LeadAgentsPage'))
+
 const adminBulkEmailRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/bulk-email',
@@ -1188,6 +1198,9 @@ const routeTree = rootRoute.addChildren([
     manageCustomerPaymentsRoute,
     adminSalesSummaryRoute,
   adminSalesAuditRoute,
+  adminTeamPerformanceRoute,
+  adminSalesDashboardRoute,
+  adminLeadAgentsRoute,
     adminBulkEmailRoute,
     salesSummaryAliasRoute,
     adminPlansRoute,

@@ -47,7 +47,6 @@ import {
 } from '../../../api/leads.api'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import { UploadLeadModal } from '../components/UploadLeadModal'
-import { LeadAgentsView } from '../components/LeadAgentsView'
 import { MyLeadsView } from '../components/MyLeadsView'
 import { getSession } from '../../../app/auth/session'
 import { SALES_DEPARTMENT, isFieldSalesDepartment } from '../../../utils/departmentFamilies'
@@ -62,11 +61,9 @@ import { BuyPlanModal } from '../components/BuyPlanModal'
 import { resolveLeadPaymentLinkState } from '../utils/paymentLinkCache'
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
-import { SalesSummaryView } from '../components/SalesSummaryView'
 import { SalesDashboardView } from '../components/SalesDashboardView'
 import { canOpenDashboard } from '../utils/salesReports'
 import { fetchReportSetup } from '../../../api/sales-reports.api'
-import { SalesAuditView } from '../components/SalesAuditView'
 import { SalesAuditModal } from '../components/SalesAuditModal'
 import { withStatusNames } from '../components/StatusNames'
 import { STATUS_LABEL, statusChoices } from '../utils/myLeads'
@@ -75,9 +72,9 @@ import { LeadsBoard } from '../components/LeadsBoard'
 import { LeadsTable, type LeadRowActions } from '../components/LeadsTable'
 import { LeadNameDialog } from '../components/LeadNameDialog'
 import { leadNames } from '../utils/leadRow'
+import { useCrmLists } from '../utils/crmLists'
 import { fmt } from '../../../components/dash/format'
 import { Choice, Empty, Pager, SearchBox, Seg, Waiting } from '../pipeline/parts'
-import { CustomerPaymentView } from '../../payment/components/CustomerPaymentView'
 import { ScrollableSelect } from '../../../components/ui/ScrollableSelect'
 import '../../customers/pages/AdminCustomersPage.css'
 
@@ -87,8 +84,6 @@ const TELECALLER_STATUS_OPTIONS = [
   'NOT_CONNECTED',
   'ASSIGNED',
 ]
-
-const LEAD_TYPE_OPTIONS = ['Webinar 999', 'Direct', 'Inbound', 'Referral', 'Campaign']
 
 function formatRepLabel(name?: string, email?: string): string {
   const n = (name || '').trim()
@@ -114,7 +109,6 @@ function formatRepLabel(name?: string, email?: string): string {
 }
 
 export interface LeadsManagementPageProps {
-  initialTab?: 'leads' | 'summary' | 'payments'
   feature?: any
   [key: string]: any
 }
@@ -357,13 +351,9 @@ const TELECALLER_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
   { value: 'ASSIGNED', label: 'ASSIGNED', dotColor: 'bg-emerald-500' },
 ]
 
-const LEAD_TYPE_FILTER_OPTIONS: FilterDropdownOption[] = [
-  { value: 'all', label: 'All Lead Types' },
-  { value: 'Webinar 999', label: 'Webinar 999', dotColor: 'bg-purple-500' },
-  { value: 'Direct', label: 'Direct', dotColor: 'bg-blue-500' },
-  { value: 'Inbound', label: 'Inbound', dotColor: 'bg-teal-500' },
-  { value: 'Referral', label: 'Referral', dotColor: 'bg-amber-500' },
-  { value: 'Campaign', label: 'Campaign', dotColor: 'bg-rose-500' },
+const filterOptions = (names: string[], all: string): FilterDropdownOption[] => [
+  { value: 'all', label: all },
+  ...names.map((name) => ({ value: name, label: name })),
 ]
 
 const PAYMENT_FILTERS: Array<{ value: LeadPaymentFilter; label: string }> = [
@@ -981,27 +971,16 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
   )
 }
 
-function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
+function LeadsManagement(_props: LeadsManagementPageProps) {
   // An agent starts with their own work. The full table is refused for field sales agents, so they do not get it.
   const user = getSession()?.user
   const isFieldSales = isFieldSalesDepartment(user?.departmentType)
   const isAgent =
     user?.role === 'USER' &&
     (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
-  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
-    if (initialTab) return initialTab === 'leads' && isAgent ? 'mine' : initialTab
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      const t = params.get('tab')?.toLowerCase()
-      if (t === 'summary' || t === 'sales-summary') return 'summary'
-      if (t === 'payments' || t === 'payment') return 'payments'
-      if (t === 'audit') return 'audit'
-      if (t === 'dashboard') return 'dashboard'
-      if (window.location.pathname.includes('payment')) return 'payments'
-      if (window.location.pathname.includes('sales-summary')) return 'summary'
-    }
-    return isAgent ? 'mine' : 'leads'
-  })
+  /** An agent has their own work next to the table, and a manager the numbers of the team. All others get only the leads. */
+  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard'>(isAgent ? 'mine' : 'leads')
+  const lists = useCrmLists()
 
   const [leads, setLeads] = useState<LeadInfo[]>([])
   const [totalElements, setTotalElements] = useState(0)
@@ -1027,6 +1006,8 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
   const [selectedLeadStatus, setSelectedLeadStatus] = useState('all')
   const [selectedTelecallerStatus, setSelectedTelecallerStatus] = useState('all')
   const [selectedLeadType, setSelectedLeadType] = useState('all')
+  const [leadGroup, setLeadGroup] = useState('all')
+  const [category, setCategory] = useState('all')
   const [selectedFunnels, setSelectedFunnels] = useState<string[]>([])
   const [selectedDepartmentUser, setSelectedDepartmentUser] = useState('all')
   const [startDate, setStartDate] = useState('')
@@ -1134,8 +1115,13 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
     retry: false,
   })
   const canManageAgents = leadAgents !== undefined
-  const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, retry: false })
-  const showDashboard = canOpenDashboard(reportSetup)
+  const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, enabled: isAgent, retry: false })
+  const showDashboard = isAgent && canOpenDashboard(reportSetup)
+  const tabs = [
+    ...(isAgent ? [{ value: 'mine' as const, label: 'My Leads', icon: <ListChecks className="w-4 h-4" /> }] : []),
+    ...(isFieldSales && isAgent ? [] : [{ value: 'leads' as const, label: 'All my leads', icon: <LayoutGrid className="w-4 h-4" /> }]),
+    ...(showDashboard ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }] : []),
+  ]
   // An agent's calls ring the number of their own profile first.
   const { data: mine } = useQuery({
     queryKey: ['my-leads', 'list', 'TODAY', '', 0],
@@ -1143,7 +1129,7 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
     enabled: isAgent && activeMainTab === 'leads',
     retry: false,
   })
-  const showAudit = isAgent || latestAudits !== undefined || activeMainTab === 'audit'
+  const showAudit = isAgent || latestAudits !== undefined
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
   const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
 
@@ -1258,6 +1244,8 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
     leadStatus: selectedLeadStatus,
     telecallerStatus: selectedTelecallerStatus,
     leadType: selectedLeadType,
+    leadGroup,
+    category,
     funnelType: selectedFunnels.join(','),
     assignedUser: selectedDepartmentUser,
     startDate: startDate ? `${startDate}T00:00:00` : undefined,
@@ -1267,7 +1255,7 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
     sort: sort?.by,
     down: sort?.down,
   }), [
-    debouncedSearch, selectedLeadStatus, selectedTelecallerStatus, selectedLeadType, selectedFunnels, selectedDepartmentUser,
+    debouncedSearch, selectedLeadStatus, selectedTelecallerStatus, selectedLeadType, leadGroup, category, selectedFunnels, selectedDepartmentUser,
     startDate, endDate, view, payment, sort,
   ])
 
@@ -1385,6 +1373,8 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
     selectedLeadStatus !== 'all' ||
     selectedTelecallerStatus !== 'all' ||
     selectedLeadType !== 'all' ||
+    leadGroup !== 'all' ||
+    category !== 'all' ||
     selectedFunnels.length > 0 ||
     selectedDepartmentUser !== 'all' ||
     view !== 'ALL' ||
@@ -1396,7 +1386,7 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
   const allLeads = viewCounts?.ALL ?? totalElements
   /** The filters behind "More filters". */
   const moreFiltersCount = [
-    selectedTelecallerStatus !== 'all', selectedLeadType !== 'all', Boolean(startDate || endDate),
+    selectedTelecallerStatus !== 'all', selectedLeadType !== 'all', leadGroup !== 'all', category !== 'all', Boolean(startDate || endDate),
   ].filter(Boolean).length
 
   const clearAllFilters = () => {
@@ -1405,6 +1395,8 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
     setSelectedLeadStatus('all')
     setSelectedTelecallerStatus('all')
     setSelectedLeadType('all')
+    setLeadGroup('all')
+    setCategory('all')
     setSelectedFunnels([])
     setSelectedDepartmentUser('all')
     setStartDate('')
@@ -1491,31 +1483,7 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
         </div>
       )}
 
-      {/* Main tabs (Leads, Summary, Payments): shared design tab row. */}
-      <PageTabs<typeof activeMainTab>
-        ariaLabel="Leads sections"
-        value={activeMainTab}
-        onChange={setActiveMainTab}
-        tabs={[
-          ...(isAgent
-            ? [{ value: 'mine' as const, label: 'My Leads', icon: <ListChecks className="w-4 h-4" /> }]
-            : []),
-          ...(isAgent && isFieldSales
-            ? []
-            : [{ value: 'leads' as const, label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> }]),
-          ...(showDashboard
-            ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }]
-            : []),
-          { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
-          { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
-          ...(showAudit
-            ? [{ value: 'audit' as const, label: 'Sales Audit', icon: <ClipboardCheck className="w-4 h-4" /> }]
-            : []),
-          ...(canManageAgents
-            ? [{ value: 'agents' as const, label: 'Lead Agents', icon: <Users className="w-4 h-4" /> }]
-            : []),
-        ]}
-      />
+      {tabs.length > 1 && <PageTabs<typeof activeMainTab> ariaLabel="Leads sections" value={activeMainTab} onChange={setActiveMainTab} tabs={tabs} />}
 
       {activeMainTab === 'mine' && (
         <div className="sp-in"><MyLeadsView
@@ -1525,10 +1493,6 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
         /></div>
       )}
       {activeMainTab === 'dashboard' && showDashboard && <SalesDashboardView />}
-      {activeMainTab === 'summary' && <SalesSummaryView />}
-      {activeMainTab === 'payments' && <CustomerPaymentView />}
-      {activeMainTab === 'audit' && <SalesAuditView />}
-      {activeMainTab === 'agents' && <LeadAgentsView />}
 
       {activeMainTab === 'leads' && (
         <div className="sp is-bare">
@@ -1583,8 +1547,22 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
                 <div className="lt-filter">
                   <span className="lt-label">Lead type</span>
                   <FilterDropdownSelect
-                    value={selectedLeadType} options={LEAD_TYPE_FILTER_OPTIONS} allLabel="All lead types"
+                    value={selectedLeadType} options={filterOptions(lists.filters.types, 'All lead types')} allLabel="All lead types"
                     onChange={(val) => { setSelectedLeadType(val); setCurrentPage(0) }}
+                  />
+                </div>
+                <div className="lt-filter">
+                  <span className="lt-label">Lead group</span>
+                  <FilterDropdownSelect
+                    value={leadGroup} options={filterOptions(lists.filters.groups, 'All lead groups')} allLabel="All lead groups"
+                    onChange={(val) => { setLeadGroup(val); setCurrentPage(0) }}
+                  />
+                </div>
+                <div className="lt-filter">
+                  <span className="lt-label">Business category</span>
+                  <FilterDropdownSelect
+                    value={category} options={filterOptions(lists.filters.categories, 'All categories')} allLabel="All categories"
+                    onChange={(val) => { setCategory(val); setCurrentPage(0) }}
                   />
                 </div>
                 <div className="lt-filter">
@@ -1708,7 +1686,9 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
         }}
         funnels={funnels}
         leadStatusOptions={statusChoices().map(([status]) => status)}
-        platformOptions={LEAD_TYPE_OPTIONS}
+        platformOptions={lists.types}
+        groupOptions={lists.groups}
+        categoryOptions={lists.categories}
         assignableUsers={assignableUsers}
         nobody={isAgent ? 'Me' : 'Not Assigned'}
       />
@@ -1722,7 +1702,8 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
             void fetchLeadsData()
           }}
           funnelNames={Array.from(new Set(funnels.map((f) => f.funnelName || f.funnelType || '').filter(Boolean)))}
-          leadTypes={LEAD_TYPE_OPTIONS}
+          leadTypes={lists.types}
+          leadGroups={lists.groups}
           assignableUsers={assignableUsers}
         />
       )}
@@ -1767,7 +1748,7 @@ function LeadsManagement({ initialTab }: LeadsManagementPageProps) {
           ? { ...buyPlanLead, paymentStatus: 'PAID' }
           : buyPlanLead}
         funnels={funnels}
-        leadTypeOptions={LEAD_TYPE_OPTIONS}
+        leadTypeOptions={lists.types}
         onSuccess={(res, updatedLead) => {
           showToast(
             res.emailSent

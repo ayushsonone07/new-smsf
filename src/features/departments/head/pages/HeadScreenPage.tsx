@@ -161,20 +161,16 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
     ))
 
   if (isSalesScreen) {
-    const defaultTab =
-      targetSlug === 'sales-summary' ||
-      (feature.screen as string) === 'sales-summary' ||
-      feature.name?.toLowerCase().includes('summary')
-        ? 'summary'
-        : targetSlug === 'customer-payments' ||
-          targetSlug === 'customer-payment' ||
-          targetSlug === 'payments' ||
-          (feature.screen as string) === 'customer-payments' ||
-          feature.name?.toLowerCase().includes('payment')
-          ? 'payments'
-          : 'leads'
-
-    return <LeadsManagementPage feature={feature} initialTab={defaultTab} />
+    const name = feature.name?.toLowerCase() ?? ''
+    const slug =
+      targetSlug === 'sales-summary' || (feature.screen as string) === 'sales-summary' || name.includes('summary')
+        ? 'sales-summary'
+        : ['customer-payments', 'customer-payment', 'payments'].includes(targetSlug) ||
+            (feature.screen as string) === 'customer-payments' || name.includes('payment')
+          ? 'customer-payments'
+          : 'manage-leads'
+    const SalesScreen = SCREEN_REGISTRY[slug].component
+    return <SalesScreen feature={feature} />
   }
 
   if (!Screen) {
