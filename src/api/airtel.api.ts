@@ -82,6 +82,27 @@ export interface AirtelCallSummary {
   contextType?: CallContextType
   ticketNumber?: string
   createdAt?: string
+  /** The AI check of a connected call: PENDING, PROCESSING, DONE, SKIPPED or FAILED. Staff only. */
+  analysisStatus?: string | null
+  analysisScore?: number | null
+  analysisOutcome?: string | null
+}
+
+export interface CallAnalysis {
+  callId: string
+  status: 'PENDING' | 'PROCESSING' | 'DONE' | 'SKIPPED' | 'FAILED'
+  message?: string | null
+  score?: number | null
+  outcome?: string | null
+  customerMood?: string | null
+  summary?: string | null
+  howTheyTalked?: string | null
+  nextStep?: string | null
+  agentTalkPercent?: number | null
+  checks?: Array<{ key: string; title: string; result: string; evidence?: string | null }>
+  goodPoints?: string[]
+  improvements?: Array<{ point: string; sayInstead?: string | null }>
+  transcript?: Array<{ speaker: string; text: string; second: number }>
 }
 
 export interface AirtelCallDetail extends AirtelCallSummary {
@@ -178,6 +199,24 @@ export async function getAirtelCallDetail(id: number): Promise<AirtelCallDetail>
     `${AIRTEL_API_BASE}/calls/${id}`,
   )
   return 'id' in response ? response : response.data
+}
+
+/** The AI check of one call; null when the call was never checked. */
+export async function getCallAnalysis(id: number | string): Promise<CallAnalysis | null> {
+  const response = await authedApiRequest<{ data?: CallAnalysis | [] | null }>(
+    `${AIRTEL_API_BASE}/calls/${encodeURIComponent(String(id))}/analysis`,
+  )
+  // While the notification service is down the gateway answers with an empty list.
+  if (Array.isArray(response?.data)) throw new Error('The call service is not available right now.')
+  return response?.data ?? null
+}
+
+export async function requestCallAnalysis(id: number | string): Promise<CallAnalysis | null> {
+  const response = await authedApiRequest<{ data?: CallAnalysis | null }>(
+    `${AIRTEL_API_BASE}/calls/${encodeURIComponent(String(id))}/analysis`,
+    { method: 'POST' },
+  )
+  return response?.data ?? null
 }
 
 function sanitizePhone(raw?: string | null): string | null {

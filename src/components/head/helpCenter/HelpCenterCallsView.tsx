@@ -1,3 +1,4 @@
+import { CallScore } from '../../../features/departments/pages/airtel/CallCheck'
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
@@ -549,6 +550,7 @@ export function HelpCenterCallsView({
                   <th className="whitespace-nowrap px-3.5 py-3.5">Status</th>
                   <th className="whitespace-nowrap px-3.5 py-3.5">Talk Time</th>
                   <th className="whitespace-nowrap px-3.5 py-3.5">Total Duration</th>
+                  <th className="whitespace-nowrap px-3.5 py-3.5">Score</th>
                   <th className="whitespace-nowrap px-4 py-3.5">Recording</th>
                 </tr>
               </thead>
@@ -615,6 +617,9 @@ export function HelpCenterCallsView({
                       <td className="whitespace-nowrap px-3.5 py-3.5 font-semibold text-slate-800">{formatMs(c.conversationDurationMs)}</td>
                       <td className="whitespace-nowrap px-3.5 py-3.5 text-slate-700">
                         {c.durationMs ? formatMs(c.durationMs) : c.overallCallDuration || '—'}
+                      </td>
+                      <td className="px-3.5 py-3.5">
+                        <CallScore call={c} />
                       </td>
                       <td className="px-4 py-3.5">
                         {c.recordingUrl ? (

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { formatApiDate, formatIfDate } from '../../../utils/displayDate'
+import { outcomeLabel } from '../../../features/departments/pages/airtel/CallCheck'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import { useIsFetching, useQuery, type Query } from '@tanstack/react-query'
@@ -3667,9 +3668,16 @@ function buildCallUpdate(call: AirtelCallSummary): DrawerUpdate {
     ? ` \u00b7 ${Math.floor(duration / 60000)}m ${Math.floor((duration % 60000) / 1000)}s`
     : ''
 
+  const scoreDetail = call.analysisStatus === 'DONE'
+    ? [call.analysisScore != null ? `Score ${call.analysisScore}/100` : '', outcomeLabel(call.analysisOutcome)]
+        .filter(Boolean)
+        .map((part) => ` \u00b7 ${part}`)
+        .join('')
+    : ''
+
   return {
     title: `${department} customer call`,
-    detail: `${direction}${durationDetail}`,
+    detail: `${direction}${durationDetail}${scoreDetail}`,
     timestamp: call.callTimestamp || call.createdAt || '',
     callStatus,
   }
