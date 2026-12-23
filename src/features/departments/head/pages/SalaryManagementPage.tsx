@@ -13,7 +13,6 @@ import {
   IndianRupee,
   LockKeyhole,
   Pencil,
-  RefreshCw,
   Search,
   Target,
   UserRound,
@@ -342,16 +341,6 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
           >
             <Filter size={17} />
             Filter
-          </button>
-          <button
-            type="button"
-            onClick={() => void loadData()}
-            disabled={loading || salaryQuery.isFetching || !departmentType}
-            aria-label="Refresh salary data"
-            title="Refresh"
-            className="grid h-12 w-12 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-50"
-          >
-            <RefreshCw size={18} className={loading || salaryQuery.isFetching ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>

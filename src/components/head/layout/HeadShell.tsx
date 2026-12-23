@@ -168,13 +168,13 @@ export function HeadShell({
       />
 
       <main className="hmain">
-        {/* Design (TaskCRM UI): the top bar (title, jump search, bell) shows on every page,
-            the dashboard included; the dashboard banner keeps only its own refresh. */}
+        {/* Top bar (title, jump search, refresh, bell) shows globally on every page,
+            including the dashboard. */}
         <HeadTopbar
           title={title}
           subtitle={subtitle}
           portalLabel={portalLabel}
-          actions={dashboardHeaderMode ? null : topbarActions}
+          actions={topbarActions}
           onToggleSidebar={toggleSidebar}
           jumpTargets={jumpTargets}
           impersonating={impersonating}

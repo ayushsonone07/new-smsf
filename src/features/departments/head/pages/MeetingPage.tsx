@@ -8,7 +8,6 @@ import { IconButton } from '../../../../components/head/shared/IconButton'
 import { Icon } from '../../../../components/head/shared/Icon'
 import { Button } from '../../../../components/ui/Button'
 import { LoadingState } from '../../../../components/ui/LoadingState'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { TablePagination } from '../../../../components/ui/TablePagination'
 import { useAssigningUsers } from '../../hooks/useAssigningUsers'
 import {
@@ -218,12 +217,6 @@ export function MeetingPage() {
     assigningUsersQuery.refetch()
   }
 
-  // Reloads only the meeting lists and their done / not-done counts (filters are kept).
-  function handleRefreshMeetings() {
-    counts.refetch()
-    return Promise.all([recentQuery.refetch(), dueQuery.refetch()])
-  }
-
   const isMeetingsRefreshing = recentQuery.isFetching || dueQuery.isFetching
   const isMeetingsInitialLoading = recentQuery.isPending || dueQuery.isPending
   const isMeetingsDimmed = isMeetingsRefreshing && !isMeetingsInitialLoading
@@ -398,12 +391,6 @@ export function MeetingPage() {
               </motion.div>
             )}
           </div>
-
-          <RefreshButton
-            onRefresh={handleRefreshMeetings}
-            isRefreshing={isMeetingsRefreshing}
-            label="meetings"
-          />
 
           <IconButton
             icon="refresh"

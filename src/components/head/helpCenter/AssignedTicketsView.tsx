@@ -993,11 +993,6 @@ export function AssignedTicketsView({
             ))}
           </select>
 
-          <button type="button" onClick={onRefresh} disabled={isLoading || isRefreshing} title="Refresh tickets" className={BTN}>
-            <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-
           {canReassignTickets && roundRobinVisible && (
             <button
               type="button"

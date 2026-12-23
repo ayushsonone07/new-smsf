@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Bell, RotateCw } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { useNotificationCenter } from '../layout/NotificationCenter'
 import { getSession } from '../../../app/auth/session'
 import { useHeadShell } from '../layout/HeadShellContext'
@@ -43,8 +43,6 @@ function shortDate(iso: string): string {
  * (Was a gradient "Welcome back" banner; same props and behaviour.)
  */
 export function DashboardHeader({
-  onRefresh,
-  refreshing = false,
   unreadNotifications = 3,
   onToggleNotifications,
   datePeriod = 'Today',
@@ -138,17 +136,6 @@ export function DashboardHeader({
           </div>
         )}
       </div>
-
-      <button
-        type="button"
-        className="dash-icon-btn"
-        title="Refresh"
-        aria-label="Refresh dashboard data"
-        onClick={onRefresh}
-        disabled={refreshing}
-      >
-        <RotateCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-      </button>
 
       {canAccessNotifications && !shell ? (
         <span className="hd-bell">

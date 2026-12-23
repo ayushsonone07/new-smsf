@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { revokeServerSession } from '../../../../api/auth.api'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
-import { useIsFetching, useQueryClient } from '@tanstack/react-query'
 import { HeadShell } from '../../../../components/head/layout/HeadShell'
 import { useHeadNav } from '../hooks/useHeadNav'
 import { useHeadDepartmentId } from '../hooks/useHeadDepartmentId'
@@ -39,8 +38,6 @@ interface HeadConsoleLayoutProps {
 export function HeadConsoleLayout({ portalRole, children, pageTitle, pageDescription }: HeadConsoleLayoutProps) {
   const location = useLocation()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const activeFetchCount = useIsFetching()
   const [isManualRefresh, setIsManualRefresh] = useState(false)
   const session = getSession()
   const adminSwitch = useAdminPortalSwitch(location.pathname)
@@ -115,16 +112,10 @@ export function HeadConsoleLayout({ portalRole, children, pageTitle, pageDescrip
     navigate({ to: '/login' })
   }
 
-  async function handleRefresh() {
+  function handleRefresh() {
     if (isManualRefresh) return
     setIsManualRefresh(true)
-    try {
-      await queryClient.invalidateQueries({ refetchType: 'active' })
-      await queryClient.refetchQueries({ type: 'active' })
-      window.dispatchEvent(new CustomEvent('head:refresh'))
-    } finally {
-      setIsManualRefresh(false)
-    }
+    window.location.reload()
   }
 
   if (adminSwitch.status === 'switching') {
@@ -182,11 +173,11 @@ export function HeadConsoleLayout({ portalRole, children, pageTitle, pageDescrip
       topbarActions={
         <IconButton
           icon="refresh"
-          label="Refresh data"
-          onClick={() => void handleRefresh()}
+          label="Refresh page"
+          onClick={handleRefresh}
           disabled={isManualRefresh}
           className={
-            isManualRefresh || activeFetchCount > 0
+            isManualRefresh
               ? 'head-refresh-button is-refreshing'
               : 'head-refresh-button'
           }
