@@ -11,7 +11,6 @@ import { fetchPipeline } from '../../../api/sales-reports.api'
 import { assemble, groupBy, type Dates } from '../utils/pipeline'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import {
-  DashHeader,
   DashCard,
   Kpi,
   KpiRow,
@@ -479,13 +478,6 @@ export function SalesSummaryView() {
       : startDate || endDate
         ? formatDay(startDate || endDate)
         : 'All time'
-  const meta = [
-    rangeLabel,
-    // An agent gets no list to choose from: the server answers with their own leads only.
-    departmentUser ? formatRepLabel('', departmentUser) : data?.assignedUser && !deptUsers.length ? 'Your leads' : 'All agents',
-    selectedFunnel !== 'all' ? selectedFunnel : 'All funnels',
-  ].join(' · ')
-
   const firstLoad = loading && !data
   const totalRevenue = data?.totalRevenue ?? data?.overallRevenue ?? 0
   const showThisMonth = firstLoad || data?.currentMonthRevenue != null
@@ -497,19 +489,6 @@ export function SalesSummaryView() {
 
   return (
     <div className="dash-page sales-sum">
-      <DashHeader title="Sales summary" meta={meta}>
-        <button
-          type="button"
-          className="dash-icon-btn"
-          onClick={() => loadData()}
-          disabled={loading}
-          title="Refresh"
-          aria-label="Refresh sales summary"
-        >
-          <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
-      </DashHeader>
-
       <div className="sales-sum__filters" role="group" aria-label="Filters">
         {deptUsers.length > 0 && (
           <SearchableDropdown
@@ -567,6 +546,18 @@ export function SalesSummaryView() {
           className={`sales-sum__alltime${isAllTime ? ' is-on' : ''}`}
         >
           All time
+        </button>
+        {/* An agent gets no list to choose from: the server answers with their own leads only. */}
+        {data?.assignedUser && !deptUsers.length && <span className="sales-sum__own">Your leads</span>}
+        <button
+          type="button"
+          className="dash-icon-btn sales-sum__refresh"
+          onClick={() => loadData()}
+          disabled={loading}
+          title="Refresh"
+          aria-label="Refresh sales summary"
+        >
+          <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 

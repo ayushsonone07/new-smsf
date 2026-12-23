@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import type { MyLeadStatus } from '../../../api/my-leads.api'
 import { fetchReportSetup, fetchSalesReport, type ReportFilter, type SalesReport } from '../../../api/sales-reports.api'
-import { BarList, DashCard, DashHeader, Kpi, KpiRow, Segmented } from '../../../components/dash/Dash'
+import { BarList, DashCard, Kpi, KpiRow, Segmented } from '../../../components/dash/Dash'
 import { fmt } from '../../../components/dash/format'
 import { STATUS_LABEL } from '../utils/myLeads'
 import { PERIODS, average, percent, periodDates, rupees, share, type Period } from '../utils/salesReports'
@@ -117,15 +117,50 @@ export function SalesDashboardView() {
     </select>
   )
   const plain = (values: string[] = []) => values.map((value) => ({ value, label: value }))
+  const filters = (
+    <div className="sales-rep__filters" role="group" aria-label="Filters">
+      {section !== 'pending' && (
+        <select
+          aria-label="Period"
+          value={period}
+          onChange={(event) => {
+            const next = event.target.value as Period
+            // "Choose dates" starts from the dates on screen.
+            if (next === 'CUSTOM') setDates(period === 'ALL' ? periodDates('MONTH') : periodDates(period))
+            setPeriod(next)
+          }}
+        >
+          {PERIODS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      )}
+      {section !== 'pending' && period === 'CUSTOM' && (
+        <>
+          <input type="date" aria-label="From" value={dates.from ?? ''} max={dates.to} onChange={(event) => setDates({ ...dates, from: event.target.value })} />
+          <input type="date" aria-label="To" value={dates.to ?? ''} min={dates.from} onChange={(event) => setDates({ ...dates, to: event.target.value })} />
+        </>
+      )}
+      {choice('City', 'All cities', city, setCity, plain(setup?.cities))}
+      {choice('Lead type', 'All lead types', leadType, setLeadType, plain(setup?.leadTypes))}
+      {(setup?.managers.length ?? 0) > 0 &&
+        choice('Manager', 'All managers', manager, setManager,
+          setup!.managers.map(({ email, name }) => ({ value: email, label: name })))}
+      {filtered && (
+        <button type="button" className="sales-rep__clear" onClick={() => { setCity(''); setLeadType(''); setManager('') }}>
+          Clear filters
+        </button>
+      )}
+    </div>
+  )
 
   return (
     <div className={`dash-page sales-rep${isFetching && data ? ' is-loading' : ''}`}>
-      <DashHeader
-        title={<>Sales dashboard {isFetching && <Loader2 className="ml-1 inline h-4 w-4 animate-spin text-slate-400" />}</>}
-        meta={setup?.scope === 'TEAM' ? 'You and your team' : undefined}
-      >
+      {/* The title is in the top bar. Sections and filters share one line. */}
+      <div className="sales-rep__bar">
         <Segmented<Section> label="Section" value={section} onChange={setSection} options={sections} />
-      </DashHeader>
+        {section !== 'setup' && section !== 'alerts' && filters}
+        {isFetching && <Loader2 aria-label="Loading" className="h-4 w-4 animate-spin text-slate-400" />}
+        {setup?.scope === 'TEAM' && <span className="sales-rep__scope">You and your team</span>}
+      </div>
 
       {section === 'setup' ? (
         <SalesTeamPanel seesSalary={Boolean(setup?.seesSalary)} cities={setup?.cities ?? []} />
@@ -133,39 +168,6 @@ export function SalesDashboardView() {
         <SalesAlertsPanel />
       ) : (
         <>
-          <div className="sales-rep__filters" role="group" aria-label="Filters">
-            {section !== 'pending' && (
-              <select
-                aria-label="Period"
-                value={period}
-                onChange={(event) => {
-                  const next = event.target.value as Period
-                  // "Choose dates" starts from the dates on screen.
-                  if (next === 'CUSTOM') setDates(period === 'ALL' ? periodDates('MONTH') : periodDates(period))
-                  setPeriod(next)
-                }}
-              >
-                {PERIODS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              </select>
-            )}
-            {section !== 'pending' && period === 'CUSTOM' && (
-              <>
-                <input type="date" aria-label="From" value={dates.from ?? ''} max={dates.to} onChange={(event) => setDates({ ...dates, from: event.target.value })} />
-                <input type="date" aria-label="To" value={dates.to ?? ''} min={dates.from} onChange={(event) => setDates({ ...dates, to: event.target.value })} />
-              </>
-            )}
-            {choice('City', 'All cities', city, setCity, plain(setup?.cities))}
-            {choice('Lead type', 'All lead types', leadType, setLeadType, plain(setup?.leadTypes))}
-            {(setup?.managers.length ?? 0) > 0 &&
-              choice('Manager', 'All managers', manager, setManager,
-                setup!.managers.map(({ email, name }) => ({ value: email, label: name })))}
-            {filtered && (
-              <button type="button" className="sales-rep__clear" onClick={() => { setCity(''); setLeadType(''); setManager('') }}>
-                Clear filters
-              </button>
-            )}
-          </div>
-
           {section === 'pending' ? (
             <PendingTable key={`${city}|${leadType}|${manager}`} filter={filter} />
           ) : error ? (
