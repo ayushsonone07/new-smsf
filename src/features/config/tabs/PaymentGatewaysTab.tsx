@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CreditCard, History, Loader2, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CreditCard, History, Loader2, PhoneCall, ShieldCheck } from 'lucide-react'
 import { ACTIVE_API_BASE_URL } from '../../../config/api.config'
 import {
   askGatewayChange,
@@ -13,10 +13,18 @@ import {
   type GatewayField,
   type GatewaySettings,
 } from '../../../api/payment-gateways.api'
-import { callbackAddress, changedValues, returnsToServer } from '../paymentGateways'
+import { callbackAddress, changedValues, isCallService, returnsToServer } from '../paymentGateways'
 
 interface PaymentGatewaysTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
+  /** The keys for the call recordings instead of the payment gateways. */
+  calls?: boolean
+}
+
+/** What each of the call services does. */
+const ABOUT: Partial<Record<GatewaySettings['id'], string>> = {
+  BACKBLAZE: 'Keeps the recordings of all calls in your private bucket.',
+  GROQ: 'Writes down every connected call, gives it a score and says what to improve. The recordings are sent to Groq for this.',
 }
 
 const KEY = ['payment-gateways', 'settings']
@@ -45,6 +53,8 @@ const ANSWER_TONE: Record<GatewayCheck['answer'], string> = {
 function Status({ gateway }: { gateway: GatewaySettings }) {
   const [text, tone] = !gateway.ready
     ? ['Not set up', 'bg-rose-50 text-rose-700 border-rose-200']
+    : isCallService(gateway.id)
+      ? ['On', 'bg-emerald-50 text-emerald-700 border-emerald-200']
     : gateway.test
       ? ['Test mode', 'bg-amber-50 text-amber-800 border-amber-200']
       : ['Live', 'bg-emerald-50 text-emerald-700 border-emerald-200']
@@ -165,7 +175,7 @@ function GatewayCard({ gateway, canSave, onNotify }: {
         <div className="flex items-center gap-2.5">
           <h3 className="text-base font-semibold text-slate-900">{gateway.name}</h3>
           <Status gateway={gateway} />
-          <span className="text-xs text-slate-500">{gateway.savedHere ? 'Keys saved here' : 'Keys from the server settings'}</span>
+          <span className="text-xs text-slate-500">{gateway.savedHere ? 'Keys saved here' : isCallService(gateway.id) ? 'Nothing saved here' : 'Keys from the server settings'}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={secondary} disabled={check.isPending} onClick={() => check.mutate()}>
@@ -177,6 +187,7 @@ function GatewayCard({ gateway, canSave, onNotify }: {
         </div>
       </div>
 
+      {ABOUT[gateway.id] && <p className="text-sm text-slate-600">{ABOUT[gateway.id]}</p>}
       {check.data && <p role="status" className={`text-xs font-medium ${ANSWER_TONE[check.data.answer]}`}>{check.data.message}</p>}
       {check.error && <p role="alert" className="text-xs font-medium text-rose-700">{check.error.message}</p>}
       {gateway.problem && <p role="alert" className="text-xs font-medium text-rose-700">{gateway.problem}</p>}
@@ -223,9 +234,9 @@ function GatewayCard({ gateway, canSave, onNotify }: {
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-500">
+          {!isCallService(gateway.id) && <p className="text-xs text-slate-500">
             Payments that are open right now were made with the old keys. Change keys when nobody is paying.
-          </p>
+          </p>}
           {ask.error && <p role="alert" className="text-xs font-medium text-rose-700">{ask.error.message}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className={primary} disabled={nothingChanged || ask.isPending}>
@@ -258,7 +269,7 @@ function GatewayCard({ gateway, canSave, onNotify }: {
   )
 }
 
-export function PaymentGatewaysTab({ onNotify }: PaymentGatewaysTabProps) {
+export function PaymentGatewaysTab({ onNotify, calls = false }: PaymentGatewaysTabProps) {
   const { data, error, refetch } = useQuery({ queryKey: KEY, queryFn: fetchGatewaySettings })
   if (error) {
     return (
@@ -269,14 +280,16 @@ export function PaymentGatewaysTab({ onNotify }: PaymentGatewaysTabProps) {
     )
   }
   if (!data) return <div className={`${card} p-6 text-sm text-slate-500`}>Loading...</div>
+  const gateways = data.gateways.filter((gateway) => isCallService(gateway.id) === calls)
+  const changes = data.changes.filter((change) => isCallService(change.gateway) === calls)
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       <div className={`${card} flex items-start gap-3 p-5`}>
         <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-          <CreditCard className="h-5 w-5" />
+          {calls ? <PhoneCall className="h-5 w-5" /> : <CreditCard className="h-5 w-5" />}
         </span>
         <div className="space-y-1">
-          <h2 className="text-base font-semibold text-slate-900">Payment gateways</h2>
+          <h2 className="text-base font-semibold text-slate-900">{calls ? 'Call recording and score' : 'Payment gateways'}</h2>
           <p className="flex items-start gap-1.5 text-xs text-slate-600">
             <ShieldCheck className="h-4 w-4 flex-none text-emerald-600" />
             Every change needs a code that is emailed to {data.ownerEmail}. Secrets are stored encrypted and never shown again.
@@ -289,7 +302,8 @@ export function PaymentGatewaysTab({ onNotify }: PaymentGatewaysTabProps) {
         </div>
       </div>
 
-      {data.gateways.map((gateway) => (
+      {gateways.length === 0 && <p role="alert" className={`${card} p-5 text-sm text-slate-700`}>The server needs an update before these keys can be saved.</p>}
+      {gateways.map((gateway) => (
         <GatewayCard key={gateway.id} gateway={gateway} canSave={data.canSave} onNotify={onNotify} />
       ))}
 
@@ -297,18 +311,18 @@ export function PaymentGatewaysTab({ onNotify }: PaymentGatewaysTabProps) {
         <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
           <History className="h-4 w-4 text-slate-500" /> Last changes
         </h3>
-        {data.changes.length === 0 ? (
+        {changes.length === 0 ? (
           <p className="text-sm text-slate-500">No changes yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-slate-500">
-                <tr>{['When', 'Gateway', 'What', 'Fields', 'Who'].map((title) => (
+                <tr>{['When', calls ? 'Service' : 'Gateway', 'What', 'Fields', 'Who'].map((title) => (
                   <th key={title} scope="col" className="border-b border-slate-200 py-2 pr-4 font-medium">{title}</th>
                 ))}</tr>
               </thead>
               <tbody className="text-slate-700">
-                {data.changes.map((change, index) => (
+                {changes.map((change, index) => (
                   <tr key={index} className="border-b border-slate-100 last:border-0">
                     <td className="whitespace-nowrap py-2 pr-4">
                       {new Date(change.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}

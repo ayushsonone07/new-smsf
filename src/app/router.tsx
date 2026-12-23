@@ -203,6 +203,15 @@ const ConfirmationPreviewPage = lazy(() =>
 const OnboardingConfirmationPage = lazy(() =>
   import('../features/customers/pages/OnboardingConfirmationPage').then((module) => ({ default: module.OnboardingConfirmationPage })),
 )
+const PaymentLinkPage = lazy(() =>
+  import('../features/public-links/pages/PaymentLinkPage').then((module) => ({ default: module.PaymentLinkPage })),
+)
+const DeliveryConfirmationPage = lazy(() =>
+  import('../features/public-links/pages/DeliveryConfirmationPage').then((module) => ({ default: module.DeliveryConfirmationPage })),
+)
+const FaceEnrollPage = lazy(() =>
+  import('../features/public-links/pages/FaceEnrollPage').then((module) => ({ default: module.FaceEnrollPage })),
+)
 
 function NotFoundPage() {
   const session = getSession()
@@ -303,6 +312,49 @@ const paymentFailureRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/payment/failure',
   component: PaymentFailurePage,
+})
+
+/** Public: links the old site sent to customers and staff. */
+const paymentLinkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/payment-link',
+  component: PaymentLinkPage,
+})
+
+const paymentPayuRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/payment/payu',
+  component: PaymentLinkPage,
+})
+
+const paymentRazorpayRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/payment/razorpay',
+  component: PaymentLinkPage,
+})
+
+const paymentEasebuzzRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/payment/easebuzz',
+  component: PaymentLinkPage,
+})
+
+const paymentCashfreeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/payment/cashfree',
+  component: PaymentLinkPage,
+})
+
+const customerDeliveryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/customer/delivery/$customerId',
+  component: DeliveryConfirmationPage,
+})
+
+const faceEnrollRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/face/enroll',
+  component: FaceEnrollPage,
 })
 
 const loginRoute = createRoute({
@@ -1133,6 +1185,13 @@ const routeTree = rootRoute.addChildren([
   salesProposalRoute,
   paymentSuccessRoute,
   paymentFailureRoute,
+  paymentLinkRoute,
+  paymentPayuRoute,
+  paymentRazorpayRoute,
+  paymentEasebuzzRoute,
+  paymentCashfreeRoute,
+  customerDeliveryRoute,
+  faceEnrollRoute,
   loginRoute,
   googleLayoutRoute.addChildren([
     googleHeadIndexRoute,

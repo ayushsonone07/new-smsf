@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { getMyAirtelCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
+import { getLeadCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import type { MyLead } from '../../../api/my-leads.api'
 import { LeadCallButton, LeadCalls } from './LeadCalls'
 
 vi.mock('../../../api/airtel.api', () => ({
-  getMyAirtelCalls: vi.fn(),
+  getLeadCalls: vi.fn(),
   initiateAirtelClickToCall: vi.fn(),
   useAirtelCallCooldown: vi.fn(),
 }))
@@ -41,15 +41,26 @@ it('shows why a call did not start', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Your phone number is missing')
 })
 
-it('lists how the calls went', async () => {
-  vi.mocked(getMyAirtelCalls).mockResolvedValue({
+it('lists every call both ways and names a missed one', async () => {
+  vi.mocked(getLeadCalls).mockResolvedValue({
     data: [
-      { id: 1, conversationDurationMs: 200000, callTimestamp: '2026-12-20T10:00:00' },
-      { id: 2, overallCallStatus: 'MISSED', callTimestamp: '2026-12-19T10:00:00' },
+      { id: 1, callerNumber: '9000077999', destinationNumber: '9000000001', callerName: 'Ravi', overallCallStatus: 'Answered', conversationDurationMs: 200000, callTimestamp: '2026-12-20T10:00:00', hasRecording: true, recordingUrl: '/r1', analysisStatus: 'DONE', analysisScore: 72 },
+      { id: 2, callerNumber: '919000000001', destinationNumber: '9000077999', overallCallStatus: 'Missed', callTimestamp: '2026-12-19T10:00:00' },
+      { id: 3, callerNumber: '9000077999', destinationNumber: '9000000001', overallCallStatus: 'Missed', callTimestamp: '2026-12-18T10:00:00' },
+      { id: 4, callerNumber: '09000000001', overallCallStatus: 'Answered', conversationDurationMs: 5000, callTimestamp: '2026-12-17T10:00:00' },
     ],
+    totalElements: 13,
   } as never)
-  show(<LeadCalls contact="+91 90000 00001" />)
-  expect(await screen.findByText('Talked 3 min 20 s')).toBeInTheDocument()
-  expect(screen.getByText('Not connected')).toBeInTheDocument()
-  expect(vi.mocked(getMyAirtelCalls).mock.calls[0][0]).toMatchObject({ search: '9000000001' })
+  show(<LeadCalls leadId="l1" contact="+91 90000 00001" />)
+  const rows = await screen.findAllByRole('listitem')
+  expect(rows.map((row) => row.textContent)).toEqual([
+    expect.stringMatching(/Outbound.*Connected.*3 min 20 s.*72.*Recording.*Report.*Ravi/),
+    expect.stringMatching(/Inbound.*Missed call/),
+    expect.stringMatching(/Outbound.*Not answered/),
+    expect.stringMatching(/Inbound.*Connected.*5 s/),
+  ])
+  expect(within(rows[1]).queryByRole('button')).toBeNull()
+  expect(getLeadCalls).toHaveBeenCalledWith('l1', 10)
+  fireEvent.click(screen.getByRole('button', { name: /Show more \(9 older\)/ }))
+  expect(getLeadCalls).toHaveBeenCalledWith('l1', 20)
 })

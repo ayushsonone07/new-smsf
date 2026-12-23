@@ -80,10 +80,41 @@ export function daysSince(iso: string, now = new Date()): string {
   return days === 0 ? 'Today' : days === 1 ? '1 day' : `${days} days`
 }
 
+const lastTen = (phone?: string | null) => (phone ?? '').replace(/\D/g, '').slice(-10)
+const RUNNING = /^(initiated|ringing|in_progress|queued)$/i
+/** Airtel tells the result at the end of a call; after this time it will not come any more. */
+const RESULT_WAIT = 2 * 3600_000
+
+export type CallTone = 'green' | 'blue' | 'amber' | 'red' | 'grey'
+
+/** One call with a lead: who called whom and how it ended. */
+export function leadCall(
+  call: {
+    callType?: string; callerNumber?: string; destinationNumber?: string; callerName?: string; destinationName?: string
+    overallCallStatus?: string; conversationDurationMs?: number; durationMs?: number; callTimestamp?: string; createdAt?: string
+  },
+  contact: string,
+  now = Date.now(),
+): { incoming: boolean; result: string; tone: CallTone; talked: string; person: string; at?: string } {
+  const incoming = lastTen(call.callerNumber) === lastTen(contact)
+    || (lastTen(call.destinationNumber) !== lastTen(contact) && /in/i.test(call.callType ?? '') && !/out/i.test(call.callType ?? ''))
+  const status = call.overallCallStatus ?? ''
+  const at = call.callTimestamp ?? call.createdAt
+  const answered = /answer/i.test(status) && !/un|no/i.test(status)
+  const seconds = Math.round((call.conversationDurationMs ?? (answered ? call.durationMs : 0) ?? 0) / 1000)
+  const talked = seconds > 0 ? `${seconds >= 60 ? `${Math.floor(seconds / 60)} min ` : ''}${seconds % 60} s` : ''
+  const [result, tone]: [string, CallTone] = talked ? ['Connected', 'green']
+    : RUNNING.test(status) ? (at && now - Date.parse(at) > RESULT_WAIT ? ['No result', 'grey'] : ['Calling', 'blue'])
+      : incoming ? ['Missed call', 'red']
+        : /busy/i.test(status) ? ['Busy', 'amber']
+          : /fail|reject|cancel/i.test(status) ? ['Not connected', 'amber'] : ['Not answered', 'amber']
+  return { incoming, result, tone, talked, person: (incoming ? call.destinationName : call.callerName) ?? '', at }
+}
+
 /** "Talked 3 min 20 s", "Calling", "Not connected" */
 export function callResult(call: { overallCallStatus?: string; conversationDurationMs?: number }): string {
   const seconds = Math.round((call.conversationDurationMs ?? 0) / 1000)
   if (seconds > 0) return `Talked ${seconds >= 60 ? `${Math.floor(seconds / 60)} min ` : ''}${seconds % 60} s`
-  if (/^(initiated|ringing|in_progress)$/i.test(call.overallCallStatus ?? '')) return 'Calling'
+  if (RUNNING.test(call.overallCallStatus ?? '')) return 'Calling'
   return 'Not connected'
 }

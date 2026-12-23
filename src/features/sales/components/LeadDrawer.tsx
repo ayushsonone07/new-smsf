@@ -43,8 +43,6 @@ interface LeadDrawerProps extends LeadRowActions {
   /** The name of the person who has the lead. */
   person: string
   myPhone?: string | null
-  /** For a head: the calls of this department. An agent sees only their own. */
-  department?: string
   showAudit: boolean
   paidLinks: Set<string>
   now: number
@@ -56,7 +54,7 @@ interface LeadDrawerProps extends LeadRowActions {
 
 /** Everything about one lead at the side of the table: call, status, history and transcripts. */
 export function LeadDrawer({
-  lead, person, myPhone, department, showAudit, paidLinks, now, covered, onSaved, onClose, ...actions
+  lead, person, myPhone, showAudit, paidLinks, now, covered, onSaved, onClose, ...actions
 }: LeadDrawerProps) {
   const latest = useRef({ covered, onClose })
   useEffect(() => { latest.current.onClose = onClose })
@@ -78,7 +76,8 @@ export function LeadDrawer({
     ['Phone', phoneText(lead.contact)],
     ['Assigned to', person || 'Nobody'],
     ['Telecaller', known(lead.telecallerAssigned)],
-    ['Payment', <Payment lead={lead} paidLinks={paidLinks} now={now} onSendLink={actions.onSendLink} />],
+    // Money that was written down when the sale was won; the payment link has a card of its own.
+    ['Received', lead.leadStatus === 'DONE' && <Payment lead={lead} paidLinks={paidLinks} now={now} onProposal={actions.onProposal} />],
     ['Amount paid', known(lead.amountPaid)],
     ['Last remark', known(lead.description)],
   ]
@@ -86,10 +85,10 @@ export function LeadDrawer({
     <Drawer open onClose={close} width={620} title={<>{title}{business && <small className="lt-drawer-sub">{business}</small>}</>}>
       <div className="sp lt-drawer">
         <LeadDetail
-          key={lead.leadId} lead={toMyLead(lead)} myPhone={myPhone} department={department} showAudit={showAudit} more={more}
+          key={lead.leadId} lead={toMyLead(lead)} myPhone={myPhone} showAudit={showAudit} more={more}
           onSaved={onSaved}
           onSaleWon={actions.onStatus && (() => actions.onStatus!(lead, 'DONE'))}
-          onPay={() => actions.onSendLink(lead)}
+          onProposal={() => actions.onProposal(lead)}
           onBuyPlan={() => actions.onBuyPlan(lead)}
         >
           <button type="button" className="sp-btn" onClick={() => actions.onName(lead)}>{unnamed ? 'Add name' : 'Edit name'}</button>

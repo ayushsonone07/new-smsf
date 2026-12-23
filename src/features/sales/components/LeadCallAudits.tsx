@@ -8,14 +8,11 @@ import { AuditStatusBadge, SalesAuditResult } from './SalesAuditResult'
 const MIN_LENGTH = 100
 const MAX_LENGTH = 60_000
 
-type Kind = 'call' | 'meeting'
-const KIND_LABEL: Record<Kind, string> = { call: 'Phone call', meeting: 'Meeting' }
 const TEXT_FILE = /\.(txt|vtt|srt)$/i
 
-function TranscriptForm({ leadId, kinds }: { leadId: string; kinds: Kind[] }) {
+function TranscriptForm({ leadId }: { leadId: string }) {
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
-  const [kind, setKind] = useState<Kind>(kinds[0])
   const [transcript, setTranscript] = useState('')
   const length = transcript.trim().length
   const { data: setup } = useQuery({ queryKey: ['sales-audit', 'setup'], queryFn: fetchAuditSetup, retry: false })
@@ -25,7 +22,7 @@ function TranscriptForm({ leadId, kinds }: { leadId: string; kinds: Kind[] }) {
     onSuccess: setTranscript,
   })
   const submit = useMutation({
-    mutationFn: () => submitTranscript(leadId, transcript.trim(), kind === 'meeting'),
+    mutationFn: () => submitTranscript(leadId, transcript.trim(), true),
     onSuccess: (audit) => {
       setTranscript('')
       queryClient.setQueryData<SalesAuditRow[]>(['sales-audit', 'lead', leadId], (rows) => [audit, ...(rows ?? [])])
@@ -44,19 +41,9 @@ function TranscriptForm({ leadId, kinds }: { leadId: string; kinds: Kind[] }) {
       }}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="What was it" className="flex gap-1 rounded-lg bg-slate-100 p-1">
-          {kinds.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={kind === value}
-              onClick={() => setKind(value)}
-              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold ${kind === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              {KIND_LABEL[value]}
-            </button>
-          ))}
-        </div>
+        <label htmlFor="sales-audit-transcript" className="text-xs font-semibold text-slate-700">
+          Everything that was said in the meeting
+        </label>
         <button
           type="button"
           disabled={busy}
@@ -81,9 +68,6 @@ function TranscriptForm({ leadId, kinds }: { leadId: string; kinds: Kind[] }) {
           }}
         />
       </div>
-      <label htmlFor="sales-audit-transcript" className="text-xs font-semibold text-slate-700">
-        {kind === 'meeting' ? 'Everything that was said in the meeting' : 'Everything that was said in the call'}
-      </label>
       <textarea
         id="sales-audit-transcript"
         value={transcript}
@@ -91,7 +75,7 @@ function TranscriptForm({ leadId, kinds }: { leadId: string; kinds: Kind[] }) {
         onChange={(event) => setTranscript(event.target.value)}
         rows={8}
         placeholder={'Agent: Good morning, main MBG Card se bol raha hoon...\nCustomer: Haan, boliye...'}
-        className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-slate-500">
@@ -128,7 +112,7 @@ function CallRow({ audit, startOpen }: { audit: SalesAuditRow; startOpen: boolea
         className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs text-slate-700"
       >
         <span>
-          <b>{audit.fromRecording ? 'Phone recording' : KIND_LABEL[audit.meeting ? 'meeting' : 'call']}</b> · {formatAuditTime(audit.createdAt)}
+          <b>{audit.fromRecording ? 'Phone recording' : audit.meeting ? 'Meeting' : 'Phone call'}</b> · {formatAuditTime(audit.createdAt)}
         </span>
         <span className="flex items-center gap-2">
           <AuditStatusBadge audit={audit} />
@@ -141,8 +125,8 @@ function CallRow({ audit, startOpen }: { audit: SalesAuditRow; startOpen: boolea
 }
 
 /**
- * The calls and the meeting of one lead. One call and one meeting can be added by hand; after that only the results
- * are shown. Calls written down from a recording do not use up that one.
+ * The meeting of one lead, and calls checked earlier. Only the text of one meeting is added by hand: phone calls are
+ * checked from their recording.
  */
 export function LeadCallAudits({ leadId }: { leadId: string }) {
   const [adding, setAdding] = useState(false)
@@ -160,9 +144,7 @@ export function LeadCallAudits({ leadId }: { leadId: string }) {
       </p>
     )
   }
-  const added = audits.filter((audit) => !audit.fromRecording)
-  const kinds = (['call', 'meeting'] as const).filter((kind) => !added.some((audit) => Boolean(audit.meeting) === (kind === 'meeting')))
-  if (audits.length === 0) return <TranscriptForm leadId={leadId} kinds={kinds} />
+  if (audits.length === 0) return <TranscriptForm leadId={leadId} />
 
   return (
     <div className="space-y-3">
@@ -173,15 +155,15 @@ export function LeadCallAudits({ leadId }: { leadId: string }) {
           {audits.map((audit, index) => <CallRow key={audit.id} audit={audit} startOpen={index === 0} />)}
         </ul>
       )}
-      {kinds.length > 0 && (adding ? (
-        <TranscriptForm key={kinds.join()} leadId={leadId} kinds={kinds} />
+      {!audits.some((audit) => audit.meeting) && (adding ? (
+        <TranscriptForm leadId={leadId} />
       ) : (
         <button
           type="button"
           onClick={() => setAdding(true)}
           className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
         >
-          {kinds.length > 1 ? 'Add a transcript' : `Add the ${kinds[0]} transcript`}
+          Add the meeting transcript
         </button>
       ))}
     </div>
