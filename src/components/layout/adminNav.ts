@@ -217,14 +217,6 @@ export const NAV_ITEMS: NavItem[] = [
       pathname.startsWith('/admin/notification-history'),
   },
   {
-    to: '/admin/announcements',
-    label: 'Announcements',
-    icon: Megaphone,
-    roles: ['ADMIN'],
-    isActive: (pathname) =>
-      pathname.startsWith('/admin/announcements'),
-  },
-  {
     to: '/admin/voice-campaigns',
     label: 'Voice Campaigns',
     icon: Megaphone,
@@ -261,8 +253,11 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Settings,
     roles: ['ADMIN'],
     group: 'Management',
-    isActive: (pathname) => pathname.startsWith('/admin/config'),
+    isActive: (pathname) =>
+      pathname.startsWith('/admin/config') ||
+      pathname.startsWith('/admin/announcements'),
     children: [
+      { to: '/admin/announcements', label: 'Announcements', icon: Megaphone },
       { to: '/admin/bulk-email', label: 'Bulk Email', icon: Mail },
       { to: '/admin/department-import', label: 'Department Excel Export', icon: Building2 },
     ],
