@@ -1,10 +1,12 @@
-import { CallScore } from '../../departments/pages/airtel/CallCheck'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Phone, Play } from 'lucide-react'
-import { getDepartmentAirtelCalls, getMyAirtelCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
+import { Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play } from 'lucide-react'
+import { getLeadCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import type { MyLead } from '../../../api/my-leads.api'
-import { callResult, leadTitle } from '../utils/myLeads'
-import { formatAuditTime } from '../utils/salesAudit'
+import { CallCheck, CallScore } from '../../departments/pages/airtel/CallCheck'
+import { Badge } from '../pipeline/parts'
+import { formatDue, leadCall, leadTitle } from '../utils/myLeads'
+import './Proposal.css'
 
 type Callable = Pick<MyLead, 'ownerName' | 'businessName' | 'contact'>
 
@@ -48,39 +50,59 @@ export function LeadCallButton({ lead, myPhone }: { lead: Callable; myPhone?: st
   )
 }
 
-/** The Airtel calls with this customer, newest first: an agent's own, or those of a whole department. */
-export function LeadCalls({ contact, department }: { contact: string; department?: string }) {
+const STEP = 10
+
+/** Every Airtel call with this lead, newest first: incoming and outgoing, with the result, the recording and the check. */
+export function LeadCalls({ leadId, contact }: { leadId: string; contact: string }) {
+  const [size, setSize] = useState(STEP)
+  const [open, setOpen] = useState<number | null>(null)
   const { data, error } = useQuery({
-    queryKey: ['my-leads', 'calls', contact, department],
-    queryFn: () => {
-      const query = { search: contact.replace(/\D/g, '').slice(-10), size: 10, sortDir: 'desc' }
-      return department ? getDepartmentAirtelCalls(query, department) : getMyAirtelCalls(query)
-    },
+    queryKey: ['my-leads', 'calls', contact, leadId, size],
+    queryFn: () => getLeadCalls(leadId, size),
+    placeholderData: (previous) => previous,
     retry: false,
     // Airtel tells how a call went only after it has ended.
     refetchInterval: 30_000,
   })
   if (error) return <p role="alert" className="text-xs text-rose-600">The calls could not be loaded.</p>
   if (!data) return <p className="text-xs text-slate-500">Loading...</p>
-  const calls = data.data ?? []
+  const calls = data.data
   if (calls.length === 0) return <p className="text-xs text-slate-500">No Airtel calls yet.</p>
   return (
-    <ul className="space-y-1.5 text-xs">
-      {calls.map((call) => (
-        <li key={call.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="mr-auto">
-            <b className="text-slate-800">{callResult(call)}</b>
-            {department && call.callerName && <span className="text-slate-500"> · {call.callerName}</span>}
-          </span>
-          <span className="text-slate-500">{call.callTimestamp || call.createdAt ? formatAuditTime(call.callTimestamp ?? call.createdAt!) : ''}</span>
-          {call.analysisStatus && <CallScore call={call} />}
-          {call.hasRecording && call.recordingUrl && (
-            <a href={call.recordingUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline">
-              <Play className="h-3.5 w-3.5" /> Recording
-            </a>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="calls">
+        {calls.map((call) => {
+          const { incoming, result, tone, talked, person, at } = leadCall(call, contact)
+          const missed = result === 'Missed call'
+          const Way = missed ? PhoneMissed : incoming ? PhoneIncoming : PhoneOutgoing
+          const hasReport = Boolean(call.analysisStatus || call.hasRecording)
+          return (
+            <li key={call.id}>
+              <div className="calls-line">
+                <span className={`calls-way${missed ? ' is-missed' : ''}`}><Way size={15} aria-hidden="true" /> {incoming ? 'Inbound' : 'Outbound'}</span>
+                <Badge tone={tone}>{result}</Badge>
+                {talked && <span>{talked}</span>}
+                {call.analysisStatus === 'DONE' && <CallScore call={call} />}
+                <span className="calls-end">
+                  {call.hasRecording && call.recordingUrl && (
+                    <a href={call.recordingUrl} target="_blank" rel="noreferrer" className="lt-link"><Play size={14} /> Recording</a>
+                  )}
+                  {hasReport && (
+                    <button type="button" className="lt-link" aria-expanded={open === call.id} onClick={() => setOpen(open === call.id ? null : call.id)}>
+                      {open === call.id ? 'Hide report' : 'Report'}
+                    </button>
+                  )}
+                </span>
+                <small>{[at && formatDue(at), person].filter(Boolean).join(' · ')}</small>
+              </div>
+              {open === call.id && <CallCheck callId={call.id} hasRecording={Boolean(call.hasRecording)} leadId={leadId} />}
+            </li>
+          )
+        })}
+      </ul>
+      {data.totalElements > calls.length && (
+        <button type="button" className="lt-link" onClick={() => setSize(size + STEP)}>Show more ({data.totalElements - calls.length} older)</button>
+      )}
+    </>
   )
 }

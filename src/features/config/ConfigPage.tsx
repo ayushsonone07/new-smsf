@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   Settings,
   CreditCard,
+  PhoneCall,
   Mail,
   Server,
   FileText,
@@ -45,6 +46,7 @@ type ConfigTabKey =
   | 'webhooks'
   | 'security'
   | 'payment-gateways'
+  | 'call-keys'
   | 'crm-lists'
   | 'lead-statuses'
   | 'ai-memory'
@@ -66,6 +68,7 @@ const TAB_OPTIONS: TabOption[] = [
   { key: 'tutorials', label: 'Tutorials', icon: GraduationCap },
   { key: 'webhooks', label: 'Webhooks', icon: WebhookIcon },
   { key: 'payment-gateways', label: 'Payment gateways', icon: CreditCard },
+  { key: 'call-keys', label: 'Call recording', icon: PhoneCall },
   { key: 'crm-lists', label: 'CRM settings', icon: ListChecks },
   { key: 'lead-statuses', label: 'Lead statuses', icon: ListChecks },
   { key: 'ai-memory', label: 'AI memory', icon: Bot },
@@ -171,6 +174,7 @@ export function ConfigPage() {
         {activeTab === 'tutorials' && <TutorialsTab onNotify={showNotification} />}
         {activeTab === 'webhooks' && <WebhooksTab onNotify={showNotification} />}
         {activeTab === 'payment-gateways' && <PaymentGatewaysTab onNotify={showNotification} />}
+        {activeTab === 'call-keys' && <PaymentGatewaysTab key="calls" calls onNotify={showNotification} />}
         {activeTab === 'crm-lists' && <CrmListsTab onNotify={showNotification} />}
         {activeTab === 'lead-statuses' && <LeadStatusesTab onNotify={showNotification} />}
         {activeTab === 'ai-memory' && <SalesAuditMemoryPanel />}

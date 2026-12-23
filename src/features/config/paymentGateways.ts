@@ -1,5 +1,8 @@
 import type { GatewayField, GatewayId } from '../../api/payment-gateways.api'
 
+/** Not gateways: these store and check the calls. Their keys are saved in the same way, on a tab of their own. */
+export const isCallService = (id: GatewayId) => id === 'BACKBLAZE' || id === 'GROQ'
+
 /** The gateway posts the result to this address, so it must be the server and not a page of the website. */
 export const returnsToServer = (address: string) => address.includes('/api/')
 

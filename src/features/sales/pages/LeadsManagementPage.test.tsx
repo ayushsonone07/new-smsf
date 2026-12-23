@@ -81,7 +81,7 @@ it('removes the timer for the paid Buy Plan link and keeps it for the unpaid lin
   renderLeads()
 
   const timer = /\d{2}h \d{2}m \d{2}s/
-  const paidBadge = await screen.findByText('Paid', { selector: '.sp-badge' }, { timeout: 5000 })
+  const paidBadge = await screen.findByText('Payment done', { selector: '.sp-badge' }, { timeout: 5000 })
   const buyPlanRow = within(paidBadge.closest('tr')!)
   const unpaidRow = within(screen.getByText('Unpaid Customer').closest('tr')!)
   expect(fetchPaidLeadPaymentLinks).toHaveBeenCalledWith([cachedLink, unpaidLink])

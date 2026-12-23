@@ -158,6 +158,12 @@ export async function getMyAirtelAnalytics(query: AirtelCallsQuery): Promise<Air
   return 'data' in response ? response.data : response
 }
 
+/** Every call with one lead, both ways, whoever of the sales team had it. */
+export async function getLeadCalls(leadId: string, size: number): Promise<{ data: AirtelCallSummary[]; totalElements: number }> {
+  const response = await authedApiRequest<Partial<AirtelCallsPage>>(`/api/my-leads/${encodeURIComponent(leadId)}/calls?size=${size}`)
+  return { data: response.data ?? [], totalElements: response.totalElements ?? 0 }
+}
+
 export async function getDepartmentAirtelCalls(
   query: AirtelCallsQuery,
   departmentType: string,
@@ -201,10 +207,11 @@ export async function getAirtelCallDetail(id: number): Promise<AirtelCallDetail>
   return 'id' in response ? response : response.data
 }
 
-/** The AI check of one call; null when the call was never checked. */
-export async function getCallAnalysis(id: number | string): Promise<CallAnalysis | null> {
+/** The AI check of one call; null when the call was never checked. With a lead: also a colleague's call with that lead. */
+export async function getCallAnalysis(id: number | string, leadId?: string): Promise<CallAnalysis | null> {
+  const calls = leadId ? `/api/my-leads/${encodeURIComponent(leadId)}/calls` : `${AIRTEL_API_BASE}/calls`
   const response = await authedApiRequest<{ data?: CallAnalysis | [] | null }>(
-    `${AIRTEL_API_BASE}/calls/${encodeURIComponent(String(id))}/analysis`,
+    `${calls}/${encodeURIComponent(String(id))}/analysis`,
   )
   // While the notification service is down the gateway answers with an empty list.
   if (Array.isArray(response?.data)) throw new Error('The call service is not available right now.')

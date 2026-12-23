@@ -1,6 +1,6 @@
 import { authedApiRequest } from './client'
 
-export type GatewayId = 'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE'
+export type GatewayId = 'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE' | 'BACKBLAZE' | 'GROQ'
 
 export interface GatewayField {
   name: string

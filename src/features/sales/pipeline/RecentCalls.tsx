@@ -10,7 +10,10 @@ const incoming = (call: AirtelCallSummary) => /in/i.test(call.callType ?? '') &&
 
 const COLS: Array<Col<AirtelCallSummary>> = [
   { key: 'who', label: 'Customer', cell: (call) => <><b>{call.customerName || (incoming(call) ? call.callerNumber : call.destinationNumber) || 'Unknown'}</b><small>{call.customerName && (incoming(call) ? call.callerNumber : call.destinationNumber)}</small></> },
-  { key: 'what', label: 'What happened', cell: (call) => `${incoming(call) ? 'They called' : 'We called'}, ${callResult(call).toLowerCase()}` },
+  { key: 'what', label: 'What happened', cell: (call) => {
+    const result = callResult(call)
+    return incoming(call) && result === 'Not connected' ? <span className="is-late">Missed call</span> : `${incoming(call) ? 'They called' : 'We called'}, ${result.toLowerCase()}`
+  } },
   { key: 'person', label: 'Our person', cell: (call) => (incoming(call) ? call.destinationName : call.callerName) || 'Not known' },
   { key: 'when', label: 'When', cell: (call) => { const at = call.callTimestamp ?? call.createdAt; return at ? formatDue(at) : '' } },
 ]

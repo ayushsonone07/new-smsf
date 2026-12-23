@@ -57,7 +57,7 @@ import { AddLeadModal } from '../components/AddLeadModal'
 import { LeadDrawer } from '../components/LeadDrawer'
 import { TelecallerActionModal } from '../components/TelecallerActionModal'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
-import { GeneratePaymentModal } from '../components/GeneratePaymentModal'
+import { SendProposalModal, type ProposalLead } from '../components/SendProposalModal'
 import { BuyPlanModal } from '../components/BuyPlanModal'
 import { resolveLeadPaymentLinkState } from '../utils/paymentLinkCache'
 import { TransferLeadModal } from '../components/TransferLeadModal'
@@ -1087,8 +1087,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
 
   const [transferModalOpen, setTransferModalOpen] = useState(false)
   const [leadsToTransfer, setLeadsToTransfer] = useState<LeadInfo[]>([])
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [selectedLeadForPayment, setSelectedLeadForPayment] = useState<LeadInfo | null>(null)
+  const [proposalLead, setProposalLead] = useState<ProposalLead | null>(null)
   const [buyPlanModalOpen, setBuyPlanModalOpen] = useState(false)
   const [selectedLeadForBuyPlan, setSelectedLeadForBuyPlan] = useState<LeadInfo | null>(null)
   const [nameLead, setNameLead] = useState<LeadInfo | null>(null)
@@ -1426,7 +1425,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     onAudit: (lead) => setAuditLead({ id: lead.leadId, name: leadNames(lead).title }),
     onName: setNameLead,
     onDetails: setOpenLead,
-    onSendLink: (lead) => { setSelectedLeadForPayment(lead); setPaymentModalOpen(true) },
+    onProposal: (lead) => setProposalLead({ ...lead, email: lead.businessEmail }),
     onBuyPlan: (lead) => { setSelectedLeadForBuyPlan(lead); setBuyPlanModalOpen(true) },
     onTransfer: canManageAgents ? (lead) => { setLeadsToTransfer([lead]); setTransferModalOpen(true) } : undefined,
     onDelete: canManageAgents ? (lead) => { setSelectedLeads([lead.leadId]); setDeleteModalOpen(true) } : undefined,
@@ -1498,7 +1497,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
       {activeMainTab === 'mine' && (
         <div className="sp-in"><MyLeadsView
           onAddLead={() => setAddLeadModalOpen(true)}
-          onPay={(lead) => void openMyLead(lead, setSelectedLeadForPayment, setPaymentModalOpen)}
+          onProposal={setProposalLead}
           onBuyPlan={(lead) => void openMyLead(lead, setSelectedLeadForBuyPlan, setBuyPlanModalOpen)}
         /></div>
       )}
@@ -1721,9 +1720,8 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
         <LeadDrawer
           {...rowActions}
           lead={shownLead} person={personName(shownLead)} myPhone={mine?.phoneNumber}
-          department={isAgent ? undefined : user?.departmentType || SALES_DEPARTMENT}
           showAudit={showAudit} paidLinks={paidPaymentLinks} now={paymentNowMs}
-          covered={statusModalOpen || paymentModalOpen || buyPlanModalOpen || transferModalOpen || Boolean(nameLead)}
+          covered={statusModalOpen || Boolean(proposalLead) || buyPlanModalOpen || transferModalOpen || Boolean(nameLead)}
           onSaved={(saved) => {
             changeLead(saved.leadId, {
               leadStatus: saved.status, latestFollowUpCall: saved.followUpAt, description: saved.remark ?? undefined,
@@ -1734,25 +1732,22 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
         />
       )}
 
-      <GeneratePaymentModal
-        isOpen={paymentModalOpen}
-        onClose={() => {
-          setPaymentModalOpen(false)
-          setSelectedLeadForPayment(null)
-        }}
-        lead={selectedLeadForPayment}
-        onSuccess={(url) => {
-          showToast('Payment link generated and copied!', 'success')
-          if (selectedLeadForPayment) {
-            setLeads((prev) =>
-              prev.map((l) =>
-                l.leadId === selectedLeadForPayment.leadId ? { ...l, paymentLink: url } : l
-              )
-            )
-          }
-          void fetchLeadsData()
-        }}
-      />
+      {proposalLead && (
+        <SendProposalModal
+          key={proposalLead.leadId}
+          lead={proposalLead}
+          onClose={() => setProposalLead(null)}
+          onSent={({ payment, mailProblem }, customer) => {
+            showToast(mailProblem ? 'The payment link is ready, but the mail was not sent.' : 'Proposal mail sent.', mailProblem ? 'error' : 'success')
+            changeLead(proposalLead.leadId, {
+              ownerName: customer.ownerName, businessName: customer.businessName, businessEmail: customer.customerEmail,
+              packageDescription: payment.plan ?? undefined, paymentLink: payment.link, paymentStatus: 'CREATED',
+              paymentLinkExpire: payment.endsAt ? new Date(payment.endsAt).toISOString() : null,
+            })
+            void fetchLeadsData()
+          }}
+        />
+      )}
 
       <BuyPlanModal
         isOpen={buyPlanModalOpen}

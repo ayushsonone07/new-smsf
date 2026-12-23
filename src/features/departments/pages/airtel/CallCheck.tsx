@@ -50,12 +50,12 @@ export function CallScore({ call }: { call: AirtelCallSummary }) {
   return <span className="call-score__outcome" aria-label="Not checked">—</span>
 }
 
-export function CallCheck({ callId, hasRecording }: { callId: number | string; hasRecording: boolean }) {
+export function CallCheck({ callId, hasRecording, leadId }: { callId: number | string; hasRecording: boolean; leadId?: string }) {
   const client = useQueryClient()
   const key = ['call-analysis', String(callId)]
   const query = useQuery({
     queryKey: key,
-    queryFn: () => getCallAnalysis(callId),
+    queryFn: () => getCallAnalysis(callId, leadId),
     refetchInterval: (q) => (isWaiting(q.state.data?.status) ? 10_000 : false),
   })
   const check = useMutation({
