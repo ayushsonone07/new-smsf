@@ -49,6 +49,18 @@ it('sends the plan and the discount, then offers the link for WhatsApp', async (
   expect(onSent).toHaveBeenCalled()
 })
 
+it('does not send, or show a price, for a discount the server refuses', async () => {
+  vi.mocked(previewProposal).mockRejectedValue(new Error('The highest discount is 20%.'))
+  show(<SendProposalModal lead={{ leadId: 'L1', ownerName: 'Asha', contact: '9000000001', email: 'asha@example.com' }} onClose={vi.fn()} onSent={vi.fn()} />)
+  await screen.findByRole('option', { name: /Monthly Plan/ })
+  fireEvent.change(screen.getByLabelText('Plan'), { target: { value: 'package:MONTHLY' } })
+  fireEvent.change(screen.getByLabelText('Discount'), { target: { value: 'PERCENT' } })
+  fireEvent.change(screen.getByLabelText('How many percent'), { target: { value: '21' } })
+  expect(await screen.findByText('The highest discount is 20%.', {}, { timeout: 2000 })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Send proposal mail' })).toBeDisabled()
+  expect(screen.queryByText(/Customer pays/)).not.toBeInTheDocument()
+})
+
 it('keeps the link when the mail did not go out', async () => {
   vi.mocked(sendProposal).mockResolvedValue({ payment: { status: 'OPEN', amount: 6900, link }, mailProblem: 'The mail server did not answer.' })
   show(<SendProposalModal lead={{ leadId: 'L1', ownerName: 'Asha', contact: '9000000001', email: 'asha@example.com' }} onClose={vi.fn()} onSent={vi.fn()} />)

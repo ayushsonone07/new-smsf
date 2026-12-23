@@ -161,7 +161,7 @@ export function SendProposalModal({ lead, onClose, onSent }: {
               </label>
             )}
           </div>
-          {plan && (
+          {plan && !preview.error && (
             <dl className="prop-sum">
               <div><dt>Price</dt><dd>{money(checked?.price ?? price)}</dd></div>
               {discount > 0 && <div><dt>Discount</dt><dd>−{money(discount)}</dd></div>}
