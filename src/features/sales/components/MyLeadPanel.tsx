@@ -4,6 +4,7 @@ import { Link2, Loader2, ShoppingCart } from 'lucide-react'
 import { updateLeadStatus } from '../../../api/leads.api'
 import { fetchLeadHistory, type MyLead, type MyLeadStatus } from '../../../api/my-leads.api'
 import { formatLeadPrice, webinarText } from '../utils/leadImport'
+import { known } from '../utils/leadRow'
 import { formatDue, leadTitle, needsDate, statusChoices, statusLabel, toServerTime } from '../utils/myLeads'
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
@@ -29,9 +30,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Facts({ lead }: { lead: MyLead }) {
-  const day = (at: string) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-  const facts: Array<[string, string | null | undefined]> = [
+function Facts({ lead, more = [] }: { lead: MyLead; more?: Array<[string, ReactNode]> }) {
+  const day = (at: string) => at && new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  const facts: Array<[string, ReactNode]> = [
+    ...more,
     ['Business', lead.businessName],
     ['City', lead.city],
     ['Email', lead.email],
@@ -47,7 +49,7 @@ function Facts({ lead }: { lead: MyLead }) {
   ]
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-      {facts.filter(([, value]) => value?.trim()).map(([name, value]) => (
+      {facts.filter(([, value]) => (typeof value === 'string' ? known(value) : value)).map(([name, value]) => (
         <div key={name} className="min-w-0">
           <dt className="text-[13px] text-slate-500">{name}</dt>
           <dd className="break-words font-medium text-slate-900">{value}</dd>
@@ -185,11 +187,18 @@ function History({ leadId }: { leadId: string }) {
 }
 
 /** Everything an agent does with one lead, in one place. */
-export function LeadDetail({ lead, myPhone, onSaved, onSaleWon, onPay, onBuyPlan }: LeadActions & {
+export function LeadDetail({ lead, myPhone, department, showAudit = true, more, onSaved, onSaleWon, onPay, onBuyPlan, children }: LeadActions & {
   lead: MyLead
   myPhone?: string | null
+  /** The calls of this department instead of the person's own. */
+  department?: string
+  showAudit?: boolean
+  more?: Array<[string, ReactNode]>
   onSaved: (lead: MyLead) => void
-  onSaleWon: () => void
+  /** Missing when this person may not change the status: the server lets only the assigned person do it. */
+  onSaleWon?: () => void
+  /** More buttons. */
+  children?: ReactNode
 }) {
   return (
     <>
@@ -203,14 +212,17 @@ export function LeadDetail({ lead, myPhone, onSaved, onSaleWon, onPay, onBuyPlan
         {lead.contact && <LeadCallButton lead={lead} myPhone={myPhone} />}
         {onPay && <button type="button" className="sp-btn" onClick={() => onPay(lead)}><Link2 size={16} /> Generate link</button>}
         {onBuyPlan && <button type="button" className="sp-btn" onClick={() => onBuyPlan(lead)}><ShoppingCart size={16} /> Buy Plan</button>}
+        {children}
       </div>
-      <Section title="Status and follow-up">
-        <UpdateForm lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
-      </Section>
-      <Section title="Lead details"><Facts lead={lead} /></Section>
-      {lead.contact && <Section title="Calls"><LeadCalls contact={lead.contact} /></Section>}
-      <Section title="Call audit and transcript"><LeadCallAudits leadId={lead.leadId} /></Section>
+      {onSaleWon && (
+        <Section title="Status and follow-up">
+          <UpdateForm lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
+        </Section>
+      )}
+      <Section title="Lead details"><Facts lead={lead} more={more} /></Section>
+      {lead.contact && <Section title="Calls"><LeadCalls contact={lead.contact} department={department} /></Section>}
       <Section title="History"><History leadId={lead.leadId} /></Section>
+      {showAudit && <Section title="Call audit and transcript"><LeadCallAudits leadId={lead.leadId} /></Section>}
     </>
   )
 }

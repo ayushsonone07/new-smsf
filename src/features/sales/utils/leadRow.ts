@@ -6,7 +6,7 @@ import { lateText } from './pipeline'
 /** What the sheets hold for "not known" is not shown. */
 export const known = (value?: string | null) => {
   const text = value?.trim() ?? ''
-  return ['', 'na', 'n/a', '-', 'null', 'undefined'].includes(text.toLowerCase()) ? '' : text
+  return ['', 'na', 'n/a', '-', 'none', 'null', 'undefined'].includes(text.toLowerCase()) ? '' : text
 }
 
 /** "90000 33783" */
