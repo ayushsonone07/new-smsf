@@ -4,6 +4,7 @@ import { SHELL_OVERLAY_MAX, maxWidthQuery } from '../../../constants/breakpoints
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { HeadSidebar } from './HeadSidebar'
 import { HeadTopbar } from './HeadTopbar'
+import { MobileNav } from './MobileNav'
 import { NotificationCenter } from './NotificationCenter'
 import { HeadShellContext } from './HeadShellContext'
 import { getMenuIcon } from './headMenuIcons'
@@ -186,6 +187,7 @@ export function HeadShell({
           {children}
         </div>
       </main>
+      <MobileNav items={navItems} activeKey={activeKey} onNavigate={onNavigate} onMenu={toggleSidebar} />
     </div>
     </HeadShellContext.Provider>
     </NotificationCenter>

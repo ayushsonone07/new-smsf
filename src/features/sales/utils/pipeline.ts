@@ -4,8 +4,11 @@ import type {
   Pipeline,
   PipelineCell,
   PipelineDay,
+  PipelineCounts,
   PipelinePerson,
+  PipelineTrend,
   ReportFilter,
+  Sent,
 } from '../../../api/sales-reports.api'
 import { share } from './salesReports'
 
@@ -64,6 +67,7 @@ type Counts = Omit<PipelineCell, 'type' | 'funnel' | 'agent' | 'status'>
 
 const COUNTS = [
   'came', 'called', 'talked', 'met', 'won', 'now', 'late', 'today', 'sales', 'priced', 'revenue', 'meetings',
+  'paid', 'received', 'unpaid', 'due',
 ] as const satisfies ReadonlyArray<keyof Counts>
 
 export function add(cells: PipelineCell[]): Counts {
@@ -71,6 +75,39 @@ export function add(cells: PipelineCell[]): Counts {
   cells.forEach((cell) => COUNTS.forEach((name) => { sum[name] += cell[name] }))
   return sum
 }
+
+const nameKey = (name: string) => name.trim().toLowerCase()
+
+/**
+ * The parts the server sends one by one, as one set of numbers. "Google free Leads" and "Google Free Leads" are the
+ * same lead type, under the name most leads have.
+ */
+export function assemble(counts: PipelineCounts, further: Array<Sent<PipelineCell>> = [], trend?: PipelineTrend): Pipeline {
+  const naming = (field: 'type' | 'funnel') => {
+    const names = new Map<string, Map<string, number>>()
+    counts.cells.forEach((cell) => {
+      const spellings = names.get(nameKey(cell[field])) ?? new Map<string, number>()
+      spellings.set(cell[field], (spellings.get(cell[field]) ?? 0) + (cell.now ?? 0))
+      names.set(nameKey(cell[field]), spellings)
+    })
+    const best = new Map([...names].map(([key, spellings]) => [key, [...spellings].sort((a, b) => b[1] - a[1])[0][0]]))
+    return (name: string) => best.get(nameKey(name)) ?? name
+  }
+  const type = naming('type')
+  const funnel = naming('funnel')
+  const zero = add([])
+  return {
+    ...counts,
+    cells: [...counts.cells, ...further].map((cell) => ({ ...zero, ...cell, type: type(cell.type), funnel: funnel(cell.funnel) })),
+    targets: counts.targets.map((target) => ({ ...target, leadType: type(target.leadType) })),
+    byWeek: trend?.byWeek ?? false,
+    days: (trend?.days ?? []).map((day) => ({ came: 0, sales: 0, revenue: 0, ...day, type: type(day.type), funnel: funnel(day.funnel) })),
+  }
+}
+
+/** Sales whose amount nobody entered and whose package has no price: they are missing in the sale value. */
+export const withoutAmount = ({ sales, priced }: Pick<Counts, 'sales' | 'priced'>) =>
+  sales > priced ? `${fmt(sales - priced)} without an amount` : ''
 
 export const NO_OFFICE = 'No office'
 
@@ -179,6 +216,28 @@ export function personRows(cells: PipelineCell[], people: PipelinePerson[], mont
       goal: person.target && months ? Math.round(person.target * months) : null,
     }))
     .filter((row) => row.came || row.now || row.calls || row.sales || row.meetings)
+}
+
+const WORKING = ['CONNECTED', 'FOLLOW_UP', 'MEETING_SCHEDULED_AT', 'NOT_CONNECTED']
+
+/** Where the leads that came in the period stand now. The four parts add up to all of them. */
+export function workOf(cells: PipelineCell[]) {
+  const came = (keep: (status: string) => boolean) => cells.reduce((sum, cell) => sum + (keep(cell.status) ? cell.came : 0), 0)
+  return {
+    pending: came((status) => status === 'PENDING'),
+    working: came((status) => WORKING.includes(status)),
+    lost: came((status) => status === 'NOT_INTERESTED'),
+    closed: came((status) => status === 'DONE'),
+  }
+}
+
+/** The names with the most leads: "Webinar 999 (12), Google (4), 2 more". */
+export function topNames(cells: PipelineCell[], by: 'type' | 'funnel', shown = 2): string {
+  const groups = groupBy(cells, by, []).filter((group) => group.came)
+  return [
+    ...groups.slice(0, shown).map((group) => `${group.name} (${fmt(group.came)})`),
+    ...(groups.length > shown ? [`${fmt(groups.length - shown)} more`] : []),
+  ].join(', ')
 }
 
 export interface Score {

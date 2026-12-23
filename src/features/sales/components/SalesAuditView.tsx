@@ -6,6 +6,7 @@ import {
   fetchAuditAgents,
   fetchAuditAlerts,
   fetchAudits,
+  fetchAuditSetup,
   isAuditRunning,
   type SalesAuditAlert,
 } from '../../../api/sales-audit.api'
@@ -88,7 +89,7 @@ function AgentsTable({ onOpenAgent }: { onOpenAgent: (email: string) => void }) 
         </select>
       </div>
       {!data?.length ? (
-        <Notice loading={isLoading} error={error} empty="No audited calls in this period." />
+        <Notice loading={isLoading} error={error} empty="No audited calls or meetings in this period." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px]">
@@ -166,6 +167,7 @@ function CallsTable({
                 <th className={TH}>Lead</th>
                 <th className={TH}>Agent</th>
                 <th className={TH}>Score</th>
+                <th className={TH}>Company info told</th>
                 <th className={TH}>Mistakes</th>
                 <th className={TH}>Added</th>
               </tr>
@@ -177,10 +179,11 @@ function CallsTable({
                     <button type="button" className={LINK} onClick={() => onOpen(audit.id)}>
                       {audit.leadName || 'Lead'}
                     </button>
-                    {audit.fromRecording && <span className="block text-slate-500">Phone recording</span>}
+                    <span className="block text-slate-500">{audit.fromRecording ? 'Phone recording' : audit.meeting ? 'Meeting' : 'Phone call'}</span>
                   </td>
                   <td className={TD}>{audit.agentName || audit.agentEmail}</td>
                   <td className={TD}><AuditStatusBadge audit={audit} /></td>
+                  <td className={`${TD} tabular-nums`}>{audit.coverage == null ? '—' : `${audit.coverage}%`}</td>
                   <td className={`${TD} tabular-nums`}>{audit.status === 'DONE' ? audit.mistakeCount : '—'}</td>
                   <td className={TD}>{formatAuditTime(audit.createdAt)}</td>
                 </tr>
@@ -204,14 +207,14 @@ function AlertsTable({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <>
       {!data?.content.length ? (
-        <Notice loading={isLoading} error={error} empty="No agent has repeated a mistake often enough yet." />
+        <Notice loading={isLoading} error={error} empty="No mistake had to be reported yet." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px]">
             <thead>
               <tr className="border-b border-slate-100">
                 <th className={TH}>Agent</th>
-                <th className={TH}>Same mistake</th>
+                <th className={TH}>Mistake</th>
                 <th className={TH}>Times</th>
                 <th className={TH}>Manager</th>
                 <th className={TH}>Email</th>
@@ -227,8 +230,9 @@ function AlertsTable({ onOpen }: { onOpen: (id: number) => void }) {
                   </td>
                   <td className={TD}>
                     <button type="button" className={LINK} onClick={() => onOpen(alert.auditId)}>{alert.ruleTitle}</button>
+                    {alert.leadName && <span className="block text-slate-500">{alert.leadName}</span>}
                   </td>
-                  <td className={TD}>{alert.mistakeCount} in {alert.windowDays} days</td>
+                  <td className={TD}>{alert.kind === 'LEAD' ? `${alert.mistakeCount} in one lead` : `${alert.mistakeCount} in ${alert.windowDays} days`}</td>
                   <td className={TD}>{alert.managerEmail || '—'}</td>
                   <td className={TD}>{EMAIL_STATUS[alert.emailStatus]}</td>
                   <td className={TD}>{formatAuditTime(alert.createdAt)}</td>
@@ -243,7 +247,33 @@ function AlertsTable({ onOpen }: { onOpen: (id: number) => void }) {
   )
 }
 
-/** Agents see their own calls, a head sees the team, an admin sees everyone and edits the AI memory. */
+/** Without this, an audit that was never set up looks like a team that made no calls. */
+function SetupNotice({ isAdmin }: { isAdmin: boolean }) {
+  const { data } = useQuery({ queryKey: ['sales-audit', 'setup'], queryFn: fetchAuditSetup, retry: false })
+  if (!data || (data.ai && data.phoneCalls)) return null
+  return (
+    <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+      <p className="font-bold">{data.ai ? 'Phone calls are not checked by themselves yet' : 'The AI is not set up yet'}</p>
+      <p className="mt-0.5">
+        {data.ai
+          ? 'Only transcripts added from a lead get a score. The service that turns phone calls into text is not set on the server.'
+          : 'No call can get a score, because the key of the AI is not set on the server.'}
+        {!isAdmin && ' Please tell your admin.'}
+      </p>
+      {isAdmin && (
+        <p className="mt-1">
+          To set on the server:{' '}
+          {[
+            !data.ai && 'AI_API_KEY',
+            !data.phoneCalls && 'sales.call-audit.enabled, sales.call-audit.stt.base-url and sales.call-audit.stt.api-key',
+          ].filter(Boolean).join('; ')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Agents see their own calls and what was reported about them, a head the team, the super admin everyone and the AI memory. */
 export function SalesAuditView() {
   const role = getSession()?.user.role
   const isAdmin = role === 'ADMIN'
@@ -254,8 +284,8 @@ export function SalesAuditView() {
 
   const sections: Array<{ id: Section; label: string }> = [
     ...(isManager ? [{ id: 'agents' as const, label: 'Agents' }] : []),
-    { id: 'calls', label: isManager ? 'All calls' : 'My calls' },
-    ...(isManager ? [{ id: 'alerts' as const, label: 'Repeated mistakes' }] : []),
+    { id: 'calls', label: isManager ? 'All calls and meetings' : 'My calls and meetings' },
+    { id: 'alerts', label: isManager ? 'Mistakes reported' : 'Reported to my manager' },
     ...(isAdmin
       ? [{ id: 'memory' as const, label: 'AI memory' }, { id: 'health' as const, label: 'Health' }]
       : []),
@@ -264,7 +294,6 @@ export function SalesAuditView() {
   return (
     <div className="space-y-4 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-slate-900">Sales audit</h2>
         <div role="group" aria-label="Sales audit sections" className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
           {sections.map(({ id, label }) => (
             <button
@@ -285,6 +314,7 @@ export function SalesAuditView() {
         </div>
       </div>
 
+      <SetupNotice isAdmin={isAdmin} />
       {section === 'memory' && <SalesAuditMemoryPanel />}
       {section === 'health' && <SalesAuditHealthPanel />}
       {section !== 'memory' && section !== 'health' && (
@@ -310,7 +340,7 @@ export function SalesAuditView() {
       )}
 
       {openId !== null && (
-        <AuditDialog title="Call audit" onClose={() => setOpenId(null)}>
+        <AuditDialog title="Audit" onClose={() => setOpenId(null)}>
           <SalesAuditResult auditId={openId} onRemoved={() => setOpenId(null)} />
         </AuditDialog>
       )}

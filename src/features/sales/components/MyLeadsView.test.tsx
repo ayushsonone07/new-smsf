@@ -102,8 +102,8 @@ it('still lets a transcript be added when only a phone call was checked', async 
   show()
   fireEvent.click(await screen.findByRole('button', { name: 'Asha Verma' }))
   expect(await screen.findByText('70/100')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Add meeting transcript' }))
-  await waitFor(() => expect(screen.getByLabelText(/Paste the full conversation/)).toBeInTheDocument())
+  fireEvent.click(screen.getByRole('button', { name: 'Add a transcript' }))
+  await waitFor(() => expect(screen.getByLabelText(/Everything that was said/)).toBeInTheDocument())
 })
 
 it('shows the month against the target', async () => {

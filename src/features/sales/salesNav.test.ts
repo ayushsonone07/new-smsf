@@ -9,7 +9,8 @@ describe('sales menu', () => {
   it('gives head and agent their own pages', () => {
     expect(slugs(false)).toContain('team-performance')
     expect(slugs(false)).not.toContain('my-target')
-    expect(slugs(true)).toEqual(['airtel-calls', 'sales-meetings', 'my-target'])
+    expect(slugs(false)).not.toContain('sales-analytics')
+    expect(slugs(true)).toEqual(['airtel-calls', 'sales-meetings', 'ai-audit', 'my-target'])
   })
 
   it('leaves out a page the admin turned off', () => {

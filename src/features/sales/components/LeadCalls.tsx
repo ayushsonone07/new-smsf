@@ -5,15 +5,13 @@ import type { MyLead } from '../../../api/my-leads.api'
 import { callResult, leadTitle } from '../utils/myLeads'
 import { formatAuditTime } from '../utils/salesAudit'
 
+type Callable = Pick<MyLead, 'ownerName' | 'businessName' | 'contact'>
+
 /** Calls through Airtel: the agent's phone rings first, then the customer's. Recorded, unlike a call from the phone itself. */
-export function LeadCallButton({ lead, myPhone }: {
-  lead: Pick<MyLead, 'ownerName' | 'businessName' | 'contact'>
-  myPhone?: string | null
-}) {
+export function useLeadCall(myPhone?: string | null) {
   const queryClient = useQueryClient()
-  const wait = useAirtelCallCooldown()
-  const call = useMutation({
-    mutationFn: async () => {
+  return useMutation({
+    mutationFn: async (lead: Callable) => {
       const result = await initiateAirtelClickToCall(lead.contact ?? '', {
         contextType: 'DEPARTMENT',
         customerName: leadTitle(lead),
@@ -21,15 +19,20 @@ export function LeadCallButton({ lead, myPhone }: {
       })
       if (result?.success === false) throw new Error(result.message || 'The call could not be started.')
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-leads', 'calls', lead.contact] }),
+    onSuccess: (_, lead) => queryClient.invalidateQueries({ queryKey: ['my-leads', 'calls', lead.contact] }),
   })
+}
+
+export function LeadCallButton({ lead, myPhone }: { lead: Callable; myPhone?: string | null }) {
+  const wait = useAirtelCallCooldown()
+  const call = useLeadCall(myPhone)
   return (
     <div className="space-y-1 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button
           type="button"
           disabled={call.isPending || wait > 0}
-          onClick={() => call.mutate()}
+          onClick={() => call.mutate(lead)}
           aria-label={`Call ${leadTitle(lead)}`}
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
         >

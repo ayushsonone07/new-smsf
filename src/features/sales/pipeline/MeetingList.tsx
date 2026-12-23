@@ -6,8 +6,11 @@ import { formatDue } from '../utils/myLeads'
 import type { Dates, PipelineFilter } from '../utils/pipeline'
 import { Badge, Card, Empty, StatusBadge, Waiting } from './parts'
 
+const SHOWN = 6
+
 export const meetingName = (meeting: SalesMeeting) => meeting.business || meeting.name || meeting.contact || 'Lead'
 
+<<<<<<< HEAD
 export function useMeetings(
   dates: Dates,
   ready: boolean,
@@ -17,6 +20,12 @@ export function useMeetings(
   return useQuery({
     queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.agent, limit ?? 'all'],
     queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, agent: filter.agent, limit }),
+=======
+export function useMeetings(dates: Dates, ready: boolean, filter: Pick<PipelineFilter, 'office' | 'agent'>, size?: number) {
+  return useQuery({
+    queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.agent, size],
+    queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, agent: filter.agent, size }),
+>>>>>>> 9635b835ce26dab58552781be9ea236b853ba393
     enabled: ready,
   })
 }
@@ -29,18 +38,22 @@ export function MeetingList({ dates, ready, filter, onAll, className }: {
   onAll: () => void
   className?: string
 }) {
+<<<<<<< HEAD
   const { data, error, refetch } = useMeetings(dates, ready, filter, 6)
+=======
+  const { data, error, refetch } = useMeetings(dates, ready, filter, SHOWN)
+>>>>>>> 9635b835ce26dab58552781be9ea236b853ba393
   const rows = data
     ? [
         ...data.comingUp.slice(0, 3).map((meeting) => ({ meeting, badge: <Badge tone="blue">Coming up</Badge>, next: true })),
         ...data.waiting.slice(0, 3).map((meeting) => ({ meeting, badge: <Badge tone="red">No result</Badge>, next: true })),
         ...data.done.map((meeting) => ({ meeting, badge: meeting.result ? <StatusBadge status={meeting.result} /> : null, next: false })),
-      ].slice(0, 6)
+      ].slice(0, SHOWN)
     : []
   return (
     <Card
       title="Meetings"
-      note={data && `${fmt(data.doneTotal)} done, ${fmt(data.comingUp.length)} coming up, ${fmt(data.waiting.length)} without a result`}
+      note={data && `${fmt(data.doneTotal)} done, ${fmt(data.comingUpTotal)} coming up, ${fmt(data.waitingTotal)} without a result`}
       className={className}
     >
       {!data ? <Waiting error={error} onRetry={() => void refetch()} />

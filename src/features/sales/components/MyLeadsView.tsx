@@ -119,8 +119,6 @@ export function MyLeadsView({ onAddLead, ...actions }: LeadActions & { onAddLead
 
   return (
     <Page
-      title="My leads"
-      meta={data ? `${fmt(data.counts.TODAY)} ${data.counts.TODAY === 1 ? 'call' : 'calls'} for today` : ''}
       loading={isFetching && Boolean(data)}
       actions={onAddLead && <button type="button" className="sp-btn is-primary" onClick={onAddLead}><Plus size={16} /> Add Lead</button>}
     >

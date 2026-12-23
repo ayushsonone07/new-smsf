@@ -15,6 +15,8 @@ export interface LeadInfo {
   category: string
   city?: string
   createdAt?: string
+  /** When the lead came into the system. `createdAt` is the text of the sheet, in many forms. */
+  addedAt?: string | null
   businessEmail?: string
   updatedAt?: string
   assginedUser?: string
@@ -80,7 +82,19 @@ export interface FetchLeadsParams {
   startDate?: string | null
   endDate?: string | null
   assignedUser?: string | null
+  view?: LeadTableView
+  payment?: LeadPaymentFilter | ''
+  sort?: LeadSort
+  /** Highest or latest first. */
+  down?: boolean
+  /** Also ask how many leads each quick list has. */
+  counts?: boolean
 }
+
+/** The quick lists of the leads table; each is a list the server knows. */
+export type LeadTableView = 'ALL' | 'NOT_CALLED' | 'TODAY' | 'LATE' | 'UNASSIGNED' | 'LINK_SENT' | 'WON' | 'NOT_INTERESTED'
+export type LeadPaymentFilter = 'PAID' | 'LINK_SENT' | 'NO_LINK' | 'NOT_COMPLETE'
+export type LeadSort = 'CREATED' | 'NAME' | 'FUNNEL' | 'STATUS' | 'NEXT_CALL' | 'ASSIGNED'
 
 export interface AssignableUser {
   id?: string | number
@@ -145,6 +159,7 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
   isFirstPage: boolean
   isLastPage: boolean
   departmentUsers?: string[]
+  viewCounts?: Partial<Record<LeadTableView, number>>
 }> {
   const query = new URLSearchParams()
   query.set('pageNumber', String(params.page ?? 0))
@@ -158,6 +173,13 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
   if (params.startDate) query.set('startDate', params.startDate)
   if (params.endDate) query.set('endDate', params.endDate)
   if (params.assignedUser && params.assignedUser !== 'all') query.set('assignedUser', params.assignedUser)
+  if (params.view && params.view !== 'ALL') query.set('view', params.view)
+  if (params.payment) query.set('payment', params.payment)
+  if (params.sort) {
+    query.set('sort', params.sort)
+    query.set('down', String(params.down ?? false))
+  }
+  if (params.counts) query.set('counts', 'true')
 
   const res = await authedApiRequest<any>(`/api/leads?${query.toString()}`)
   const rawList = res?.data || []
@@ -184,6 +206,7 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
     isFirstPage: Boolean(res?.isFirst ?? res?.isFirstPage ?? (currentPage === 0)),
     isLastPage: Boolean(res?.isLast ?? res?.isLastPage ?? (currentPage >= totalPages - 1)),
     departmentUsers: Array.isArray(res?.departmentUsers) ? res.departmentUsers : undefined,
+    viewCounts: res?.viewCounts ?? undefined,
   }
 }
 
@@ -283,6 +306,15 @@ export async function bulkAssignLeads(payload: BulkAssignLeadsPayload): Promise<
   })
   // This endpoint answers 200 even when it refuses.
   if (res?.success === false) throw new Error(res.message || 'The leads could not be assigned.')
+}
+
+/** Only the given fields change. */
+export async function updateLeadDetails(details: { leadId: string; ownerName?: string; businessName?: string; city?: string }) {
+  const res = await authedApiRequest<{ success?: boolean; message?: string }>('/api/leads/update/lead', {
+    method: 'POST',
+    body: JSON.stringify(details),
+  })
+  if (res?.success === false) throw new Error(res.message || 'The lead could not be saved.')
 }
 
 export async function updateLeadStatus(payload: UpdateLeadStatusPayload): Promise<any> {

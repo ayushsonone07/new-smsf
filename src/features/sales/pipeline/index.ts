@@ -1,6 +1,6 @@
 export { SalesDashboardPage } from './SalesDashboardPage'
 export { SalesMeetingsPage } from './SalesMeetingsPage'
 export { TeamPerformancePage } from './TeamPerformancePage'
-export { SalesAnalyticsPage } from './SalesAnalyticsPage'
 export { SalesReportsPage } from './SalesReportsPage'
 export { SalesAuditPage, SalesSetupPage, SalesTargetPage } from './SalesPages'
+export { SalesCallsPage } from './SalesCallsPage'
