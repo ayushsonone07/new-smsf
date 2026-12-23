@@ -41,6 +41,14 @@ export interface CreateTicketPriorityRequest {
   isDefault: boolean
 }
 
+export interface SlaAlertConfig {
+  id?: number
+  notifyDepartmentUser: boolean
+  notifyDepartmentHead: boolean
+  updatedBy?: string | null
+  updatedAt?: string | null
+}
+
 export interface UpdateTicketStatusRequest {
   name: string
   sortOrder: number
@@ -64,6 +72,43 @@ export function fetchTicketStatuses() {
 
 export function fetchTicketPriorities() {
   return fetchConfigItems('priorities')
+}
+
+export async function fetchSlaAlertConfig(): Promise<SlaAlertConfig> {
+  const response = await authedApiRequest<{ data?: SlaAlertConfig; success?: boolean }>(
+    '/api/help-center/config/sla-alerts',
+  )
+  const data = response?.data ?? (response as unknown as SlaAlertConfig)
+  return {
+    notifyDepartmentUser: data?.notifyDepartmentUser !== false,
+    notifyDepartmentHead: data?.notifyDepartmentHead !== false,
+    updatedBy: data?.updatedBy ?? null,
+    updatedAt: data?.updatedAt ?? null,
+  }
+}
+
+export async function updateSlaAlertConfig(payload: {
+  notifyDepartmentUser: boolean
+  notifyDepartmentHead: boolean
+}): Promise<SlaAlertConfig> {
+  const response = await authedApiRequest<{ data?: SlaAlertConfig; success?: boolean; message?: string }>(
+    '/api/help-center/config/sla-alerts',
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-User-Role': 'SUPER_ADMIN' },
+      body: JSON.stringify(payload),
+    },
+  )
+  const data = response?.data ?? (response as unknown as SlaAlertConfig)
+  if (!data || response?.success === false) {
+    throw new Error(response?.message || 'Could not update SLA alert config')
+  }
+  return {
+    notifyDepartmentUser: data.notifyDepartmentUser !== false,
+    notifyDepartmentHead: data.notifyDepartmentHead !== false,
+    updatedBy: data.updatedBy ?? null,
+    updatedAt: data.updatedAt ?? null,
+  }
 }
 
 export async function createTicketStatus(payload: CreateTicketStatusRequest) {
