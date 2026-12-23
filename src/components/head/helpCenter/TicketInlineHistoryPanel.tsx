@@ -179,7 +179,7 @@ export function TicketInlineHistoryPanel({
 
     const [statusRes, clickRes, obdRes] = await Promise.allSettled([
       canViewStatusHistory ? fetchTicketHistory(ticketNumber, 0, 50) : Promise.resolve({ entries: [] as TicketHistoryEntry[] }),
-      getCallsHistory({ ticketNumber, page: 0, size: 30, source: 'TICKET' }),
+      getCallsHistory({ ticketNumber, page: 0, size: 30, contextType: 'TICKET' }),
       getHelpCenterObdResponses({ ticketNumber, page: 0, size: 30 }),
     ])
 
@@ -191,13 +191,13 @@ export function TicketInlineHistoryPanel({
     }
 
     if (clickRes.status === 'fulfilled') {
-      setClickCalls(clickRes.value.items || [])
+      setClickCalls(clickRes.value.data || [])
     } else {
       setClickCalls([])
     }
 
     if (obdRes.status === 'fulfilled') {
-      setVoiceCalls(obdRes.value.items || [])
+      setVoiceCalls(obdRes.value.data || obdRes.value.content || [])
     } else {
       setVoiceCalls([])
     }
