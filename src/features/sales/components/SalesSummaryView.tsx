@@ -322,7 +322,8 @@ export function SalesSummaryView() {
       }
 
       const res = await fetchSalesHeadSummary({
-        totalSummary,
+        // Without dates the server would count today only, while the page says "All time".
+        totalSummary: totalSummary || (!startDate && !endDate),
         departmentUser: departmentUser || undefined,
         startDate: formatIsoStart(startDate),
         endDate: formatIsoEnd(endDate),
@@ -395,7 +396,8 @@ export function SalesSummaryView() {
         : 'All time'
   const meta = [
     rangeLabel,
-    departmentUser ? formatRepLabel('', departmentUser) : 'All agents',
+    // An agent gets no list to choose from: the server answers with their own leads only.
+    departmentUser ? formatRepLabel('', departmentUser) : data?.assignedUser && !deptUsers.length ? 'Your leads' : 'All agents',
     selectedFunnel !== 'all' ? selectedFunnel : 'All funnels',
   ].join(' · ')
 
