@@ -3,7 +3,7 @@ import { getLeads, type FetchLeadsParams, type LeadInfo } from '../../../api/lea
 import { fmt } from '../../../components/dash/format'
 import { known, shortDate } from '../utils/leadRow'
 import { statusChoices } from '../utils/myLeads'
-import { Customer, NextCall, RowActions, StatusSelect, useRowCalls, useRowMenu, type LeadRowActions } from './LeadsTable'
+import { Customer, NextCall, openOnClick, RowActions, StatusSelect, useRowCalls, useRowMenu, type LeadRowActions } from './LeadsTable'
 
 const ON_BOARD = 20
 
@@ -44,7 +44,7 @@ export function LeadsBoard({ filters, status, version, myPhone, person, onOpen, 
             {!data && !error && <p>Loading...</p>}
             {data?.leads.length === 0 && <p>No leads</p>}
             {data?.leads.map((lead) => (
-              <article key={lead.leadId}>
+              <article key={lead.leadId} onClick={openOnClick(lead, actions.onDetails)}>
                 <div className="lt-top"><Customer lead={lead} {...actions} /><RowActions lead={lead} calls={calls} onMenu={menu.open} /></div>
                 <small>{[known(lead.funnelType), shortDate(lead.addedAt), known(lead.city)].filter(Boolean).join(' · ')}</small>
                 <div className="lt-top"><NextCall lead={lead} /><small>{person(lead)}</small></div>

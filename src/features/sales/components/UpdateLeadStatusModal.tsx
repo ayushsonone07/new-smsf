@@ -49,7 +49,7 @@ export const UpdateLeadStatusModal: React.FC<Props> = ({ isOpen, onClose, leadId
     } catch (err: unknown) { setError(err instanceof Error ? err.message : 'Failed to update lead status.') } finally { setLoading(false) }
   }
 
-  return <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+  return <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 backdrop-blur-xs">
     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-100 overflow-hidden max-h-[92vh] flex flex-col">
       <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
         <div><h3 className="text-base font-bold text-slate-900">Update Lead Status: {label}</h3><p className="text-xs text-slate-500 mt-0.5">Confirm status change for {leadName || `Lead #${leadId}`}</p></div>

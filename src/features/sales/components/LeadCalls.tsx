@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Phone } from 'lucide-react'
-import { getMyAirtelCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
+import { Loader2, Phone, Play } from 'lucide-react'
+import { getDepartmentAirtelCalls, getMyAirtelCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import type { MyLead } from '../../../api/my-leads.api'
 import { callResult, leadTitle } from '../utils/myLeads'
 import { formatAuditTime } from '../utils/salesAudit'
@@ -47,11 +47,14 @@ export function LeadCallButton({ lead, myPhone }: { lead: Callable; myPhone?: st
   )
 }
 
-/** The agent's own Airtel calls with this customer, newest first. */
-export function LeadCalls({ contact }: { contact: string }) {
+/** The Airtel calls with this customer, newest first: an agent's own, or those of a whole department. */
+export function LeadCalls({ contact, department }: { contact: string; department?: string }) {
   const { data, error } = useQuery({
-    queryKey: ['my-leads', 'calls', contact],
-    queryFn: () => getMyAirtelCalls({ search: contact.replace(/\D/g, '').slice(-10), size: 5, sortDir: 'desc' }),
+    queryKey: ['my-leads', 'calls', contact, department],
+    queryFn: () => {
+      const query = { search: contact.replace(/\D/g, '').slice(-10), size: 10, sortDir: 'desc' }
+      return department ? getDepartmentAirtelCalls(query, department) : getMyAirtelCalls(query)
+    },
     retry: false,
     // Airtel tells how a call went only after it has ended.
     refetchInterval: 30_000,
@@ -63,9 +66,17 @@ export function LeadCalls({ contact }: { contact: string }) {
   return (
     <ul className="space-y-1.5 text-xs">
       {calls.map((call) => (
-        <li key={call.id} className="flex flex-wrap justify-between gap-x-4">
-          <b className="text-slate-800">{callResult(call)}</b>
+        <li key={call.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="mr-auto">
+            <b className="text-slate-800">{callResult(call)}</b>
+            {department && call.callerName && <span className="text-slate-500"> · {call.callerName}</span>}
+          </span>
           <span className="text-slate-500">{call.callTimestamp || call.createdAt ? formatAuditTime(call.callTimestamp ?? call.createdAt!) : ''}</span>
+          {call.hasRecording && call.recordingUrl && (
+            <a href={call.recordingUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline">
+              <Play className="h-3.5 w-3.5" /> Recording
+            </a>
+          )}
         </li>
       ))}
     </ul>

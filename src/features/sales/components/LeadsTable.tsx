@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowDown, ArrowUp, Check, ChevronsUpDown, ClipboardCheck, Copy, Eye, Link2, Loader2, MoreHorizontal, Pencil, Phone, Plus,
@@ -51,7 +51,15 @@ export function StatusSelect({ lead, onStatus }: { lead: LeadInfo } & Pick<LeadR
   )
 }
 
-export function Customer({ lead, onName, onMessage }: { lead: LeadInfo } & Pick<LeadRowActions, 'onName' | 'onMessage'>) {
+/** A click on the free space of a row or card opens the lead; buttons and fields in it keep their own work. */
+export const openOnClick = (lead: LeadInfo, open: (lead: LeadInfo) => void) => (event: MouseEvent<HTMLElement>) => {
+  if ((event.target as HTMLElement).closest('a, button, input, select, label')) return
+  // Someone is marking text to copy it.
+  if (window.getSelection()?.toString()) return
+  open(lead)
+}
+
+export function Customer({ lead, onName, onDetails, onMessage }: { lead: LeadInfo } & Pick<LeadRowActions, 'onName' | 'onDetails' | 'onMessage'>) {
   const { title, business, unnamed } = leadNames(lead)
   const phone = phoneText(lead.contact)
   const [copied, setCopied] = useState(false)
@@ -71,7 +79,7 @@ export function Customer({ lead, onName, onMessage }: { lead: LeadInfo } & Pick<
   )
   return (
     <div className="lt-who">
-      <div className="lt-line"><b title={title}>{title}</b>{unnamed && copyButton}</div>
+      <div className="lt-line"><button type="button" className="lt-open" title={title} onClick={() => onDetails(lead)}>{title}</button>{unnamed && copyButton}</div>
       {business && <small title={business}>{business}</small>}
       {unnamed
         ? <button type="button" className="lt-link" onClick={() => onName(lead)}><Pencil size={13} /> Add name</button>
@@ -113,7 +121,7 @@ function Audit({ lead, audit, onAudit }: { lead: LeadInfo; audit?: SalesAuditRow
   return <button type="button" className="lt-link" aria-label="Add transcript" onClick={() => onAudit(lead)}><Plus size={14} /> Transcript</button>
 }
 
-function Payment({ lead, paidLinks, now, onSendLink }: { lead: LeadInfo; paidLinks: Set<string>; now: number } & Pick<LeadRowActions, 'onSendLink'>) {
+export function Payment({ lead, paidLinks, now, onSendLink }: { lead: LeadInfo; paidLinks: Set<string>; now: number } & Pick<LeadRowActions, 'onSendLink'>) {
   const pay = leadPayment(lead, paidLinks, now)
   const send = <button type="button" className="lt-link" onClick={() => onSendLink(lead)}><Link2 size={14} /> Send link</button>
   const received = pay.received ? `₹${pay.received.toLocaleString('en-IN')} received` : ''
@@ -196,7 +204,7 @@ export function useRowMenu(actions: LeadRowActions) {
     const onScroll = () => {
       if (Math.abs(at.from.getBoundingClientRect().top - top) > 8) close()
     }
-    const onDown = (event: MouseEvent) => {
+    const onDown = (event: globalThis.MouseEvent) => {
       if (!menu.current?.contains(event.target as Node)) close()
     }
     const onKey = (event: KeyboardEvent) => {
@@ -313,7 +321,7 @@ export function LeadsTable({
           {leads.map((lead) => {
             const audit = audits.get(lead.leadId)
             return (
-              <tr key={lead.leadId} className={chosen.has(lead.leadId) ? 'is-on' : undefined}>
+              <tr key={lead.leadId} className={chosen.has(lead.leadId) ? 'is-on' : undefined} onClick={openOnClick(lead, actions.onDetails)}>
                 <td className="lt-check">
                   <input type="checkbox" checked={chosen.has(lead.leadId)} onChange={() => onSelect(lead.leadId)} aria-label={`Select ${leadNames(lead).title}`} />
                 </td>

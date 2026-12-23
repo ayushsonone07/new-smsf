@@ -32,7 +32,13 @@
 .lt-check label span { display: none; }
 .sp .lt small, .sp .lt-board small { display: block; font-size: 12.5px; line-height: 1.45; color: var(--sp-soft); overflow: hidden; text-overflow: ellipsis; }
 .lt-who { max-width: 210px; }
-.lt-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lt-list tbody tr, .lt-board article { cursor: pointer; }
+.lt-who .lt-open { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.sp.lt-drawer { padding: 14px 16px 24px; }
+.lt-drawer .sp-box { background: #fff; }
+.sp.lt-drawer .sp-row .sp-btn { min-height: 32px; padding: 0 10px; gap: 6px; border-radius: 8px; font-size: 13px; }
+.lt-drawer-sub { display: block; font-size: 13px; font-weight: 400; color: #55657a; }
+.sp .lt-open:hover { color: var(--d-sky6); text-decoration: underline; }
 .lt-line { display: flex; align-items: center; gap: 6px; }
 .lt-line small { white-space: nowrap; }
 .sp .lt-copy { display: grid; place-items: center; width: 24px; height: 24px; margin: -2px 0; border-radius: 6px; color: var(--sp-soft); flex: none; }
