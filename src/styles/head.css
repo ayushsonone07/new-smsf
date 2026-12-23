@@ -408,34 +408,38 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--c-border);
+  width: 34px;
+  height: 34px;
+  border: 0;
   border-radius: 9px;
-  background: #fff;
-  color: var(--c-text);
+  background: transparent;
+  color: #0f1b2d;
+  cursor: pointer;
 }
 
 .hbell__btn:hover {
-  border-color: #c7d6ff;
+  background: #eff3f8;
   color: var(--c-blue-dark);
 }
 
 .hbell__badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  display: grid;
-  place-items: center;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  border: 2px solid #fff;
-  border-radius: 8px;
-  background: var(--c-yellow);
-  color: #3b2a00;
+  top: 1px;
+  right: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5c5032;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .hbell__menu {
