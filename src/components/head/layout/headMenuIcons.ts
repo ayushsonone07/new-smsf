@@ -21,6 +21,7 @@ import {
   MessagesSquare,
   UserCog,
   Building2,
+  CreditCard,
   type LucideIcon,
 } from 'lucide-react'
 import type { HeadNavItem } from '../../../features/departments/head/types/head.types'
@@ -64,6 +65,11 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   meetings: MessagesSquare,
   'sales team': UserCog,
   'offices and targets': Building2,
+  'my audit': Sparkles,
+  'sales dashboard': ChartColumnIncreasing,
+  'sales summary': ChartNoAxesColumnIncreasing,
+  'customer payments': CreditCard,
+  'lead agents': UsersRound,
   target: Target,
   'field sales': MapPinned,
   '': CircleHelp,

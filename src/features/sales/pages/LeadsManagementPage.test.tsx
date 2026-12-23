@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { fetchAssignableUsers, fetchFunnels, fetchPaidLeadPaymentLinks, getLeads } from '../../../api/leads.api'
+import { fetchAssignableUsers, fetchFunnels, fetchPaidLeadPaymentLinks, getLeads, updateLeadDetails, type LeadInfo } from '../../../api/leads.api'
 import { fetchLatestAudits } from '../../../api/sales-audit.api'
 import { saveActiveCachedPaymentLink } from '../utils/paymentLinkCache'
 import { LeadsManagementPage } from './LeadsManagementPage'
@@ -12,6 +12,7 @@ vi.mock('../../../api/leads.api', async (importOriginal) => ({
   fetchFunnels: vi.fn(),
   fetchPaidLeadPaymentLinks: vi.fn(),
   getLeads: vi.fn(),
+  updateLeadDetails: vi.fn(),
 }))
 
 vi.mock('../../../api/sales-audit.api', async (importOriginal) => ({
@@ -22,7 +23,7 @@ vi.mock('../../../api/sales-audit.api', async (importOriginal) => ({
 function renderLeads() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <LeadsManagementPage initialTab="leads" />
+      <LeadsManagementPage />
     </QueryClientProvider>,
   )
 }
@@ -66,7 +67,7 @@ it('removes the timer for the paid Buy Plan link and keeps it for the unpaid lin
   renderLeads()
 
   const timer = /\d{2}h \d{2}m \d{2}s/
-  const paidBadge = await screen.findByText('Paid', { exact: true }, { timeout: 5000 })
+  const paidBadge = await screen.findByText('Paid', { selector: '.sp-badge' }, { timeout: 5000 })
   const buyPlanRow = within(paidBadge.closest('tr')!)
   const unpaidRow = within(screen.getByText('Unpaid Customer').closest('tr')!)
   expect(fetchPaidLeadPaymentLinks).toHaveBeenCalledWith([cachedLink, unpaidLink])
@@ -75,12 +76,13 @@ it('removes the timer for the paid Buy Plan link and keeps it for the unpaid lin
   expect(unpaidRow.getByText(timer)).toBeInTheDocument()
 }, 10_000)
 
-function mockOneLead() {
+function mockOneLead(lead: Partial<LeadInfo> = {}) {
   vi.mocked(fetchAssignableUsers).mockResolvedValue([])
   vi.mocked(fetchFunnels).mockResolvedValue([])
   vi.mocked(fetchPaidLeadPaymentLinks).mockResolvedValue([])
   vi.mocked(getLeads).mockResolvedValue({
-    leads: [{ leadId: 'lead-1', ownerName: 'Audit Customer', businessName: '', leadType: 'Inbound', leadStatus: 'PENDING', category: '' }],
+    leads: [{ leadId: 'lead-1', ownerName: 'Audit Customer', businessName: '', leadType: 'Inbound', leadStatus: 'CONNECTED', category: '', ...lead }],
+    viewCounts: { ALL: 1215, LATE: 101 },
     totalElements: 1,
     totalPages: 1,
     currentPage: 0,
@@ -97,10 +99,11 @@ it('shows the score and only a View result button once a lead has a transcript',
   ])
   renderLeads()
 
-  const row = within((await screen.findByText('62/100')).closest('tr')!)
+  const row = within((await screen.findByText('62')).closest('tr')!)
   expect(row.getByRole('button', { name: 'View result' })).toBeInTheDocument()
   expect(row.queryByRole('button', { name: 'Add transcript' })).toBeNull()
-  expect(screen.getByRole('tab', { name: 'Sales Audit' })).toBeInTheDocument()
+  // The other sales pages are in the menu; this page has only the leads.
+  expect(screen.queryByRole('tab')).toBeNull()
 })
 
 it('offers Add transcript on a lead without one', async () => {
@@ -118,5 +121,31 @@ it('hides the sales audit from a department that may not use it', async () => {
 
   await screen.findByText('Audit Customer')
   expect(screen.queryByRole('button', { name: 'Add transcript' })).toBeNull()
-  expect(screen.queryByRole('tab', { name: 'Sales Audit' })).toBeNull()
+})
+
+it('opens a quick list, sorts, and keeps the counts on the tabs', async () => {
+  mockOneLead()
+  vi.mocked(fetchLatestAudits).mockResolvedValue([])
+  renderLeads()
+  await screen.findByText('Audit Customer')
+
+  fireEvent.click(screen.getByRole('button', { name: /^Late\s*101$/ }))
+  await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'LATE', page: 0, counts: true })))
+  fireEvent.click(screen.getByRole('button', { name: 'Next call' }))
+  await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(expect.objectContaining({ view: 'LATE', sort: 'NEXT_CALL', down: false })))
+  expect(await screen.findByText('Audit Customer')).toBeInTheDocument()
+})
+
+it('shows the number of a lead without a name and saves the name', async () => {
+  mockOneLead({ ownerName: 'na', businessName: 'na', contact: '9000033783', leadStatus: 'PENDING' })
+  vi.mocked(fetchLatestAudits).mockResolvedValue([])
+  vi.mocked(updateLeadDetails).mockResolvedValue()
+  renderLeads()
+
+  expect(await screen.findByText('90000 33783')).toBeInTheDocument()
+  expect(screen.getByText('First call')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Add name' }))
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Asha Gupta' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(updateLeadDetails).toHaveBeenCalledWith({ leadId: 'lead-1', ownerName: 'Asha Gupta' }))
 })

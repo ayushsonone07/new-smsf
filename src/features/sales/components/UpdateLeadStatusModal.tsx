@@ -3,10 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, Link2, X } from 'lucide-react'
 import { getSalesPackages } from '../../../api/sales-proposal.api'
 import { updateLeadStatus } from '../../../api/leads.api'
-import { toServerTime } from '../utils/myLeads'
+import { statusChoices, statusLabel, toServerTime } from '../utils/myLeads'
 
 interface Props { isOpen: boolean; onClose: () => void; leadId: string; leadName?: string; currentStatus: string; newStatus: string; onSuccess: () => void }
-const STATUSES = [['PENDING','PENDING'],['CONNECTED','CONNECTED'],['FOLLOW_UP','FOLLOW UP'],['MEETING_SCHEDULED_AT','MEETING SCHEDULED AT'],['NOT_CONNECTED','NOT CONNECTED'],['NOT_INTERESTED','NOT INTERESTED'],['DONE','SALE WON']] as const
 const field = 'w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none'
 
 export const UpdateLeadStatusModal: React.FC<Props> = ({ isOpen, onClose, leadId, leadName, currentStatus, newStatus, onSuccess }) => {
@@ -31,7 +30,7 @@ export const UpdateLeadStatusModal: React.FC<Props> = ({ isOpen, onClose, leadId
   if (!isOpen) return null
   const won = status === 'DONE'
   const scheduled = status === 'FOLLOW_UP' || status === 'MEETING_SCHEDULED_AT'
-  const label = status === 'DONE' ? 'SALE WON' : status.replace(/_/g, ' ')
+  const label = statusLabel(status)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(null)
@@ -58,7 +57,7 @@ export const UpdateLeadStatusModal: React.FC<Props> = ({ isOpen, onClose, leadId
       </div>
       <form onSubmit={submit} className="p-6 space-y-4 text-xs overflow-y-auto">
         {error && <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">{error}</div>}
-        <F label="Status" required><select value={status} onChange={e=>setStatus(e.target.value)} className={field}>{STATUSES.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></F>
+        <F label="Status" required><select value={status} onChange={e=>setStatus(e.target.value)} className={field}>{statusChoices(currentStatus).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></F>
         {scheduled && <F label="Next Follow-up" required><input type="datetime-local" value={nextDate} onChange={e=>setNextDate(e.target.value)} className={field}/></F>}
         <F label="Lead Tag" required><select value={leadTag} onChange={e=>setLeadTag(e.target.value)} className={field}><option value="HOT">Hot Lead</option><option value="COLD">Cold Lead</option></select></F>
         <F label="Meeting / Recording Link" required={won}><div className="relative"><Link2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"/><input type="url" placeholder="https://..." value={meetingLink} onChange={e=>setMeetingLink(e.target.value)} className={`${field} pl-9`}/></div></F>

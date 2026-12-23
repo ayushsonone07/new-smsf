@@ -4,7 +4,7 @@ import { Link2, Loader2, ShoppingCart } from 'lucide-react'
 import { updateLeadStatus } from '../../../api/leads.api'
 import { fetchLeadHistory, type MyLead, type MyLeadStatus } from '../../../api/my-leads.api'
 import { formatLeadPrice, webinarText } from '../utils/leadImport'
-import { STATUS_LABEL, formatDue, leadTitle, needsDate, statusLabel, toServerTime } from '../utils/myLeads'
+import { formatDue, leadTitle, needsDate, statusChoices, statusLabel, toServerTime } from '../utils/myLeads'
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
 import { LeadCallAudits } from './LeadCallAudits'
@@ -116,7 +116,7 @@ function UpdateForm({
             onChange={(event) => setStatus(event.target.value as MyLeadStatus)}
             className={FIELD}
           >
-            {Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {statusChoices(lead.status).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         {dated && (

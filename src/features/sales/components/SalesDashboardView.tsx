@@ -35,7 +35,7 @@ function Overview({ report, loading, onPending }: { report?: SalesReport; loadin
         <Kpi
           label="Sales won"
           value={fmt(s?.sales)}
-          note={<>Average {rupees(average(s?.revenue ?? 0, s?.priced ?? 0))}</>}
+          note={<>Average {rupees(average(s?.revenue ?? 0, s?.priced ?? 0))}{s && s.sales > s.priced && <>, <b>{fmt(s.sales - s.priced)}</b> without an amount</>}</>}
           loading={loading}
         />
         <Kpi label="New leads" value={fmt(s?.leads)} note={<><b>{fmt(s?.won)}</b> of them won</>} loading={loading} />
@@ -67,7 +67,7 @@ function Overview({ report, loading, onPending }: { report?: SalesReport; loadin
         <AgingTable aging={report?.aging ?? []} />
       </div>
       <p className="sales-rep__note">
-        Revenue counts sales won in this period. New leads and conversion count leads that came in this period.
+        Revenue counts sales won in this period: the amount the sales person entered, or else the price of the package. New leads and conversion count leads that came in this period.
       </p>
     </>
   )

@@ -189,6 +189,7 @@ export function HeadShell({
           {children}
         </div>
       </main>
+      <MobileNav items={navItems} activeKey={activeKey} onNavigate={onNavigate} onMenu={toggleSidebar} />
     </div>
     </HeadShellContext.Provider>
     </NotificationCenter>

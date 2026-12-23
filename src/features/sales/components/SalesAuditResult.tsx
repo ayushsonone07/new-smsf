@@ -11,6 +11,7 @@ import {
   type CheckResult,
   type SalesAuditDetail,
   type SalesAuditRow,
+  type SalesAuditTopic,
 } from '../../../api/sales-audit.api'
 import { formatAuditTime } from '../utils/salesAudit'
 
@@ -35,6 +36,17 @@ export function ScoreBadge({ score }: { score?: number | null }) {
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${scoreTone(score)}`}>
       {score}/100
+    </span>
+  )
+}
+
+/** "2 mistakes, 60% told": what the score alone does not say. */
+export function AuditNote({ audit }: { audit: Pick<SalesAuditRow, 'status' | 'mistakeCount' | 'coverage'> }) {
+  if (audit.status !== 'DONE') return null
+  return (
+    <span className="text-[11px] text-slate-500">
+      {audit.mistakeCount} {audit.mistakeCount === 1 ? 'mistake' : 'mistakes'}
+      {audit.coverage != null && `, ${audit.coverage}% info told`}
     </span>
   )
 }
@@ -67,6 +79,41 @@ function PointList({ title, points }: { title: string; points: string[] }) {
         {points.map((point) => <li key={point}>{point}</li>)}
       </ul>
     </div>
+  )
+}
+
+const TOPIC_LABEL: Record<SalesAuditTopic['result'], { text: string; className: string }> = {
+  NOT_TOLD: { text: 'Not told', className: RESULT_LABEL.MISSED.className },
+  WRONG: { text: 'Told wrong', className: RESULT_LABEL.MISSED.className },
+  PARTIAL: { text: 'Partly told', className: RESULT_LABEL.PARTIAL.className },
+  TOLD: { text: 'Told', className: RESULT_LABEL.FOLLOWED.className },
+}
+const TOPIC_ORDER = Object.keys(TOPIC_LABEL)
+
+/** What the customer was told about the company and its packages, and what should have been said. */
+function CompanyInfo({ topics, coverage }: { topics: SalesAuditTopic[]; coverage?: number | null }) {
+  if (topics.length === 0) return null
+  return (
+    <section className="rounded-xl border border-slate-200">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-3">
+        <h4 className="text-xs font-bold text-slate-900">Company and package information</h4>
+        {coverage != null && <span className="shrink-0 text-xs font-semibold text-slate-900">{coverage}% told</span>}
+      </div>
+      <ul className="divide-y divide-slate-100">
+        {[...topics].sort((a, b) => TOPIC_ORDER.indexOf(a.result) - TOPIC_ORDER.indexOf(b.result)).map((topic) => (
+          <li key={topic.topic} className="p-3 text-xs">
+            <div className="flex items-start justify-between gap-3">
+              <span className="font-semibold text-slate-900">{topic.topic}</span>
+              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${TOPIC_LABEL[topic.result].className}`}>
+                {TOPIC_LABEL[topic.result].text}
+              </span>
+            </div>
+            {topic.said && <p className="mt-1 text-slate-500">Said: “{topic.said}”</p>}
+            {topic.shouldSay && topic.result !== 'TOLD' && <p className="mt-1 text-slate-700"><b>Say:</b> {topic.shouldSay}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -216,13 +263,13 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
         )}
         <span className="text-xs text-slate-500">
           {audit.agentName || audit.agentEmail} · {formatAuditTime(audit.createdAt)}
-          {audit.fromRecording && ' · From the phone recording'}
+          {audit.fromRecording ? ' · From the phone recording' : audit.meeting ? ' · Meeting' : ' · Phone call'}
         </span>
       </div>
 
       {isAuditRunning(audit) && (
         <p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">
-          The AI is checking this call. It usually takes a minute or two. You can close this window; the result is saved.
+          The AI is checking this {audit.meeting ? 'meeting' : 'call'}. It usually takes a minute or two. You can close this window; the result is saved.
         </p>
       )}
       {audit.status === 'FAILED' && (
@@ -255,6 +302,8 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
           <PointList title="What went well" points={analysis.strengths} />
         </div>
       )}
+
+      <CompanyInfo topics={analysis?.topics ?? []} coverage={audit.coverage} />
 
       {checks.length > 0 && (
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">

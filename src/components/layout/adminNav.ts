@@ -62,6 +62,9 @@ export type NavPath =
   | '/admin/approvals'
   | '/admin/sales-summary'
   | '/admin/sales-audit'
+  | '/admin/team-performance'
+  | '/admin/sales-dashboard'
+  | '/admin/lead-agents'
   | '/admin/salary-management'
   | '/admin/airtel-service'
   | '/admin/config'
@@ -163,13 +166,16 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) =>
       pathname.startsWith('/manage-leads') ||
       pathname.startsWith('/leads') ||
-      // Payments are the Leads page's "Customer Payments" tab (same screen).
-      pathname.startsWith('/manage-customers-payment') ||
+      ['/manage-customers-payment', '/admin/team-performance', '/admin/sales-', '/admin/lead-agents'].some((path) => pathname.startsWith(path)) ||
       pathname.startsWith('/admin/payments'),
     children: [
+      { to: '/manage-leads', label: 'All leads', icon: Target },
+      { to: '/admin/team-performance', label: 'Team performance', icon: BarChart3 },
+      { to: '/admin/sales-dashboard', label: 'Sales Dashboard', icon: LayoutDashboard },
       { to: '/admin/sales-summary', label: 'Sales Summary', icon: TrendingUp },
       { to: '/admin/sales-audit', label: 'Sales Audit', icon: ClipboardList },
       { to: '/manage-customers-payment', label: 'Customer Payments', icon: Banknote },
+      { to: '/admin/lead-agents', label: 'Lead Agents', icon: UsersRound },
     ],
   },
   {

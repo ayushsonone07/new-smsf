@@ -18,9 +18,10 @@ export function downloadCsv(fileName: string, rows: Cell[][]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export const SAMPLE_LEADS: Cell[][] = [
-  ['Owner Name', 'Contact', 'Email', 'Business Name', 'City', 'Lead Type', 'Funnel Type', 'Lead Price', 'Lead Group', 'Category', 'Lead Status', 'Assigned User', 'Remarks'],
-  ['Asha Verma', '9000000001', 'asha@example.com', 'Asha Boutique', 'Indore', 'Paid Webinar', 'Webinar 20 Dec', 999, '999', 'Retail', 'Fresh', '', 'Wants a website'],
+/** The lead sheet of the team. The last two columns are for the answer of the import and are not read. */
+export const LEAD_SHEET = [
+  'Lead_Name', 'Phone_Number', 'Email', 'Lead_Type', 'Webinar_Attended', 'Webinar_Watch_Pct', 'Token_Paid', 'Token_Amount',
+  'Admin_Initial_Tag', 'Override_City', 'Override_Agent', 'Lead_Group', 'Dup_Check', 'Result',
 ]
 
 /** "₹999", or nothing when the price is not known. */

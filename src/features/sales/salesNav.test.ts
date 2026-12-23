@@ -8,8 +8,11 @@ const slugs = (isUser: boolean, off: string[] = []) => withSalesScreens([], '1',
 describe('sales menu', () => {
   it('gives head and agent their own pages', () => {
     expect(slugs(false)).toContain('team-performance')
+    expect(slugs(false)).toEqual(expect.arrayContaining(['sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']))
     expect(slugs(false)).not.toContain('my-target')
-    expect(slugs(true)).toEqual(['airtel-calls', 'sales-meetings', 'my-target'])
+    expect(slugs(true)).not.toContain('lead-agents')
+    expect(slugs(false)).not.toContain('sales-analytics')
+    expect(slugs(true)).toEqual(['airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'my-target'])
   })
 
   it('leaves out a page the admin turned off', () => {

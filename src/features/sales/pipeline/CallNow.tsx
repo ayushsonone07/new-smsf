@@ -49,7 +49,7 @@ export function CallNow({ filter, counts, own, myPhone, className }: {
     const timer = window.setTimeout(() => { setSearch(typed.trim()); setPage(0) }, 350)
     return () => window.clearTimeout(timer)
   }, [typed])
-  const list = { view, search, type: filter.type, funnel: filter.funnel, office: filter.office, agent: filter.agent, page, size }
+  const list = { view, search, type: filter.type, funnel: filter.funnel, office: filter.office, agent: filter.agent, group: filter.group, category: filter.category, page, size }
   const { data, error, refetch } = useQuery({
     queryKey: ['sales-reports', 'leads', list],
     queryFn: () => fetchPipelineLeads(list),

@@ -6,6 +6,8 @@ import { formatDue } from '../utils/myLeads'
 import type { Dates, PipelineFilter } from '../utils/pipeline'
 import { Badge, Card, Empty, StatusBadge, Waiting } from './parts'
 
+const SHOWN = 6
+
 export const meetingName = (meeting: SalesMeeting) => meeting.business || meeting.name || meeting.contact || 'Lead'
 
 export function useMeetings(
@@ -35,12 +37,12 @@ export function MeetingList({ dates, ready, filter, onAll, className }: {
         ...data.comingUp.slice(0, 3).map((meeting) => ({ meeting, badge: <Badge tone="blue">Coming up</Badge>, next: true })),
         ...data.waiting.slice(0, 3).map((meeting) => ({ meeting, badge: <Badge tone="red">No result</Badge>, next: true })),
         ...data.done.map((meeting) => ({ meeting, badge: meeting.result ? <StatusBadge status={meeting.result} /> : null, next: false })),
-      ].slice(0, 6)
+      ].slice(0, SHOWN)
     : []
   return (
     <Card
       title="Meetings"
-      note={data && `${fmt(data.doneTotal)} done, ${fmt(data.comingUp.length)} coming up, ${fmt(data.waiting.length)} without a result`}
+      note={data && `${fmt(data.doneTotal)} done, ${fmt(data.comingUpTotal)} coming up, ${fmt(data.waitingTotal)} without a result`}
       className={className}
     >
       {!data ? <Waiting error={error} onRetry={() => void refetch()} />
