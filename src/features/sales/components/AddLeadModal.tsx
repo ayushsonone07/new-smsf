@@ -27,6 +27,8 @@ interface LeadForm {
   city: string
   contact: string
   funnelType: string
+  leadPrice: string
+  leadGroup: string
   assignedUser: string
 }
 
@@ -54,6 +56,8 @@ function emptyForm(): LeadForm {
     city: '',
     contact: '',
     funnelType: '',
+    leadPrice: '',
+    leadGroup: '',
     assignedUser: '',
   }
 }
@@ -129,6 +133,9 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = 'Enter a valid email'
     }
+    if (form.leadPrice.trim() && !/^\d{1,8}(\.\d{1,2})?$/.test(form.leadPrice.trim())) {
+      next.leadPrice = 'Enter a number, for example 999'
+    }
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -157,8 +164,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
         leadStatus: form.leadStatus || undefined,
         category: form.category.trim() || undefined,
         city: form.city.trim() || undefined,
-        contact: form.contact.replace(/\D/g, ''),
+        contact: form.contact.trim(),
         funnelType: form.funnelType.trim(),
+        leadPrice: form.leadPrice.trim() ? Number(form.leadPrice) : undefined,
+        leadGroup: form.leadGroup.trim() || undefined,
         assignedUser: form.assignedUser || undefined,
       })
       if (!res.success) {
@@ -283,6 +292,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                     </option>
                   ))}
                 </select>
+              </Field>
+
+              <Field label="Lead Price (₹)" error={errors.leadPrice}>
+                <input inputMode="decimal" value={form.leadPrice} onChange={set('leadPrice')} placeholder="e.g. 999" className={inputClass} />
+              </Field>
+
+              <Field label="Lead Group">
+                <input value={form.leadGroup} onChange={set('leadGroup')} maxLength={100} placeholder="e.g. 999" className={inputClass} />
               </Field>
 
               <Field label="Assigned To">

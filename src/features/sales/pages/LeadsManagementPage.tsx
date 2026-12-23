@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageTabs } from '../../../components/ui/PageTabs'
 import { createPortal } from 'react-dom'
 import {
@@ -24,6 +24,7 @@ import {
   RotateCcw,
   Clock,
   ClipboardCheck,
+  Users,
 } from 'lucide-react'
 import {
   getLeads,
@@ -38,6 +39,9 @@ import {
 } from '../../../api/leads.api'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import { UploadLeadModal } from '../components/UploadLeadModal'
+import { LeadAgentsView } from '../components/LeadAgentsView'
+import { fetchLeadAgents } from '../../../api/lead-import.api'
+import { formatLeadPrice, webinarText } from '../utils/leadImport'
 import { AddLeadModal } from '../components/AddLeadModal'
 import { LeadDetailsModal } from '../components/LeadDetailsModal'
 import { TelecallerActionModal } from '../components/TelecallerActionModal'
@@ -62,6 +66,7 @@ import '../../customers/pages/AdminCustomersPage.css'
 
 const LEAD_STATUS_OPTIONS = [
   'PENDING',
+  'CONNECTED',
   'FOLLOW_UP',
   'MEETING_SCHEDULED_AT',
   'NOT_CONNECTED',
@@ -347,6 +352,7 @@ interface FilterDropdownOption {
 const SALES_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
   { value: 'all', label: 'All Statuses' },
   { value: 'PENDING', label: 'PENDING', dotColor: 'bg-amber-500' },
+  { value: 'CONNECTED', label: 'CONNECTED', dotColor: 'bg-teal-500' },
   { value: 'FOLLOW_UP', label: 'FOLLOW UP', dotColor: 'bg-indigo-500' },
   { value: 'MEETING_SCHEDULED_AT', label: 'MEETING SCHEDULED AT', dotColor: 'bg-cyan-500' },
   { value: 'NOT_CONNECTED', label: 'NOT CONNECTED', dotColor: 'bg-rose-500' },
@@ -979,8 +985,23 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
   )
 }
 
+/** Price, group and webinar attendance, each only when it is known. */
+function LeadSource({ lead }: { lead: LeadInfo }) {
+  const price = formatLeadPrice(lead.leadPrice)
+  // The group usually repeats the price (999), so it is shown only when it says something else.
+  const group = lead.leadGroup && lead.leadGroup !== String(lead.leadPrice ?? '') ? lead.leadGroup : ''
+  const webinar = webinarText(lead)
+  if (!price && !group && !webinar) return null
+  return (
+    <div className="mt-1.5 space-y-0.5 text-xs text-slate-600">
+      {(price || group) && <p>{[price, group].filter(Boolean).join(' · ')}</p>}
+      {webinar && <p className={lead.webinarAttended ? 'text-emerald-700' : ''}>{webinar}</p>}
+    </div>
+  )
+}
+
 export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {}) {
-  const [activeMainTab, setActiveMainTab] = useState<'leads' | 'summary' | 'payments' | 'audit'>(() => {
+  const [activeMainTab, setActiveMainTab] = useState<'leads' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
     if (initialTab) return initialTab
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
@@ -1108,6 +1129,14 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     () => new Map((latestAudits ?? []).map((audit) => [audit.leadId, audit])),
     [latestAudits],
   )
+  // Only admins and heads may set up agents; for everyone else this is refused and the tab stays hidden.
+  const queryClient = useQueryClient()
+  const { data: leadAgents } = useQuery({
+    queryKey: ['lead-import', 'agents'],
+    queryFn: fetchLeadAgents,
+    retry: false,
+  })
+  const canManageAgents = leadAgents !== undefined
   const showAudit = latestAudits !== undefined || activeMainTab === 'audit'
   const tableColumns = showAudit ? 9 : 8
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
@@ -1416,12 +1445,16 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           ...(showAudit
             ? [{ value: 'audit' as const, label: 'Sales Audit', icon: <ClipboardCheck className="w-4 h-4" /> }]
             : []),
+          ...(canManageAgents
+            ? [{ value: 'agents' as const, label: 'Lead Agents', icon: <Users className="w-4 h-4" /> }]
+            : []),
         ]}
       />
 
       {activeMainTab === 'summary' && <SalesSummaryView />}
       {activeMainTab === 'payments' && <CustomerPaymentView />}
       {activeMainTab === 'audit' && <SalesAuditView />}
+      {activeMainTab === 'agents' && <LeadAgentsView />}
 
       {activeMainTab === 'leads' && (
         <section className="content-card admin-customers-card border border-slate-200/80 rounded-2xl bg-white shadow-xs overflow-visible">
@@ -1454,6 +1487,26 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                   </button>
                 )}
               </div>
+
+              {selectedLeads.length > 0 && canManageAgents && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Leads ticked on another page are not loaded here; assigning needs only their id.
+                    const loaded = new Map(leads.map((lead) => [lead.leadId, lead]))
+                    setLeadsToTransfer(
+                      selectedLeads.map((leadId) => loaded.get(leadId) ?? {
+                        leadId, ownerName: '', businessName: '', leadType: '', leadStatus: '', category: '',
+                      }),
+                    )
+                    setTransferModalOpen(true)
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-blue-700 border border-blue-200 hover:bg-blue-50 cursor-pointer flex items-center gap-1.5 shadow-xs"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Assign ({selectedLeads.length})</span>
+                </button>
+              )}
 
               {selectedLeads.length > 0 && (
                 <button
@@ -1768,6 +1821,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100/80">
                             {lead.funnelType || 'General'}
                           </span>
+                          <LeadSource lead={lead} />
                         </td>
 
                         {/* Status matching admin-customer-status */}
@@ -2017,15 +2071,19 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         assignableUsers={assignableUsers}
       />
 
-      <UploadLeadModal
-        isOpen={uploadModalOpen}
-        onClose={() => setUploadModalOpen(false)}
-        onSuccess={() => {
-          showToast('Leads Excel imported successfully!', 'success')
-          fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
-          void fetchLeadsData()
-        }}
-      />
+      {uploadModalOpen && (
+        <UploadLeadModal
+          onClose={() => setUploadModalOpen(false)}
+          onImported={() => {
+            fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
+            void queryClient.invalidateQueries({ queryKey: ['lead-import'] })
+            void fetchLeadsData()
+          }}
+          funnelNames={Array.from(new Set(funnels.map((f) => f.funnelName || f.funnelType || '').filter(Boolean)))}
+          leadTypes={LEAD_TYPE_OPTIONS}
+          assignableUsers={assignableUsers}
+        />
+      )}
 
       <LeadDetailsModal
         isOpen={detailsModalOpen}

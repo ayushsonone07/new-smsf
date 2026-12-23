@@ -3,7 +3,7 @@ import { Loader2, Link2, X } from 'lucide-react'
 import { updateLeadStatus } from '../../../api/leads.api'
 
 interface Props { isOpen: boolean; onClose: () => void; leadId: string; leadName?: string; currentStatus: string; newStatus: string; onSuccess: () => void }
-const STATUSES = [['PENDING','PENDING'],['FOLLOW_UP','FOLLOW UP'],['MEETING_SCHEDULED_AT','MEETING SCHEDULED AT'],['NOT_CONNECTED','NOT CONNECTED'],['NOT_INTERESTED','NOT INTERESTED'],['DONE','SALE WON']] as const
+const STATUSES = [['PENDING','PENDING'],['CONNECTED','CONNECTED'],['FOLLOW_UP','FOLLOW UP'],['MEETING_SCHEDULED_AT','MEETING SCHEDULED AT'],['NOT_CONNECTED','NOT CONNECTED'],['NOT_INTERESTED','NOT INTERESTED'],['DONE','SALE WON']] as const
 const field = 'w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none'
 
 export const UpdateLeadStatusModal: React.FC<Props> = ({ isOpen, onClose, leadId, leadName, currentStatus, newStatus, onSuccess }) => {

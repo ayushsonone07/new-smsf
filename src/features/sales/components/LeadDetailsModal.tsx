@@ -6,6 +6,7 @@ import {
   Phone,
   MapPin,
 } from 'lucide-react'
+import { formatLeadPrice, webinarText } from '../utils/leadImport'
 import type { LeadInfo } from '../../../api/leads.api'
 
 interface LeadDetailsModalProps {
@@ -110,6 +111,27 @@ export const LeadDetailsModal: React.FC<LeadDetailsModalProps> = ({
                 <span className="text-[11px] text-slate-400 block mb-1">Funnel Type</span>
                 <span className="text-xs font-semibold text-slate-800">
                   {lead.funnelType || 'N/A'}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl border border-slate-200">
+                <span className="text-[11px] text-slate-400 block mb-1">Lead Price</span>
+                <span className="text-xs font-semibold text-slate-800">
+                  {formatLeadPrice(lead.leadPrice) || 'N/A'}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl border border-slate-200">
+                <span className="text-[11px] text-slate-400 block mb-1">Lead Group</span>
+                <span className="text-xs font-semibold text-slate-800">
+                  {lead.leadGroup || 'N/A'}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl border border-slate-200">
+                <span className="text-[11px] text-slate-400 block mb-1">Webinar</span>
+                <span className="text-xs font-semibold text-slate-800">
+                  {webinarText(lead) || 'N/A'}
                 </span>
               </div>
 
