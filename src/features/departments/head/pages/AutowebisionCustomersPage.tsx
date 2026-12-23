@@ -34,6 +34,7 @@ import { TablePagination } from '../../../../components/ui/TablePagination'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { CustomersListModal } from '../../../../components/head/customers-list/CustomersListModal'
 import { StatusDropdown } from '../../../../components/head/customers-list/StatusDropdown'
+import { ExportDropdownButton } from '../../../../components/head/customers-list/ExportDropdownButton'
 import { ServiceFlowModal } from '../../../../components/head/customers-list/ServiceFlowModal'
 import { AutomationDetailsModal } from '../../../../components/head/customers-list/AutomationDetailsModal'
 import { ServiceTagsModal } from '../../../../components/head/customers-list/ServiceTagsModal'
@@ -1432,6 +1433,34 @@ export function AutowebisionCustomersPage({
         }
         actionsSlot={
           <div className="flex items-center gap-2">
+            {isHead ||
+            session?.user?.role?.toUpperCase() === 'ADMIN' ||
+            session?.user?.role?.toUpperCase() === 'SUPERADMIN' ? (
+              <ExportDropdownButton
+                getRows={() =>
+                  displayedRows.map((customer) => {
+                    const isAuto = activeSubTab === 'AUTOMATION'
+                    const assignedName = isAuto
+                      ? customer.automationAssignedUserName || customer.assignedUserName || ''
+                      : customer.websiteAssignedUserName || customer.assignedUserName || ''
+                    return {
+                      Business: customer.businessName || '',
+                      'Contact Name': customer.ownerName || '',
+                      Email: customer.email || '',
+                      Phone: customer.phoneNumber || '',
+                      Service: isAuto ? 'Automation' : 'Website',
+                      Status: customer.mainStatus || '',
+                      'Assigned To': assignedName,
+                      Created: customer.createdAt ? String(customer.createdAt) : '',
+                      'Internal Remark': customer.internalRemark || '',
+                    }
+                  })
+                }
+                rowCount={displayedRows.length}
+                filename={activeSubTab === 'AUTOMATION' ? 'automation-customers' : 'website-customers'}
+                title={activeSubTab === 'AUTOMATION' ? 'Automation Customers' : 'Website Customers'}
+              />
+            ) : null}
             {activeSubTab !== 'WEBSITE' ? (
               <button
                 type="button"
