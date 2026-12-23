@@ -644,32 +644,37 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid #e3e9f2;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #4a5a6f;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #0f1b2d;
   cursor: pointer;
 }
 
 .cdb-topbar-notif:hover {
-  background: #f5f8fc;
+  background: #eff3f8;
 }
 
 .cdb-topbar-badge {
   position: absolute;
-  top: -2px;
-  right: -2px;
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: #60a5fa;
-  color: #0f1b2d;
+  top: 1px;
+  right: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5c5032;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
 }
 
 /* Page Body */

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { LoadingState } from '../../../../components/ui/LoadingState'
 import { ErrorState } from '../../../../components/ui/ErrorState'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import {
   CustomersList,
   type OnboardingAssignee,
@@ -183,22 +182,6 @@ export function CustomerOnboardingPage({ feature }: { feature: FeaturePermission
     }))
   }
 
-  // Reloads only this customer list. Status overrides were already saved to the API, so drop
-  // them to show the fresh server value; assignee / remark overrides are local-only and kept.
-  async function handleRefreshList() {
-    const result = await customersQuery.refetch()
-    if (!result.isSuccess) return
-    setOverrides((current) => {
-      const next: Record<string, OnboardingOverrides> = {}
-      for (const [id, override] of Object.entries(current)) {
-        const { status: _status, ...rest } = override
-        void _status
-        if (Object.keys(rest).length > 0) next[id] = rest
-      }
-      return next
-    })
-  }
-
   function resetFilters() {
     setSearch('')
     setActiveTab('all')
@@ -225,13 +208,6 @@ export function CustomerOnboardingPage({ feature }: { feature: FeaturePermission
         }}
         onReset={resetFilters}
         showStatusTabs={isStatusVisible}
-        actionsSlot={
-          <RefreshButton
-            onRefresh={handleRefreshList}
-            isRefreshing={customersQuery.isFetching}
-            label="customers"
-          />
-        }
       />
       <div
         className={`transition-opacity${customersQuery.isFetching ? ' opacity-60 pointer-events-none' : ''}`}

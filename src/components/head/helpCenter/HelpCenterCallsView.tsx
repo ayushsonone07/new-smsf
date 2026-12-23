@@ -8,7 +8,6 @@ import {
   PhoneIncoming,
   PhoneOutgoing,
   PhoneMissed,
-  RefreshCw,
   Hash,
   Search,
   X,
@@ -447,10 +446,6 @@ export function HelpCenterCallsView({
               <X className="h-3.5 w-3.5 text-slate-500" /> Clear
             </button>
           )}
-          <button type="button" onClick={() => activeQuery.refetch()} disabled={activeQuery.isFetching} className={BTN}>
-            <RefreshCw className={`h-3.5 w-3.5 ${activeQuery.isFetching ? 'animate-spin text-[#2563eb]' : 'text-slate-500'}`} />
-            Refresh
-          </button>
         </div>
 
         {/* Table */}

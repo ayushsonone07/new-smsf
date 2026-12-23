@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { keepPreviousData, useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
   AlertTriangle,
@@ -11,7 +11,6 @@ import {
   IndianRupee,
   Loader2,
   Pencil,
-  RefreshCw,
   Repeat,
   Search,
   TrendingUp,
@@ -81,8 +80,6 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
   const [size, setSize] = useState(10)
   const [modal, setModal] = useState<ModalState>(null)
   const [tab, setTab] = useState<RecurringTab>('dues')
-  const queryClient = useQueryClient()
-  const renewalsFetching = useIsFetching({ queryKey: ['recurring-renewals'] })
 
   const summaryQuery = useQuery({
     queryKey: ['recurring-summary'],
@@ -100,7 +97,6 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
   const summary = summaryQuery.data
   const dues = duesQuery.data?.items ?? []
   const error = summaryQuery.error ?? duesQuery.error
-  const isRefreshing = summaryQuery.isFetching || duesQuery.isFetching
   // Light "refreshing" state for each section while its query re-fetches (first load has its own loader).
   const summaryDimClass =
     summaryQuery.isFetching && !summaryQuery.isLoading ? ' opacity-60 pointer-events-none' : ''
@@ -167,26 +163,6 @@ export function RecurringDashboardPage({ feature }: RecurringDashboardPageProps)
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (tab === 'renewals') {
-              void queryClient.invalidateQueries({ queryKey: ['recurring-renewals'] })
-              return
-            }
-            void summaryQuery.refetch()
-            void duesQuery.refetch()
-          }}
-          disabled={tab === 'renewals' ? renewalsFetching > 0 : isRefreshing}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
-        >
-          {(tab === 'renewals' ? renewalsFetching > 0 : isRefreshing) ? (
-            <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-          ) : (
-            <RefreshCw className="w-4 h-4 text-slate-600" />
-          )}
-          Refresh
-        </button>
       </div>
 
       <PageTabs<RecurringTab>

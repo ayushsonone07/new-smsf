@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Check, CheckCircle, ChevronDown, Clock, CreditCard, ExternalLink, Eye, FileText, IndianRupee, Receipt, Search, Upload, User, Wallet, X } from 'lucide-react'
 import { getSession } from '../../../../app/auth/session'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import {
   getBillingCustomers,
   updateBillingInvoice,
@@ -354,16 +353,6 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
               <span className="dynamic-route-count">
                 {filteredRows.length} row{filteredRows.length === 1 ? '' : 's'}
               </span>
-              <RefreshButton
-                onRefresh={() =>
-                  Promise.all([
-                    rowsQuery.refetch(),
-                    ...(hasBillingActions ? [billingQuery.refetch()] : []),
-                  ])
-                }
-                isRefreshing={rowsQuery.isFetching || (hasBillingActions && billingQuery.isFetching)}
-                label="route data"
-              />
             </div>
           </div>
           {/* <div className="dynamic-customer-filters">

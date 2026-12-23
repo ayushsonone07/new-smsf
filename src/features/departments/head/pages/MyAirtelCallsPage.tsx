@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { getSession } from '../../../../app/auth/session'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import type { FeaturePermission } from '../../../permissions/types/permission.types'
 import {
   getMyAirtelCalls,
@@ -200,18 +199,7 @@ export function MyAirtelCallsPage({ dates }: Props) {
       <DashHeader
         title={isHead ? 'Department Airtel calls' : 'My Airtel calls'}
         meta={`${scopeLabel} · ${dateRangeLabel(startDate, endDate)}`}
-      >
-        <RefreshButton
-          onRefresh={() => {
-            void callsQuery.refetch()
-            void analyticsQueryData.refetch()
-          }}
-          isRefreshing={isFetching}
-          label="calls"
-          size={16}
-          className="airtel-refresh"
-        />
-      </DashHeader>
+      />
 
       <AirtelKpis analytics={analytics} loading={loading} totalLabel={`${prefix} calls`} />
       <AirtelOutcome analytics={analytics} loading={loading} />
