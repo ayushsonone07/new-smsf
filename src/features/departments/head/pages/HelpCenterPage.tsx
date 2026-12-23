@@ -48,7 +48,7 @@ export function HelpCenterPage() {
   const [tickets, setTickets] = useState<EmployeeTicketWithCreator[]>([])
   const [analytics, setAnalytics] = useState<HelpCenterDashboardAnalytics | null>(null)
 
-  const [isLoadingTickets, setIsLoadingTickets] = useState(true)
+  const [isLoadingTickets, setIsLoadingTickets] = useState(false)
   const [isRefreshingTickets, setIsRefreshingTickets] = useState(false)
   const [ticketsError, setTicketsError] = useState<string | null>(null)
   const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false)
@@ -183,7 +183,10 @@ export function HelpCenterPage() {
       <TimeRangeFilter
         value={timeFilter}
         onChange={handleTimeFilterChange}
-        disabled={isLoadingTickets || isLoadingAnalytics}
+        disabled={
+          (activeTab === 'assigned-tickets' && isLoadingTickets) ||
+          (activeTab === 'analytics' && isLoadingAnalytics)
+        }
       />
 
       {/* ── Tab Content ── */}
@@ -252,6 +255,8 @@ export function HelpCenterPage() {
             onRefresh={() => loadAnalytics(timeFilter)}
             isDepartmentHead={isDepartmentHead}
             currentUserEmail={employeeEmail}
+            departmentType={departmentType}
+            timeFilter={timeFilter}
           />
         )}
 
