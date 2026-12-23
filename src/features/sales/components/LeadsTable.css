@@ -1,20 +1,22 @@
 /* The leads table, its cards on small screens and the board. Colours and base styles: pipeline.css (.sp). */
 .lt-card { padding: 14px; container-type: inline-size; }
-.lt-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
-.lt-filters > .lt-filter { width: 170px; }
+.lt-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+.lt-filters > .lt-filter { flex: 1 1 104px; width: 104px; max-width: 160px; }
+.lt-filters .sp-search { flex: 1 1 170px; width: 170px; max-width: 260px; }
+.sp .lt-filters .sp-btn { min-height: var(--sp-ctl); padding: 0 10px; gap: 6px; border-radius: 8px; font-size: 13px; }
 .lt-filters .sp-seg { margin-left: auto; }
 .sp .lt-filter > button {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 40px; padding: 0 12px;
-  border: 1px solid #cbd5e3; border-radius: 10px; background: #fff; font-size: 14px; box-shadow: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; height: var(--sp-ctl); padding: 0 8px 0 10px;
+  border: 1px solid #cbd5e3; border-radius: 8px; background: #fff; font-size: 13px; box-shadow: none;
 }
 .sp .lt-filter > button.is-set { border-color: var(--d-sky); background: var(--d-sky1); }
 .sp .lt-filter > button span { font-weight: 400; }
-.sp .lt-filter > select { width: 100%; }
+.sp .lt-filter > select { width: 100%; height: var(--sp-ctl); border-radius: 8px; font-size: 13px; padding-left: 10px; padding-right: 24px; background-position: right 6px center; }
 .sp .lt-filters .sp-btn em { font-style: normal; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--d-sky); color: #fff; font-size: 12px; text-align: center; }
-.lt-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; align-items: end; padding: 12px; margin-bottom: 12px; border-radius: 10px; background: var(--d-bg); }
-.lt-more label, .lt-more .lt-label { display: block; margin-bottom: 5px; font-size: 13px; color: var(--sp-soft); }
-.lt-card .sp-search { width: 320px; margin-bottom: 12px; }
-.lt-card .lt-views { margin-bottom: 12px; }
+.lt-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-items: end; padding: 10px; margin-bottom: 10px; border-radius: 10px; background: var(--d-bg); }
+.lt-more label, .lt-more .lt-label { display: block; margin-bottom: 3px; font-size: 12px; color: var(--sp-soft); }
+.lt-more .leads-filter-date-picker .cl-range-picker__trigger { min-height: var(--sp-ctl) !important; height: var(--sp-ctl) !important; border-radius: 8px !important; }
+.lt-card .lt-views { margin-bottom: 10px; }
 .lt-picked { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px; margin-bottom: 12px; border-radius: 10px; background: var(--d-sky1); }
 .sp .sp-btn.is-danger { border-color: #f3c6c6; color: var(--sp-red); }
 .lt-list { transition: opacity 0.15s; }
@@ -96,9 +98,9 @@
   .sp .lt .lt-pick { width: 100%; }
 }
 @container (max-width: 620px) {
-  .lt-filters > .lt-filter { flex: 1 1 calc(50% - 5px); width: auto; }
+  .lt-filters > .lt-filter { flex: 1 1 calc(50% - 3px); width: auto; max-width: none; }
   .lt-filters .sp-seg { margin-left: 0; }
-  .lt-card .sp-search { width: 100%; }
+  .lt-filters .sp-search { flex: 1 1 100%; max-width: none; }
   .sp .lt .lt-pick, .sp .lt .lt-icon { height: 40px; }
   .sp .lt .lt-icon { width: 40px; }
   .sp .lt td.lt-customer { padding-right: 92px; }
