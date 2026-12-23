@@ -8,10 +8,15 @@ import { Badge, Card, Empty, StatusBadge, Waiting } from './parts'
 
 export const meetingName = (meeting: SalesMeeting) => meeting.business || meeting.name || meeting.contact || 'Lead'
 
-export function useMeetings(dates: Dates, ready: boolean, filter: Pick<PipelineFilter, 'office' | 'agent'>) {
+export function useMeetings(
+  dates: Dates,
+  ready: boolean,
+  filter: Pick<PipelineFilter, 'office' | 'agent'>,
+  limit?: number,
+) {
   return useQuery({
-    queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.agent],
-    queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, agent: filter.agent }),
+    queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.agent, limit ?? 'all'],
+    queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, agent: filter.agent, limit }),
     enabled: ready,
   })
 }
@@ -24,7 +29,7 @@ export function MeetingList({ dates, ready, filter, onAll, className }: {
   onAll: () => void
   className?: string
 }) {
-  const { data, error, refetch } = useMeetings(dates, ready, filter)
+  const { data, error, refetch } = useMeetings(dates, ready, filter, 6)
   const rows = data
     ? [
         ...data.comingUp.slice(0, 3).map((meeting) => ({ meeting, badge: <Badge tone="blue">Coming up</Badge>, next: true })),

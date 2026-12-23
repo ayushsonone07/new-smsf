@@ -325,8 +325,9 @@ export const fetchMyMonth = () => request<MyMonth>('/me')
 export const fetchPipeline = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<Pipeline>(`/pipeline${search(dates)}`)
 export const fetchSalesCalls = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<SalesCalls>(`/calls${search(dates)}`)
 export const fetchPipelineLeads = (filter: LeadListFilter) => request<PipelineLeadPage>(`/leads${search(filter)}`)
-export const fetchSalesMeetings = (filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter) =>
-  request<SalesMeetings>(`/meetings${search(filter)}`)
+export const fetchSalesMeetings = (
+  filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter & { limit?: number },
+) => request<SalesMeetings>(`/meetings${search(filter)}`)
 /** Zero takes the target away. */
 export const saveLeadTarget = (target: LeadTarget) =>
   request<LeadTarget[]>('/lead-targets', { method: 'PUT', body: JSON.stringify(target) })
