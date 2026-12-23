@@ -382,15 +382,6 @@ export function HelpCenterAnalyticsView({
               <span>Back to team</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isLoading || isRefreshing}
-            className="h-10 px-3.5 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors disabled:opacity-60"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
         </div>
       </div>
 

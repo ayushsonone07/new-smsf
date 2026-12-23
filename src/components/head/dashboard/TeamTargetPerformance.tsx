@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect, type UIEvent } from 'react'
-import { ChevronRight, RotateCw } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Chip, DashCard, Initial, Meter } from '../../dash/Dash'
 import { fmt } from '../../dash/format'
 import { DataTable, type DataTableColumn } from '../../ui/DataTable'
@@ -53,12 +53,10 @@ const COLUMNS: DataTableColumn[] = [
 export function TeamTargetPerformance({
   members,
   onSelectMember,
-  onRefresh,
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
   totalMembers,
-  refreshing = false,
 }: TeamTargetPerformanceProps) {
   const [search, setSearch] = useState('')
   const sentinelRef = useRef<HTMLTableRowElement>(null)
@@ -146,16 +144,6 @@ export function TeamTargetPerformance({
             placeholder="Search members"
             ariaLabel="Search team members"
           />
-          <button
-            type="button"
-            className="dash-icon-btn"
-            title="Refresh team"
-            aria-label="Refresh team performance"
-            onClick={onRefresh}
-            disabled={refreshing}
-          >
-            <RotateCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-          </button>
         </div>
       }
     >

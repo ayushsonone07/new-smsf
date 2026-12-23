@@ -71,7 +71,6 @@ import { getCustomerFormUrl } from '../../../../utils/urlEncryption'
 import type { UpdateCustomerRequest } from '../../types/customer.types'
 import { initiateAirtelClickToCall } from '../../../../api/airtel.api'
 import { recordCustomerActivity } from '../../../../utils/customerActivity'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 
 /**
  * Head panel â€” Customer List. Renders the customers-list UI
@@ -914,23 +913,6 @@ export function CustomerListPage() {
     }
   }
 
-  // Reloads only this list: the active customer rows plus their tab counts.
-  async function handleRefreshList() {
-    const [listResult] = await Promise.all([
-      activeCustomerQuery.refetch(),
-      ...(!hasInlineSummary ? [customerCountsQuery.refetch()] : []),
-      ...(isOnboardingDept ? [customersQuery.refetch()] : []),
-    ])
-    // Drop optimistic overrides so the freshly fetched status / assignee values are shown.
-    if (listResult.isSuccess) {
-      setLocalStatusMap({})
-      setLocalAssigneeMap({})
-      setLocalSubServiceMap({})
-    }
-  }
-
-  const isListRefreshing = activeCustomerQuery.isFetching
-
   async function handleCallCustomer(customer: OnboardingCustomer) {
     setCallingCustomerId(customer.id)
     try {
@@ -1327,27 +1309,20 @@ export function CustomerListPage() {
           />
         }
         actionsSlot={
-          <>
-            <RefreshButton
-              onRefresh={handleRefreshList}
-              isRefreshing={isListRefreshing}
-              label="customers"
-            />
-            {showRoundRobinToggle ? (
-              <button
-                type="button"
-                className={`cl-filter-btn${roundRobinEnabled ? ' is-open' : ''}`}
-                title={roundRobinEnabled ? 'Disable round robin assignment' : 'Enable round robin assignment'}
-                onClick={() => {
-                  setRoundRobinError(null)
-                  setRoundRobinDialogOpen(true)
-                }}
-                disabled={roundRobinQuery.isPending}
-              >
-                â‡„ Round Robin: {roundRobinQuery.isPending ? 'â€¦' : roundRobinEnabled ? 'ON' : 'OFF'}
-              </button>
-            ) : null}
-          </>
+          showRoundRobinToggle ? (
+            <button
+              type="button"
+              className={`cl-filter-btn${roundRobinEnabled ? ' is-open' : ''}`}
+              title={roundRobinEnabled ? 'Disable round robin assignment' : 'Enable round robin assignment'}
+              onClick={() => {
+                setRoundRobinError(null)
+                setRoundRobinDialogOpen(true)
+              }}
+              disabled={roundRobinQuery.isPending}
+            >
+              â‡„ Round Robin: {roundRobinQuery.isPending ? 'â€¦' : roundRobinEnabled ? 'ON' : 'OFF'}
+            </button>
+          ) : undefined
         }
         assignees={assignees}
         selectedAssigneeId={selectedAssigneeId}

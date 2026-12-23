@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react'
 import { motion, type Variants } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshButton } from '../../../../components/ui/RefreshButton'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { getSession } from '../../../../app/auth/session'
 import { useTaskHistory } from '../../hooks/useTaskHistory'
@@ -428,11 +427,6 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                   <Pill tone="neutral" size="sm">
                     {completedCount} completed
                   </Pill>
-                  <RefreshButton
-                    onRefresh={() => historyQuery.refetch()}
-                    isRefreshing={historyQuery.isFetching}
-                    label="task history"
-                  />
                 </>
               }
               hint={selectedUser ? `Filtered for ${selectedUser}` : isHead ? 'All users' : `History for ${userEmail}`}
@@ -650,11 +644,6 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                 <Pill tone="info" size="sm">
                   {totalStatusElements} logs
                 </Pill>
-                <RefreshButton
-                  onRefresh={() => statusHistoryQuery.refetch()}
-                  isRefreshing={statusHistoryQuery.isFetching}
-                  label="status history"
-                />
               </>
             }
             hint="System status audit logs"
