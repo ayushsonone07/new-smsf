@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Bell, CheckCircle2, Circle, RefreshCw, Search } from 'lucide-react'
+import { Bell, CheckCircle2, Circle, ExternalLink, RefreshCw, Search } from 'lucide-react'
 import { fetchNotificationPage } from '../../../api/notifications.api'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { PageLayout } from '../../../components/layout/PageLayout'
@@ -79,29 +79,65 @@ export function NotificationHistoryPage() {
           </div>
         ) : (
           <div className="notification-history__list">
-            {notifications.map((item) => (
-              <article className="notification-history__item" key={item.id}>
-                <span className={`notification-history__icon${item.read ? '' : ' is-unread'}`}>
-                  <Bell size={17} />
-                </span>
-                <div className="notification-history__content">
-                  <div className="notification-history__title-row">
-                    <h3>{item.title || 'Notification'}</h3>
-                    <span className={`notification-history__status${item.read ? '' : ' is-unread'}`}>
-                      {item.read ? <CheckCircle2 size={13} /> : <Circle size={13} />}
-                      {item.read ? 'Read' : 'Unread'}
-                    </span>
+            {notifications.map((item) => {
+              const safeLink = getSafeNotificationLink(item.link)
+              const openLink = () => {
+                if (!safeLink) return
+                window.open(safeLink, '_blank', 'noopener,noreferrer')
+              }
+
+              return (
+                <article
+                  className={`notification-history__item${safeLink ? ' is-clickable' : ''}`}
+                  key={item.id}
+                  role={safeLink ? 'link' : undefined}
+                  tabIndex={safeLink ? 0 : undefined}
+                  onClick={safeLink ? openLink : undefined}
+                  onKeyDown={
+                    safeLink
+                      ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            openLink()
+                          }
+                        }
+                      : undefined
+                  }
+                >
+                  <span className={`notification-history__icon${item.read ? '' : ' is-unread'}`}>
+                    <Bell size={17} />
+                  </span>
+                  <div className="notification-history__content">
+                    <div className="notification-history__title-row">
+                      <h3>{item.title || 'Notification'}</h3>
+                      <span className={`notification-history__status${item.read ? '' : ' is-unread'}`}>
+                        {item.read ? <CheckCircle2 size={13} /> : <Circle size={13} />}
+                        {item.read ? 'Read' : 'Unread'}
+                      </span>
+                    </div>
+                    <p>{item.message}</p>
+                    <div className="notification-history__meta">
+                      <time>{formatDate(item.createdAt)}</time>
+                      <span>{formatLabel(item.kind ?? 'general')}</span>
+                      <span>{formatLabel(item.audience)}</span>
+                      {item.departmentType ? <span>{formatLabel(item.departmentType)}</span> : null}
+                      {safeLink ? (
+                        <a
+                          href={safeLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="notification-history__link"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <ExternalLink size={12} aria-hidden="true" />
+                          Open link
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
-                  <p>{item.message}</p>
-                  <div className="notification-history__meta">
-                    <time>{formatDate(item.createdAt)}</time>
-                    <span>{formatLabel(item.kind ?? 'general')}</span>
-                    <span>{formatLabel(item.audience)}</span>
-                    {item.departmentType ? <span>{formatLabel(item.departmentType)}</span> : null}
-                  </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              )
+            })}
           </div>
         )}
         {(notificationsQuery.data?.totalPage ?? 0) > 1 ? (
@@ -131,4 +167,13 @@ function formatDate(value: string) {
 
 function formatLabel(value: string) {
   return value.replace(/[-_]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+}
+
+function getSafeNotificationLink(link?: string | null): string | null {
+  if (!link) return null
+  const trimmed = link.trim()
+  if (/^https?:\/\//i.test(trimmed) || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
+    return trimmed
+  }
+  return null
 }
