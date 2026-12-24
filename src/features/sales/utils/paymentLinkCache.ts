@@ -83,7 +83,7 @@ export function resolveLeadPaymentLinkState(lead: {
   paymentLinkExpire?: string | null
   isPaymentDone?: boolean | string | null
   paymentStatus?: string | null
-}): { paymentLink: string | null; expiresAt: number | null; isExpired: boolean; isPaid: boolean } {
+}, now: number = Date.now()): { paymentLink: string | null; expiresAt: number | null; isExpired: boolean; isPaid: boolean } {
   if (isLeadPaymentPaid(lead)) {
     clearCachedPaymentLink(lead.leadId)
     return {
@@ -100,7 +100,7 @@ export function resolveLeadPaymentLinkState(lead: {
 
   if (lead.paymentLink) {
     const expiresAt = leadExpireMs ?? cached?.expiresAt ?? null
-    const isExpired = expiresAt !== null ? expiresAt <= Date.now() : false
+    const isExpired = expiresAt !== null ? expiresAt <= now : false
     return { paymentLink: lead.paymentLink, expiresAt, isExpired, isPaid: false }
   }
 
@@ -108,7 +108,7 @@ export function resolveLeadPaymentLinkState(lead: {
     return {
       paymentLink: cached.paymentLink,
       expiresAt: cached.expiresAt,
-      isExpired: cached.expiresAt <= Date.now(),
+      isExpired: cached.expiresAt <= now,
       isPaid: false,
     }
   }
