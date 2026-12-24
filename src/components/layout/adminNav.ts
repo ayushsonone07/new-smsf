@@ -274,9 +274,14 @@ export const NAV_ITEMS: NavItem[] = [
 export const ADMIN_NAV_ITEMS = NAV_ITEMS
 
 export function adminRouteTitle(pathname: string): string {
+  const titlePath =
+    pathname === '/services' ? '/admin/services' :
+    pathname === '/admin/service-flow' ? '/admin/timelines' :
+    pathname
+
   function findChildLabel(children: NavChild[]): string | undefined {
     for (const child of children) {
-      if (child.to === pathname) return child.label
+      if (child.to === titlePath) return child.label
       const nestedLabel = child.children ? findChildLabel(child.children) : undefined
       if (nestedLabel) return nestedLabel
     }

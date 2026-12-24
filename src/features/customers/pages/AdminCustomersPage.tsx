@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, MoreVertical, Pencil } from 'lucide-react'
+import { CalendarClock, MoreVertical, Pencil, Users } from 'lucide-react'
 import {
   getAdminCustomers,
   type AdminCustomer,
 } from '../../../api/admin-customers.api'
-import { PageHeader } from '../../../components/layout/PageHeader'
 import { PageLayout } from '../../../components/layout/PageLayout'
 import { Button } from '../../../components/ui/Button'
 import { Card } from '../../../components/ui/Card'
@@ -228,10 +227,37 @@ export function AdminCustomersPage() {
   })
 
   const result = customersQuery.data
+  const customers = result?.data ?? []
   const modalCustomer = selectedCustomer
     ? toOnboardingCustomer(selectedCustomer)
     : null
   const totalPages = Math.max(1, result?.totalPage ?? 1)
+
+  const pageAnalytics = useMemo(() => {
+    const pageCount = customers.length
+    let completed = 0
+    let moderate = 0
+    let other = 0
+    let familyLinked = 0
+
+    for (const c of customers) {
+      const st = String(c.status ?? '').toUpperCase()
+      if (st === 'COMPLETED' || st === 'ACTIVE' || st === 'ONBOARDED' || st === 'DELIVERED') {
+        completed++
+      } else if (st === 'MODERATE' || st === 'IN_PROGRESS' || st === 'PENDING') {
+        moderate++
+      } else {
+        other++
+      }
+      if (businessFamilyRole(c).kind !== 'single') {
+        familyLinked++
+      }
+    }
+
+    return { pageCount, completed, moderate, other, familyLinked }
+  }, [customers])
+
+  const ringCirc = 2 * Math.PI * 16
   const start = (result?.totalElements ?? 0) === 0 ? 0 : page * size + 1
   const end = Math.min((page + 1) * size, result?.totalElements ?? 0)
   const columns: DataTableColumn<AdminCustomer>[] = [
@@ -283,20 +309,123 @@ export function AdminCustomersPage() {
   return (
     <PageLayout>
       <div className="admin-customers-page">
-        <PageHeader
-          breadcrumb="Administration / Customers"
-          title="Customer Accounts"
-          description="View all customer accounts registered across departments."
-          actions={
-            <Button
-              variant="secondary"
-              onClick={() => void customersQuery.refetch()}
-              disabled={customersQuery.isFetching}
-            >
-              {customersQuery.isFetching ? 'Refreshing…' : '↻ Refresh'}
-            </Button>
-          }
-        />
+        {/* ── Customer Analytics (UI-only summary) ── */}
+        <div key={customersQuery.dataUpdatedAt} className="space-y-2.5">
+          <div className="ac-analytics-grid">
+            <div className="ac-kpi-card" style={{ animationDelay: '0ms' }}>
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-slate-500">Total accounts</div>
+                <div className="text-2xl font-bold text-slate-900 leading-tight mt-0.5">
+                  {(result?.totalElements ?? 0).toLocaleString()}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  Page {page + 1} of {totalPages}
+                </div>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <Users className="h-5 w-5" />
+              </div>
+            </div>
+
+            {[
+              {
+                key: 'completed',
+                label: 'Completed / Active',
+                val: pageAnalytics.completed,
+                color: '#16a34a',
+                track: '#dcfce7',
+                sub: 'on this page',
+              },
+              {
+                key: 'moderate',
+                label: 'Moderate / Pending',
+                val: pageAnalytics.moderate,
+                color: '#d97706',
+                track: '#fef3c7',
+                sub: 'on this page',
+              },
+              {
+                key: 'family',
+                label: 'Linked / Multi-branch',
+                val: pageAnalytics.familyLinked,
+                color: '#4f46e5',
+                track: '#e0e7ff',
+                sub: 'duplicate families',
+              },
+            ].map((item, idx) => {
+              const pct = pageAnalytics.pageCount > 0 ? (item.val / pageAnalytics.pageCount) * 100 : 0
+              const offset = ringCirc * (1 - pct / 100)
+              return (
+                <div key={item.key} className="ac-kpi-card" style={{ animationDelay: `${(idx + 1) * 45}ms` }}>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold text-slate-500">{item.label}</div>
+                    <div className="text-2xl font-bold text-slate-900 leading-tight mt-0.5">{item.val}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {pct.toFixed(0)}% · {item.sub}
+                    </div>
+                  </div>
+                  <svg width="42" height="42" viewBox="0 0 42 42" className="flex-shrink-0">
+                    <circle cx="21" cy="21" r="16" fill="none" stroke={item.track} strokeWidth="4.5" />
+                    <circle
+                      cx="21"
+                      cy="21"
+                      r="16"
+                      fill="none"
+                      stroke={item.color}
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={offset}
+                      className="ac-ring-fg"
+                    />
+                  </svg>
+                </div>
+              )
+            })}
+          </div>
+
+          {pageAnalytics.pageCount > 0 && (
+            <div className="ac-dist-card">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+                <span className="font-bold text-slate-800">Status distribution (current page)</span>
+                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    Completed ({pageAnalytics.completed})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-amber-600" />
+                    Moderate ({pageAnalytics.moderate})
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-slate-400" />
+                    Other ({pageAnalytics.other})
+                  </span>
+                </div>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex gap-[1.5px] ac-bar-grow">
+                {pageAnalytics.completed > 0 && (
+                  <div
+                    className="h-full bg-emerald-600"
+                    style={{ width: `${(pageAnalytics.completed / pageAnalytics.pageCount) * 100}%` }}
+                  />
+                )}
+                {pageAnalytics.moderate > 0 && (
+                  <div
+                    className="h-full bg-amber-500"
+                    style={{ width: `${(pageAnalytics.moderate / pageAnalytics.pageCount) * 100}%` }}
+                  />
+                )}
+                {pageAnalytics.other > 0 && (
+                  <div
+                    className="h-full bg-slate-400"
+                    style={{ width: `${(pageAnalytics.other / pageAnalytics.pageCount) * 100}%` }}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         <Card className="admin-customers-card">
           <div className="admin-customers-card__heading">
@@ -304,17 +433,26 @@ export function AdminCustomersPage() {
               <h2>Customers</h2>
               <p>{result?.totalElements ?? 0} customer accounts</p>
             </div>
-            <label className="admin-customers-search">
-              <Icon name="search" size={18} />
-              <span className="sr-only">Search customers</span>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search name, email, phone or business"
-                autoComplete="off"
-              />
-            </label>
+            <div className="admin-customers-toolbar">
+              <label className="admin-customers-search">
+                <Icon name="search" size={16} />
+                <span className="sr-only">Search customers</span>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search name, email, phone or business"
+                  autoComplete="off"
+                />
+              </label>
+              <Button
+                variant="secondary"
+                onClick={() => void customersQuery.refetch()}
+                disabled={customersQuery.isFetching}
+              >
+                {customersQuery.isFetching ? 'Refreshing…' : '↻ Refresh'}
+              </Button>
+            </div>
           </div>
 
           {customersQuery.isPending ? (

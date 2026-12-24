@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { Button } from '../../../../components/ui/Button'
 import { Pill } from '../../../../components/ui/Pill'
@@ -875,26 +876,44 @@ export function DepartmentUsersPage() {
                 type="button"
                 title="AUTOWEBSION"
                 onClick={() => setAutowebUserTab('active')}
-                className={`h-9 inline-flex items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-all ${autowebUserTab === 'active' ? 'bg-white text-purple-600 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`}
+                className={`relative h-9 inline-flex items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-colors ${autowebUserTab === 'active' ? 'text-purple-600' : 'text-slate-600 hover:bg-white/60'}`}
               >
-                <Building className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span>AUTOWEBSION</span>
-                <span
-                  className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${autowebUserTab === 'active' ? 'bg-purple-100 text-purple-800' : 'bg-slate-200 text-slate-600'}`}
-                >
-                  {autowebTabCountsQuery.data?.autowebCount ?? '…'}
+                {autowebUserTab === 'active' ? (
+                  <motion.span
+                    layoutId="autoweb-user-tab-pill"
+                    className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                ) : null}
+                <span className="relative z-10 inline-flex items-center">
+                  <Building className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
+                  <span>AUTOWEBSION</span>
+                  <span
+                    className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${autowebUserTab === 'active' ? 'bg-purple-100 text-purple-800' : 'bg-slate-200 text-slate-600'}`}
+                  >
+                    {autowebTabCountsQuery.data?.autowebCount ?? '…'}
+                  </span>
                 </span>
               </button>
               <button
                 type="button"
                 title="Ex employees"
                 onClick={() => setAutowebUserTab('exEmployees')}
-                className={`h-9 inline-flex items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-all ${autowebUserTab === 'exEmployees' ? 'bg-white text-rose-600 shadow-sm' : 'text-slate-600 hover:bg-white/60'}`}
+                className={`relative h-9 inline-flex items-center justify-center rounded-lg px-3.5 text-sm font-semibold transition-colors ${autowebUserTab === 'exEmployees' ? 'text-rose-600' : 'text-slate-600 hover:bg-white/60'}`}
               >
-                <UserRoundX className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
-                <span>Ex employees</span>
-                <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${autowebUserTab === 'exEmployees' ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-600'}`}>
-                  {autowebTabCountsQuery.data?.exEmployeeCount ?? '…'}
+                {autowebUserTab === 'exEmployees' ? (
+                  <motion.span
+                    layoutId="autoweb-user-tab-pill"
+                    className="absolute inset-0 rounded-lg bg-white shadow-sm"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                ) : null}
+                <span className="relative z-10 inline-flex items-center">
+                  <UserRoundX className="h-4 w-4 shrink-0 sm:mr-1.5" aria-hidden="true" />
+                  <span>Ex employees</span>
+                  <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-semibold ${autowebUserTab === 'exEmployees' ? 'bg-rose-100 text-rose-700' : 'bg-slate-200 text-slate-600'}`}>
+                    {autowebTabCountsQuery.data?.exEmployeeCount ?? '…'}
+                  </span>
                 </span>
               </button>
             </div>
