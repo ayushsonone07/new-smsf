@@ -345,6 +345,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
       ? (lightSummary.pending ?? 0)
       : (summaryQuery.data?.kpis?.totalPending ?? 0),
     totalDelayed: summaryQuery.data?.kpis?.totalDelayed ?? 0,
+    totalFollowUps: summaryQuery.data?.kpis?.totalFollowUps ?? 0,
     presentUsers: summaryQuery.data?.kpis?.presentUsers ?? 0,
     absentUsers: summaryQuery.data?.kpis?.absentUsers ?? 0,
   }
@@ -462,8 +463,10 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const other = Math.max(0, whole - statusSum)
   const rawLate = summary?.totalDelayed ?? mergedKpis.totalDelayed
   const late = lightSummary ? Math.min(rawLate, whole) : rawLate
+  const followUps = mergedKpis.totalFollowUps
   const donePct = pct(done, whole)
   const latePct = pct(late, whole)
+  const followUpPct = pct(followUps, whole)
   // The summary sometimes sends 0 present and 0 absent while the team list below has people.
   // Then count from the loaded team list, so the tile and the "present / absent" badges agree.
   const summaryTeam = mergedKpis.presentUsers + mergedKpis.absentUsers
@@ -575,6 +578,14 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
             tone="late"
             icon={<Icon name="alert" size={15} />}
             note={<><b>{fmt(late)}</b> customers</>}
+          />
+          <Kpi
+            label="Follow-ups"
+            value={fmt(followUps)}
+            percent={followUpPct}
+            tone="brand"
+            icon={<Icon name="clock" size={15} />}
+            note={<><b>{followUpPct}%</b> active</>}
           />
           <Kpi
             label="Team present"
