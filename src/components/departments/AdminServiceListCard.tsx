@@ -9,6 +9,8 @@ import {
   Play,
   Pause,
   RotateCw,
+  Layers3,
+  CircleCheck,
 } from 'lucide-react'
 import './AdminServiceListCard.css'
 import {
@@ -545,17 +547,65 @@ export function AdminServiceListCard({
         </div>
       )}
 
-      <div className="svc-main-card">
+      <div className={onlyServiceList ? 'svc-main-card admin-service-workspace' : 'svc-main-card'}>
+        {onlyServiceList && <h1 className="sr-only">Service List</h1>}
+
+        {onlyServiceList && !showPlans && (
+          <div className="service-admin-metrics" role="group" aria-label="Filter by service status">
+            <button
+              type="button"
+              className="service-admin-metric"
+              aria-pressed={serviceStatusFilter === 'ALL'}
+              onClick={() => setServiceStatusFilter('ALL')}
+              title="Show all services"
+            >
+              <span className="service-admin-metric-label">All services</span>
+              <strong>{services.length}</strong>
+              <span className="service-admin-metric-icon" aria-hidden="true"><Layers3 /></span>
+            </button>
+            <button
+              type="button"
+              className="service-admin-metric"
+              aria-pressed={serviceStatusFilter === 'ACTIVE'}
+              onClick={() =>
+                setServiceStatusFilter(
+                  serviceStatusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE',
+                )
+              }
+              title="Filter active services"
+            >
+              <span className="service-admin-metric-label">Active</span>
+              <strong>{activeCount}</strong>
+              <span className="service-admin-metric-icon is-positive" aria-hidden="true"><CircleCheck /></span>
+            </button>
+            <button
+              type="button"
+              className="service-admin-metric"
+              aria-pressed={serviceStatusFilter === 'INACTIVE'}
+              onClick={() =>
+                setServiceStatusFilter(
+                  serviceStatusFilter === 'INACTIVE' ? 'ALL' : 'INACTIVE',
+                )
+              }
+              title="Filter inactive services"
+            >
+              <span className="service-admin-metric-label">Inactive</span>
+              <strong>{inactiveCount}</strong>
+              <span className="service-admin-metric-icon is-neutral" aria-hidden="true"><Pause /></span>
+            </button>
+          </div>
+        )}
+
         <div className="svc-toolbar">
-          {/* Left: Service List title + search input */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 320px', minWidth: '260px' }}>
-            <h1 className="svc-page-title">
-              {onlyServiceList
-                ? 'Service List'
-                : showPlans
-                  ? 'Plans Management'
-                  : 'Services Management (Service List)'}
-            </h1>
+          <div
+            className={onlyServiceList ? 'svc-toolbar-left' : undefined}
+            style={onlyServiceList ? undefined : { display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 320px', minWidth: '260px' }}
+          >
+            {!onlyServiceList && (
+              <h1 className="svc-page-title">
+                {showPlans ? 'Plans Management' : 'Services Management (Service List)'}
+              </h1>
+            )}
 
             {(!showPlans || onlyServiceList) && (
               <div className="svc-search-wrapper">
@@ -564,6 +614,7 @@ export function AdminServiceListCard({
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Search services"
                   placeholder="Search services..."
                   className="svc-search-input"
                 />
@@ -573,43 +624,6 @@ export function AdminServiceListCard({
 
           {/* Right Toolbar Controls */}
           <div className="svc-toolbar-right">
-            {onlyServiceList && !showPlans && (
-              <div className="svc-status-pills">
-                <button
-                  type="button"
-                  className={`svc-pill-btn ${serviceStatusFilter === 'ALL' ? 'is-active' : ''}`}
-                  onClick={() => setServiceStatusFilter('ALL')}
-                  title="Show all services"
-                >
-                  All <span className="svc-pill-count">{services.length}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`svc-pill-btn ${serviceStatusFilter === 'ACTIVE' ? 'is-active' : ''}`}
-                  onClick={() =>
-                    setServiceStatusFilter(
-                      serviceStatusFilter === 'ACTIVE' ? 'ALL' : 'ACTIVE',
-                    )
-                  }
-                  title="Filter active services"
-                >
-                  Active <span className="svc-pill-count">{activeCount}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`svc-pill-btn ${serviceStatusFilter === 'INACTIVE' ? 'is-active' : ''}`}
-                  onClick={() =>
-                    setServiceStatusFilter(
-                      serviceStatusFilter === 'INACTIVE' ? 'ALL' : 'INACTIVE',
-                    )
-                  }
-                  title="Filter inactive services"
-                >
-                  Inactive <span className="svc-pill-count">{inactiveCount}</span>
-                </button>
-              </div>
-            )}
-
             {onlyServiceList ? (
               <>
                 <button
@@ -807,6 +821,12 @@ export function AdminServiceListCard({
               </div>
             )}
 
+            {onlyServiceList && !servicesQuery.isLoading && !servicesQuery.isError && (
+              <p className="service-admin-results" aria-live="polite">
+                Showing {filteredServices.length} of {services.length} services
+              </p>
+            )}
+
             {servicesQuery.isLoading ? (
               <div
                 style={{
@@ -830,16 +850,21 @@ export function AdminServiceListCard({
                 Failed to load services: {servicesQuery.error.message}
               </div>
             ) : (
-              <div className="svc-table-container">
+              <div
+                className="svc-table-container"
+                tabIndex={onlyServiceList ? 0 : undefined}
+                role={onlyServiceList ? 'region' : undefined}
+                aria-label={onlyServiceList ? 'Service list' : undefined}
+              >
                 <table className="svc-table">
                   <thead>
                     <tr>
                       <th style={{ width: '48px', textAlign: 'center' }}>#</th>
-                      <th>SERVICE TYPE</th>
-                      <th>DEPARTMENT TYPE</th>
-                      <th>STATUS</th>
-                      <th>CREATED AT</th>
-                      <th style={{ textAlign: 'right', minWidth: '100px' }}>ACTIONS</th>
+                      <th>Service type</th>
+                      <th>Department type</th>
+                      <th>Status</th>
+                      <th>Created at</th>
+                      <th style={{ textAlign: 'right', minWidth: '100px' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -850,7 +875,7 @@ export function AdminServiceListCard({
                           style={{
                             textAlign: 'center',
                             padding: '2.5rem 1rem',
-                            color: '#5f6f84',
+                            color: 'var(--services-muted, #5f6f84)',
                           }}
                         >
                           {search
@@ -867,33 +892,40 @@ export function AdminServiceListCard({
                             transition: 'background-color 0.15s ease',
                           }}
                           onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#fafbff'
+                            e.currentTarget.style.backgroundColor = 'var(--services-tint, #fafbff)'
                           }}
                           onMouseLeave={(e) => {
                             e.currentTarget.style.backgroundColor = 'transparent'
                           }}
                         >
-                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: '#5f6f84', fontWeight: 600 }}>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: 'var(--services-muted, #5f6f84)', fontWeight: 600 }}>
                             {index + 1}
                           </td>
                           <td style={{ padding: '0.85rem 1rem' }}>
-                            <div style={{ fontWeight: 700, color: '#0f1b2d', fontSize: 'max(0.875rem, 11px)', letterSpacing: '-0.01em' }}>
-                              {service.serviceType.replace(/_/g, ' ')}
-                            </div>
-                            <div style={{ marginTop: '2px' }}>
-                              <span
-                                style={{
-                                  fontSize: 'max(0.6875rem, 11px)',
-                                  color: '#5f6f84',
-                                  background: '#eff3f8',
-                                  padding: '1px 6px',
-                                  borderRadius: '4px',
-                                  fontFamily: 'var(--font-mono)',
-                                  fontWeight: 500,
-                                }}
-                              >
-                                {service.serviceType}
-                              </span>
+                            <div className={onlyServiceList ? 'service-admin-identity' : undefined}>
+                              {onlyServiceList && (
+                                <span className="service-admin-metric-icon" aria-hidden="true"><Layers3 /></span>
+                              )}
+                              <div>
+                                <div style={{ fontWeight: 700, color: 'var(--services-ink, #0f1b2d)', fontSize: 'max(0.875rem, 11px)', letterSpacing: '-0.01em' }}>
+                                  {service.serviceType.replace(/_/g, ' ')}
+                                </div>
+                                <div style={{ marginTop: '2px' }}>
+                                  <span
+                                    style={{
+                                      fontSize: 'max(0.6875rem, 11px)',
+                                      color: 'var(--services-muted, #5f6f84)',
+                                      background: 'var(--services-tint, #eff3f8)',
+                                      padding: '1px 6px',
+                                      borderRadius: '4px',
+                                      fontFamily: 'var(--font-mono)',
+                                      fontWeight: 500,
+                                    }}
+                                  >
+                                    {service.serviceType}
+                                  </span>
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td style={{ padding: '0.85rem 1rem' }}>
@@ -902,8 +934,8 @@ export function AdminServiceListCard({
                                 display: 'inline-block',
                                 padding: '0.25rem 0.65rem',
                                 borderRadius: '6px',
-                                background: '#f5f8fc',
-                                color: '#3d4b5f',
+                                background: 'var(--services-tint, #f5f8fc)',
+                                color: 'var(--services-ink, #3d4b5f)',
                                 border: '1px solid #e3e9f2',
                                 fontSize: 'max(0.75rem, 11px)',
                                 fontWeight: 600,
@@ -940,7 +972,7 @@ export function AdminServiceListCard({
                               {service.isServiceActive ? 'Active' : 'Inactive'}
                             </span>
                           </td>
-                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: '#4a5a6f' }}>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: 'var(--services-muted, #4a5a6f)' }}>
                             {service.createdAt
                               ? new Date(service.createdAt).toLocaleDateString()
                               : '—'}
@@ -995,23 +1027,23 @@ export function AdminServiceListCard({
                                   height: '32px',
                                   borderRadius: '8px',
                                   border: '1px solid #e3e9f2',
-                                  backgroundColor: '#ffffff',
-                                  color: '#4a5a6f',
+                                  backgroundColor: 'var(--services-surface, #ffffff)',
+                                  color: 'var(--services-muted, #4a5a6f)',
                                   cursor: 'pointer',
                                   boxShadow: '0 1px 2px rgba(15, 27, 45, 0.04)',
                                   transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
                                 }}
                                 onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor = '#eef2ff'
+                                  e.currentTarget.style.backgroundColor = 'var(--services-accent-soft, #eef2ff)'
                                   e.currentTarget.style.borderColor = '#c7d2fe'
-                                  e.currentTarget.style.color = '#4f46e5'
+                                  e.currentTarget.style.color = 'var(--services-accent-text, #4f46e5)'
                                   e.currentTarget.style.transform = 'translateY(-1px)'
                                   e.currentTarget.style.boxShadow = '0 2px 5px rgba(79, 70, 229, 0.12)'
                                 }}
                                 onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor = '#ffffff'
+                                  e.currentTarget.style.backgroundColor = 'var(--services-surface, #ffffff)'
                                   e.currentTarget.style.borderColor = '#e3e9f2'
-                                  e.currentTarget.style.color = '#4a5a6f'
+                                  e.currentTarget.style.color = 'var(--services-muted, #4a5a6f)'
                                   e.currentTarget.style.transform = 'translateY(0)'
                                   e.currentTarget.style.boxShadow = '0 1px 2px rgba(15, 27, 45, 0.04)'
                                 }}
@@ -1033,8 +1065,8 @@ export function AdminServiceListCard({
                                   height: '32px',
                                   borderRadius: '8px',
                                   border: '1px solid #e3e9f2',
-                                  backgroundColor: '#ffffff',
-                                  color: '#5f6f84',
+                                  backgroundColor: 'var(--services-surface, #ffffff)',
+                                  color: 'var(--services-muted, #5f6f84)',
                                   cursor: deletingId === service.id ? 'not-allowed' : 'pointer',
                                   opacity: deletingId === service.id ? 0.5 : 1,
                                   boxShadow: '0 1px 2px rgba(15, 27, 45, 0.04)',
@@ -1042,17 +1074,17 @@ export function AdminServiceListCard({
                                 }}
                                 onMouseEnter={(e) => {
                                   if (deletingId === service.id) return
-                                  e.currentTarget.style.backgroundColor = '#eef0fd'
+                                  e.currentTarget.style.backgroundColor = 'var(--services-accent-soft, #eef0fd)'
                                   e.currentTarget.style.borderColor = '#c7cbf6'
-                                  e.currentTarget.style.color = '#4338ca'
+                                  e.currentTarget.style.color = 'var(--services-accent-text, #4338ca)'
                                   e.currentTarget.style.transform = 'translateY(-1px)'
                                   e.currentTarget.style.boxShadow = '0 2px 5px rgba(67, 56, 202, 0.12)'
                                 }}
                                 onMouseLeave={(e) => {
                                   if (deletingId === service.id) return
-                                  e.currentTarget.style.backgroundColor = '#ffffff'
+                                  e.currentTarget.style.backgroundColor = 'var(--services-surface, #ffffff)'
                                   e.currentTarget.style.borderColor = '#e3e9f2'
-                                  e.currentTarget.style.color = '#5f6f84'
+                                  e.currentTarget.style.color = 'var(--services-muted, #5f6f84)'
                                   e.currentTarget.style.transform = 'translateY(0)'
                                   e.currentTarget.style.boxShadow = '0 1px 2px rgba(15, 27, 45, 0.04)'
                                 }}

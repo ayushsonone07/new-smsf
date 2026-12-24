@@ -3,10 +3,10 @@ import { AdminServiceListCard } from '../../../components/departments/AdminServi
 import { AddAdminServiceModal } from '../../../components/departments/AddAdminServiceModal'
 import { PageLayout } from '../../../components/layout/PageLayout'
 import './ServicesListPage.css'
+import './admin-service-workspace.css'
 
 /** Services & SOP → Service List page. */
 export function ServicesListPage() {
-  const navigate = useNavigate()
   return (
     <PageLayout>
       <AdminServiceListCard onlyServiceList={true} />

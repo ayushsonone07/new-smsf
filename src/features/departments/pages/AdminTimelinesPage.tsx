@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   RotateCw,
-  Bell,
   Search,
   Plus,
   Clock,
+  Layers3,
+  ListChecks,
+  Timer,
 } from 'lucide-react'
 import {
   fetchAdminServiceFlows,
   updateAdminServiceTimeline,
   getAdminServices,
   fetchPendingTimelineRequests,
-  type AdminServiceFlowItem,
 } from '../../../api/admin-services.api'
 import { PageLayout } from '../../../components/layout/PageLayout'
 import { LoadingState } from '../../../components/ui/LoadingState'
@@ -22,6 +22,7 @@ import { AddAdminServiceModal } from '../../../components/departments/AddAdminSe
 import { FlowBuilderModal } from '../head/components/FlowBuilderModal'
 import type { ServiceFlowItem } from '../../../api/service-flow.api'
 import './AdminTimelinesPage.css'
+import './admin-service-workspace.css'
 
 function formatDeptName(deptType: string): string {
   if (!deptType) return 'General'
@@ -35,7 +36,6 @@ function formatDeptName(deptType: string): string {
 }
 
 export function AdminTimelinesPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [deptFilter, setDeptFilter] = useState('ALL')
@@ -141,12 +141,31 @@ export function AdminTimelinesPage() {
   return (
     <PageLayout>
       <div className="sop-page-container">
-        {/* Main White Card */}
-        <div className="sop-main-card">
-          {/* Top Sticky Toolbar */}
+        <div className="sop-main-card admin-service-workspace">
+          <h1 className="sr-only">SOP &amp; timeline</h1>
+
+          {!flowsQuery.isError && (
+            <div className="service-admin-metrics" role="group" aria-label="Summary of matching services">
+              <div className="service-admin-metric">
+                <span className="service-admin-metric-label">Services shown</span>
+                <strong>{flowsQuery.isLoading ? '—' : flowsList.length}</strong>
+                <span className="service-admin-metric-icon" aria-hidden="true"><Layers3 /></span>
+              </div>
+              <div className="service-admin-metric">
+                <span className="service-admin-metric-label">SOP configured</span>
+                <strong>{flowsQuery.isLoading ? '—' : flowsList.filter((flow) => Object.keys(flow.serviceFlow ?? {}).length > 0).length}</strong>
+                <span className="service-admin-metric-icon is-positive" aria-hidden="true"><ListChecks /></span>
+              </div>
+              <div className="service-admin-metric">
+                <span className="service-admin-metric-label">Timelines set</span>
+                <strong>{flowsQuery.isLoading ? '—' : flowsList.filter((flow) => (flow.serviceTimeline?.timeline?.time ?? 0) > 0).length}</strong>
+                <span className="service-admin-metric-icon is-neutral" aria-hidden="true"><Timer /></span>
+              </div>
+            </div>
+          )}
+
           <div className="sop-toolbar">
             <div className="sop-toolbar-left">
-              <h1 className="sop-page-title">SOP &amp; timeline</h1>
 
               {/* Search Input */}
               <div className="sop-search-wrap">
@@ -155,6 +174,7 @@ export function AdminTimelinesPage() {
                   type="text"
                   value={serviceSearch}
                   onChange={(e) => setServiceSearch(e.target.value)}
+                  aria-label="Search services"
                   placeholder="Search services..."
                   className="sop-search-input"
                 />
@@ -180,6 +200,7 @@ export function AdminTimelinesPage() {
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
                 className="sop-dept-select"
+                aria-label="Filter by department"
                 title="Filter by department"
               >
                 <option value="ALL">All departments</option>
@@ -212,24 +233,19 @@ export function AdminTimelinesPage() {
                 disabled={isRefreshing}
               >
                 <RotateCw
-                  style={{ width: '15px', height: '15px', color: '#4a5a6f' }}
+                  style={{ width: '15px', height: '15px' }}
                   className={isRefreshing ? 'animate-spin' : ''}
                 />
               </button>
             </div>
           </div>
 
-          {/* Pale Yellow Authority Banner */}
-          <div className="sop-authority-banner">
-            <span>⚡</span>
-            <span>
-              <strong>Super Admin authority:</strong> timelines you set here are approved immediately — no second approval needed.
-            </span>
-          </div>
-
           {/* Toast Feedback */}
           {feedback && (
-            <div className={`sop-feedback-alert ${feedback.type === 'ok' ? 'is-ok' : 'is-err'}`}>
+            <div
+              className={`sop-feedback-alert ${feedback.type === 'ok' ? 'is-ok' : 'is-err'}`}
+              role={feedback.type === 'ok' ? 'status' : 'alert'}
+            >
               <span>{feedback.type === 'ok' ? '✓' : '✕'}</span>
               <span>{feedback.msg}</span>
             </div>
@@ -250,16 +266,19 @@ export function AdminTimelinesPage() {
               className={`sop-table-wrap transition-opacity duration-200 ${
                 isRefreshing ? 'pointer-events-none opacity-60' : ''
               }`}
+              tabIndex={0}
+              role="region"
+              aria-label="Service SOPs and timelines"
               aria-busy={isRefreshing}
             >
               <table className="sop-table">
                 <thead>
                   <tr>
-                    <th className="sop-th-service">SERVICE</th>
-                    <th className="sop-th-dept">DEPARTMENT</th>
-                    <th className="sop-th-statuses">SOP STATUSES</th>
-                    <th className="sop-th-tat">CURRENT TAT</th>
-                    <th className="sop-th-settat">SET TAT (DAYS)</th>
+                    <th className="sop-th-service">Service</th>
+                    <th className="sop-th-dept">Department</th>
+                    <th className="sop-th-statuses">SOP statuses</th>
+                    <th className="sop-th-tat">Current TAT</th>
+                    <th className="sop-th-settat">Set TAT (days)</th>
                     <th className="sop-th-action" aria-label="Actions" />
                   </tr>
                 </thead>
@@ -367,6 +386,7 @@ export function AdminTimelinesPage() {
                               }))
                             }}
                             className="sop-days-input"
+                            aria-label={`Timeline in days for ${flow.departmentServiceName}`}
                           />
                         </td>
 
