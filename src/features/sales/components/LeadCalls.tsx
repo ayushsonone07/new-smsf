@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play } from 'lucide-react'
 import { getLeadCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import type { MyLead } from '../../../api/my-leads.api'
-import { CallCheck, CallScore } from '../../departments/pages/airtel/CallCheck'
+import { CallCheck, CallScore, isWaiting } from '../../departments/pages/airtel/CallCheck'
 import { Badge } from '../pipeline/parts'
 import { formatDue, leadCall, leadTitle } from '../utils/myLeads'
 import './Proposal.css'
@@ -82,7 +82,8 @@ export function LeadCalls({ leadId, contact }: { leadId: string; contact: string
                 <span className={`calls-way${missed ? ' is-missed' : ''}`}><Way size={15} aria-hidden="true" /> {incoming ? 'Inbound' : 'Outbound'}</span>
                 <Badge tone={tone}>{result}</Badge>
                 {talked && <span>{talked}</span>}
-                {call.analysisStatus === 'DONE' && <CallScore call={call} />}
+                {call.analysisStatus === 'DONE' || isWaiting(call.analysisStatus) ? <CallScore call={call} />
+                  : result === 'Connected' && call.hasRecording && <span className="calls-none">No score yet</span>}
                 <span className="calls-end">
                   {call.hasRecording && call.recordingUrl && (
                     <a href={call.recordingUrl} target="_blank" rel="noreferrer" className="lt-link"><Play size={14} /> Recording</a>

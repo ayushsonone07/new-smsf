@@ -52,15 +52,17 @@ export async function fetchDeliveryServices(customerId: string, token: string): 
   return data
 }
 
-export const markServiceDelivered = (
+/** The customer's answer: COMPLETED confirms the delivery, IN_PROGRESS sends it back to the team. */
+export const replyToDelivery = (
   customerId: string,
   departmentType: string,
   subServiceName: string,
+  newStatus: 'COMPLETED' | 'IN_PROGRESS',
   token: string,
 ) =>
   call(
     `/api/auth/${customerId}/${encodeURIComponent(departmentType)}/sub-service/update`,
-    { method: 'PUT', body: JSON.stringify({ subServiceName, newStatus: 'COMPLETED' }) },
+    { method: 'PUT', body: JSON.stringify({ subServiceName, newStatus }) },
     token,
   )
 

@@ -48,6 +48,7 @@ it('lists every call both ways and names a missed one', async () => {
       { id: 2, callerNumber: '919000000001', destinationNumber: '9000077999', overallCallStatus: 'Missed', callTimestamp: '2026-12-19T10:00:00' },
       { id: 3, callerNumber: '9000077999', destinationNumber: '9000000001', overallCallStatus: 'Missed', callTimestamp: '2026-12-18T10:00:00' },
       { id: 4, callerNumber: '09000000001', overallCallStatus: 'Answered', conversationDurationMs: 5000, callTimestamp: '2026-12-17T10:00:00' },
+      { id: 5, callerNumber: '9000077999', destinationNumber: '9000000001', overallCallStatus: 'Answered', conversationDurationMs: 14000, callTimestamp: '2026-12-16T10:00:00', hasRecording: true, recordingUrl: '/r5' },
     ],
     totalElements: 13,
   } as never)
@@ -58,9 +59,10 @@ it('lists every call both ways and names a missed one', async () => {
     expect.stringMatching(/Inbound.*Missed call/),
     expect.stringMatching(/Outbound.*Not answered/),
     expect.stringMatching(/Inbound.*Connected.*5 s/),
+    expect.stringMatching(/Outbound.*Connected.*14 s.*No score yet.*Report/),
   ])
   expect(within(rows[1]).queryByRole('button')).toBeNull()
   expect(getLeadCalls).toHaveBeenCalledWith('l1', 10)
-  fireEvent.click(screen.getByRole('button', { name: /Show more \(9 older\)/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Show more \(8 older\)/ }))
   expect(getLeadCalls).toHaveBeenCalledWith('l1', 20)
 })
