@@ -8,7 +8,6 @@ import {
   Layers3,
   ListChecks,
   Timer,
-  Zap,
 } from 'lucide-react'
 import {
   fetchAdminServiceFlows,
@@ -239,13 +238,6 @@ export function AdminTimelinesPage() {
                 />
               </button>
             </div>
-          </div>
-
-          <div className="sop-authority-banner">
-            <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>
-              <strong>Super Admin authority:</strong> timelines you set here are approved immediately — no second approval needed.
-            </span>
           </div>
 
           {/* Toast Feedback */}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Info } from 'lucide-react'
 import { formatApiDate, formatIfDate } from '../../../utils/displayDate'
 import { outcomeLabel } from '../../../features/departments/pages/airtel/CallCheck'
 import { createPortal } from 'react-dom'
@@ -2127,6 +2127,7 @@ export function CustomersListModal({
                   <RemarkGroup
                     title="Internal Remarks"
                     badge="Team only"
+                    infoText="Internal Remarks: Visible only within your department team; not visible to other departments or the client."
                     emptyMessage="No internal remarks recorded."
                     entries={internalRemarkEntries}
                     fallback={
@@ -2194,6 +2195,8 @@ export function CustomersListModal({
                   ) : (
                     <RemarkGroup
                       title="Client Remarks"
+                      subtitleBadge="Global Remark"
+                      infoText="Global Remark: Visible across all departments internally, and not visible on the client side."
                       pageSize={4}
                       badge="Customer replies"
                       emptyMessage="No client remarks recorded."
@@ -2834,11 +2837,37 @@ export function CustomersListModal({
                           </button>
                         )}
                       </div>
-                      <p className="cl-drawer__deliverable-status">
-                        {service.row
-                          ? getDeliverySummary(service.row)
-                          : 'No service status is available because the customer is not onboarded. Please contact the Onboarding Department..'}
-                      </p>
+                      {(() => {
+                        if (service.row) {
+                          return (
+                            <p className="cl-drawer__deliverable-status">
+                              {getDeliverySummary(service.row)}
+                            </p>
+                          )
+                        }
+                        const rawOnboardingStatus =
+                          (profile as any)?.onboardingStatus ??
+                          (current?.rawCustomer as any)?.onboardingStatus ??
+                          (current as any)?.onboardingStatus ??
+                          current?.status
+                        const onboardingServiceDone = services.some(
+                          (s) =>
+                            (s.serviceType?.toUpperCase().includes('ONBOARDING') ||
+                              s.name.toLowerCase().includes('onboarding')) &&
+                            s.status === 'completed'
+                        )
+                        const isOnboardingCompleted =
+                          toOnboardingStatus(String(rawOnboardingStatus || '')) === 'completed' ||
+                          onboardingServiceDone
+                        if (!isSuperAdmin && !isOnboardingCompleted) {
+                          return (
+                            <p className="cl-drawer__deliverable-status">
+                              No service status is available because the customer is not onboarded. Please contact the Onboarding Department.
+                            </p>
+                          )
+                        }
+                        return null
+                      })()}
                       {service.row && (
                         <details className="cl-drawer__deliverable-details">
                           <summary>View service details</summary>
@@ -4214,21 +4243,17 @@ function FormRow({ label, value }: { label: string; value?: string }) {
 
 function RemarkGroup({
   title,
+  subtitleBadge,
+  infoText,
   emptyMessage,
   entries,
   fallback,
   internal = false,
   badge,
-  editable = false,
-  editingRemark,
-  editingRemarkText = '',
-  onEdit,
-  onEditTextChange,
-  onCancelEdit,
-  onSaveEdit,
-  isSavingRemark = false,
 }: {
   title: string
+  subtitleBadge?: string
+  infoText?: string
   emptyMessage: string
   entries: { category: string; remark: CustomerRemark }[]
   fallback?: string
@@ -4244,12 +4269,39 @@ function RemarkGroup({
   isSavingRemark?: boolean
   pageSize?: number
 }) {
+  const [showInfo, setShowInfo] = useState(false)
+
   return (
     <section className="cl-drawer__remark-group">
       <div className="cl-drawer__card-head">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <h3>{title}</h3>
           <span className="cl-drawer__remark-count-badge">({entries.length})</span>
+          {subtitleBadge && (
+            <span className="cl-remark-global-pill">{subtitleBadge}</span>
+          )}
+          {infoText && (
+            <span
+              className="cl-remark-info-wrap"
+              onMouseEnter={() => setShowInfo(true)}
+              onMouseLeave={() => setShowInfo(false)}
+            >
+              <button
+                type="button"
+                className="cl-remark-info-btn"
+                aria-label={`${title} info`}
+                aria-expanded={showInfo}
+                onClick={() => setShowInfo((prev) => !prev)}
+              >
+                <Info size={13} strokeWidth={2.2} />
+              </button>
+              {showInfo && (
+                <div className="cl-remark-info-popover" role="tooltip">
+                  {infoText}
+                </div>
+              )}
+            </span>
+          )}
         </div>
         {badge ? (
           <span className="cl-drawer__card-meta">{badge}</span>
