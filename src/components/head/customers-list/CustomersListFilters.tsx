@@ -47,6 +47,8 @@ export interface CustomersListFiltersProps {
   assignees?: AssigneeOption[]
   selectedAssigneeId?: string | null | 'all'
   onAssigneeChange?: (id: string | null | 'all') => void
+  followUpFilter?: 0 | 1 | 2
+  onFollowUpChange?: (value: 0 | 1 | 2) => void
   onReset?: () => void
   onRefresh?: () => void
   /** Extra action buttons rendered after "Date filters" (e.g. round-robin toggle). */
@@ -660,6 +662,8 @@ export function CustomersListFilters({
   assignees = [],
   selectedAssigneeId = 'all',
   onAssigneeChange,
+  followUpFilter = 0,
+  onFollowUpChange,
 }: CustomersListFiltersProps) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [localCompleted, setLocalCompleted] = useState({ from: '', to: '' })
@@ -680,10 +684,12 @@ export function CustomersListFilters({
   }
 
   const isFilteredAssignee = Boolean(selectedAssigneeId && selectedAssigneeId !== 'all')
+  const isFilteredFollowUp = followUpFilter === 1 || followUpFilter === 2
   const activeFilterCount =
     (dateFrom || dateTo ? 1 : 0) +
     (doneFrom || doneTo ? 1 : 0) +
-    (isFilteredAssignee ? 1 : 0)
+    (isFilteredAssignee ? 1 : 0) +
+    (isFilteredFollowUp ? 1 : 0)
 
   return (
     <motion.div
@@ -809,6 +815,43 @@ export function CustomersListFilters({
                 selectedAssigneeId={selectedAssigneeId}
                 onChange={onAssigneeChange}
               />
+            </div>
+          )}
+
+          {onFollowUpChange && (
+            <div className="cl-range">
+              <div className="cl-range__head">
+                <span className="cl-range__title">Follow-up status</span>
+                {isFilteredFollowUp && (
+                  <button
+                    type="button"
+                    className="cl-range__reset"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      onFollowUpChange(0)
+                    }}
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className="cl-tabs" role="group" aria-label="Filter by follow-up status">
+                {[
+                  { value: 0 as const, label: 'All' },
+                  { value: 1 as const, label: 'Follow-up' },
+                  { value: 2 as const, label: 'No follow-up' },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`cl-tab${followUpFilter === opt.value ? ' is-active' : ''}`}
+                    onClick={() => onFollowUpChange(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
