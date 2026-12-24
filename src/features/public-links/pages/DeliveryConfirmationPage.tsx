@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Button } from '../../../components/ui/Button'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { Pill, type PillTone } from '../../../components/ui/Pill'
-import { fetchDeliveryServices, isLinkExpired, markServiceDelivered } from '../../../api/public-links.api'
+import { fetchDeliveryServices, isLinkExpired, replyToDelivery } from '../../../api/public-links.api'
 import { readDeliveryLink, type DeliveryLink } from '../linkData'
 import { LinkDetails, LinkNotice, PublicLinkPage } from '../PublicLinkPage'
 
@@ -14,6 +14,9 @@ const STATUS: Record<string, { label: string; tone: PillTone }> = {
   PENDING_CUSTOMER_ACK: { label: 'Waiting for your reply', tone: 'warning' },
   CANCELLED: { label: 'Cancelled', tone: 'neutral' },
 }
+
+/** The work has started, so the customer can answer. The server has the same rule. */
+const canAnswer = (status: string) => status === 'IN_PROGRESS' || status === 'PENDING_CUSTOMER_ACK'
 
 const EXPIRED = 'This link has expired. Please ask your MBG Card contact to send a new one.'
 
@@ -48,6 +51,9 @@ function DeliveryServicesCard({ link }: { link: DeliveryLink }) {
   })
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  // For the server a rejected service is simply in progress again, so this visit remembers the answer.
+  const [rejected, setRejected] = useState<string[]>([])
+  const [rejecting, setRejecting] = useState('')
 
   if (isPending) return <LoadingState message="Loading your services..." />
   if (error && !data) {
@@ -61,9 +67,21 @@ function DeliveryServicesCard({ link }: { link: DeliveryLink }) {
 
   const services = (data.departments?.find(({ department }) => department === departmentType)?.subServices ?? [])
     .map(({ name, status }) => ({ name, status: (status ?? '').toUpperCase() }))
-  const open = services.filter(({ status }) => status !== 'COMPLETED' && status !== 'CANCELLED')
-  const ready = open.every(({ status }) => status === 'IN_PROGRESS')
+  const open = services.filter(({ name, status }) => status !== 'COMPLETED' && status !== 'CANCELLED' && !rejected.includes(name))
+  const ready = open.every(({ status }) => canAnswer(status))
   const delivered = open.length === 0 && services.some(({ status }) => status === 'COMPLETED')
+
+  const reject = async (name: string) => {
+    setRejecting(name)
+    setSaveError('')
+    try {
+      await replyToDelivery(customerId, departmentType, name, 'IN_PROGRESS', token)
+      setRejected((names) => [...names, name])
+    } catch (reason) {
+      setSaveError(isLinkExpired(reason) ? EXPIRED : 'Your answer could not be saved. Please try again, or tell your MBG Card contact.')
+    }
+    setRejecting('')
+  }
 
   const confirm = async () => {
     setSaving(true)
@@ -72,7 +90,7 @@ function DeliveryServicesCard({ link }: { link: DeliveryLink }) {
     let failure: unknown
     for (const { name } of open) {
       try {
-        await markServiceDelivered(customerId, departmentType, name, token)
+        await replyToDelivery(customerId, departmentType, name, 'COMPLETED', token)
         saved += 1
       } catch (reason) {
         failure = reason
@@ -106,22 +124,34 @@ function DeliveryServicesCard({ link }: { link: DeliveryLink }) {
           {services.map(({ name, status }, index) => (
             <li key={`${name}-${index}`} className="flex items-center justify-between gap-3 px-3 py-2">
               <span className="min-w-0 break-words text-slate-900">{name}</span>
-              <Pill size="sm" tone={STATUS[status]?.tone}>{STATUS[status]?.label ?? (status || 'Unknown')}</Pill>
+              {rejected.includes(name) ? <Pill size="sm" tone="danger">Rejected</Pill> : (
+                <span className="flex shrink-0 items-center gap-2">
+                  <Pill size="sm" tone={STATUS[status]?.tone}>{STATUS[status]?.label ?? (status || 'Unknown')}</Pill>
+                  {canAnswer(status) && (
+                    <Button size="sm" variant="secondary" aria-label={`Reject ${name}`} loading={rejecting === name} disabled={saving || Boolean(rejecting)} onClick={() => void reject(name)}>
+                      Reject
+                    </Button>
+                  )}
+                </span>
+              )}
             </li>
           ))}
         </ul>
       )}
       {saveError && <LinkNotice tone="error">{saveError}</LinkNotice>}
-      {delivered ? (
+      {rejected.length > 0 && (
+        <LinkNotice tone="success">Your answer is saved. The MBG Card team can see which services you rejected.</LinkNotice>
+      )}
+      {delivered && rejected.length === 0 ? (
         <LinkNotice tone="success">Thank you. All services are confirmed as delivered. You can close this page.</LinkNotice>
       ) : open.length > 0 && (
         <>
-          <Button size="lg" fullWidth className="justify-center" disabled={!ready} loading={saving} onClick={() => void confirm()}>
-            Confirm all as delivered
+          <Button size="lg" fullWidth className="justify-center" disabled={!ready || Boolean(rejecting)} loading={saving} onClick={() => void confirm()}>
+            {rejected.length > 0 ? 'Confirm the others as delivered' : 'Confirm all as delivered'}
           </Button>
           {!ready && (
             <p className="text-xs text-slate-500 text-center">
-              Some services have not started yet. You can confirm when all of them are in progress.
+              Some services have not started yet. You can confirm when all of them have started.
             </p>
           )}
         </>
