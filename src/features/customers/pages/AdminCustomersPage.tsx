@@ -227,7 +227,7 @@ export function AdminCustomersPage() {
   })
 
   const result = customersQuery.data
-  const customers = result?.content ?? []
+  const customers = result?.data ?? []
   const modalCustomer = selectedCustomer
     ? toOnboardingCustomer(selectedCustomer)
     : null
@@ -249,7 +249,7 @@ export function AdminCustomersPage() {
       } else {
         other++
       }
-      if (businessFamilyRole(c, customers).kind !== 'single') {
+      if (businessFamilyRole(c).kind !== 'single') {
         familyLinked++
       }
     }

@@ -195,6 +195,7 @@ export async function getOnboardingCustomers(params: {
   completionEndDate?: string
   status?: string
   filteredUser?: string
+  isFollowUp?: number
 } = {}): Promise<OnboardedCustomersPageResponse> {
   const search = new URLSearchParams()
   if (params.page !== undefined) search.set('page', String(params.page))
@@ -218,6 +219,7 @@ export async function getOnboardingCustomers(params: {
   }
   if (params.status) search.set('status', params.status)
   if (params.filteredUser) search.set('filteredUser', params.filteredUser)
+  if (params.isFollowUp === 1 || params.isFollowUp === 2) search.set('isFollowUp', String(params.isFollowUp))
 
   const session = getSession()
   const username = session?.user?.email || session?.user?.username || ''
@@ -471,6 +473,7 @@ export async function getDepartmentCustomerRows(params: {
   userFilter?: string
   startDate?: string
   endDate?: string
+  isFollowUp?: number
   compatible?: boolean
 } = {}): Promise<DepartmentCustomerRowsPageResponse> {
   const search = new URLSearchParams()
@@ -482,6 +485,7 @@ export async function getDepartmentCustomerRows(params: {
   if (params.userFilter && params.userFilter !== 'all') search.set('userFilter', params.userFilter)
   if (params.startDate) search.set('startDate', params.startDate)
   if (params.endDate) search.set('endDate', params.endDate)
+  if (params.isFollowUp === 1 || params.isFollowUp === 2) search.set('isFollowUp', String(params.isFollowUp))
 
   const res = await authedApiRequest<any>(
     `/api/auth/department/customer/rows?${search.toString()}`,
@@ -549,6 +553,7 @@ export async function getCustomerList(params: {
   userFilter?: string
   startDate?: string
   endDate?: string
+  isFollowUp?: number
 } = {}): Promise<DepartmentCustomerRowsPageResponse> {
   const search = new URLSearchParams()
   search.set('page', String(params.page ?? 0))
@@ -558,6 +563,7 @@ export async function getCustomerList(params: {
   if (params.userFilter && params.userFilter !== 'all') search.set('userFilter', params.userFilter)
   if (params.startDate) search.set('startDate', params.startDate)
   if (params.endDate) search.set('endDate', params.endDate)
+  if (params.isFollowUp === 1 || params.isFollowUp === 2) search.set('isFollowUp', String(params.isFollowUp))
 
   const res = await authedApiRequest<{
     data?: DepartmentCustomerRowItem[]
