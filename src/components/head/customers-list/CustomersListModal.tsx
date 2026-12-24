@@ -2837,7 +2837,7 @@ export function CustomersListModal({
                       <p className="cl-drawer__deliverable-status">
                         {service.row
                           ? getDeliverySummary(service.row)
-                          : 'No service status returned by backend.'}
+                          : 'No service status is available because the customer is not onboarded. Please contact the Onboarding Department..'}
                       </p>
                       {service.row && (
                         <details className="cl-drawer__deliverable-details">
