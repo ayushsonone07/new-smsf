@@ -258,9 +258,14 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const isAutowebsionScope = AUTOWEBSION_HEAD_TABS.some(
     (tab) => tab.key === currentDepartment,
   )
-  const completedCountQuery = useQuery({
+  // For the Autowebsion merged tab, omit departmentType so counts match Customer List's "All Services".
+  // For Automation and Website tabs, pass the specific departmentType so each is counted separately.
+  const lightDepartmentType =
+    currentDepartment === 'AUTOWEBSION_DEPARTMENT' ? undefined : currentDepartment
+
+  const lightCountsQuery = useQuery({
     queryKey: [
-      'autowebisionDashboardCompletedCount',
+      'autowebisionDashboardCounts',
       currentDepartment,
       range.startDate,
       range.endDate,
@@ -269,9 +274,8 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     queryFn: () =>
       fetchLightAutowebisionCustomers({
         page: 0,
-        size: 10,
-        status: 'COMPLETED',
-        departmentType: currentDepartment,
+        size: 1,
+        departmentType: lightDepartmentType,
         startDate: range.allTime ? undefined : range.startDate,
         endDate: range.allTime ? undefined : range.endDate,
       }),
@@ -308,7 +312,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   function handleRefresh() {
     setAnimKey((k) => k + 1)
     summaryQuery.refetch()
-    if (isAutowebsionScope) completedCountQuery.refetch()
+    if (isAutowebsionScope) lightCountsQuery.refetch()
     infiniteMembersQuery.refetch()
     refetchPermissions()
   }
@@ -324,15 +328,22 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
     infiniteMembersQuery.isFetching && !infiniteMembersQuery.isFetchingNextPage
   const membersRefreshClass = membersRefreshing ? 'hd-busy' : 'hd-idle'
 
-  // All dashboard totals and chart data come from the shared summary endpoint.
+  // For Autowebsion / Automation / Website, align KPI counts with Customer List's /customers/light summary.
+  const lightSummary = isAutowebsionScope ? lightCountsQuery.data?.summary : undefined
   const mergedKpis = {
-    totalCustomers: summaryQuery.data?.kpis?.totalCustomers ?? 0,
+    totalCustomers: lightSummary
+      ? (lightCountsQuery.data?.totalElements ?? lightSummary.total ?? 0)
+      : (summaryQuery.data?.kpis?.totalCustomers ?? 0),
     totalOnboarded: summaryQuery.data?.kpis?.totalOnboarded ?? 0,
-    totalCompleted: isAutowebsionScope
-      ? (completedCountQuery.data?.totalElements ?? summaryQuery.data?.kpis?.totalCompleted ?? 0)
+    totalCompleted: lightSummary
+      ? (lightSummary.completed ?? 0)
       : (summaryQuery.data?.kpis?.totalCompleted ?? 0),
-    totalInProgress: summaryQuery.data?.kpis?.totalInProgress ?? 0,
-    totalPending: summaryQuery.data?.kpis?.totalPending ?? 0,
+    totalInProgress: lightSummary
+      ? (lightSummary.inProgress ?? 0)
+      : (summaryQuery.data?.kpis?.totalInProgress ?? 0),
+    totalPending: lightSummary
+      ? (lightSummary.pending ?? 0)
+      : (summaryQuery.data?.kpis?.totalPending ?? 0),
     totalDelayed: summaryQuery.data?.kpis?.totalDelayed ?? 0,
     presentUsers: summaryQuery.data?.kpis?.presentUsers ?? 0,
     absentUsers: summaryQuery.data?.kpis?.absentUsers ?? 0,
@@ -445,9 +456,12 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const inProgress = mergedKpis.totalInProgress
   const notStarted = mergedKpis.totalPending
   const statusSum = done + inProgress + notStarted
-  const whole = Math.max(mergedKpis.totalCustomers, statusSum)
-  const other = whole - statusSum
-  const late = summary?.totalDelayed ?? mergedKpis.totalDelayed
+  // In Autowebsion merged view a customer can hold both Website & Automation services,
+  // so keep `whole` equal to the exact distinct customer count from Customer List.
+  const whole = lightSummary ? mergedKpis.totalCustomers : Math.max(mergedKpis.totalCustomers, statusSum)
+  const other = Math.max(0, whole - statusSum)
+  const rawLate = summary?.totalDelayed ?? mergedKpis.totalDelayed
+  const late = lightSummary ? Math.min(rawLate, whole) : rawLate
   const donePct = pct(done, whole)
   const latePct = pct(late, whole)
   // The summary sometimes sends 0 present and 0 absent while the team list below has people.
