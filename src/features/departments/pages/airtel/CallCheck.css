@@ -20,13 +20,19 @@
 .call-report__mood { font-size: 12px; color: var(--dash-ink-2); }
 .call-report__talk { margin-top: 8px; }
 .call-report__talk > span:last-child { display: block; margin-top: 4px; font-size: 12px; color: var(--dash-ink-3); }
-.call-report .call-report__improve, .call-report .call-report__good { display: grid; gap: 6px; padding-left: 18px; list-style: disc; }
-.call-report__improve span { display: block; color: var(--dash-ink-2); }
+.call-report .call-report__points { display: grid; gap: 3px; padding-left: 18px; list-style: disc; overflow-wrap: anywhere; }
+.call-report__points.is-good li::marker { color: var(--dash-done); }
+.call-report__points.is-bad li::marker { color: var(--dash-late); }
+.call-report__points.is-next li::marker { color: var(--dash-waiting); }
+.call-report__improve { display: grid; gap: 6px; }
+.call-report__improve li { padding: 8px 10px; border: 1px solid var(--dash-line); border-radius: 8px; overflow-wrap: anywhere; }
+.call-report__improve b { font-weight: 600; }
+.call-report__improve span { display: block; color: var(--dash-done); }
 .call-report__checks li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--dash-line); }
 .call-report__checks li:first-child { border-top: 0; }
 .call-report__checks em { display: block; font-size: 12px; font-style: normal; color: var(--dash-ink-3); overflow-wrap: anywhere; }
 .call-report__checks .dash-chip { flex: none; }
-.call-report__transcript summary { min-height: 32px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.call-report__more summary { min-height: 32px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .call-report__transcript ol { display: grid; gap: 8px; max-height: 280px; overflow-y: auto; }
 .call-report__transcript li { overflow-wrap: anywhere; }
 .call-report__transcript li span { display: block; font-size: 11px; color: var(--dash-ink-3); }
