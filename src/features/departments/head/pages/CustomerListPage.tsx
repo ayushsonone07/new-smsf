@@ -346,7 +346,6 @@ export function CustomerListPage() {
     enabled: !isUser,
     startDate: dateFrom || undefined,
     endDate: dateTo || undefined,
-    isFollowUp: followUpFilter || undefined,
   })
 
   const assignees: OnboardingAssignee[] = useMemo(() => {

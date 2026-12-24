@@ -91,6 +91,7 @@ export function useOnboardingCustomersList(
     completionEndDate?: string
     status?: string
     filteredUser?: string
+    isFollowUp?: number
   } = {},
   options?: { enabled?: boolean },
 ) {
@@ -128,6 +129,7 @@ export function useCustomerList(
     userFilter?: string
     startDate?: string
     endDate?: string
+    isFollowUp?: number
   } = {},
   options?: { enabled?: boolean },
 ) {
@@ -150,6 +152,7 @@ export function useDepartmentCustomerRows(
     userFilter?: string
     startDate?: string
     endDate?: string
+    isFollowUp?: number
     compatible?: boolean
   } = {},
   options?: { enabled?: boolean },
