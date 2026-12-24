@@ -12,6 +12,21 @@
 .notification-history__item { display: flex; gap: 14px; padding: 17px 20px; border-bottom: 1px solid #edf1f7; }
 .notification-history__item:last-child { border-bottom: 0; }
 .notification-history__item:hover { background: #fafbff; }
+.notification-history__item.is-clickable { cursor: pointer; }
+.notification-history__item.is-clickable:hover { background: #eef4ff; }
+.notification-history__item.is-clickable:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+.notification-history__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eaf1fe;
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: none;
+}
+.notification-history__link:hover { background: #dbeafe; }
 .notification-history__icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 11px; background: #eef1f6; color: #71809a; }
 .notification-history__icon.is-unread { background: #e8e7ff; color: #5147e5; }
 .notification-history__content { min-width: 0; flex: 1; }

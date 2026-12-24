@@ -1455,8 +1455,41 @@ export function AutowebisionCustomersPage({
             session?.user?.role?.toUpperCase() === 'ADMIN' ||
             session?.user?.role?.toUpperCase() === 'SUPERADMIN' ? (
               <ExportDropdownButton
-                getRows={() =>
-                  displayedRows.map((customer) => {
+                getRows={async () => {
+                  const PAGE_SIZE = 100
+                  const MAX_PAGES = 200
+                  const allRows: AutowebsionCustomerLightDTO[] = []
+                  let currentPage = 0
+
+                  while (currentPage < MAX_PAGES) {
+                    const res = await fetchLightAutowebisionCustomers({
+                      page: currentPage,
+                      size: PAGE_SIZE,
+                      search: debouncedSearch || undefined,
+                      status: activeStatus === 'ALL' ? undefined : activeStatus,
+                      departmentType: departmentTypeParam,
+                      assignedUserEmail: effectiveAssignee,
+                      startDate: dateFrom || undefined,
+                      endDate: dateTo || undefined,
+                      completedStartDate: completedFrom || undefined,
+                      completedEndDate: completedTo || undefined,
+                    })
+                    const chunk = Array.isArray(res?.data) ? res.data : []
+                    allRows.push(...chunk)
+                    const totalPages = res?.totalPage ?? 0
+                    if (chunk.length < PAGE_SIZE) break
+                    if (totalPages > 0 && currentPage + 1 >= totalPages) break
+                    currentPage += 1
+                  }
+
+                  const filtered = waitingDetailsOnly
+                    ? allRows.filter((c) => {
+                        const auto = localAutomationDetailsMap[c.customerId]
+                        return auto?.detailsSubmitted === false || auto?.status === 'WAITING_FOR_DETAILS'
+                      })
+                    : allRows
+
+                  return filtered.map((customer) => {
                     const isAuto = activeSubTab === 'AUTOMATION'
                     const assignedName = isAuto
                       ? customer.automationAssignedUserName || customer.assignedUserName || ''
@@ -1473,8 +1506,8 @@ export function AutowebisionCustomersPage({
                       'Internal Remark': customer.internalRemark || '',
                     }
                   })
-                }
-                rowCount={displayedRows.length}
+                }}
+                rowCount={totalElements || displayedRows.length}
                 filename={activeSubTab === 'AUTOMATION' ? 'automation-customers' : 'website-customers'}
                 title={activeSubTab === 'AUTOMATION' ? 'Automation Customers' : 'Website Customers'}
               />

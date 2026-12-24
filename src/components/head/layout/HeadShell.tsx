@@ -115,6 +115,7 @@ export function HeadShell({
         key: item.key,
         label: item.label,
         group: secondaryNavItems?.includes(item) ? 'Customer-facing' : 'Main menu',
+        icon: getMenuIcon({ label: item.label }),
         onSelect: () => onNavigate(item),
       })),
     [navItems, secondaryNavItems, onNavigate],
