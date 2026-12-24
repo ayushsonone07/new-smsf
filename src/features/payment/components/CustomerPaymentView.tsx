@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { RotateCw, Copy, Check, Eye, ExternalLink } from 'lucide-react'
 import {
+  fetchPaymentAgents,
   fetchPayments,
   type PaymentInfoItem,
   type PaymentFetchResponse,
 } from '../../../api/payment.api'
 import {
-  DashHeader,
   DashCard,
   Kpi,
   KpiRow,
@@ -17,6 +18,7 @@ import {
   type DashTone,
   type SplitPart,
 } from '../../../components/dash/Dash'
+import { getSession } from '../../../app/auth/session'
 import { fmt, pct } from '../../../components/dash/format'
 import { Modal } from '../../../components/ui/Modal'
 import { IconButton } from '../../../components/ui/IconButton'
@@ -107,6 +109,11 @@ export function CustomerPaymentView() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusTab>('all')
+  const [agent, setAgent] = useState('')
+  const role = getSession()?.user.role
+  // A sales agent sees only their own payments, so there is nobody to choose.
+  const seesAll = role === 'ADMIN' || role === 'HEAD'
+  const { data: agents = [] } = useQuery({ queryKey: ['payment-agents'], queryFn: fetchPaymentAgents, enabled: seesAll, retry: false })
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)
 
@@ -131,6 +138,7 @@ export function CustomerPaymentView() {
       const res = await fetchPayments({
         search: debouncedSearch.trim(),
         status: statusFilter,
+        agent,
         page,
         pageSize,
       })
@@ -140,7 +148,7 @@ export function CustomerPaymentView() {
     } finally {
       setLoading(false)
     }
-  }, [debouncedSearch, statusFilter, page, pageSize])
+  }, [debouncedSearch, statusFilter, agent, page, pageSize])
 
   useEffect(() => {
     loadData()
@@ -200,7 +208,15 @@ export function CustomerPaymentView() {
 
   return (
     <div className="dash-page pay-view">
-      <DashHeader title="Payments" meta={firstLoad ? 'Loading…' : `${fmt(total)} payment links`}>
+      {/* The title is in the top bar. */}
+      <div className="pay-view__bar">
+        {agents.length > 0 && (
+          <select aria-label="Sales person" value={agent} className={agent ? 'is-set' : undefined} onChange={(event) => { setAgent(event.target.value); setPage(0) }}>
+            <option value="">All people</option>
+            {agents.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        )}
+        <span>{firstLoad ? 'Loading…' : `${fmt(total)} payment links`}</span>
         <button
           type="button"
           className="dash-icon-btn"
@@ -211,7 +227,7 @@ export function CustomerPaymentView() {
         >
           <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
-      </DashHeader>
+      </div>
 
       <KpiRow>
         <Kpi label="Total" value={fmt(total)} note="links" loading={firstLoad} onClick={() => changeStatus('all')} />
@@ -282,6 +298,7 @@ export function CustomerPaymentView() {
                 <th scope="col" className="is-num">#</th>
                 <th scope="col">Customer</th>
                 <th scope="col">Contact</th>
+                {seesAll && <th scope="col">Sales person</th>}
                 <th scope="col" className="is-num">Amount</th>
                 <th scope="col">Status</th>
                 <th scope="col">Created</th>
@@ -297,6 +314,7 @@ export function CustomerPaymentView() {
                   <tr key={i}>
                     <td className="is-num"><span className="dash-skel pay-view__skel--xs" /></td>
                     <td><span className="dash-skel pay-view__skel--lg" /></td>
+                    {seesAll && <td><span className="dash-skel pay-view__skel--md" /></td>}
                     <td><span className="dash-skel pay-view__skel--md" /></td>
                     <td className="is-num"><span className="dash-skel pay-view__skel--sm" /></td>
                     <td><span className="dash-skel pay-view__skel--sm" /></td>
@@ -307,7 +325,7 @@ export function CustomerPaymentView() {
                 ))
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="pay-view__empty">
+                  <td colSpan={seesAll ? 9 : 8} className="pay-view__empty">
                     <b>No payments</b>
                     <span>
                       {debouncedSearch ? `Nothing matches "${debouncedSearch}"` : 'Nothing in this status'}
@@ -339,6 +357,8 @@ export function CustomerPaymentView() {
                           {p.customerEmail || '—'}
                         </div>
                       </td>
+
+                      {seesAll && <td><div className="pay-view__clip pay-view__agent" title={p.agentName ?? undefined}>{p.agentName || '—'}</div></td>}
 
                       <td className="is-num pay-view__amount">{formatRupees(p.amount)}</td>
 
@@ -429,6 +449,12 @@ export function CustomerPaymentView() {
                   {detail.customerEmail || '—'}
                 </dd>
               </div>
+              {detail.agentName && (
+                <div>
+                  <dt>Sales person</dt>
+                  <dd className="pay-view__clip" title={detail.agentName}>{detail.agentName}</dd>
+                </div>
+              )}
               <div>
                 <dt>Status</dt>
                 <dd>

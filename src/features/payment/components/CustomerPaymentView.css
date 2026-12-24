@@ -1,5 +1,21 @@
 /* Payments (Dec 2026 redesign). Uses the shared --dash-* tokens from components/dash/dash.css. */
 
+/* Sales person, count and refresh in one line ----------------------- */
+.pay-view__bar { display: flex; align-items: center; gap: 10px; color: var(--dash-ink-3); font-size: 13px; }
+.pay-view__bar select {
+  width: 170px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: var(--dash-surface);
+  color: var(--dash-ink);
+  font-size: 13px;
+}
+.pay-view__bar select.is-set { border-color: var(--dash-brand); color: var(--dash-brand); }
+.pay-view__bar .dash-icon-btn { width: 34px; height: 34px; margin-left: auto; }
+.pay-view__agent { max-width: 130px; }
+
 /* Toolbar: status tabs + search ------------------------------------- */
 .pay-view__toolbar {
   display: flex;
@@ -9,7 +25,7 @@
   gap: 10px 16px;
   margin-bottom: 12px;
 }
-.pay-view__toolbar .dash-seg__btn { min-height: 32px; }
+.pay-view__toolbar .dash-seg__btn { min-height: 28px; }
 .pay-view__count {
   margin-left: 6px;
   font-size: 12px;
@@ -21,7 +37,7 @@
 .pay-view__search { flex: 0 1 300px; min-width: 0; }
 .pay-view__search .search-box {
   max-width: none;
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
   border-color: var(--dash-line);
   background: var(--dash-surface);
@@ -56,7 +72,9 @@
 }
 
 /* Table -------------------------------------------------------------- */
+/* The hidden text in the table is placed in here, not on the page, so a phone does not scroll sideways. */
 .pay-view__table-wrap {
+  position: relative;
   margin: 0 -4px;
   overflow-x: auto;
 }

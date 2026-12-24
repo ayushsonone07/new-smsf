@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
+import { useQuery } from '@tanstack/react-query'
 import { RotateCw, ChevronDown, Check, X, ArrowUp, ArrowDown } from 'lucide-react'
 import {
   fetchSalesHeadSummary,
   type SalesHeadSummaryResponse,
-  type TelecallerItem,
 } from '../../../api/sales-summary.api'
 import { fetchFunnels, type FunnelItem } from '../../../api/leads.api'
+import { fetchPipeline } from '../../../api/sales-reports.api'
+import { assemble, groupBy, type Dates } from '../utils/pipeline'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import {
-  DashHeader,
   DashCard,
   Kpi,
   KpiRow,
@@ -289,6 +290,90 @@ function MonthChange({ current, last }: { current?: number | null; last?: number
   )
 }
 
+/** The same numbers as on the sales dashboard, person by person, so that they add up to the cards above. */
+function AgentsTable({ dates, agent, funnel }: { dates: Dates; agent: string; funnel: string }) {
+  const { data, error, refetch } = useQuery({
+    queryKey: ['sales-reports', 'pipeline', dates],
+    queryFn: () => fetchPipeline(dates),
+  })
+  const rows = useMemo(() => {
+    if (!data) return []
+    const { cells, people } = assemble(data)
+    const chosen = cells.filter((cell) =>
+      (!agent || cell.agent.toLowerCase() === agent.toLowerCase()) && cell.funnel.toLowerCase().includes(funnel.toLowerCase()))
+    return groupBy(chosen, 'agent', people)
+      .filter((row) => row.came || row.sales)
+      .map((row) => {
+        const came = (status: string) =>
+          chosen.reduce((sum, cell) => (cell.agent === row.key && cell.status === status ? sum + cell.came : sum), 0)
+        return { ...row, done: came('DONE'), followUp: came('FOLLOW_UP'), pending: came('PENDING'), notConnected: came('NOT_CONNECTED') }
+      })
+  }, [data, agent, funnel])
+
+  if (error) {
+    return (
+      <DashCard title="Agents">
+        <p role="alert">
+          The numbers of the agents could not be loaded.{' '}
+          <button type="button" className="underline" onClick={() => void refetch()}>Try again</button>
+        </p>
+      </DashCard>
+    )
+  }
+  if (rows.length === 0) return null
+  return (
+    <DashCard title="Agents" aside={<span>Sales and revenue count on the day of the sale</span>}>
+      <div className="sales-sum__table-wrap">
+        <table className="sales-sum__table">
+          <thead>
+            <tr>
+              <th scope="col">Agent</th>
+              <th scope="col" className="is-num">Assigned</th>
+              <th scope="col" className="sales-sum__done-col">Completed</th>
+              <th scope="col" className="is-num">Follow up</th>
+              <th scope="col" className="is-num">Pending</th>
+              <th scope="col" className="is-num">Not connected</th>
+              <th scope="col" className="is-num">Sales</th>
+              <th scope="col" className="is-num">Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const rate = pct(row.done, row.came)
+              return (
+                <tr key={row.key}>
+                  <td>
+                    <div className="sales-sum__agent">
+                      <Initial name={row.name} />
+                      <span className="sales-sum__agent-text">
+                        <span className="sales-sum__agent-name">{row.name}</span>
+                        {row.key && row.key !== row.name && <span className="sales-sum__agent-sub">{row.key}</span>}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="is-num is-strong">{fmt(row.came)}</td>
+                  <td>
+                    <div className="sales-sum__done" title={`${fmt(row.done)} of ${fmt(row.came)} completed`}>
+                      <Meter value={rate} tone="done" label={`${row.name} completed ${rate}%`} />
+                      <b>{rate}%</b>
+                      <span>{fmt(row.done)}</span>
+                    </div>
+                  </td>
+                  <td className="is-num">{fmt(row.followUp)}</td>
+                  <td className="is-num">{fmt(row.pending)}</td>
+                  <td className="is-num">{fmt(row.notConnected)}</td>
+                  <td className="is-num">{fmt(row.sales)}</td>
+                  <td className="is-num is-strong">{row.revenue ? formatRupees(row.revenue) : '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </DashCard>
+  )
+}
+
 export function SalesSummaryView() {
   const [data, setData] = useState<SalesHeadSummaryResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -351,7 +436,6 @@ export function SalesSummaryView() {
   const notInterestedLeads = data?.notInterestedLeads ?? 0
   const wonLeads = completedLeads + doneLeads
 
-  const telecallers: TelecallerItem[] = data?.telecallers || data?.telecaller || []
   const deptUsers = useMemo<string[]>(() => data?.departmentUsers || [], [data])
 
   const agentOptions: SearchableDropdownOption[] = useMemo(() => {
@@ -394,13 +478,6 @@ export function SalesSummaryView() {
       : startDate || endDate
         ? formatDay(startDate || endDate)
         : 'All time'
-  const meta = [
-    rangeLabel,
-    // An agent gets no list to choose from: the server answers with their own leads only.
-    departmentUser ? formatRepLabel('', departmentUser) : data?.assignedUser && !deptUsers.length ? 'Your leads' : 'All agents',
-    selectedFunnel !== 'all' ? selectedFunnel : 'All funnels',
-  ].join(' · ')
-
   const firstLoad = loading && !data
   const totalRevenue = data?.totalRevenue ?? data?.overallRevenue ?? 0
   const showThisMonth = firstLoad || data?.currentMonthRevenue != null
@@ -412,19 +489,6 @@ export function SalesSummaryView() {
 
   return (
     <div className="dash-page sales-sum">
-      <DashHeader title="Sales summary" meta={meta}>
-        <button
-          type="button"
-          className="dash-icon-btn"
-          onClick={() => loadData()}
-          disabled={loading}
-          title="Refresh"
-          aria-label="Refresh sales summary"
-        >
-          <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
-      </DashHeader>
-
       <div className="sales-sum__filters" role="group" aria-label="Filters">
         {deptUsers.length > 0 && (
           <SearchableDropdown
@@ -483,6 +547,18 @@ export function SalesSummaryView() {
         >
           All time
         </button>
+        {/* An agent gets no list to choose from: the server answers with their own leads only. */}
+        {data?.assignedUser && !deptUsers.length && <span className="sales-sum__own">Your leads</span>}
+        <button
+          type="button"
+          className="dash-icon-btn sales-sum__refresh"
+          onClick={() => loadData()}
+          disabled={loading}
+          title="Refresh"
+          aria-label="Refresh sales summary"
+        >
+          <RotateCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+        </button>
       </div>
 
       {error && (
@@ -496,7 +572,7 @@ export function SalesSummaryView() {
 
       <div className="sales-sum__kpis">
         <KpiRow min={190}>
-          <Kpi label="Revenue" value={formatRupees(totalRevenue)} loading={firstLoad} />
+          <Kpi label="Revenue" value={formatRupees(totalRevenue)} note={data?.salesWon == null ? undefined : <><b>{fmt(data.salesWon)}</b> sales won</>} loading={firstLoad} />
           {showThisMonth && (
             <Kpi
               label="This month"
@@ -530,67 +606,12 @@ export function SalesSummaryView() {
         </div>
       </DashCard>
 
-      {telecallers.length > 0 && (
-        <DashCard
-          title="Agents"
-          aside={
-            <span>
-              {telecallers.length} agent{telecallers.length > 1 ? 's' : ''}
-            </span>
-          }
-        >
-          <div className="sales-sum__table-wrap">
-            <table className="sales-sum__table">
-              <thead>
-                <tr>
-                  <th scope="col">Agent</th>
-                  <th scope="col" className="is-num">Assigned</th>
-                  <th scope="col" className="sales-sum__done-col">Completed</th>
-                  <th scope="col" className="is-num">Follow up</th>
-                  <th scope="col" className="is-num">Pending</th>
-                  <th scope="col" className="is-num">Not connected</th>
-                  <th scope="col" className="is-num">Revenue</th>
-                </tr>
-              </thead>
-              <tbody>
-                {telecallers.map((t, idx) => {
-                  const agentTotal = t.totalLeads ?? 0
-                  const agentDone = t.completedLeads ?? 0
-                  const rate = pct(agentDone, agentTotal)
-                  const name = t.name || t.username || 'Agent'
-
-                  return (
-                    <tr key={t.id || t.username || idx}>
-                      <td>
-                        <div className="sales-sum__agent">
-                          <Initial name={name} />
-                          <span className="sales-sum__agent-text">
-                            <span className="sales-sum__agent-name">{name}</span>
-                            {t.username && t.name && (
-                              <span className="sales-sum__agent-sub">{t.username}</span>
-                            )}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="is-num is-strong">{fmt(agentTotal)}</td>
-                      <td>
-                        <div className="sales-sum__done" title={`${fmt(agentDone)} of ${fmt(agentTotal)} completed`}>
-                          <Meter value={rate} tone="done" label={`${name} completed ${rate}%`} />
-                          <b>{rate}%</b>
-                          <span>{fmt(agentDone)}</span>
-                        </div>
-                      </td>
-                      <td className="is-num">{fmt(t.followUpLeads)}</td>
-                      <td className="is-num">{fmt(t.pendingLeads)}</td>
-                      <td className="is-num">{fmt(t.notConnectedLeads)}</td>
-                      <td className="is-num is-strong">{t.revenue ? formatRupees(t.revenue) : '—'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </DashCard>
+      {deptUsers.length > 0 && (
+        <AgentsTable
+          dates={{ from: startDate || undefined, to: endDate || undefined }}
+          agent={departmentUser}
+          funnel={selectedFunnel === 'all' ? '' : selectedFunnel}
+        />
       )}
     </div>
   )

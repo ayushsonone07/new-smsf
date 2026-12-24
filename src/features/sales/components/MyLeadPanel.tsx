@@ -1,22 +1,24 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link2, Loader2, ShoppingCart } from 'lucide-react'
+import { Loader2, Mail, ShoppingCart } from 'lucide-react'
 import { updateLeadStatus } from '../../../api/leads.api'
 import { fetchLeadHistory, type MyLead, type MyLeadStatus } from '../../../api/my-leads.api'
 import { formatLeadPrice, webinarText } from '../utils/leadImport'
-import { STATUS_LABEL, formatDue, leadTitle, needsDate, statusLabel, toServerTime } from '../utils/myLeads'
+import { known } from '../utils/leadRow'
+import { formatDue, leadTitle, needsDate, statusChoices, statusLabel, toServerTime } from '../utils/myLeads'
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
 import { LeadCallAudits } from './LeadCallAudits'
 import { LeadCallButton, LeadCalls } from './LeadCalls'
+import { LeadPaymentCard } from './LeadPaymentCard'
 import { Badge, StatusBadge } from '../pipeline/parts'
 
 const FIELD =
   'mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500'
 
 export interface LeadActions {
-  /** Makes a payment link for the customer. */
-  onPay?: (lead: MyLead) => void
+  /** Mails the customer a plan with its payment link. */
+  onProposal?: (lead: MyLead) => void
   onBuyPlan?: (lead: MyLead) => void
 }
 
@@ -29,9 +31,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Facts({ lead }: { lead: MyLead }) {
-  const day = (at: string) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-  const facts: Array<[string, string | null | undefined]> = [
+function Facts({ lead, more = [] }: { lead: MyLead; more?: Array<[string, ReactNode]> }) {
+  const day = (at: string) => at && new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  const facts: Array<[string, ReactNode]> = [
+    ...more,
     ['Business', lead.businessName],
     ['City', lead.city],
     ['Email', lead.email],
@@ -47,7 +50,7 @@ function Facts({ lead }: { lead: MyLead }) {
   ]
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
-      {facts.filter(([, value]) => value?.trim()).map(([name, value]) => (
+      {facts.filter(([, value]) => (typeof value === 'string' ? known(value) : value)).map(([name, value]) => (
         <div key={name} className="min-w-0">
           <dt className="text-[13px] text-slate-500">{name}</dt>
           <dd className="break-words font-medium text-slate-900">{value}</dd>
@@ -116,7 +119,7 @@ function UpdateForm({
             onChange={(event) => setStatus(event.target.value as MyLeadStatus)}
             className={FIELD}
           >
-            {Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {statusChoices(lead.status).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         {dated && (
@@ -185,11 +188,16 @@ function History({ leadId }: { leadId: string }) {
 }
 
 /** Everything an agent does with one lead, in one place. */
-export function LeadDetail({ lead, myPhone, onSaved, onSaleWon, onPay, onBuyPlan }: LeadActions & {
+export function LeadDetail({ lead, myPhone, showAudit = true, more, onSaved, onSaleWon, onProposal, onBuyPlan, children }: LeadActions & {
   lead: MyLead
   myPhone?: string | null
+  showAudit?: boolean
+  more?: Array<[string, ReactNode]>
   onSaved: (lead: MyLead) => void
-  onSaleWon: () => void
+  /** Missing when this person may not change the status: the server lets only the assigned person do it. */
+  onSaleWon?: () => void
+  /** More buttons. */
+  children?: ReactNode
 }) {
   return (
     <>
@@ -201,16 +209,22 @@ export function LeadDetail({ lead, myPhone, onSaved, onSaleWon, onPay, onBuyPlan
       </div>
       <div className="sp-row" style={{ marginTop: 14 }}>
         {lead.contact && <LeadCallButton lead={lead} myPhone={myPhone} />}
-        {onPay && <button type="button" className="sp-btn" onClick={() => onPay(lead)}><Link2 size={16} /> Generate link</button>}
+        {onProposal && <button type="button" className="sp-btn" onClick={() => onProposal(lead)}><Mail size={16} /> Send proposal mail</button>}
         {onBuyPlan && <button type="button" className="sp-btn" onClick={() => onBuyPlan(lead)}><ShoppingCart size={16} /> Buy Plan</button>}
+        {children}
       </div>
-      <Section title="Status and follow-up">
-        <UpdateForm lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
+      {onSaleWon && (
+        <Section title="Status and follow-up">
+          <UpdateForm lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
+        </Section>
+      )}
+      <Section title="Payment">
+        <LeadPaymentCard leadId={lead.leadId} contact={lead.contact} name={known(lead.ownerName)} onProposal={onProposal && (() => onProposal(lead))} />
       </Section>
-      <Section title="Lead details"><Facts lead={lead} /></Section>
-      {lead.contact && <Section title="Calls"><LeadCalls contact={lead.contact} /></Section>}
-      <Section title="Call audit and transcript"><LeadCallAudits leadId={lead.leadId} /></Section>
+      <Section title="Lead details"><Facts lead={lead} more={more} /></Section>
+      {lead.contact && <Section title="Calls"><LeadCalls leadId={lead.leadId} contact={lead.contact} /></Section>}
       <Section title="History"><History leadId={lead.leadId} /></Section>
+      {showAudit && <Section title="Meeting transcript and audit"><LeadCallAudits leadId={lead.leadId} /></Section>}
     </>
   )
 }

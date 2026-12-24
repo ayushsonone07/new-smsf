@@ -95,15 +95,15 @@ it('asks for the sale details instead of saving a won sale from here', async () 
   expect(updateLeadStatus).not.toHaveBeenCalled()
 })
 
-it('still lets a transcript be added when only a phone call was checked', async () => {
+it('still lets a meeting be added when only a phone call was checked', async () => {
   const audit = { id: 4, leadId: 'lead-1', agentEmail: 'a@example.test', submittedBy: 'recording', status: 'DONE' as const, score: 70, mistakeCount: 0, fromRecording: true, createdAt: '2026-01-02T10:00:00' }
   vi.mocked(fetchLeadAudits).mockResolvedValue([audit])
   vi.mocked(fetchAudit).mockResolvedValue({ audit, transcript: 'Namaste', analysis: null })
   show()
   fireEvent.click(await screen.findByRole('button', { name: 'Asha Verma' }))
   expect(await screen.findByText('70/100')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Add meeting transcript' }))
-  await waitFor(() => expect(screen.getByLabelText(/Paste the full conversation/)).toBeInTheDocument())
+  fireEvent.click(screen.getByRole('button', { name: 'Add the meeting transcript' }))
+  await waitFor(() => expect(screen.getByLabelText(/Everything that was said/)).toBeInTheDocument())
 })
 
 it('shows the month against the target', async () => {

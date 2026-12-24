@@ -186,6 +186,8 @@ function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
     founderEmails: initial.founderEmails ?? '',
     repeatLimit: String(initial.repeatLimit),
     windowDays: String(initial.windowDays),
+    repeatDays: String(initial.repeatDays),
+    leadMistakeLimit: String(initial.leadMistakeLimit),
     coachingEnabled: initial.coachingEnabled,
     coachingHour: initial.coachingHour,
   })
@@ -195,6 +197,8 @@ function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
         founderEmails: form.founderEmails,
         repeatLimit: Number(form.repeatLimit),
         windowDays: Number(form.windowDays),
+        repeatDays: Number(form.repeatDays),
+        leadMistakeLimit: Number(form.leadMistakeLimit),
         coachingEnabled: form.coachingEnabled,
         coachingHour: form.coachingHour,
       }),
@@ -209,12 +213,12 @@ function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
       }}
       className="rounded-2xl border border-slate-200 bg-white p-4"
     >
-      <h3 className="text-sm font-bold text-slate-900">Repeated mistake email</h3>
+      <h3 className="text-sm font-bold text-slate-900">Mistake email</h3>
       <p className="mt-0.5 text-xs text-slate-500">
-        When an agent breaks the same rule this many times, the founder and the agent’s manager get an email with
-        the agent’s details.
+        The founder and the agent’s manager get an email when one lead’s call and meeting together have more mistakes
+        than the limit, or when an agent makes the same mistake on that many days or that many times. The agent sees it too.
       </p>
-      <div className="mt-3 grid gap-3 text-xs font-semibold text-slate-700 md:grid-cols-[2fr_1fr_1fr] md:items-end">
+      <div className="mt-3 grid gap-3 text-xs font-semibold text-slate-700 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr] lg:items-end">
         <label>
           Founder email
           <input
@@ -222,6 +226,30 @@ function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
             maxLength={500}
             onChange={(event) => setForm({ ...form, founderEmails: event.target.value })}
             placeholder="Separate more than one with a comma"
+            className={FIELD}
+          />
+        </label>
+        <label>
+          Mistakes on one lead, more than
+          <input
+            type="number"
+            min={1}
+            max={40}
+            required
+            value={form.leadMistakeLimit}
+            onChange={(event) => setForm({ ...form, leadMistakeLimit: event.target.value })}
+            className={FIELD}
+          />
+        </label>
+        <label>
+          Same mistake, days
+          <input
+            type="number"
+            min={2}
+            max={30}
+            required
+            value={form.repeatDays}
+            onChange={(event) => setForm({ ...form, repeatDays: event.target.value })}
             className={FIELD}
           />
         </label>
@@ -291,7 +319,7 @@ function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
   )
 }
 
-/** Admin only: what the AI knows, what it scores, and who is told about repeated mistakes. */
+/** Super admin only: what the AI knows, what it scores, and who is told about repeated mistakes. */
 export function SalesAuditMemoryPanel() {
   const memory = useQuery({ queryKey: ['sales-audit', 'memory'], queryFn: fetchAuditMemory })
   const settings = useQuery({ queryKey: ['sales-audit', 'settings'], queryFn: fetchAuditSettings })
@@ -311,13 +339,13 @@ export function SalesAuditMemoryPanel() {
       <MemoryList
         kind="KNOWLEDGE"
         title="Knowledge"
-        hint="Facts the AI needs: package prices, offers, sales script, common questions."
+        hint="Facts the AI needs: company, packages, prices, offers, common questions. It checks how much of this the customer was told."
         items={memory.data.filter((item) => item.kind === 'KNOWLEDGE')}
       />
       <MemoryList
         kind="RULE"
         title="Rules"
-        hint="Every call is scored on each of these. A rule the agent breaks is a mistake."
+        hint="Every call and meeting is scored on each of these. A rule the agent breaks is a mistake."
         items={memory.data.filter((item) => item.kind === 'RULE')}
       />
     </div>

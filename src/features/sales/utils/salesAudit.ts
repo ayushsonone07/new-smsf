@@ -9,3 +9,11 @@ export const formatAuditTime = (iso?: string | null) => {
     minute: '2-digit',
   })
 }
+
+/** Meeting apps write numbers and times between the lines; only what was said is needed. */
+export const cleanTranscript = (text: string) =>
+  text
+    .replace(/^\uFEFF?WEBVTT.*$/m, '')
+    .split(/\r?\n/)
+    .filter((line) => line.trim() && !/^\d+$/.test(line.trim()) && !line.includes('-->'))
+    .join('\n')

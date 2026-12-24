@@ -81,7 +81,8 @@
 
 /* Table ---------------------------------------------------------------- */
 .airtel-table-card { padding: 0; overflow: hidden; }
-.airtel-table-wrap { overflow-x: auto; }
+/* relative: texts for screen readers in the table must not make the page wider. */
+.airtel-table-wrap { position: relative; overflow-x: auto; }
 .airtel-table-wrap--bordered {
   border: 1px solid var(--dash-line);
   border-radius: 8px;

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { revokeServerSession } from '../../../../api/auth.api'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { HeadShell } from '../../../../components/head/layout/HeadShell'
+import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.api'
 import { useHeadNav } from '../hooks/useHeadNav'
 import { useHeadDepartmentId } from '../hooks/useHeadDepartmentId'
 import { useAdminPortalSwitch } from '../hooks/useAdminPortalSwitch'
@@ -63,6 +64,11 @@ export function HeadConsoleLayout({ portalRole, children, pageTitle, pageDescrip
   const slug = resolveSlugFromPath(location.pathname, portalRole)
   const feature = nav.bySlug(slug)
   const registry = feature ? SCREEN_REGISTRY[feature.screen] : undefined
+
+  // The sales pages are called the same in the menu and above the page.
+  const menuName = effectiveDepartmentType && normalizeDepartmentTypeName(effectiveDepartmentType) === 'SALES_DEPARTMENT'
+    ? nav.items.find((item) => item.key === slug)?.label
+    : undefined
 
   useEffect(() => {
     // Only canonicalize dynamic department URLs such as /sales/head/dashboard.
@@ -159,7 +165,7 @@ export function HeadConsoleLayout({ portalRole, children, pageTitle, pageDescrip
           : null
       }
       portalLabel={portalLabel}
-      title={pageTitle ?? feature?.name ?? registry?.title ?? 'Head Panel'}
+      title={pageTitle ?? menuName ?? feature?.name ?? registry?.title ?? 'Head Panel'}
       subtitle={
         pageDescription ??
         // Auto-generated backend descriptions ("Dynamic route (sales/manage-leads)") are

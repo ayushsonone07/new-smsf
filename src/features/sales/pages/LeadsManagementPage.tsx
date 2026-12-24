@@ -1,4 +1,5 @@
 import type { MyLead } from '../../../api/my-leads.api'
+import { fetchCurrentUserProfileMeta } from '../../../api/department-users.api'
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageTabs } from '../../../components/ui/PageTabs'
@@ -7,6 +8,7 @@ import {
   Search,
   SlidersHorizontal,
   Upload,
+  Plus,
   RefreshCw,
   X,
   FileSpreadsheet,
@@ -39,50 +41,43 @@ import {
   type LeadInfo,
   type AssignableUser,
   type FunnelItem,
+  type FetchLeadsParams,
+  type LeadPaymentFilter,
+  type LeadSort,
+  type LeadTableView,
 } from '../../../api/leads.api'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import { UploadLeadModal } from '../components/UploadLeadModal'
-import { LeadAgentsView } from '../components/LeadAgentsView'
 import { MyLeadsView } from '../components/MyLeadsView'
 import { getSession } from '../../../app/auth/session'
 import { SALES_DEPARTMENT, isFieldSalesDepartment } from '../../../utils/departmentFamilies'
 import { normalizeDepartmentTypeName } from '../../../api/dynamic-permission.api'
 import { fetchLeadAgents } from '../../../api/lead-import.api'
-import { formatLeadPrice, webinarText } from '../utils/leadImport'
 import { AddLeadModal } from '../components/AddLeadModal'
-import { LeadDetailsModal } from '../components/LeadDetailsModal'
+import { LeadDrawer } from '../components/LeadDrawer'
 import { TelecallerActionModal } from '../components/TelecallerActionModal'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
-import { GeneratePaymentModal } from '../components/GeneratePaymentModal'
+import { SendProposalModal, type ProposalLead } from '../components/SendProposalModal'
 import { BuyPlanModal } from '../components/BuyPlanModal'
-import {
-  formatLinkRemainingTime,
-  resolveLeadPaymentLinkState,
-} from '../utils/paymentLinkCache'
+import { resolveLeadPaymentLinkState } from '../utils/paymentLinkCache'
 import { TransferLeadModal } from '../components/TransferLeadModal'
 import { DeleteLeadsModal } from '../components/DeleteLeadsModal'
-import { SalesSummaryView } from '../components/SalesSummaryView'
 import { SalesDashboardView } from '../components/SalesDashboardView'
 import { canOpenDashboard } from '../utils/salesReports'
 import { fetchReportSetup } from '../../../api/sales-reports.api'
-import { SalesAuditView } from '../components/SalesAuditView'
 import { SalesAuditModal } from '../components/SalesAuditModal'
-import { AuditStatusBadge } from '../components/SalesAuditResult'
+import { withStatusNames } from '../components/StatusNames'
+import { STATUS_LABEL, statusChoices } from '../utils/myLeads'
 import { fetchLatestAudits, isAuditRunning } from '../../../api/sales-audit.api'
-import { LeadCustomerCell } from '../components/LeadCustomerCell'
-import { CustomerPaymentView } from '../../payment/components/CustomerPaymentView'
+import { LeadsBoard } from '../components/LeadsBoard'
+import { LeadsTable, type LeadRowActions } from '../components/LeadsTable'
+import { LeadNameDialog } from '../components/LeadNameDialog'
+import { leadNames } from '../utils/leadRow'
+import { useCrmLists } from '../utils/crmLists'
+import { fmt } from '../../../components/dash/format'
+import { Choice, Empty, Pager, SearchBox, Seg, Waiting } from '../pipeline/parts'
 import { ScrollableSelect } from '../../../components/ui/ScrollableSelect'
 import '../../customers/pages/AdminCustomersPage.css'
-
-const LEAD_STATUS_OPTIONS = [
-  'PENDING',
-  'CONNECTED',
-  'FOLLOW_UP',
-  'MEETING_SCHEDULED_AT',
-  'NOT_CONNECTED',
-  'NOT_INTERESTED',
-  'DONE',
-]
 
 const TELECALLER_STATUS_OPTIONS = [
   'PENDING',
@@ -91,32 +86,16 @@ const TELECALLER_STATUS_OPTIONS = [
   'ASSIGNED',
 ]
 
-const LEAD_TYPE_OPTIONS = ['Webinar 999', 'Direct', 'Inbound', 'Referral', 'Campaign']
-
-function getCustomerDisplay(lead: LeadInfo): { name: string; initial: string } {
-  const name = lead.ownerName?.trim() || lead.businessName?.trim()
-  if (name) return { name, initial: name.charAt(0).toUpperCase() }
-
-  if (lead.businessEmail?.includes('@')) {
-    const emailName = lead.businessEmail.split('@')[0].replace(/[._0-9]/g, ' ').trim()
-    if (emailName) return { name: emailName, initial: emailName.charAt(0).toUpperCase() }
-  }
-
-  return lead.contact
-    ? { name: `Lead ${lead.contact}`, initial: 'L' }
-    : { name: `Lead #${lead.leadId?.slice(-4) || '—'}`, initial: 'L' }
-}
-
 function formatRepLabel(name?: string, email?: string): string {
   const n = (name || '').trim()
   const e = (email || '').trim()
 
   if (n && !n.includes('@')) {
-    return n
+    return n.charAt(0).toUpperCase() + n.slice(1)
   }
 
   const target = n || e
-  if (!target) return 'Not Assigned'
+  if (!target) return 'Not assigned'
 
   if (target.includes('@')) {
     const prefix = target.split('@')[0]
@@ -131,7 +110,6 @@ function formatRepLabel(name?: string, email?: string): string {
 }
 
 export interface LeadsManagementPageProps {
-  initialTab?: 'leads' | 'summary' | 'payments'
   feature?: any
   [key: string]: any
 }
@@ -151,10 +129,9 @@ function AssignedRepSelect({ leadId, currentVal, options, onAssign }: AssignedRe
   const menuRef = useRef<HTMLDivElement>(null)
   const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number } | null>(null)
 
-  const hasMatch = Boolean(
-    currentVal && options.some((opt) => opt.value.toLowerCase() === currentVal.toLowerCase())
-  )
-  const displayLabel = formatRepLabel(currentVal)
+  const match = currentVal ? options.find((opt) => opt.value.toLowerCase() === currentVal.toLowerCase()) : undefined
+  const hasMatch = Boolean(match)
+  const displayLabel = match?.label ?? formatRepLabel(currentVal)
 
   const handleOpen = () => {
     if (triggerRef.current) {
@@ -234,19 +211,11 @@ function AssignedRepSelect({ leadId, currentVal, options, onAssign }: AssignedRe
         ref={triggerRef}
         type="button"
         onClick={() => (isOpen ? setIsOpen(false) : handleOpen())}
-        className={`h-7 w-[112px] px-2 text-[11px] font-semibold rounded-lg border transition-all flex items-center justify-between gap-1 cursor-pointer truncate ${
-          currentVal
-            ? 'bg-blue-50/80 border-blue-200 text-blue-700 hover:bg-blue-100/70 hover:border-blue-300'
-            : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
-        } focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-xs`}
-        title={currentVal ? `Assigned to: ${displayLabel}` : 'Not Assigned'}
+        className={`lt-pick ${currentVal ? 'lt-pick--ink' : 'lt-pick--red'}`}
+        title={currentVal ? `Assigned to ${displayLabel}` : 'Not assigned'}
       >
-        <span className="truncate">{displayLabel}</span>
-        <ChevronDown
-          className={`w-3 h-3 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''} ${
-            currentVal ? 'text-blue-500' : 'text-slate-400'
-          }`}
-        />
+        <span>{displayLabel}</span>
+        <ChevronDown size={15} />
       </button>
 
       {isOpen &&
@@ -359,15 +328,20 @@ interface FilterDropdownOption {
   dotColor?: string
 }
 
-const SALES_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
+const STATUS_DOT: Record<string, string> = {
+  PENDING: 'bg-amber-500',
+  CONNECTED: 'bg-teal-500',
+  FOLLOW_UP: 'bg-indigo-500',
+  MEETING_SCHEDULED_AT: 'bg-cyan-500',
+  NOT_CONNECTED: 'bg-rose-500',
+  NOT_INTERESTED: 'bg-slate-400',
+  DONE: 'bg-emerald-500',
+}
+
+/** With the names and the order the super admin has set. */
+const salesStatusFilterOptions = (): FilterDropdownOption[] => [
   { value: 'all', label: 'All Statuses' },
-  { value: 'PENDING', label: 'PENDING', dotColor: 'bg-amber-500' },
-  { value: 'CONNECTED', label: 'CONNECTED', dotColor: 'bg-teal-500' },
-  { value: 'FOLLOW_UP', label: 'FOLLOW UP', dotColor: 'bg-indigo-500' },
-  { value: 'MEETING_SCHEDULED_AT', label: 'MEETING SCHEDULED AT', dotColor: 'bg-cyan-500' },
-  { value: 'NOT_CONNECTED', label: 'NOT CONNECTED', dotColor: 'bg-rose-500' },
-  { value: 'NOT_INTERESTED', label: 'NOT INTERESTED', dotColor: 'bg-slate-400' },
-  { value: 'DONE', label: 'SALE WON', dotColor: 'bg-emerald-500' },
+  ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label, dotColor: STATUS_DOT[value] })),
 ]
 
 const TELECALLER_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
@@ -378,13 +352,28 @@ const TELECALLER_STATUS_FILTER_OPTIONS: FilterDropdownOption[] = [
   { value: 'ASSIGNED', label: 'ASSIGNED', dotColor: 'bg-emerald-500' },
 ]
 
-const LEAD_TYPE_FILTER_OPTIONS: FilterDropdownOption[] = [
-  { value: 'all', label: 'All Lead Types' },
-  { value: 'Webinar 999', label: 'Webinar 999', dotColor: 'bg-purple-500' },
-  { value: 'Direct', label: 'Direct', dotColor: 'bg-blue-500' },
-  { value: 'Inbound', label: 'Inbound', dotColor: 'bg-teal-500' },
-  { value: 'Referral', label: 'Referral', dotColor: 'bg-amber-500' },
-  { value: 'Campaign', label: 'Campaign', dotColor: 'bg-rose-500' },
+const filterOptions = (names: string[], all: string): FilterDropdownOption[] => [
+  { value: 'all', label: all },
+  ...names.map((name) => ({ value: name, label: name })),
+]
+
+const PAYMENT_FILTERS: Array<{ value: LeadPaymentFilter; label: string }> = [
+  { value: 'PAID', label: 'Paid' },
+  { value: 'LINK_SENT', label: 'Link sent, not paid' },
+  { value: 'NO_LINK', label: 'No link yet' },
+  { value: 'NOT_COMPLETE', label: 'Sold, payment not complete' },
+]
+
+/** An agent sees only their own leads, so there are none without a person. */
+const quickLists = (isAgent: boolean): Array<{ value: LeadTableView; label: string }> => [
+  { value: 'ALL', label: 'All' },
+  { value: 'NOT_CALLED', label: 'Not called yet' },
+  { value: 'TODAY', label: 'Call today' },
+  { value: 'LATE', label: 'Late' },
+  ...(isAgent ? [] : [{ value: 'UNASSIGNED' as const, label: 'Not assigned' }]),
+  { value: 'LINK_SENT', label: 'Link sent, not paid' },
+  { value: 'WON', label: STATUS_LABEL.DONE },
+  { value: 'NOT_INTERESTED', label: STATUS_LABEL.NOT_INTERESTED },
 ]
 
 interface FilterDropdownSelectProps {
@@ -476,11 +465,7 @@ function FilterDropdownSelect({ value, onChange, options, allLabel }: FilterDrop
         ref={triggerRef}
         type="button"
         onClick={() => (isOpen ? setIsOpen(false) : handleOpen())}
-        className={`w-full h-9 px-3 bg-white border rounded-lg text-xs transition-all cursor-pointer flex items-center justify-between gap-1.5 shadow-2xs ${
-          isSelectedActive
-            ? 'bg-blue-50/60 border-blue-400 text-blue-900 font-semibold ring-2 ring-blue-500/10'
-            : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50'
-        }`}
+        className={isSelectedActive ? 'is-set' : undefined}
         title={displayLabel}
       >
         <span className="flex items-center gap-1.5 truncate text-left font-medium min-w-0">
@@ -575,7 +560,7 @@ function FunnelFilterSelect({ value, onChange, options }: FunnelFilterSelectProp
   const selectedValues = new Set(value.map((item) => item.toLowerCase()))
   const displayLabel =
     value.length === 0
-      ? 'All Funnels'
+      ? 'All funnel types'
       : value.length === 1
         ? options.find((opt) => opt.value.toLowerCase() === value[0].toLowerCase())?.label || value[0]
         : `${value.length} Funnels`
@@ -657,11 +642,7 @@ function FunnelFilterSelect({ value, onChange, options }: FunnelFilterSelectProp
         ref={triggerRef}
         type="button"
         onClick={() => (isOpen ? setIsOpen(false) : handleOpen())}
-        className={`w-full h-9 px-3 bg-white border rounded-lg text-xs transition-all cursor-pointer flex items-center justify-between gap-1.5 shadow-2xs ${
-          value.length > 0
-            ? 'bg-blue-50/60 border-blue-400 text-blue-900 font-semibold ring-2 ring-blue-500/10'
-            : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50'
-        }`}
+        className={value.length > 0 ? 'is-set' : undefined}
         title={displayLabel}
       >
         <span className="truncate text-left font-medium">{displayLabel}</span>
@@ -788,9 +769,9 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
   )
   const displayLabel =
     value === 'all' || !value
-      ? 'All Users'
+      ? 'All sales people'
       : value === 'unassigned'
-      ? 'Unassigned'
+      ? 'Not assigned'
       : selectedOption?.label || formatRepLabel(value)
 
   const handleOpen = () => {
@@ -870,11 +851,7 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
         ref={triggerRef}
         type="button"
         onClick={() => (isOpen ? setIsOpen(false) : handleOpen())}
-        className={`w-full h-9 px-3 bg-white border rounded-lg text-xs transition-all cursor-pointer flex items-center justify-between gap-1.5 shadow-2xs ${
-          value && value !== 'all'
-            ? 'bg-blue-50/60 border-blue-400 text-blue-900 font-semibold ring-2 ring-blue-500/10'
-            : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50/50'
-        }`}
+        className={value && value !== 'all' ? 'is-set' : undefined}
         title={displayLabel}
       >
         <span className="truncate text-left font-medium">{displayLabel}</span>
@@ -995,48 +972,29 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
   )
 }
 
-/** Price, group and webinar attendance, each only when it is known. */
-function LeadSource({ lead }: { lead: LeadInfo }) {
-  const price = formatLeadPrice(lead.leadPrice)
-  // The group usually repeats the price (999), so it is shown only when it says something else.
-  const group = lead.leadGroup && lead.leadGroup !== String(lead.leadPrice ?? '') ? lead.leadGroup : ''
-  const webinar = webinarText(lead)
-  if (!price && !group && !webinar) return null
-  return (
-    <div className="mt-1.5 space-y-0.5 text-xs text-slate-600">
-      {(price || group) && <p>{[price, group].filter(Boolean).join(' · ')}</p>}
-      {webinar && <p className={lead.webinarAttended ? 'text-emerald-700' : ''}>{webinar}</p>}
-    </div>
-  )
-}
-
-export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {}) {
-  // An agent starts with their own work. The full table is refused for field sales agents, so they do not get it.
+function LeadsManagement(_props: LeadsManagementPageProps) {
+  // The leads table is refused for field sales agents: they get the page with only their own leads.
   const user = getSession()?.user
   const isFieldSales = isFieldSalesDepartment(user?.departmentType)
   const isAgent =
     user?.role === 'USER' &&
     (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
-  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard' | 'summary' | 'payments' | 'audit' | 'agents'>(() => {
-    if (initialTab) return initialTab === 'leads' && isAgent ? 'mine' : initialTab
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      const t = params.get('tab')?.toLowerCase()
-      if (t === 'summary' || t === 'sales-summary') return 'summary'
-      if (t === 'payments' || t === 'payment') return 'payments'
-      if (t === 'audit') return 'audit'
-      if (t === 'dashboard') return 'dashboard'
-      if (window.location.pathname.includes('payment')) return 'payments'
-      if (window.location.pathname.includes('sales-summary')) return 'summary'
-    }
-    return isAgent ? 'mine' : 'leads'
-  })
+  /** A manager also gets the numbers of the team. */
+  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard'>(isAgent && isFieldSales ? 'mine' : 'leads')
+  const lists = useCrmLists()
 
   const [leads, setLeads] = useState<LeadInfo[]>([])
   const [totalElements, setTotalElements] = useState(0)
-  const [totalPages, setTotalPages] = useState(1)
   const [currentPage, setCurrentPage] = useState(0)
-  const [pageSize, setPageSize] = useState(10)
+  const [pageSize, setPageSize] = useState(50)
+  const [view, setView] = useState<LeadTableView>('ALL')
+  const [payment, setPayment] = useState<LeadPaymentFilter | ''>('')
+  const [sort, setSort] = useState<{ by: LeadSort; down: boolean }>()
+  const [viewCounts, setViewCounts] = useState<Partial<Record<LeadTableView, number>>>()
+  const [layout, setLayout] = useState<'LIST' | 'BOARD'>('LIST')
+  /** The board loads again when this changes. */
+  const [version, setVersion] = useState(0)
+  const lastLoad = useRef(0)
 
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -1049,6 +1007,8 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   const [selectedLeadStatus, setSelectedLeadStatus] = useState('all')
   const [selectedTelecallerStatus, setSelectedTelecallerStatus] = useState('all')
   const [selectedLeadType, setSelectedLeadType] = useState('all')
+  const [leadGroup, setLeadGroup] = useState('all')
+  const [category, setCategory] = useState('all')
   const [selectedFunnels, setSelectedFunnels] = useState<string[]>([])
   const [selectedDepartmentUser, setSelectedDepartmentUser] = useState('all')
   const [startDate, setStartDate] = useState('')
@@ -1122,15 +1082,15 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   // Modals
   const [uploadModalOpen, setUploadModalOpen] = useState(false)
   const [addLeadModalOpen, setAddLeadModalOpen] = useState(false)
-  const [detailsModalOpen, setDetailsModalOpen] = useState(false)
-  const [selectedLeadForDetails, setSelectedLeadForDetails] = useState<LeadInfo | null>(null)
+  /** The lead at the side. It stays open when it leaves the list after a new status. */
+  const [openLead, setOpenLead] = useState<LeadInfo | null>(null)
 
   const [transferModalOpen, setTransferModalOpen] = useState(false)
   const [leadsToTransfer, setLeadsToTransfer] = useState<LeadInfo[]>([])
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [selectedLeadForPayment, setSelectedLeadForPayment] = useState<LeadInfo | null>(null)
+  const [proposalLead, setProposalLead] = useState<ProposalLead | null>(null)
   const [buyPlanModalOpen, setBuyPlanModalOpen] = useState(false)
   const [selectedLeadForBuyPlan, setSelectedLeadForBuyPlan] = useState<LeadInfo | null>(null)
+  const [nameLead, setNameLead] = useState<LeadInfo | null>(null)
   const [auditLead, setAuditLead] = useState<{ id: string; name: string } | null>(null)
   const leadIds = useMemo(() => leads.map((lead) => lead.leadId), [leads])
   // Refused (403) for departments outside sales: they simply do not get the audit column and tab.
@@ -1146,18 +1106,32 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     () => new Map((latestAudits ?? []).map((audit) => [audit.leadId, audit])),
     [latestAudits],
   )
-  // Only admins and heads may set up agents; for everyone else this is refused and the tab stays hidden.
+  // Only admins and heads may set up agents; for everyone else the tab stays hidden.
   const queryClient = useQueryClient()
   const { data: leadAgents } = useQuery({
     queryKey: ['lead-import', 'agents'],
     queryFn: fetchLeadAgents,
+    enabled: user?.role !== 'USER',
     retry: false,
   })
   const canManageAgents = leadAgents !== undefined
-  const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, retry: false })
-  const showDashboard = canOpenDashboard(reportSetup)
-  const showAudit = isAgent || latestAudits !== undefined || activeMainTab === 'audit'
-  const tableColumns = showAudit ? 9 : 8
+  const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, enabled: isAgent, retry: false })
+  const showDashboard = isAgent && canOpenDashboard(reportSetup)
+  const tabs = [
+    isAgent && isFieldSales
+      ? { value: 'mine' as const, label: 'My leads', icon: <ListChecks className="w-4 h-4" /> }
+      : { value: 'leads' as const, label: 'My leads', icon: <LayoutGrid className="w-4 h-4" /> },
+    ...(showDashboard ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }] : []),
+  ]
+  // An agent's calls ring the number of their own profile first.
+  const { data: mine } = useQuery({
+    queryKey: ['my-profile'],
+    queryFn: fetchCurrentUserProfileMeta,
+    enabled: isAgent && activeMainTab === 'leads',
+    retry: false,
+    staleTime: Infinity,
+  })
+  const showAudit = isAgent || latestAudits !== undefined
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
   const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
 
@@ -1242,9 +1216,12 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   // Toast notification
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
+  const toastTimer = useRef<number>(undefined)
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ type, message })
-    setTimeout(() => setToast(null), 4500)
+    // The end of an earlier message must not take this one away.
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 4500)
   }, [])
 
   // Debounce search
@@ -1264,27 +1241,41 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   }, [isAgent])
 
   // Load leads
-  const fetchLeadsData = useCallback(async (isManualRefresh = false) => {
+  const filters = useMemo<FetchLeadsParams>(() => ({
+    search: debouncedSearch,
+    leadStatus: selectedLeadStatus,
+    telecallerStatus: selectedTelecallerStatus,
+    leadType: selectedLeadType,
+    leadGroup,
+    category,
+    funnelType: selectedFunnels.join(','),
+    assignedUser: selectedDepartmentUser,
+    startDate: startDate ? `${startDate}T00:00:00` : undefined,
+    endDate: endDate ? `${endDate}T23:59:59` : undefined,
+    view,
+    payment,
+    sort: sort?.by,
+    down: sort?.down,
+  }), [
+    debouncedSearch, selectedLeadStatus, selectedTelecallerStatus, selectedLeadType, leadGroup, category, selectedFunnels, selectedDepartmentUser,
+    startDate, endDate, view, payment, sort,
+  ])
+
+  const loadLeads = useCallback(async (isManualRefresh = false) => {
+    // Only the last question counts: an older answer can come in later.
+    const load = ++lastLoad.current
     if (isManualRefresh) setRefreshing(true)
     else setLoading(true)
     setError(null)
 
     try {
-      const res = await getLeads({
-        page: currentPage,
-        size: pageSize,
-        search: debouncedSearch,
-        leadStatus: selectedLeadStatus,
-        telecallerStatus: selectedTelecallerStatus,
-        leadType: selectedLeadType,
-        funnelType: selectedFunnels.join(','),
-        assignedUser: selectedDepartmentUser,
-        startDate: startDate ? `${startDate}T00:00:00` : undefined,
-        endDate: endDate ? `${endDate}T23:59:59` : undefined,
-      })
+      const res = await getLeads({ ...filters, page: currentPage, size: pageSize, counts: true })
+      if (load !== lastLoad.current) return
+      setViewCounts(res.viewCounts)
+      // The last lead of the last page is gone, for example after a new status.
+      if (res.leads.length === 0 && currentPage > 0) return setCurrentPage(Math.max(0, res.totalPages - 1))
       setLeads(res.leads)
       setTotalElements(res.totalElements)
-      setTotalPages(res.totalPages)
 
       // Auto-extract and populate any assigned users present in the fetched leads
       if (res.leads && res.leads.length > 0) {
@@ -1309,30 +1300,28 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         }
       }
     } catch (err: any) {
+      if (load !== lastLoad.current) return
       setError(err?.message || 'Failed to load leads from server.')
       setLeads([])
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (load === lastLoad.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
-  }, [
-    currentPage,
-    pageSize,
-    debouncedSearch,
-    selectedLeadStatus,
-    selectedTelecallerStatus,
-    selectedLeadType,
-    selectedFunnels,
-    selectedDepartmentUser,
-    startDate,
-    endDate,
-  ])
+  }, [currentPage, pageSize, filters])
+
+  /** After a change, or when asked: the board loads again too. */
+  const fetchLeadsData = (isManualRefresh = false) => {
+    setVersion((current) => current + 1)
+    return loadLeads(isManualRefresh)
+  }
 
   useEffect(() => {
     if (activeMainTab === 'leads') {
-      void fetchLeadsData()
+      void loadLeads()
     }
-  }, [fetchLeadsData, activeMainTab])
+  }, [loadLeads, activeMainTab])
 
   // Table selection
   const allCurrentPageSelected =
@@ -1355,11 +1344,6 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   }
 
   // Delete
-  const handleDeleteSelected = () => {
-    if (selectedLeads.length === 0) return
-    setDeleteModalOpen(true)
-  }
-
   const handleConfirmDelete = async () => {
     setIsDeleting(true)
     try {
@@ -1391,18 +1375,20 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     selectedLeadStatus !== 'all' ||
     selectedTelecallerStatus !== 'all' ||
     selectedLeadType !== 'all' ||
+    leadGroup !== 'all' ||
+    category !== 'all' ||
     selectedFunnels.length > 0 ||
     selectedDepartmentUser !== 'all' ||
+    view !== 'ALL' ||
+    payment !== '' ||
     Boolean(startDate) ||
     Boolean(endDate)
 
-  const activeFiltersCount = [
-    selectedLeadStatus !== 'all',
-    selectedTelecallerStatus !== 'all',
-    selectedLeadType !== 'all',
-    selectedFunnels.length > 0,
-    selectedDepartmentUser !== 'all',
-    Boolean(startDate || endDate),
+  /** With the filters, in all quick lists together. */
+  const allLeads = viewCounts?.ALL ?? totalElements
+  /** The filters behind "More filters". */
+  const moreFiltersCount = [
+    selectedTelecallerStatus !== 'all', selectedLeadType !== 'all', leadGroup !== 'all', category !== 'all', Boolean(startDate || endDate),
   ].filter(Boolean).length
 
   const clearAllFilters = () => {
@@ -1411,15 +1397,47 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     setSelectedLeadStatus('all')
     setSelectedTelecallerStatus('all')
     setSelectedLeadType('all')
+    setLeadGroup('all')
+    setCategory('all')
     setSelectedFunnels([])
     setSelectedDepartmentUser('all')
     setStartDate('')
     setEndDate('')
+    setView('ALL')
+    setPayment('')
     setCurrentPage(0)
   }
 
-  const start = totalElements === 0 ? 0 : currentPage * pageSize + 1
-  const end = Math.min((currentPage + 1) * pageSize, totalElements)
+  const assignedTo = (lead: LeadInfo) => (lead.assginedUser || lead.telecallerAssigned || '').trim()
+  const personName = (lead: LeadInfo) => {
+    const email = assignedTo(lead)
+    return cleanAssignableOptions.find((person) => person.value.toLowerCase() === email.toLowerCase())?.label ?? formatRepLabel(email)
+  }
+
+  const rowActions: LeadRowActions = {
+    // The server refuses it for everyone but the sales person of the lead.
+    onStatus: isAgent ? (lead, status) => {
+      setStatusModalData({
+        leadId: lead.leadId, leadName: leadNames(lead).title, currentStatus: lead.leadStatus || 'PENDING', newStatus: status,
+      })
+      setStatusModalOpen(true)
+    } : undefined,
+    onAudit: (lead) => setAuditLead({ id: lead.leadId, name: leadNames(lead).title }),
+    onName: setNameLead,
+    onDetails: setOpenLead,
+    onProposal: (lead) => setProposalLead({ ...lead, email: lead.businessEmail }),
+    onBuyPlan: (lead) => { setSelectedLeadForBuyPlan(lead); setBuyPlanModalOpen(true) },
+    onTransfer: canManageAgents ? (lead) => { setLeadsToTransfer([lead]); setTransferModalOpen(true) } : undefined,
+    onDelete: canManageAgents ? (lead) => { setSelectedLeads([lead.leadId]); setDeleteModalOpen(true) } : undefined,
+    onMessage: showToast,
+  }
+
+  const shownLead = openLead && (leads.find((lead) => lead.leadId === openLead.leadId) ?? openLead)
+  /** Shows a change at once, before the list has loaded again. */
+  const changeLead = (leadId: string, change: Partial<LeadInfo>) => {
+    setLeads((prev) => prev.map((lead) => (lead.leadId === leadId ? { ...lead, ...change } : lead)))
+    setOpenLead((prev) => (prev?.leadId === leadId ? { ...prev, ...change } : prev))
+  }
 
   /** Opens a payment popup for a lead of My Leads, with the payment link it may already have. */
   const openMyLead = async (lead: MyLead, select: (lead: LeadInfo) => void, open: (isOpen: boolean) => void) => {
@@ -1443,10 +1461,10 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
   }
 
   return (
-    <div className="space-y-4 px-3 py-4 font-sans sm:px-5 lg:px-6 xl:px-8">
+    <div className="space-y-3 px-0 py-1 font-sans sm:px-2">
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed top-6 right-6 z-50 flex items-start gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-xl max-w-sm animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-6 right-6 z-[80] flex items-start gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-xl max-w-sm animate-in fade-in slide-in-from-top-4">
           <div
             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
               toast.type === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
@@ -1474,627 +1492,178 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
         </div>
       )}
 
-      {/* Main tabs (Leads, Summary, Payments): shared design tab row. */}
-      <PageTabs<typeof activeMainTab>
-        ariaLabel="Leads sections"
-        value={activeMainTab}
-        onChange={setActiveMainTab}
-        tabs={[
-          ...(isAgent
-            ? [{ value: 'mine' as const, label: 'My Leads', icon: <ListChecks className="w-4 h-4" /> }]
-            : []),
-          ...(isAgent && isFieldSales
-            ? []
-            : [{ value: 'leads' as const, label: 'Leads Management', icon: <LayoutGrid className="w-4 h-4" /> }]),
-          ...(showDashboard
-            ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }]
-            : []),
-          { value: 'summary', label: 'Sales Summary', icon: <TrendingUp className="w-4 h-4" /> },
-          { value: 'payments', label: 'Customer Payments', icon: <CreditCard className="w-4 h-4" /> },
-          ...(showAudit
-            ? [{ value: 'audit' as const, label: 'Sales Audit', icon: <ClipboardCheck className="w-4 h-4" /> }]
-            : []),
-          ...(canManageAgents
-            ? [{ value: 'agents' as const, label: 'Lead Agents', icon: <Users className="w-4 h-4" /> }]
-            : []),
-        ]}
-      />
+      {tabs.length > 1 && <PageTabs<typeof activeMainTab> ariaLabel="Leads sections" value={activeMainTab} onChange={setActiveMainTab} tabs={tabs} />}
 
       {activeMainTab === 'mine' && (
         <div className="sp-in"><MyLeadsView
           onAddLead={() => setAddLeadModalOpen(true)}
-          onPay={(lead) => void openMyLead(lead, setSelectedLeadForPayment, setPaymentModalOpen)}
+          onProposal={setProposalLead}
           onBuyPlan={(lead) => void openMyLead(lead, setSelectedLeadForBuyPlan, setBuyPlanModalOpen)}
         /></div>
       )}
       {activeMainTab === 'dashboard' && showDashboard && <SalesDashboardView />}
-      {activeMainTab === 'summary' && <SalesSummaryView />}
-      {activeMainTab === 'payments' && <CustomerPaymentView />}
-      {activeMainTab === 'audit' && <SalesAuditView />}
-      {activeMainTab === 'agents' && <LeadAgentsView />}
 
       {activeMainTab === 'leads' && (
-        <section className="content-card admin-customers-card border border-slate-200/80 rounded-2xl bg-white shadow-xs overflow-visible">
-          {/* Card Heading with Title, Subtitle & Action Toolbar */}
-          <div className="admin-customers-card__heading flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 pb-3">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Customers</h2>
-              <p className="text-xs text-slate-500 mt-0.5">{totalElements.toLocaleString('en-IN')} customer accounts</p>
-            </div>
-
-            {/* Action Bar Controls */}
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* Search Box */}
-              <div className="relative w-80 max-w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search name, email, phone..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors"
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchTerm('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {selectedLeads.length > 0 && canManageAgents && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    // Leads ticked on another page are not loaded here; assigning needs only their id.
-                    const loaded = new Map(leads.map((lead) => [lead.leadId, lead]))
-                    setLeadsToTransfer(
-                      selectedLeads.map((leadId) => loaded.get(leadId) ?? {
-                        leadId, ownerName: '', businessName: '', leadType: '', leadStatus: '', category: '',
-                      }),
-                    )
-                    setTransferModalOpen(true)
-                  }}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-blue-700 border border-blue-200 hover:bg-blue-50 cursor-pointer flex items-center gap-1.5 shadow-xs"
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  <span>Assign ({selectedLeads.length})</span>
-                </button>
-              )}
-
-              {selectedLeads.length > 0 && (
-                <button
-                  type="button"
-                  disabled={isDeleting}
-                  onClick={handleDeleteSelected}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500 hover:bg-rose-600 text-white cursor-pointer flex items-center gap-1.5 shadow-xs"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete ({selectedLeads.length})</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setShowFilters(!showFilters)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs ${
-                  showFilters || activeFiltersCount > 0
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
-                <span>Filters</span>
-                {activeFiltersCount > 0 && (
-                  <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center">
-                    {activeFiltersCount}
-                  </span>
-                )}
+        <div className="sp is-bare">
+          <div className="sp-bar">
+            <span>{fmt(allLeads)} {allLeads === 1 ? 'lead' : 'leads'}</span>
+            <div className="sp-row sp-bar__end">
+              <button type="button" className="sp-btn" aria-label="Refresh" disabled={refreshing} onClick={() => fetchLeadsData(true)}>
+                <RefreshCw size={16} className={refreshing ? 'animate-spin' : undefined} />
               </button>
-
-              <button
-                type="button"
-                onClick={() => setAddLeadModalOpen(true)}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-blue-700 border border-blue-200 hover:bg-blue-50 transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Add Lead</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setUploadModalOpen(true)}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Import Leads</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={refreshing}
-                onClick={() => fetchLeadsData(true)}
-                aria-label="Refresh"
-                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer shadow-xs"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-blue-600' : ''}`} />
-              </button>
+              <button type="button" className="sp-btn" onClick={() => setUploadModalOpen(true)}><Upload size={16} />Import Leads</button>
+              <button type="button" className="sp-btn is-primary" onClick={() => setAddLeadModalOpen(true)}><Plus size={16} />Add Lead</button>
             </div>
           </div>
 
-          {/* Collapsible Filter Bar */}
-          {showFilters && (
-            <div className="px-5 py-3.5 border-t border-slate-200/80 bg-gradient-to-b from-slate-50/90 to-slate-100/50">
-              {/* Header row inside filter bar with active count and clear all */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Filter Leads</span>
-                  </span>
-                  {activeFiltersCount > 0 && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700 border border-blue-200">
-                      {activeFiltersCount} active {activeFiltersCount === 1 ? 'filter' : 'filters'}
-                    </span>
-                  )}
-                </div>
-
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearAllFilters}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer transition-colors"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Reset all filters</span>
-                  </button>
-                )}
+          <section className="sp-card lt-card" aria-label="Leads">
+            <div className="lt-filters">
+              <SearchBox label="Search name, business or phone" value={searchTerm} onChange={setSearchTerm} />
+              <div className="lt-filter">
+                <FunnelFilterSelect value={selectedFunnels} options={cleanFunnelOptions} onChange={(val) => { setSelectedFunnels(val); setCurrentPage(0) }} />
               </div>
-
-              {/* 6 Filter inputs in a clean responsive grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                {/* 1. Sales Status */}
-                <div>
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
-                    <span>Sales Status</span>
-                    {selectedLeadStatus !== 'all' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                    )}
-                  </label>
-                  <FilterDropdownSelect
-                    value={selectedLeadStatus}
-                    onChange={(val) => {
-                      setSelectedLeadStatus(val)
-                      setCurrentPage(0)
-                    }}
-                    options={SALES_STATUS_FILTER_OPTIONS}
-                    allLabel="All Statuses"
-                  />
-                </div>
-
-                {/* 2. Telecaller Status */}
-                <div>
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
-                    <span>Telecaller Status</span>
-                    {selectedTelecallerStatus !== 'all' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                    )}
-                  </label>
-                  <FilterDropdownSelect
-                    value={selectedTelecallerStatus}
-                    onChange={(val) => {
-                      setSelectedTelecallerStatus(val)
-                      setCurrentPage(0)
-                    }}
-                    options={TELECALLER_STATUS_FILTER_OPTIONS}
-                    allLabel="All Telecaller Statuses"
-                  />
-                </div>
-
-                {/* 3. Lead Type */}
-                <div>
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
-                    <span>Lead Type</span>
-                    {selectedLeadType !== 'all' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                    )}
-                  </label>
-                  <FilterDropdownSelect
-                    value={selectedLeadType}
-                    onChange={(val) => {
-                      setSelectedLeadType(val)
-                      setCurrentPage(0)
-                    }}
-                    options={LEAD_TYPE_FILTER_OPTIONS}
-                    allLabel="All Lead Types"
-                  />
-                </div>
-
-                {/* 4. Funnel Type */}
-                <div>
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
-                    <span>Funnel Type</span>
-                    {selectedFunnels.length > 0 && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                    )}
-                  </label>
-                  <FunnelFilterSelect
-                    value={selectedFunnels}
-                    onChange={(val) => {
-                      setSelectedFunnels(val)
-                      setCurrentPage(0)
-                    }}
-                    options={cleanFunnelOptions}
-                  />
-                </div>
-
-                {/* 5. Department User */}
-                <div>
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
-                    <span>Department User</span>
-                    {selectedDepartmentUser !== 'all' && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                    )}
-                  </label>
+              <div className="lt-filter">
+                <FilterDropdownSelect
+                  value={selectedLeadStatus} options={salesStatusFilterOptions()} allLabel="All statuses"
+                  onChange={(val) => { setSelectedLeadStatus(val); setCurrentPage(0) }}
+                />
+              </div>
+              {!isAgent && (
+                <div className="lt-filter">
                   <DepartmentUserFilterSelect
-                    value={selectedDepartmentUser}
-                    onChange={(val) => {
-                      setSelectedDepartmentUser(val)
-                      setCurrentPage(0)
-                    }}
-                    options={cleanAssignableOptions}
+                    value={selectedDepartmentUser} options={cleanAssignableOptions}
+                    onChange={(val) => { setSelectedDepartmentUser(val); setCurrentPage(0) }}
                   />
                 </div>
+              )}
+              <div className="lt-filter">
+                <Choice
+                  label="Payment" all="All payments" value={payment} options={PAYMENT_FILTERS}
+                  onChange={(val) => { setPayment(val as LeadPaymentFilter | ''); setCurrentPage(0) }}
+                />
+              </div>
+              <button type="button" className="sp-btn" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+                <SlidersHorizontal size={16} />More filters{moreFiltersCount > 0 && <em>{moreFiltersCount}</em>}
+              </button>
+              {hasActiveFilters && <button type="button" className="sp-link" onClick={clearAllFilters}>Clear all</button>}
+              <Seg<'LIST' | 'BOARD'>
+                label="Show as" value={layout} onChange={setLayout}
+                options={[{ value: 'LIST', label: 'List' }, { value: 'BOARD', label: 'Board' }]}
+              />
+            </div>
 
-                {/* 6. Date Range */}
+            {showFilters && (
+              <div className="lt-more">
+                <div className="lt-filter">
+                  <span className="lt-label">Lead type</span>
+                  <FilterDropdownSelect
+                    value={selectedLeadType} options={filterOptions(lists.filters.types, 'All lead types')} allLabel="All lead types"
+                    onChange={(val) => { setSelectedLeadType(val); setCurrentPage(0) }}
+                  />
+                </div>
+                <div className="lt-filter">
+                  <span className="lt-label">Lead group</span>
+                  <FilterDropdownSelect
+                    value={leadGroup} options={filterOptions(lists.filters.groups, 'All lead groups')} allLabel="All lead groups"
+                    onChange={(val) => { setLeadGroup(val); setCurrentPage(0) }}
+                  />
+                </div>
+                <div className="lt-filter">
+                  <span className="lt-label">Business category</span>
+                  <FilterDropdownSelect
+                    value={category} options={filterOptions(lists.filters.categories, 'All categories')} allLabel="All categories"
+                    onChange={(val) => { setCategory(val); setCurrentPage(0) }}
+                  />
+                </div>
+                <div className="lt-filter">
+                  <span className="lt-label">Telecaller status</span>
+                  <FilterDropdownSelect
+                    value={selectedTelecallerStatus} options={TELECALLER_STATUS_FILTER_OPTIONS} allLabel="All telecaller statuses"
+                    onChange={(val) => { setSelectedTelecallerStatus(val); setCurrentPage(0) }}
+                  />
+                </div>
                 <div>
-                  <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
-                    <span>Date Range</span>
-                    {(startDate || endDate) && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                    )}
-                  </label>
+                  <span className="lt-label">Lead came between</span>
                   <div className="leads-filter-date-picker relative z-30">
                     <DateRangePicker
-                      label="Date Range"
-                      from={startDate}
-                      to={endDate}
-                      onChange={(start, end) => {
-                        setStartDate(start)
-                        setEndDate(end)
-                        setCurrentPage(0)
-                      }}
-                      onReset={() => {
-                        setStartDate('')
-                        setEndDate('')
-                        setCurrentPage(0)
-                      }}
+                      label="Date Range" from={startDate} to={endDate}
+                      onChange={(from, to) => { setStartDate(from); setEndDate(to); setCurrentPage(0) }}
+                      onReset={() => { setStartDate(''); setEndDate(''); setCurrentPage(0) }}
                     />
                   </div>
                 </div>
               </div>
+            )}
+
+            <div className="lt-views">
+              <Seg<LeadTableView>
+                label="Quick lists" value={view} onChange={(next) => { setView(next); setCurrentPage(0) }}
+                options={quickLists(isAgent).map((list) => ({ ...list, count: viewCounts?.[list.value] }))}
+              />
             </div>
-          )}
 
-          {/* Table matching AdminCustomersPage / DataTable layout */}
-          <div className="table-wrapper border-0 rounded-none overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse min-w-[900px]">
-              <thead>
-                <tr className="border-b border-slate-200/80">
-                  <th className="py-3 px-4 w-10">
-                    <input
-                      type="checkbox"
-                      checked={allCurrentPageSelected}
-                      onChange={toggleSelectAll}
-                      className="rounded w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
-                    />
-                  </th>
-                  <th className="py-3 px-4 min-w-[220px]">CUSTOMER</th>
-                  <th className="py-3 px-4 min-w-[110px]">FUNNEL TYPE</th>
-                  <th className="py-3 px-4 min-w-[120px]">STATUS</th>
-                  {showAudit && <th className="py-3 px-4 min-w-[130px] text-center">SALES AUDIT</th>}
-                  <th className="py-3 px-4 min-w-[140px]">ASSIGNED REP</th>
-                  <th className="py-3 px-4 min-w-[120px] text-center">PAYMENT</th>
-                  <th className="py-3 px-4 min-w-[135px] text-center">PLAN</th>
-                  <th className="py-3 px-4 w-14 text-center">ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading && !refreshing ? (
-                  <tr>
-                    <td colSpan={tableColumns} className="py-16 text-center text-slate-400">
-                      <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
-                      <span>Loading leads data...</span>
-                    </td>
-                  </tr>
-                ) : error ? (
-                  <tr>
-                    <td colSpan={tableColumns} className="py-12 text-center">
-                      <div className="max-w-md mx-auto p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl">
-                        <p className="font-semibold text-xs mb-1">Failed to fetch leads</p>
-                        <p className="text-xs text-rose-600 mb-2">{error}</p>
-                        <button
-                          type="button"
-                          onClick={() => fetchLeadsData(true)}
-                          className="px-3 py-1 bg-white border border-rose-300 rounded-lg text-xs font-semibold hover:bg-rose-100 cursor-pointer"
-                        >
-                          Try Again
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : leads.length === 0 ? (
-                  <tr>
-                    <td colSpan={tableColumns} className="py-16 text-center">
-                      <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                        <FileSpreadsheet className="w-6 h-6" />
-                      </div>
-                      <h3 className="text-sm font-bold text-slate-800 mb-1">No Leads Found</h3>
-                      <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                        {hasActiveFilters
-                          ? 'Try adjusting your search query or filter options.'
-                          : 'No leads available yet. Use "Import Leads" to upload your Excel sheet.'}
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  leads.map((lead) => {
-                    const isSelected = selectedLeads.includes(lead.leadId)
-                    const customerInfo = getCustomerDisplay(lead)
-                    const isPending = (lead.leadStatus || 'PENDING') === 'PENDING'
-                    const isDone =
-                      (lead.leadStatus || '').toUpperCase() === 'DONE' ||
-                      (lead.leadStatus || '').toUpperCase() === 'SALE_WON' ||
-                      (lead.leadStatus || '').toUpperCase() === 'SALE WON'
-                    const displayStatus = isDone ? 'SALE WON' : (lead.leadStatus || 'PENDING')
-
-                    return (
-                      <tr
-                        key={lead.leadId}
-                        className={`hover:bg-slate-50/70 transition-colors ${
-                          isSelected ? 'bg-blue-50/40' : ''
-                        }`}
-                      >
-                        {/* Checkbox */}
-                        <td className="py-3 px-4">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleSelectOne(lead.leadId)}
-                            className="rounded w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
-                          />
-                        </td>
-
-                        {/* Combined lead identity, contact details, and business */}
-                        <td className="py-4 px-4">
-                          <LeadCustomerCell lead={lead} />
-                        </td>
-
-                        {/* Funnel Type */}
-                        <td className="py-3 px-4">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100/80">
-                            {lead.funnelType || 'General'}
-                          </span>
-                          <LeadSource lead={lead} />
-                        </td>
-
-                        {/* Status matching admin-customer-status */}
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setStatusModalData({
-                                leadId: lead.leadId,
-                                leadName: customerInfo.name,
-                                currentStatus: lead.leadStatus || 'PENDING',
-                                newStatus: isDone ? 'PENDING' : 'DONE',
-                              })
-                              setStatusModalOpen(true)
-                            }}
-                            className={`admin-customer-status cursor-pointer border-0 ${
-                              isDone
-                                ? ''
-                                : isPending
-                                ? 'admin-customer-status--pending'
-                                : 'admin-customer-status--inactive'
-                            }`}
-                            title="Click to update status"
-                          >
-                            {displayStatus}
-                          </button>
-                        </td>
-
-                        {/* One transcript per lead: add it, then only view its result */}
-                        {showAudit && (
-                          <td className="py-3 px-4 text-center">
-                            <div className="inline-flex flex-col items-center gap-1.5">
-                              {auditByLead.has(lead.leadId) && (
-                                <AuditStatusBadge audit={auditByLead.get(lead.leadId)!} />
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => setAuditLead({ id: lead.leadId, name: customerInfo.name })}
-                                className="inline-flex items-center px-3 py-1 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-600 transition-colors cursor-pointer whitespace-nowrap"
-                              >
-                                {auditByLead.has(lead.leadId) ? 'View result' : 'Add transcript'}
-                              </button>
-                            </div>
-                          </td>
-                        )}
-
-                        {/* Assigned Rep */}
-                        <td className="py-3 px-4">
-                          <AssignedRepSelect
-                            leadId={lead.leadId}
-                            currentVal={(lead.assginedUser || lead.telecallerAssigned || '').trim()}
-                            options={cleanAssignableOptions}
-                            onAssign={handleAssignUser}
-                          />
-                        </td>
-
-                        {/* Payment (Generate Payment Link with Gold/Silver etc.) */}
-                        <td className="py-3 px-4 text-center">
-                          {(() => {
-                            const linkState = resolveLeadPaymentLinkState(lead)
-                            const isPaid =
-                              linkState.isPaid ||
-                              Boolean(
-                                linkState.paymentLink &&
-                                  paidPaymentLinks.has(linkState.paymentLink),
-                              )
-                            if (isPaid) {
-                              return (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  <span>Paid</span>
-                                </span>
-                              )
-                            }
-                            if (lead.paymentLink) {
-                              return (
-                                <a
-                                  href={lead.paymentLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="admin-customer-status inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                  <span>Active</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              )
-                            }
-                            return (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedLeadForPayment(lead)
-                                  setPaymentModalOpen(true)
-                                }}
-                                className="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
-                              >
-                                Generate Link
-                              </button>
-                            )
-                          })()}
-                        </td>
-
-                        {/* Plan (Buy Plan, Timer, Plan Active) */}
-                        <td className="py-3 px-4 text-center">
-                          {(() => {
-                            const linkState = resolveLeadPaymentLinkState(lead)
-                            const isPaid =
-                              linkState.isPaid ||
-                              Boolean(
-                                linkState.paymentLink &&
-                                  paidPaymentLinks.has(linkState.paymentLink),
-                              )
-                            if (isPaid) {
-                              return (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                  <span>Plan Active</span>
-                                </span>
-                              )
-                            }
-                            const isStillActive =
-                              Boolean(linkState.paymentLink) &&
-                              !linkState.isExpired &&
-                              (linkState.expiresAt === null || linkState.expiresAt > paymentNowMs)
-
-                            return (
-                              <div className="inline-flex flex-col items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedLeadForBuyPlan(lead)
-                                    setBuyPlanModalOpen(true)
-                                  }}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-xs font-semibold text-blue-600 transition-colors cursor-pointer"
-                                >
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                  <span>Buy Plan</span>
-                                </button>
-                                {isStillActive && linkState.expiresAt !== null && (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-full px-2.5 py-0.5">
-                                    <Clock className="w-3 h-3 text-amber-700 shrink-0" />
-                                    <span>{formatLinkRemainingTime(linkState.expiresAt - paymentNowMs)}</span>
-                                  </span>
-                                )}
-                                {linkState.isExpired && (
-                                  <span className="text-[10px] font-semibold text-rose-600">
-                                    Link Expired
-                                  </span>
-                                )}
-                              </div>
-                            )
-                          })()}
-                        </td>
-
-                        {/* Actions matching admin-customer-view-button */}
-                        <td className="py-3 px-4 text-center">
-                          <button
-                            type="button"
-                            className="admin-customer-view-button mx-auto"
-                            onClick={() => {
-                              setSelectedLeadForDetails(lead)
-                              setDetailsModalOpen(true)
-                            }}
-                            title={`View details for ${customerInfo.name}`}
-                            aria-label={`View details for ${customerInfo.name}`}
-                          >
-                            <Eye size={17} />
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })
+            {selectedLeads.length > 0 && (
+              <div className="lt-picked">
+                <b>{fmt(selectedLeads.length)} selected</b>
+                {canManageAgents && (
+                  <button
+                    type="button" className="sp-btn"
+                    onClick={() => {
+                      // Leads ticked on another page are not loaded here; assigning needs only their id.
+                      const loaded = new Map(leads.map((lead) => [lead.leadId, lead]))
+                      setLeadsToTransfer(
+                        selectedLeads.map((leadId) => loaded.get(leadId) ?? {
+                          leadId, ownerName: '', businessName: '', leadType: '', leadStatus: '', category: '',
+                        }),
+                      )
+                      setTransferModalOpen(true)
+                    }}
+                  >
+                    <Users size={16} />Assign ({selectedLeads.length})
+                  </button>
                 )}
-              </tbody>
-            </table>
-          </div>
+                <button type="button" className="sp-btn is-danger" disabled={isDeleting} onClick={() => setDeleteModalOpen(true)}>
+                  <Trash2 size={16} />Delete ({selectedLeads.length})
+                </button>
+                <button type="button" className="sp-link" onClick={() => setSelectedLeads([])}>Clear</button>
+              </div>
+            )}
 
-          {/* Pagination Footer matching AdminCustomersPage */}
-          <div className="admin-customers-pagination">
-            <label>
-              Rows per page
-              <select
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value))
-                  setCurrentPage(0)
-                }}
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </label>
-            <div className="admin-customers-pagination__buttons">
-              <button
-                type="button"
-                disabled={currentPage === 0 || loading}
-                onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                ← Previous
-              </button>
-              <span>Page {currentPage + 1} of {Math.max(1, totalPages)}</span>
-              <button
-                type="button"
-                disabled={currentPage >= totalPages - 1 || loading}
-                onClick={() => setCurrentPage((p) => p + 1)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Next →
-              </button>
-            </div>
-            <span>Showing {start}–{end} of {totalElements.toLocaleString('en-IN')}</span>
-          </div>
-        </section>
+            {error ? <Waiting error={new Error(error)} onRetry={() => void fetchLeadsData(true)} />
+              : layout === 'BOARD' ? (
+                <LeadsBoard
+                  {...rowActions} filters={filters} status={selectedLeadStatus === 'all' ? undefined : selectedLeadStatus} version={version}
+                  myPhone={mine?.phoneNumber} person={personName}
+                  onOpen={(status) => { setSelectedLeadStatus(status); setLayout('LIST'); setCurrentPage(0) }}
+                />
+              )
+                : leads.length === 0 ? (
+                  loading ? <Waiting onRetry={() => {}} /> : (
+                    <Empty title="No leads found">
+                      {hasActiveFilters ? 'Change the search or the filters.' : 'Add a lead, or bring in your sheet with Import Leads.'}
+                    </Empty>
+                  )
+                )
+                  : (
+                    <div className={`lt-list${loading ? ' is-loading' : ''}`} aria-busy={loading}>
+                      <LeadsTable
+                        {...rowActions}
+                        leads={leads} selected={selectedLeads} onSelect={toggleSelectOne} onSelectAll={toggleSelectAll}
+                        audits={auditByLead} showAudit={showAudit} paidLinks={paidPaymentLinks} now={paymentNowMs}
+                        myPhone={mine?.phoneNumber} sort={sort}
+                        onSort={(by) => { setSort({ by, down: sort?.by === by && !sort.down }); setCurrentPage(0) }}
+                        assigned={(lead) => isAgent ? personName(lead) : (
+                          <AssignedRepSelect leadId={lead.leadId} currentVal={assignedTo(lead)} options={cleanAssignableOptions} onAssign={handleAssignUser} />
+                        )}
+                      />
+                      <Pager
+                        page={currentPage} size={pageSize} total={totalElements} sizes={[10, 25, 50, 100]}
+                        onPage={setCurrentPage} onSize={(size) => { setPageSize(size); setCurrentPage(0) }}
+                      />
+                    </div>
+                  )}
+          </section>
+        </div>
       )}
 
       {/* Modals */}
@@ -2124,8 +1693,10 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           void fetchLeadsData()
         }}
         funnels={funnels}
-        leadStatusOptions={LEAD_STATUS_OPTIONS}
-        platformOptions={LEAD_TYPE_OPTIONS}
+        leadStatusOptions={statusChoices().map(([status]) => status)}
+        platformOptions={lists.types}
+        groupOptions={lists.groups}
+        categoryOptions={lists.categories}
         assignableUsers={assignableUsers}
         nobody={isAgent ? 'Me' : 'Not Assigned'}
       />
@@ -2139,40 +1710,44 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
             void fetchLeadsData()
           }}
           funnelNames={Array.from(new Set(funnels.map((f) => f.funnelName || f.funnelType || '').filter(Boolean)))}
-          leadTypes={LEAD_TYPE_OPTIONS}
+          leadTypes={lists.types}
+          leadGroups={lists.groups}
           assignableUsers={assignableUsers}
         />
       )}
 
-      <LeadDetailsModal
-        isOpen={detailsModalOpen}
-        onClose={() => setDetailsModalOpen(false)}
-        lead={selectedLeadForDetails}
-        onTransferClick={(lead) => {
-          setLeadsToTransfer([lead])
-          setTransferModalOpen(true)
-        }}
-      />
+      {shownLead && (
+        <LeadDrawer
+          {...rowActions}
+          lead={shownLead} person={personName(shownLead)} myPhone={mine?.phoneNumber}
+          showAudit={showAudit} paidLinks={paidPaymentLinks} now={paymentNowMs}
+          covered={statusModalOpen || Boolean(proposalLead) || buyPlanModalOpen || transferModalOpen || Boolean(nameLead)}
+          onSaved={(saved) => {
+            changeLead(saved.leadId, {
+              leadStatus: saved.status, latestFollowUpCall: saved.followUpAt, description: saved.remark ?? undefined,
+            })
+            void fetchLeadsData()
+          }}
+          onClose={() => setOpenLead(null)}
+        />
+      )}
 
-      <GeneratePaymentModal
-        isOpen={paymentModalOpen}
-        onClose={() => {
-          setPaymentModalOpen(false)
-          setSelectedLeadForPayment(null)
-        }}
-        lead={selectedLeadForPayment}
-        onSuccess={(url) => {
-          showToast('Payment link generated and copied!', 'success')
-          if (selectedLeadForPayment) {
-            setLeads((prev) =>
-              prev.map((l) =>
-                l.leadId === selectedLeadForPayment.leadId ? { ...l, paymentLink: url } : l
-              )
-            )
-          }
-          void fetchLeadsData()
-        }}
-      />
+      {proposalLead && (
+        <SendProposalModal
+          key={proposalLead.leadId}
+          lead={proposalLead}
+          onClose={() => setProposalLead(null)}
+          onSent={({ payment, mailProblem }, customer) => {
+            showToast(mailProblem ? 'The payment link is ready, but the mail was not sent.' : 'Proposal mail sent.', mailProblem ? 'error' : 'success')
+            changeLead(proposalLead.leadId, {
+              ownerName: customer.ownerName, businessName: customer.businessName, businessEmail: customer.customerEmail,
+              packageDescription: payment.plan ?? undefined, paymentLink: payment.link, paymentStatus: 'CREATED',
+              paymentLinkExpire: payment.endsAt ? new Date(payment.endsAt).toISOString() : null,
+            })
+            void fetchLeadsData()
+          }}
+        />
+      )}
 
       <BuyPlanModal
         isOpen={buyPlanModalOpen}
@@ -2184,7 +1759,7 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           ? { ...buyPlanLead, paymentStatus: 'PAID' }
           : buyPlanLead}
         funnels={funnels}
-        leadTypeOptions={LEAD_TYPE_OPTIONS}
+        leadTypeOptions={lists.types}
         onSuccess={(res, updatedLead) => {
           showToast(
             res.emailSent
@@ -2233,6 +1808,19 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
           newStatus={statusModalData.newStatus}
           onSuccess={() => {
             showToast('Sales status updated successfully!', 'success')
+            changeLead(statusModalData.leadId, { leadStatus: statusModalData.newStatus })
+            void queryClient.invalidateQueries({ queryKey: ['my-leads'] })
+            void fetchLeadsData()
+          }}
+        />
+      )}
+
+      {nameLead && (
+        <LeadNameDialog
+          lead={nameLead}
+          onClose={() => setNameLead(null)}
+          onSaved={() => {
+            showToast('Saved.', 'success')
             void fetchLeadsData()
           }}
         />
@@ -2257,3 +1845,5 @@ export function LeadsManagementPage({ initialTab }: LeadsManagementPageProps = {
     </div>
   )
 }
+
+export const LeadsManagementPage = withStatusNames(LeadsManagement)
