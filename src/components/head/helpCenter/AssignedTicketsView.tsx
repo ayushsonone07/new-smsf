@@ -1277,9 +1277,11 @@ export function AssignedTicketsView({
             {/* Header + Dynamic Status Stepper */}
             <div className="border-b border-[#e3e9f2] bg-white px-5 pb-4 pt-4 sm:px-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#2563eb]">{selectedTicket.ticketNumber}</span>
+                    <span className="rounded-md border border-blue-200/80 bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-bold text-[#2563eb]">
+                      {selectedTicket.ticketNumber}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -1297,7 +1299,7 @@ export function AssignedTicketsView({
                     </span>
                     {renderStatusBadge(selectedTicket, 'text-[11px] px-2.5 py-0.5')}
                   </div>
-                  <h2 className="mt-2 text-xl font-bold leading-snug text-slate-900">
+                  <h2 className="mt-2.5 break-words text-[21px] font-bold leading-snug tracking-tight text-slate-900">
                     {selectedTicket.subject || 'No Subject'}
                   </h2>
                 </div>
@@ -1325,7 +1327,7 @@ export function AssignedTicketsView({
                     type="button"
                     onClick={() => setSelectedTicketNumber(null)}
                     aria-label="Close details"
-                    className="grid h-8 w-8 place-items-center rounded-lg border border-[#e3e9f2] text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                    className="grid h-8 w-8 place-items-center rounded-lg border border-[#e3e9f2] text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1333,7 +1335,7 @@ export function AssignedTicketsView({
               </div>
 
               {/* Dynamic Status Progress Stepper */}
-              <div className="mt-4 overflow-x-auto pb-1">
+              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-3">
                 <div className="flex min-w-[460px] items-start">
                   {baseSteps.map((code, idx) => {
                     const isTerminalDone =
@@ -1389,22 +1391,40 @@ export function AssignedTicketsView({
 
             {/* Body: 2-Column Layout */}
             <div className="flex-1 overflow-y-auto bg-[#f8fafc] px-5 py-5 sm:px-6">
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_295px]">
+              {selectedTicket.ackStatus === 'WAITING_FOR_CUSTOMER_ACK' && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900">
+                  <div className="flex items-center gap-2">
+                    <PhoneCall className="h-4 w-4 shrink-0 text-amber-600 animate-pulse" />
+                    <span>
+                      <strong className="font-semibold">OBD Acknowledgement Pending:</strong> Waiting for customer DTMF response
+                      {selectedTicket.ackAttemptCount && selectedTicket.ackMaxAttempts
+                        ? ` (Attempt ${selectedTicket.ackAttemptCount}/${selectedTicket.ackMaxAttempts})`
+                        : ''}
+                      . Status will auto-update once confirmed.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
                 {/* Left Column: Reported Issue + Activity Feed */}
                 <div className="min-w-0 space-y-4">
-                  {/* Reported Issue (Warm Yellow Card) */}
-                  <div className="rounded-xl bg-[#fef9c3]/70 px-4 py-3.5">
-                    <div className="flex items-center gap-1.5">
-                      <FileText className="h-3.5 w-3.5 text-amber-700" />
-                      <p className="text-[13px] font-bold text-slate-900">Reported issue</p>
+                  {/* Reported Issue (Warm Accent Card) */}
+                  <div className="rounded-xl border border-amber-200/80 border-l-4 border-l-amber-400 bg-amber-50/60 px-4 py-3.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <FileText className="h-3.5 w-3.5 text-amber-700" />
+                        <p className="text-[12.5px] font-bold uppercase tracking-wide text-amber-900/90">Reported issue</p>
+                      </div>
+                      <span className="text-[11.5px] text-slate-500">
+                        {formatFullDate(selectedTicket.ticketCreatedAt)}
+                      </span>
                     </div>
-                    <p className="mt-1.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-800">
+                    <p className="mt-2 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-slate-800">
                       {selectedTicket.description?.trim() || 'No description provided.'}
                     </p>
                     <p className="mt-2.5 text-[11.5px] text-slate-500">
                       Reported by <span className="font-semibold text-slate-700">{selectedTicket.creatorName || selectedTicket.creatorEmail || 'Customer'}</span>
-                      {' · '}
-                      {formatFullDate(selectedTicket.ticketCreatedAt)}
                     </p>
                   </div>
 
@@ -1447,21 +1467,33 @@ export function AssignedTicketsView({
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={!canCall || !selectedTicket.creatorPhone || ticketCall.isCalling || callCooldownSeconds > 0}
-                      onClick={() => callTicket(selectedTicket)}
-                      className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#15803d] px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-                    >
-                      {ticketCall.callingTicket === selectedTicket.ticketNumber ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Phone className="h-4 w-4" />
-                      )}
-                      <span>
-                        {selectedTicket.creatorPhone ? `Call ${selectedTicket.creatorPhone}` : 'No phone number'}
-                      </span>
-                    </button>
+                    {canCall ? (
+                      <button
+                        type="button"
+                        disabled={!selectedTicket.creatorPhone || ticketCall.isCalling || callCooldownSeconds > 0}
+                        onClick={() => callTicket(selectedTicket)}
+                        className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#15803d] px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                      >
+                        {ticketCall.callingTicket === selectedTicket.ticketNumber ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Phone className="h-4 w-4" />
+                        )}
+                        <span>
+                          {selectedTicket.creatorPhone ? `Call ${selectedTicket.creatorPhone}` : 'No phone number'}
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="mt-3.5 border-t border-slate-100 pt-3">
+                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                          <Phone className="h-3 w-3" />
+                          Phone
+                        </p>
+                        <p className="mt-0.5 text-[13px] font-semibold text-slate-800">
+                          {selectedTicket.creatorPhone || '—'}
+                        </p>
+                      </div>
+                    )}
 
                     {ticketCall.message && (
                       <div
@@ -1478,7 +1510,7 @@ export function AssignedTicketsView({
                       </div>
                     )}
 
-                    <div className="mt-3.5 border-t border-slate-100 pt-3">
+                    <div className="mt-3 border-t border-slate-100 pt-3">
                       <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
                         <Mail className="h-3 w-3" />
                         Email
@@ -1498,6 +1530,9 @@ export function AssignedTicketsView({
 
                   {/* Metadata Card */}
                   <div className="space-y-3 rounded-xl border border-[#e3e9f2] bg-white p-4 shadow-[0_1px_3px_rgba(15,27,45,0.04)]">
+                    <p className="border-b border-slate-100 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Ticket info
+                    </p>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11.5px] font-medium text-slate-400">Department</span>
                       <span className="text-right text-[12.5px] font-bold text-slate-800">{deptPretty}</span>
