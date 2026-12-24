@@ -124,6 +124,7 @@ export function CustomerListPage() {
   const [activeTab, setActiveTab] = useState<CustomerTab>('all')
   const [selectedAssigneeId, setSelectedAssigneeId] =
     useState<string | null | 'all'>('all')
+  const [followUpFilter, setFollowUpFilter] = useState<0 | 1 | 2>(0)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   // "Completed between" â€” only the onboarding list API (/api/auth/onboarding/customers) accepts it.
@@ -394,6 +395,7 @@ export function CustomerListPage() {
     setSearch('')
     setActiveTab('all')
     setSelectedAssigneeId('all')
+    setFollowUpFilter(0)
     setDateFrom('')
     setDateTo('')
     setCompletedFrom('')
@@ -420,6 +422,7 @@ export function CustomerListPage() {
       selectedAssigneeId && selectedAssigneeId !== 'all' && selectedAssigneeId !== 'assigned' && selectedAssigneeId !== 'unassigned'
         ? selectedAssigneeId
         : undefined,
+    isFollowUp: followUpFilter || undefined,
   }, { enabled: isOnboardingDept })
 
   // 3b. Department customer rows (any non-onboarding dept):
@@ -441,6 +444,7 @@ export function CustomerListPage() {
         : undefined,
     startDate: dateFrom || undefined,
     endDate: dateTo || undefined,
+    isFollowUp: followUpFilter || undefined,
   }
   const useSlimList = useRowsEndpoint && !LEGACY_CUSTOMER_ROWS_DEPARTMENTS.has(currentDepartment)
   const slimListQuery = useCustomerList(rowsParams, { enabled: useSlimList })
@@ -462,6 +466,7 @@ export function CustomerListPage() {
       currentDepartment,
       debouncedSearch,
       selectedAssigneeId,
+      followUpFilter,
       dateFrom,
       dateTo,
       completedFrom,
@@ -490,6 +495,7 @@ export function CustomerListPage() {
             completionEndDate: completedTo || undefined,
             status,
             filteredUser,
+            isFollowUp: followUpFilter || undefined,
           })
           return response.totalElements ?? 0
         }
@@ -502,6 +508,7 @@ export function CustomerListPage() {
           userFilter: filteredUser,
           startDate: dateFrom || undefined,
           endDate: dateTo || undefined,
+          isFollowUp: followUpFilter || undefined,
         }
         const response = useSlimList
           ? await getCustomerList(params)
@@ -1321,6 +1328,7 @@ export function CustomerListPage() {
           userFilter: userFilterValue,
           startDate: dateFrom || undefined,
           endDate: dateTo || undefined,
+          isFollowUp: followUpFilter || undefined,
         }
         const res = useSlimList
           ? await getCustomerList(params)
@@ -1338,6 +1346,7 @@ export function CustomerListPage() {
           completionEndDate: completedTo || undefined,
           status: statusValue,
           filteredUser: userFilterValue,
+          isFollowUp: followUpFilter || undefined,
         })
         chunk = Array.isArray(res?.customers) ? res.customers : []
         totalPages = res?.totalPage ?? 0
@@ -1446,6 +1455,11 @@ export function CustomerListPage() {
         assignees={assignees}
         selectedAssigneeId={selectedAssigneeId}
         onAssigneeChange={handleAssigneeChange}
+        followUpFilter={followUpFilter}
+        onFollowUpChange={(val: 0 | 1 | 2) => {
+          setFollowUpFilter(val)
+          setPage(0)
+        }}
         dateFrom={dateFrom}
         dateTo={dateTo}
         onDateChange={handleDateChange}

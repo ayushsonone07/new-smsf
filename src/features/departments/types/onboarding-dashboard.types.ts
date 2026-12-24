@@ -25,6 +25,7 @@ export interface OnboardingSummaryKpis {
   totalInProgress: number
   totalPending: number
   totalDelayed: number
+  totalFollowUps?: number
   presentUsers: number
   absentUsers: number
 }

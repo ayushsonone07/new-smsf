@@ -290,6 +290,7 @@ async function loadAssignableDepartmentUsers(departmentType?: string): Promise<A
       {
         params: {
           departmentType: departmentType || undefined,
+          helpCenterOnly: true,
         },
       }
     )

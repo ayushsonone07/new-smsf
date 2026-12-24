@@ -302,13 +302,18 @@ export function TicketInlineHistoryPanel({
     return list.sort((a, b) => b.timestamp - a.timestamp)
   }, [filter, statusEntries, clickCalls, voiceCalls])
 
-  const pills: { key: TicketActivityFilter; label: string; hidden?: boolean }[] = [
-    { key: 'all', label: 'All activity', hidden: !canViewStatusHistory },
-    { key: 'status', label: 'Status', hidden: !canViewStatusHistory },
-    { key: 'calls', label: 'Calls' },
+  const totalActivityCount =
+    (canViewStatusHistory ? statusEntries.length : 0) + clickCalls.length + voiceCalls.length
+  const totalCallsCount = clickCalls.length + voiceCalls.length
+
+  const pills: { key: TicketActivityFilter; label: string; count?: number; hidden?: boolean }[] = [
+    { key: 'all', label: 'All activity', count: totalActivityCount, hidden: !canViewStatusHistory },
+    { key: 'status', label: 'Status', count: statusEntries.length, hidden: !canViewStatusHistory },
+    { key: 'calls', label: 'Calls', count: totalCallsCount },
     {
       key: 'tickets',
-      label: `View tickets${previousTicketCount ? ` (${previousTicketCount})` : ''}`,
+      label: 'View tickets',
+      count: previousTicketCount || otherTickets.length || undefined,
       hidden: !showTicketsPill,
     },
   ]
@@ -329,13 +334,22 @@ export function TicketInlineHistoryPanel({
                   key={pill.key}
                   type="button"
                   onClick={() => setFilter(pill.key)}
-                  className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
                     active
                       ? 'bg-[#2563eb] text-white shadow-xs'
                       : 'border border-[#e3e9f2] bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
-                  {pill.label}
+                  <span>{pill.label}</span>
+                  {typeof pill.count === 'number' && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[10.5px] font-bold ${
+                        active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {pill.count}
+                    </span>
+                  )}
                 </button>
               )
             })}
@@ -435,12 +449,28 @@ export function TicketInlineHistoryPanel({
               No activity recorded for this ticket yet.
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {items.map((item, idx) => (
+            <div className="relative space-y-3 pl-5 before:absolute before:bottom-4 before:left-[7px] before:top-4 before:w-[2px] before:bg-slate-200/80">
+              {items.map((item, idx) => {
+                const isLatest = idx === 0
+                const dotColor =
+                  item.kind === 'click-to-call'
+                    ? 'bg-emerald-500 ring-emerald-100'
+                    : item.kind === 'voice-call'
+                      ? 'bg-indigo-500 ring-indigo-100'
+                      : isLatest
+                        ? 'bg-[#2563eb] ring-blue-100'
+                        : 'bg-slate-400 ring-slate-100'
+
+                return (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-[#e3e9f2] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)]"
+                  className={`relative rounded-xl border bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)] transition ${
+                    isLatest ? 'border-blue-200/90 ring-1 ring-blue-100/70' : 'border-[#e3e9f2]'
+                  }`}
                 >
+                  <span
+                    className={`absolute -left-[18px] top-4 h-2.5 w-2.5 rounded-full ring-4 ${dotColor}`}
+                  />
                   {item.kind === 'status' && (
                     <>
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -462,7 +492,7 @@ export function TicketInlineHistoryPanel({
                       </div>
 
                       {item.remark && (
-                        <div className="mt-2 whitespace-pre-wrap rounded-lg border border-slate-100 bg-slate-50/90 px-3 py-2 text-[13px] leading-relaxed text-slate-700">
+                        <div className="mt-2 whitespace-pre-wrap break-words rounded-lg border border-slate-100 bg-slate-50/90 px-3 py-2 text-[13px] leading-relaxed text-slate-700">
                           {item.remark}
                         </div>
                       )}
@@ -544,7 +574,8 @@ export function TicketInlineHistoryPanel({
                     </div>
                   )}
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </>
