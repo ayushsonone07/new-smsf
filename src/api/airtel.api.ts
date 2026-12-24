@@ -82,6 +82,27 @@ export interface AirtelCallSummary {
   contextType?: CallContextType
   ticketNumber?: string
   createdAt?: string
+  /** The AI check of a connected call: PENDING, PROCESSING, DONE, SKIPPED or FAILED. Staff only. */
+  analysisStatus?: string | null
+  analysisScore?: number | null
+  analysisOutcome?: string | null
+}
+
+export interface CallAnalysis {
+  callId: string
+  status: 'PENDING' | 'PROCESSING' | 'DONE' | 'SKIPPED' | 'FAILED'
+  message?: string | null
+  score?: number | null
+  outcome?: string | null
+  customerMood?: string | null
+  summary?: string | null
+  howTheyTalked?: string | null
+  nextStep?: string | null
+  agentTalkPercent?: number | null
+  checks?: Array<{ key: string; title: string; result: string; evidence?: string | null }>
+  goodPoints?: string[]
+  improvements?: Array<{ point: string; sayInstead?: string | null }>
+  transcript?: Array<{ speaker: string; text: string; second: number }>
 }
 
 export interface AirtelCallDetail extends AirtelCallSummary {
@@ -137,6 +158,12 @@ export async function getMyAirtelAnalytics(query: AirtelCallsQuery): Promise<Air
   return 'data' in response ? response.data : response
 }
 
+/** Every call with one lead, both ways, whoever of the sales team had it. */
+export async function getLeadCalls(leadId: string, size: number): Promise<{ data: AirtelCallSummary[]; totalElements: number }> {
+  const response = await authedApiRequest<Partial<AirtelCallsPage>>(`/api/my-leads/${encodeURIComponent(leadId)}/calls?size=${size}`)
+  return { data: response.data ?? [], totalElements: response.totalElements ?? 0 }
+}
+
 export async function getDepartmentAirtelCalls(
   query: AirtelCallsQuery,
   departmentType: string,
@@ -178,6 +205,25 @@ export async function getAirtelCallDetail(id: number): Promise<AirtelCallDetail>
     `${AIRTEL_API_BASE}/calls/${id}`,
   )
   return 'id' in response ? response : response.data
+}
+
+/** The AI check of one call; null when the call was never checked. With a lead: also a colleague's call with that lead. */
+export async function getCallAnalysis(id: number | string, leadId?: string): Promise<CallAnalysis | null> {
+  const calls = leadId ? `/api/my-leads/${encodeURIComponent(leadId)}/calls` : `${AIRTEL_API_BASE}/calls`
+  const response = await authedApiRequest<{ data?: CallAnalysis | [] | null }>(
+    `${calls}/${encodeURIComponent(String(id))}/analysis`,
+  )
+  // While the notification service is down the gateway answers with an empty list.
+  if (Array.isArray(response?.data)) throw new Error('The call service is not available right now.')
+  return response?.data ?? null
+}
+
+export async function requestCallAnalysis(id: number | string): Promise<CallAnalysis | null> {
+  const response = await authedApiRequest<{ data?: CallAnalysis | null }>(
+    `${AIRTEL_API_BASE}/calls/${encodeURIComponent(String(id))}/analysis`,
+    { method: 'POST' },
+  )
+  return response?.data ?? null
 }
 
 function sanitizePhone(raw?: string | null): string | null {

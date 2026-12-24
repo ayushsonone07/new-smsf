@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowDown, ArrowUp, Check, ChevronsUpDown, ClipboardCheck, Copy, Eye, Link2, Loader2, MoreHorizontal, Pencil, Phone, Plus,
+  ArrowDown, ArrowUp, Check, ChevronsUpDown, ClipboardCheck, Copy, Eye, Mail, Loader2, MoreHorizontal, Pencil, Phone, Plus,
   ShoppingBag, Trash2, Users,
 } from 'lucide-react'
 import type { LeadInfo, LeadSort } from '../../../api/leads.api'
@@ -22,7 +22,7 @@ export interface LeadRowActions {
   onAudit: (lead: LeadInfo) => void
   onName: (lead: LeadInfo) => void
   onDetails: (lead: LeadInfo) => void
-  onSendLink: (lead: LeadInfo) => void
+  onProposal: (lead: LeadInfo) => void
   onBuyPlan: (lead: LeadInfo) => void
   /** These two also only when allowed. */
   onTransfer?: (lead: LeadInfo) => void
@@ -51,7 +51,15 @@ export function StatusSelect({ lead, onStatus }: { lead: LeadInfo } & Pick<LeadR
   )
 }
 
-export function Customer({ lead, onName, onMessage }: { lead: LeadInfo } & Pick<LeadRowActions, 'onName' | 'onMessage'>) {
+/** A click on the free space of a row or card opens the lead; buttons and fields in it keep their own work. */
+export const openOnClick = (lead: LeadInfo, open: (lead: LeadInfo) => void) => (event: MouseEvent<HTMLElement>) => {
+  if ((event.target as HTMLElement).closest('a, button, input, select, label')) return
+  // Someone is marking text to copy it.
+  if (window.getSelection()?.toString()) return
+  open(lead)
+}
+
+export function Customer({ lead, onName, onDetails, onMessage }: { lead: LeadInfo } & Pick<LeadRowActions, 'onName' | 'onDetails' | 'onMessage'>) {
   const { title, business, unnamed } = leadNames(lead)
   const phone = phoneText(lead.contact)
   const [copied, setCopied] = useState(false)
@@ -71,7 +79,7 @@ export function Customer({ lead, onName, onMessage }: { lead: LeadInfo } & Pick<
   )
   return (
     <div className="lt-who">
-      <div className="lt-line"><b title={title}>{title}</b>{unnamed && copyButton}</div>
+      <div className="lt-line"><button type="button" className="lt-open" title={title} onClick={() => onDetails(lead)}>{title}</button>{unnamed && copyButton}</div>
       {business && <small title={business}>{business}</small>}
       {unnamed
         ? <button type="button" className="lt-link" onClick={() => onName(lead)}><Pencil size={13} /> Add name</button>
@@ -113,12 +121,12 @@ function Audit({ lead, audit, onAudit }: { lead: LeadInfo; audit?: SalesAuditRow
   return <button type="button" className="lt-link" aria-label="Add transcript" onClick={() => onAudit(lead)}><Plus size={14} /> Transcript</button>
 }
 
-function Payment({ lead, paidLinks, now, onSendLink }: { lead: LeadInfo; paidLinks: Set<string>; now: number } & Pick<LeadRowActions, 'onSendLink'>) {
+export function Payment({ lead, paidLinks, now, onProposal }: { lead: LeadInfo; paidLinks: Set<string>; now: number } & Pick<LeadRowActions, 'onProposal'>) {
   const pay = leadPayment(lead, paidLinks, now)
-  const send = <button type="button" className="lt-link" onClick={() => onSendLink(lead)}><Link2 size={14} /> Send link</button>
+  const send = <button type="button" className="lt-link" onClick={() => onProposal(lead)}><Mail size={14} /> Send proposal</button>
   const received = pay.received ? `₹${pay.received.toLocaleString('en-IN')} received` : ''
   const [head, note]: [ReactNode, string] = {
-    PAID: [<Badge tone="green">Paid</Badge>, pay.pack],
+    PAID: [<Badge tone="green">Payment done</Badge>, pay.pack],
     RECEIVED: [<Badge tone="green">{received}</Badge>, pay.pack],
     PART: [<Badge tone="amber">Part paid</Badge>, received],
     PENDING: [<Badge tone="amber">Payment pending</Badge>, pay.pack],
@@ -196,7 +204,7 @@ export function useRowMenu(actions: LeadRowActions) {
     const onScroll = () => {
       if (Math.abs(at.from.getBoundingClientRect().top - top) > 8) close()
     }
-    const onDown = (event: MouseEvent) => {
+    const onDown = (event: globalThis.MouseEvent) => {
       if (!menu.current?.contains(event.target as Node)) close()
     }
     const onKey = (event: KeyboardEvent) => {
@@ -230,8 +238,8 @@ export function useRowMenu(actions: LeadRowActions) {
   const items: Array<{ label: string; icon: ReactNode; run: (lead: LeadInfo) => void; danger?: boolean }> = [
     { label: 'View details', icon: <Eye size={16} />, run: actions.onDetails },
     { label: 'Edit name', icon: <Pencil size={16} />, run: actions.onName },
-    ...(showAudit ? [{ label: hasAudit ? 'View audit' : 'Add transcript', icon: <ClipboardCheck size={16} />, run: actions.onAudit }] : []),
-    { label: 'Send payment link', icon: <Link2 size={16} />, run: actions.onSendLink },
+    ...(showAudit ? [{ label: hasAudit ? 'View audit' : 'Add meeting', icon: <ClipboardCheck size={16} />, run: actions.onAudit }] : []),
+    { label: 'Send proposal mail', icon: <Mail size={16} />, run: actions.onProposal },
     { label: 'Buy plan', icon: <ShoppingBag size={16} />, run: actions.onBuyPlan },
     ...(actions.onTransfer ? [{ label: 'Give to someone else', icon: <Users size={16} />, run: actions.onTransfer }] : []),
     ...(actions.onDelete ? [{ label: 'Delete', icon: <Trash2 size={16} />, run: actions.onDelete, danger: true }] : []),
@@ -313,7 +321,7 @@ export function LeadsTable({
           {leads.map((lead) => {
             const audit = audits.get(lead.leadId)
             return (
-              <tr key={lead.leadId} className={chosen.has(lead.leadId) ? 'is-on' : undefined}>
+              <tr key={lead.leadId} className={chosen.has(lead.leadId) ? 'is-on' : undefined} onClick={openOnClick(lead, actions.onDetails)}>
                 <td className="lt-check">
                   <input type="checkbox" checked={chosen.has(lead.leadId)} onChange={() => onSelect(lead.leadId)} aria-label={`Select ${leadNames(lead).title}`} />
                 </td>

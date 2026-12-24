@@ -1,10 +1,12 @@
 /* Sales dashboard. Uses the shared --dash-* tokens from components/dash/dash.css. */
-.sales-rep__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sales-rep__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sales-rep__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.sales-rep__scope { color: var(--dash-ink-3); font-size: 13px; }
 .sales-rep__filters select,
 .sales-rep__filters input {
-  height: 36px;
-  max-width: 220px;
-  padding: 0 10px;
+  height: 34px;
+  max-width: 140px;
+  padding: 0 8px;
   border: 1px solid var(--dash-line);
   border-radius: 8px;
   background: var(--dash-surface);
@@ -76,7 +78,8 @@
 .sales-rep.is-loading .sales-rep__body { opacity: 0.6; }
 
 @media (max-width: 639px) {
-  .sales-rep__filters select { flex: 1 1 140px; max-width: none; }
+  .sales-rep__filters { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .sales-rep__filters select { flex: 1 0 112px; max-width: none; }
   .sales-rep__table th:first-child,
   .sales-rep__table td:first-child { max-width: 140px; }
   .sales-rep .dash-kpi__value { font-size: 18px; line-height: 24px; white-space: nowrap; }

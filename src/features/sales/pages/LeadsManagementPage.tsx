@@ -1,4 +1,5 @@
-import { fetchMyLeads, type MyLead } from '../../../api/my-leads.api'
+import type { MyLead } from '../../../api/my-leads.api'
+import { fetchCurrentUserProfileMeta } from '../../../api/department-users.api'
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageTabs } from '../../../components/ui/PageTabs'
@@ -53,10 +54,10 @@ import { SALES_DEPARTMENT, isFieldSalesDepartment } from '../../../utils/departm
 import { normalizeDepartmentTypeName } from '../../../api/dynamic-permission.api'
 import { fetchLeadAgents } from '../../../api/lead-import.api'
 import { AddLeadModal } from '../components/AddLeadModal'
-import { LeadDetailsModal } from '../components/LeadDetailsModal'
+import { LeadDrawer } from '../components/LeadDrawer'
 import { TelecallerActionModal } from '../components/TelecallerActionModal'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
-import { GeneratePaymentModal } from '../components/GeneratePaymentModal'
+import { SendProposalModal, type ProposalLead } from '../components/SendProposalModal'
 import { BuyPlanModal } from '../components/BuyPlanModal'
 import { resolveLeadPaymentLinkState } from '../utils/paymentLinkCache'
 import { TransferLeadModal } from '../components/TransferLeadModal'
@@ -972,14 +973,14 @@ function DepartmentUserFilterSelect({ value, onChange, options }: DepartmentUser
 }
 
 function LeadsManagement(_props: LeadsManagementPageProps) {
-  // An agent starts with their own work. The full table is refused for field sales agents, so they do not get it.
+  // The leads table is refused for field sales agents: they get the page with only their own leads.
   const user = getSession()?.user
   const isFieldSales = isFieldSalesDepartment(user?.departmentType)
   const isAgent =
     user?.role === 'USER' &&
     (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
-  /** An agent has their own work next to the table, and a manager the numbers of the team. All others get only the leads. */
-  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard'>(isAgent ? 'mine' : 'leads')
+  /** A manager also gets the numbers of the team. */
+  const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard'>(isAgent && isFieldSales ? 'mine' : 'leads')
   const lists = useCrmLists()
 
   const [leads, setLeads] = useState<LeadInfo[]>([])
@@ -1081,13 +1082,12 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   // Modals
   const [uploadModalOpen, setUploadModalOpen] = useState(false)
   const [addLeadModalOpen, setAddLeadModalOpen] = useState(false)
-  const [detailsModalOpen, setDetailsModalOpen] = useState(false)
-  const [selectedLeadForDetails, setSelectedLeadForDetails] = useState<LeadInfo | null>(null)
+  /** The lead at the side. It stays open when it leaves the list after a new status. */
+  const [openLead, setOpenLead] = useState<LeadInfo | null>(null)
 
   const [transferModalOpen, setTransferModalOpen] = useState(false)
   const [leadsToTransfer, setLeadsToTransfer] = useState<LeadInfo[]>([])
-  const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [selectedLeadForPayment, setSelectedLeadForPayment] = useState<LeadInfo | null>(null)
+  const [proposalLead, setProposalLead] = useState<ProposalLead | null>(null)
   const [buyPlanModalOpen, setBuyPlanModalOpen] = useState(false)
   const [selectedLeadForBuyPlan, setSelectedLeadForBuyPlan] = useState<LeadInfo | null>(null)
   const [nameLead, setNameLead] = useState<LeadInfo | null>(null)
@@ -1118,16 +1118,18 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, enabled: isAgent, retry: false })
   const showDashboard = isAgent && canOpenDashboard(reportSetup)
   const tabs = [
-    ...(isAgent ? [{ value: 'mine' as const, label: 'My Leads', icon: <ListChecks className="w-4 h-4" /> }] : []),
-    ...(isFieldSales && isAgent ? [] : [{ value: 'leads' as const, label: 'All my leads', icon: <LayoutGrid className="w-4 h-4" /> }]),
+    isAgent && isFieldSales
+      ? { value: 'mine' as const, label: 'My leads', icon: <ListChecks className="w-4 h-4" /> }
+      : { value: 'leads' as const, label: 'My leads', icon: <LayoutGrid className="w-4 h-4" /> },
     ...(showDashboard ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }] : []),
   ]
   // An agent's calls ring the number of their own profile first.
   const { data: mine } = useQuery({
-    queryKey: ['my-leads', 'list', 'TODAY', '', 0],
-    queryFn: () => fetchMyLeads({ view: 'TODAY', search: '', page: 0 }),
+    queryKey: ['my-profile'],
+    queryFn: fetchCurrentUserProfileMeta,
     enabled: isAgent && activeMainTab === 'leads',
     retry: false,
+    staleTime: Infinity,
   })
   const showAudit = isAgent || latestAudits !== undefined
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
@@ -1422,12 +1424,19 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     } : undefined,
     onAudit: (lead) => setAuditLead({ id: lead.leadId, name: leadNames(lead).title }),
     onName: setNameLead,
-    onDetails: (lead) => { setSelectedLeadForDetails(lead); setDetailsModalOpen(true) },
-    onSendLink: (lead) => { setSelectedLeadForPayment(lead); setPaymentModalOpen(true) },
+    onDetails: setOpenLead,
+    onProposal: (lead) => setProposalLead({ ...lead, email: lead.businessEmail }),
     onBuyPlan: (lead) => { setSelectedLeadForBuyPlan(lead); setBuyPlanModalOpen(true) },
     onTransfer: canManageAgents ? (lead) => { setLeadsToTransfer([lead]); setTransferModalOpen(true) } : undefined,
     onDelete: canManageAgents ? (lead) => { setSelectedLeads([lead.leadId]); setDeleteModalOpen(true) } : undefined,
     onMessage: showToast,
+  }
+
+  const shownLead = openLead && (leads.find((lead) => lead.leadId === openLead.leadId) ?? openLead)
+  /** Shows a change at once, before the list has loaded again. */
+  const changeLead = (leadId: string, change: Partial<LeadInfo>) => {
+    setLeads((prev) => prev.map((lead) => (lead.leadId === leadId ? { ...lead, ...change } : lead)))
+    setOpenLead((prev) => (prev?.leadId === leadId ? { ...prev, ...change } : prev))
   }
 
   /** Opens a payment popup for a lead of My Leads, with the payment link it may already have. */
@@ -1455,7 +1464,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     <div className="space-y-3 px-0 py-1 font-sans sm:px-2">
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed top-6 right-6 z-50 flex items-start gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-xl max-w-sm animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-6 right-6 z-[80] flex items-start gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-xl max-w-sm animate-in fade-in slide-in-from-top-4">
           <div
             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
               toast.type === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
@@ -1488,7 +1497,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
       {activeMainTab === 'mine' && (
         <div className="sp-in"><MyLeadsView
           onAddLead={() => setAddLeadModalOpen(true)}
-          onPay={(lead) => void openMyLead(lead, setSelectedLeadForPayment, setPaymentModalOpen)}
+          onProposal={setProposalLead}
           onBuyPlan={(lead) => void openMyLead(lead, setSelectedLeadForBuyPlan, setBuyPlanModalOpen)}
         /></div>
       )}
@@ -1509,6 +1518,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
 
           <section className="sp-card lt-card" aria-label="Leads">
             <div className="lt-filters">
+              <SearchBox label="Search name, business or phone" value={searchTerm} onChange={setSearchTerm} />
               <div className="lt-filter">
                 <FunnelFilterSelect value={selectedFunnels} options={cleanFunnelOptions} onChange={(val) => { setSelectedFunnels(val); setCurrentPage(0) }} />
               </div>
@@ -1585,8 +1595,6 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
               </div>
             )}
 
-            <SearchBox label="Search name, business or phone" value={searchTerm} onChange={setSearchTerm} />
-
             <div className="lt-views">
               <Seg<LeadTableView>
                 label="Quick lists" value={view} onChange={(next) => { setView(next); setCurrentPage(0) }}
@@ -1625,7 +1633,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
               : layout === 'BOARD' ? (
                 <LeadsBoard
                   {...rowActions} filters={filters} status={selectedLeadStatus === 'all' ? undefined : selectedLeadStatus} version={version}
-                  myPhone={mine?.myPhone} person={personName}
+                  myPhone={mine?.phoneNumber} person={personName}
                   onOpen={(status) => { setSelectedLeadStatus(status); setLayout('LIST'); setCurrentPage(0) }}
                 />
               )
@@ -1642,7 +1650,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
                         {...rowActions}
                         leads={leads} selected={selectedLeads} onSelect={toggleSelectOne} onSelectAll={toggleSelectAll}
                         audits={auditByLead} showAudit={showAudit} paidLinks={paidPaymentLinks} now={paymentNowMs}
-                        myPhone={mine?.myPhone} sort={sort}
+                        myPhone={mine?.phoneNumber} sort={sort}
                         onSort={(by) => { setSort({ by, down: sort?.by === by && !sort.down }); setCurrentPage(0) }}
                         assigned={(lead) => isAgent ? personName(lead) : (
                           <AssignedRepSelect leadId={lead.leadId} currentVal={assignedTo(lead)} options={cleanAssignableOptions} onAssign={handleAssignUser} />
@@ -1708,35 +1716,38 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
         />
       )}
 
-      <LeadDetailsModal
-        isOpen={detailsModalOpen}
-        onClose={() => setDetailsModalOpen(false)}
-        lead={selectedLeadForDetails}
-        onTransferClick={(lead) => {
-          setLeadsToTransfer([lead])
-          setTransferModalOpen(true)
-        }}
-      />
+      {shownLead && (
+        <LeadDrawer
+          {...rowActions}
+          lead={shownLead} person={personName(shownLead)} myPhone={mine?.phoneNumber}
+          showAudit={showAudit} paidLinks={paidPaymentLinks} now={paymentNowMs}
+          covered={statusModalOpen || Boolean(proposalLead) || buyPlanModalOpen || transferModalOpen || Boolean(nameLead)}
+          onSaved={(saved) => {
+            changeLead(saved.leadId, {
+              leadStatus: saved.status, latestFollowUpCall: saved.followUpAt, description: saved.remark ?? undefined,
+            })
+            void fetchLeadsData()
+          }}
+          onClose={() => setOpenLead(null)}
+        />
+      )}
 
-      <GeneratePaymentModal
-        isOpen={paymentModalOpen}
-        onClose={() => {
-          setPaymentModalOpen(false)
-          setSelectedLeadForPayment(null)
-        }}
-        lead={selectedLeadForPayment}
-        onSuccess={(url) => {
-          showToast('Payment link generated and copied!', 'success')
-          if (selectedLeadForPayment) {
-            setLeads((prev) =>
-              prev.map((l) =>
-                l.leadId === selectedLeadForPayment.leadId ? { ...l, paymentLink: url } : l
-              )
-            )
-          }
-          void fetchLeadsData()
-        }}
-      />
+      {proposalLead && (
+        <SendProposalModal
+          key={proposalLead.leadId}
+          lead={proposalLead}
+          onClose={() => setProposalLead(null)}
+          onSent={({ payment, mailProblem }, customer) => {
+            showToast(mailProblem ? 'The payment link is ready, but the mail was not sent.' : 'Proposal mail sent.', mailProblem ? 'error' : 'success')
+            changeLead(proposalLead.leadId, {
+              ownerName: customer.ownerName, businessName: customer.businessName, businessEmail: customer.customerEmail,
+              packageDescription: payment.plan ?? undefined, paymentLink: payment.link, paymentStatus: 'CREATED',
+              paymentLinkExpire: payment.endsAt ? new Date(payment.endsAt).toISOString() : null,
+            })
+            void fetchLeadsData()
+          }}
+        />
+      )}
 
       <BuyPlanModal
         isOpen={buyPlanModalOpen}
@@ -1797,6 +1808,8 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
           newStatus={statusModalData.newStatus}
           onSuccess={() => {
             showToast('Sales status updated successfully!', 'success')
+            changeLead(statusModalData.leadId, { leadStatus: statusModalData.newStatus })
+            void queryClient.invalidateQueries({ queryKey: ['my-leads'] })
             void fetchLeadsData()
           }}
         />

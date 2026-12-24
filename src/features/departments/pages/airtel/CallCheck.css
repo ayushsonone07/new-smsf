@@ -1,0 +1,32 @@
+/* Call check: score in lists, and the full report in the call details. */
+.call-score { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.call-score__outcome { font-size: 12px; color: var(--dash-ink-3); }
+
+.call-check { padding: 12px; border: 1px solid var(--dash-line); border-radius: 8px; font-size: 13px; }
+.call-check h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.call-check__start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.call-check__note { margin: 0; color: var(--dash-ink-2); }
+.call-check__error { flex-basis: 100%; margin: 0; color: var(--dash-late); }
+
+.call-report { display: flex; flex-direction: column; gap: 14px; line-height: 1.5; }
+.call-report p { margin: 0; overflow-wrap: anywhere; }
+.call-report h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--dash-ink); }
+.call-report ul, .call-report ol { margin: 0; padding: 0; list-style: none; }
+.call-report__top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.call-report__top > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.call-report__score { color: var(--dash-ink-3); }
+.call-report__score b { font-size: 28px; font-weight: 600; line-height: 1; color: var(--dash-ink); }
+.call-report__score b.is-none { font-size: 15px; }
+.call-report__mood { font-size: 12px; color: var(--dash-ink-2); }
+.call-report__talk { margin-top: 8px; }
+.call-report__talk > span:last-child { display: block; margin-top: 4px; font-size: 12px; color: var(--dash-ink-3); }
+.call-report .call-report__improve, .call-report .call-report__good { display: grid; gap: 6px; padding-left: 18px; list-style: disc; }
+.call-report__improve span { display: block; color: var(--dash-ink-2); }
+.call-report__checks li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--dash-line); }
+.call-report__checks li:first-child { border-top: 0; }
+.call-report__checks em { display: block; font-size: 12px; font-style: normal; color: var(--dash-ink-3); overflow-wrap: anywhere; }
+.call-report__checks .dash-chip { flex: none; }
+.call-report__transcript summary { min-height: 32px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.call-report__transcript ol { display: grid; gap: 8px; max-height: 280px; overflow-y: auto; }
+.call-report__transcript li { overflow-wrap: anywhere; }
+.call-report__transcript li span { display: block; font-size: 11px; color: var(--dash-ink-3); }

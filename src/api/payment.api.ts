@@ -22,6 +22,8 @@ export interface PaymentInfoItem {
   cancelledAt?: string
   paymentReference?: string
   metaData?: Record<string, unknown>
+  /** The sales person of the payment, when known. */
+  agentName?: string | null
 }
 
 export interface PaymentFetchResponse {
@@ -41,9 +43,15 @@ export interface FetchPaymentsParams {
   search?: string
   searchParam?: string
   status?: string
+  /** Only the payments of this sales person: an id from fetchPaymentAgents. */
+  agent?: string
   page?: number
   pageSize?: number
 }
+
+/** The sales people who have payments. For the super admin and the sales head; others are refused. */
+export const fetchPaymentAgents = async () =>
+  (await authedApiRequest<{ data?: Array<{ id: string; name: string }> }>('/api/payment/agents')).data ?? []
 
 /**
  * Fetches paginated payment history from GET /api/payment/fetch.
@@ -59,6 +67,7 @@ export async function fetchPayments(
     query.set('searchParam', searchVal)
   }
   query.set('status', params.status ?? 'all')
+  if (params.agent) query.set('agent', params.agent)
   query.set('page', String(params.page ?? 0))
   query.set('pageSize', String(params.pageSize ?? 10))
 

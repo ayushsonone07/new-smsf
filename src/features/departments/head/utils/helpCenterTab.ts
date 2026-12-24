@@ -8,9 +8,9 @@ import { getSession } from '../../../../app/auth/session'
 export type HelpCenterTab = 'assigned-tickets' | 'all-tickets' | 'analytics' | 'department-members' | 'calls'
 
 export const HELP_CENTER_TABS: { key: HelpCenterTab; label: string; headOnly: boolean }[] = [
+  { key: 'analytics', label: 'Analytics', headOnly: false },
   { key: 'assigned-tickets', label: 'Assign Tickets', headOnly: false },
   { key: 'all-tickets', label: 'All Tickets', headOnly: true },
-  { key: 'analytics', label: 'Analytics', headOnly: false },
   { key: 'department-members', label: 'Department User', headOnly: true },
   { key: 'calls', label: 'Calls View', headOnly: false },
 ]

@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef, useCallback } from 'react'
+import { Fragment, useMemo, useState, useEffect, useRef, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   InternalRemarkBadge,
@@ -26,6 +26,7 @@ import {
   MessageSquare,
   Link2,
   Copy,
+  ChevronDown,
 } from 'lucide-react'
 import { LoadingState } from '../../../../components/ui/LoadingState'
 import { notifyCustomerAssigned } from '../../../../api/notification-factory'
@@ -84,6 +85,8 @@ import {
 import { CustomersListSearchBar } from '../../../../components/head/customers-list/CustomersListSearchBar'
 import '../../../../components/head/customers-list/CustomersList.css'
 import './AutowebisionCustomers.css'
+import { LinkedBusinessesRow } from '../../../../components/head/customers-list/LinkedBusinessesRow'
+import { formatApiDate } from '../../../../utils/displayDate'
 import { showToast } from '../../../../components/ui/showToast'
 import {
   getWebsiteServiceStatus,
@@ -757,12 +760,8 @@ export function AutowebisionCustomersPage({
       clientRemark: c.clientRemark || undefined,
       createdAt: c.createdAt ? String(c.createdAt) : undefined,
       contactDate: c.createdAt
-        ? new Date(c.createdAt).toLocaleDateString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          })
-        : 'â€”',
+        ? formatApiDate(c.createdAt)
+        : '—',
       email: c.email || '',
       phone: c.phoneNumber || '',
       callStatus: 'connected',
@@ -1109,7 +1108,7 @@ export function AutowebisionCustomersPage({
     }
     setCallingCustomerId(String(customerId))
     try {
-      // DEPARTMENT context â†’ the recording shows in this customer's department Calls, not in a ticket
+      // DEPARTMENT context: the recording shows in this customer's department Calls, not in a ticket
       const result = await initiateAirtelClickToCall(phone, {
         contextType: 'DEPARTMENT',
         customerId,
@@ -1322,6 +1321,25 @@ export function AutowebisionCustomersPage({
     () => rawRows.filter(isRowWaitingForAutomationDetails).length,
     [rawRows, localAutomationDetailsMap],
   )
+
+  // Customers whose other businesses are open under their row.
+  const [openOthers, setOpenOthers] = useState<ReadonlySet<number>>(new Set())
+  const toggleOthers = (id: number) =>
+    setOpenOthers((open) => {
+      const next = new Set(open)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const columnCount = [
+    isIndexVisible,
+    isCustomerVisible,
+    isContactVisible,
+    isServicesVisible,
+    isStatusVisible,
+    isInternalRemarkVisible,
+    isDraftSentVisible,
+    isAssigneeVisible,
+  ].filter(Boolean).length
 
   const displayedRows = useMemo(
     () => (waitingDetailsOnly ? rawRows.filter(isRowWaitingForAutomationDetails) : rawRows),
@@ -1584,6 +1602,7 @@ export function AutowebisionCustomersPage({
               {displayedRows.map((customer, index) => {
                 const customerId = customer.customerId
                 const customerCreatedDateLabel = formatCustomerCreatedDate(customer.createdAt)
+                const othersOpen = openOthers.has(customerId)
 
                 const websiteStatus =
                   localStatusMap[`${customer.customerId}_WEBSITE`] ||
@@ -1702,7 +1721,8 @@ export function AutowebisionCustomersPage({
                 }
 
                 return (
-                  <tr key={customerId || index} className="cl-row">
+                  <Fragment key={customerId || index}>
+                  <tr className="cl-row">
                     {/* 1. Row Index */}
                     {isIndexVisible && <td className="cl-td cl-col-num cl-td--num" data-label="#">{page * size + index + 1}</td>}
 
@@ -1813,11 +1833,9 @@ export function AutowebisionCustomersPage({
                             <button
                               type="button"
                               className="cl-dup-pill-btn"
-                              title="View other businesses"
-                              onClick={() => {
-                                setSelectedCustomer(toOnboardingCustomer(customer, index))
-                                setModalTab('duplicates')
-                              }}
+                              title={othersOpen ? 'Hide other businesses' : 'Show other businesses'}
+                              aria-expanded={othersOpen}
+                              onClick={() => toggleOthers(customerId)}
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1838,12 +1856,17 @@ export function AutowebisionCustomersPage({
                                   ? `${customer.duplicateCount} Other`
                                   : 'Other'}
                               </span>
+                              <ChevronDown
+                                size={11}
+                                aria-hidden="true"
+                                style={{ transform: othersOpen ? 'rotate(180deg)' : undefined }}
+                              />
                             </button>
                           )}
                         </div>
 
-                        <div className="cl-biz-meta" title={customer.ownerName || 'â€”'}>
-                          {customer.ownerName || 'â€”'}
+                        <div className="cl-biz-meta" title={customer.ownerName || '—'}>
+                          {customer.ownerName || '—'}
                         </div>
                       </td>
                     )}
@@ -1851,13 +1874,13 @@ export function AutowebisionCustomersPage({
                     {/* 4. Contact */}
                     {isContactVisible && (
                       <td className="cl-td cl-col-contact" data-label="Contact">
-                        <div className="cl-email" title={customer.email || 'â€”'}>
-                          {customer.email || 'â€”'}
+                        <div className="cl-email" title={customer.email || '—'}>
+                          {customer.email || '—'}
                         </div>
 
                         <div className="cl-phone-row">
-                          <span className="cl-phone-text" title={customer.phoneNumber || 'â€”'}>
-                            {customer.phoneNumber || 'â€”'}
+                          <span className="cl-phone-text" title={customer.phoneNumber || '—'}>
+                            {customer.phoneNumber || '—'}
                           </span>
                           {customer.phoneNumber && (
                             <button
@@ -2467,6 +2490,16 @@ export function AutowebisionCustomersPage({
                       </td>
                     )}
                   </tr>
+                  {othersOpen && (
+                    <LinkedBusinessesRow
+                      customerId={customerId}
+                      departmentType={activeSubTab === 'AUTOMATION' ? 'AUTOMATION_DEPARTMENT' : 'WEBSITE_DEPARTMENT'}
+                      colSpan={columnCount}
+                      showContact={isContactVisible}
+                      showServices={isServicesVisible || isStatusVisible}
+                    />
+                  )}
+                  </Fragment>
                 )
               })}
             </tbody>
@@ -2877,7 +2910,7 @@ export function AutowebisionCustomersPage({
                           </span>
                         </div>
                         <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-slate-800 whitespace-pre-wrap font-normal leading-relaxed text-xs">
-                          {r.remark || (r as any).text || 'â€”'}
+                          {r.remark || (r as any).text || '—'}
                         </div>
                       </div>
                     )

@@ -147,8 +147,8 @@ export const SalesReportsPage = withStatusNames(function SalesReportsPage() {
       actions={(
         <>
           <RangePicker value={range} />
-          <button type="button" className="sp-btn" disabled={!report} onClick={() => void copy()}><Copy size={16} /> Copy table</button>
-          <button type="button" className="sp-btn" disabled={!report} onClick={() => downloadCsv(name, [report!.head, ...report!.rows])}><Download size={16} /> Download</button>
+          <button type="button" className="sp-btn" title="Copy the table" aria-label="Copy table" disabled={!report} onClick={() => void copy()}><Copy size={15} /><span>Copy</span></button>
+          <button type="button" className="sp-btn" title="Download" aria-label="Download" disabled={!report} onClick={() => downloadCsv(name, [report!.head, ...report!.rows])}><Download size={15} /><span>Download</span></button>
         </>
       )}
     >
