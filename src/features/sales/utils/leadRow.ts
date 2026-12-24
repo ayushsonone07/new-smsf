@@ -64,7 +64,7 @@ export type PaymentKind = 'PAID' | 'PART' | 'RECEIVED' | 'PENDING' | 'LINK' | 'E
 
 /** Where the payment of a lead is, in the same groups as the payment filter. */
 export function leadPayment(lead: LeadInfo, paidLinks: Set<string>, now: number) {
-  const link = resolveLeadPaymentLinkState(lead)
+  const link = resolveLeadPaymentLinkState(lead, now)
   const pack = known(lead.packageDescription)
   const price = rupees(pack) ?? rupees(pack.match(/₹ ?[\d,]+/)?.[0])
   const received = rupees(lead.amountPaid)

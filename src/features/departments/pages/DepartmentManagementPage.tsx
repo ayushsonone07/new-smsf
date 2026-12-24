@@ -27,7 +27,6 @@ import {
   getDepartmentServiceStatuses,
   getDepartmentHelpCenterStatuses,
   updateDepartmentHelpCenterStatus,
-  syncAllDepartmentsToHelpCenter,
 } from '../../../api/departments.api'
 import type {
   Department,
@@ -146,20 +145,6 @@ export function DepartmentManagementPage() {
       queryClient.invalidateQueries({ queryKey: ['department-help-center-statuses'] })
     },
   })
-
-  const [isSyncingHelpCenter, setIsSyncingHelpCenter] = useState(false)
-  async function handleSyncAllToHelpCenter() {
-    setIsSyncingHelpCenter(true)
-    try {
-      const res = await syncAllDepartmentsToHelpCenter()
-      alert(res.message || `Synced ${res.syncedCount ?? 0} departments to Help Center successfully!`)
-      queryClient.invalidateQueries({ queryKey: ['department-help-center-statuses'] })
-    } catch (err: any) {
-      alert(`Sync failed: ${err?.message || err}`)
-    } finally {
-      setIsSyncingHelpCenter(false)
-    }
-  }
 
   // Map departmentType -> user count (normalized uppercase)
   const userCountByDept = useMemo(() => {
@@ -575,26 +560,15 @@ export function DepartmentManagementPage() {
                 <span>Create Department</span>
               </button>
 
-              {/* Sync Help Center Button */}
+              {/* Refresh Page Button */}
               <button
                 type="button"
                 className="dept-header-icon-btn"
-                onClick={handleSyncAllToHelpCenter}
-                title="Sync all departments to Help Center"
-                disabled={isSyncingHelpCenter || isRefreshing}
+                onClick={() => window.location.reload()}
+                title="Refresh page"
+                aria-label="Refresh page"
               >
-                <RotateCw className={`w-4 h-4 text-sky-600 ${isSyncingHelpCenter ? 'animate-spin' : ''}`} />
-              </button>
-
-              {/* Refresh Button */}
-              <button
-                type="button"
-                className="dept-header-icon-btn"
-                onClick={handleRefreshAll}
-                title="Refresh departments"
-                disabled={isRefreshing}
-              >
-                <RotateCw className={`w-4 h-4 text-slate-600 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <RotateCw className="w-4 h-4 text-slate-600" />
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Download, FileJson, FileSpreadsheet, FileText } from 'lucide-react'
+import { ChevronDown, Download, FileJson, FileSpreadsheet, FileText, Loader2 } from 'lucide-react'
+import { showToast } from '../../ui/showToast'
 import {
   exportCustomerRows,
   type ExportFormat,
@@ -7,9 +8,9 @@ import {
 } from '../../../utils/exportCustomerList'
 
 export interface ExportDropdownButtonProps {
-  /** Only the currently visible / filtered rows to export. */
-  getRows: () => ExportRow[]
-  /** Number of currently visible rows (used to disable button when empty). */
+  /** Fetches all matching rows for the currently applied filters / date range. */
+  getRows: () => ExportRow[] | Promise<ExportRow[]>
+  /** Number of matching rows (used to disable button when empty). */
   rowCount: number
   /** Base filename without extension or date. */
   filename?: string
@@ -36,6 +37,7 @@ export function ExportDropdownButton({
   title = 'Customer List',
 }: ExportDropdownButtonProps) {
   const [open, setOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -59,12 +61,36 @@ export function ExportDropdownButton({
     }
   }, [open])
 
-  const disabled = rowCount === 0
+  const disabled = rowCount === 0 || exporting
 
-  function handleSelect(format: ExportFormat) {
+  async function handleSelect(format: ExportFormat) {
     setOpen(false)
-    const rows = getRows()
-    exportCustomerRows(rows, format, { filename, title })
+    setExporting(true)
+    try {
+      const rows = await getRows()
+      if (!rows.length) {
+        showToast({
+          type: 'error',
+          title: 'Nothing to download',
+          message: 'No matching rows were found for the applied filters.',
+        })
+        return
+      }
+      exportCustomerRows(rows, format, { filename, title })
+      showToast({
+        type: 'success',
+        title: 'Download started',
+        message: `Exported ${rows.length.toLocaleString('en-IN')} row${rows.length === 1 ? '' : 's'} as ${format.toUpperCase()}.`,
+      })
+    } catch (err: unknown) {
+      showToast({
+        type: 'error',
+        title: 'Export failed',
+        message: err instanceof Error ? err.message : 'Unable to fetch all rows for export.',
+      })
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
@@ -75,11 +101,21 @@ export function ExportDropdownButton({
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="menu"
-        title={disabled ? 'No visible rows to download' : `Download ${rowCount} visible row${rowCount === 1 ? '' : 's'}`}
+        title={
+          exporting
+            ? 'Preparing download...'
+            : rowCount === 0
+              ? 'No matching rows to download'
+              : `Download all ${rowCount.toLocaleString('en-IN')} matching row${rowCount === 1 ? '' : 's'}`
+        }
         onClick={() => setOpen((prev) => !prev)}
       >
-        <Download size={15} strokeWidth={2.2} aria-hidden="true" />
-        <span>Download</span>
+        {exporting ? (
+          <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+        ) : (
+          <Download size={15} strokeWidth={2.2} aria-hidden="true" />
+        )}
+        <span>{exporting ? 'Exporting…' : 'Download'}</span>
         <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />
       </button>
 
@@ -105,7 +141,7 @@ export function ExportDropdownButton({
               key={format}
               type="button"
               role="menuitem"
-              onClick={() => handleSelect(format)}
+              onClick={() => void handleSelect(format)}
               style={{
                 width: '100%',
                 display: 'flex',
