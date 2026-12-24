@@ -1288,19 +1288,102 @@ export function CustomerListPage() {
     role === 'DEPARTMENT_HEAD' ||
     (!isDeptUser && !isUser)
 
-  function getVisibleExportRows() {
-    return filteredCustomers.map((c) => {
-      const assigned = assignees.find((a) => a.id === c.assigneeId)?.name || ''
+  async function getVisibleExportRows() {
+    const PAGE_SIZE = 100
+    const MAX_PAGES = 200
+    const statusValue =
+      activeTab === 'all'
+        ? undefined
+        : activeTab === 'in-progress'
+          ? 'IN_PROGRESS'
+          : activeTab.toUpperCase()
+    const userFilterValue =
+      selectedAssigneeId &&
+      selectedAssigneeId !== 'all' &&
+      selectedAssigneeId !== 'assigned' &&
+      selectedAssigneeId !== 'unassigned'
+        ? selectedAssigneeId
+        : undefined
+
+    const allRaw: any[] = []
+    let currentPage = 0
+
+    while (currentPage < MAX_PAGES) {
+      let chunk: any[] = []
+      let totalPages = 0
+
+      if (useRowsEndpoint) {
+        const params = {
+          page: currentPage,
+          size: PAGE_SIZE,
+          searchParam: debouncedSearch.trim() || undefined,
+          statusFilter: statusValue,
+          userFilter: userFilterValue,
+          startDate: dateFrom || undefined,
+          endDate: dateTo || undefined,
+        }
+        const res = useSlimList
+          ? await getCustomerList(params)
+          : await getDepartmentCustomerRows({ ...params, compatible: true })
+        chunk = Array.isArray(res?.customers) ? res.customers : []
+        totalPages = res?.totalPage ?? 0
+      } else if (isOnboardingDept) {
+        const res = await getOnboardingCustomers({
+          page: currentPage,
+          size: PAGE_SIZE,
+          searchParam: debouncedSearch.trim() || undefined,
+          startDate: dateFrom || undefined,
+          endDate: dateTo || undefined,
+          completionStartDate: completedFrom || undefined,
+          completionEndDate: completedTo || undefined,
+          status: statusValue,
+          filteredUser: userFilterValue,
+        })
+        chunk = Array.isArray(res?.customers) ? res.customers : []
+        totalPages = res?.totalPage ?? 0
+      } else {
+        return filteredCustomers.map((c) => {
+          const assigned = assignees.find((a) => a.id === c.assigneeId)?.name || ''
+          return {
+            Business: c.businessName || '',
+            'Contact Name': c.contactName || '',
+            Email: c.email || '',
+            Phone: c.phone || '',
+            Status: c.status || '',
+            'Assigned To': assigned,
+            Created: c.createdAt || c.contactDate || '',
+            Completed: c.onboardingCompletedAt || '',
+            'Internal Remark': c.remark || '',
+          }
+        })
+      }
+
+      allRaw.push(...chunk)
+      if (chunk.length < PAGE_SIZE) break
+      if (totalPages > 0 && currentPage + 1 >= totalPages) break
+      currentPage += 1
+    }
+
+    return allRaw.map((c) => {
+      const assignedId = String(
+        c.assignedUserId ?? c.assignedTo ?? c.assigneeId ?? '',
+      )
+      const assigned =
+        c.assignedUserName ||
+        c.assignedUserEmail ||
+        assignees.find((a) => a.id === assignedId)?.name ||
+        ''
+      const remark = getLatestInternalRemark(c.internalRemark ?? c.internalRemarks ?? c.remark)
       return {
-        Business: c.businessName || '',
-        'Contact Name': c.contactName || '',
+        Business: c.businessName || c.companyName || c.name || '',
+        'Contact Name': c.ownerName || c.contactName || c.customerName || '',
         Email: c.email || '',
-        Phone: c.phone || '',
-        Status: c.status || '',
+        Phone: c.phoneNumber || c.phone || c.mobile || '',
+        Status: c.status || c.mainStatus || c.onboardingStatus || '',
         'Assigned To': assigned,
-        Created: c.createdAt || c.contactDate || '',
-        Completed: c.onboardingCompletedAt || '',
-        'Internal Remark': c.remark || '',
+        Created: c.createdAt || c.createdDate || '',
+        Completed: c.onboardingCompletedAt || c.completedAt || '',
+        'Internal Remark': remark || '',
       }
     })
   }
@@ -1338,7 +1421,7 @@ export function CustomerListPage() {
               {canExportCustomers ? (
                 <ExportDropdownButton
                   getRows={getVisibleExportRows}
-                  rowCount={filteredCustomers.length}
+                  rowCount={activeCustomerQuery.data?.totalElements || filteredCustomers.length}
                   filename={`${resolvedDept || 'department'}-customers`}
                   title={`${resolvedDept ? resolvedDept.replace(/_/g, ' ') : 'Department'} Customer List`}
                 />
