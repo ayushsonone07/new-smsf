@@ -463,6 +463,7 @@ function HeadDashboard({ overrideDepartment }: { overrideDepartment?: string } =
   const other = Math.max(0, whole - statusSum)
   const rawLate = summary?.totalDelayed ?? mergedKpis.totalDelayed
   const late = lightSummary ? Math.min(rawLate, whole) : rawLate
+  const followUps = mergedKpis.totalFollowUps
   const donePct = pct(done, whole)
   const latePct = pct(late, whole)
   const followUpPct = pct(followUps, whole)
