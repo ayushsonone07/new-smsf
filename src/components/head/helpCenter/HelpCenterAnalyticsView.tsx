@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { fetchAssignedTickets } from '../../../api/help-center.api'
 import { AssignedTicketsView } from './AssignedTicketsView'
+import { DelayedTicketsSection } from './DelayedTicketsSection'
 import type { TimeRangeFilterValue } from './TimeRangeFilter'
 import './HelpCenterAnalyticsView.css'
 import type {
@@ -1341,6 +1342,10 @@ export function HelpCenterAnalyticsView({
           </table>
         </div>
       </div>
+
+      {isDepartmentHead && !selectedUser && (
+        <DelayedTicketsSection scope="department" timeFilter={timeFilter} />
+      )}
         </>
       )}
     </div>

@@ -38,6 +38,7 @@ import { PhoneCall } from 'lucide-react'
 import { triggerManualObdAckCall } from '../../../api/help-center-config.api'
 import { TimeRangeFilter, TimeRangeFilterValue } from '../../../components/head/helpCenter/TimeRangeFilter'
 import { AllDepartmentsTicketAnalytics } from '../../../components/head/helpCenter/AllDepartmentsTicketAnalytics'
+import { DelayedTicketsSection } from '../../../components/head/helpCenter/DelayedTicketsSection'
 import { getSession } from '../../../app/auth/session'
 import type {
   CustomerHistoryTicket,
@@ -2368,29 +2369,23 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
                   />
                 </div>
               ) : (
-                // Level 1: List of all departments
+                // Level 1: List of all departments (always show full analytics UI even when counts are 0)
                 <div>
-                  {departments.length === 0 ? (
-                    <div className="bg-white border border-[#e3e9f2] rounded-2xl p-12 text-center shadow-sm">
-                      <strong className="block text-base font-bold text-[#1b2738]">
-                        No assigned tickets yet
-                      </strong>
-                      <span className="text-xs text-[#5f6f84] mt-1 block">
-                        Department figures appear once tickets are assigned.
-                      </span>
-                    </div>
-                  ) : (
-                    <AllDepartmentsTicketAnalytics
-                      departments={departments}
-                      overall={overall}
-                      rawUsers={analyticsQuery.data?.users ?? []}
-                      animSeed={analyticsQuery.dataUpdatedAt}
-                      onViewDepartment={(id) => {
-                        setSelectedDeptId(id)
-                        setSelectedMember(null)
-                      }}
-                    />
-                  )}
+                  <AllDepartmentsTicketAnalytics
+                    departments={departments}
+                    overall={overall}
+                    rawUsers={analyticsQuery.data?.users ?? []}
+                    animSeed={analyticsQuery.dataUpdatedAt}
+                    onViewDepartment={(id) => {
+                      setSelectedDeptId(id)
+                      setSelectedMember(null)
+                    }}
+                  />
+                  <DelayedTicketsSection
+                    scope="admin"
+                    timeFilter={timeFilter}
+                    onViewTicket={setSelectedTicket}
+                  />
                 </div>
               )}
             </div>

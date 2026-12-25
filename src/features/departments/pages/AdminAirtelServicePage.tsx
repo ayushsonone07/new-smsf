@@ -1,16 +1,41 @@
 import { useEffect, useState } from 'react'
-import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../hooks/useDebounce'
-import { ArrowLeft, ChevronRight, PhoneCall } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bot,
+  Building2,
+  ChevronRight,
+  ClipboardCheck,
+  FileAudio,
+  FileText,
+  Globe,
+  Headphones,
+  Megaphone,
+  Palette,
+  PhoneCall,
+  Sliders,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react'
 import {
   getAirtelCalls,
   getAirtelAnalytics,
   getDepartmentAirtelCalls,
   getDepartmentAirtelAnalytics,
   getAirtelCallDetail,
+  getClickToCallAuditPermissions,
+  getClickToCallPermissions,
+  getClickToCallPrompts,
+  testClickToCallAudit,
+  updateClickToCallAuditPermissions,
+  updateClickToCallPermissions,
+  updateClickToCallPrompts,
   type AirtelCallDetail,
   type AirtelCallsQuery,
   type AirtelPagination,
+  type CallAnalysis,
+  type ClickToCallPromptsData,
 } from '../../../api/airtel.api'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 import { Button } from '../../../components/ui/Button'
@@ -22,6 +47,7 @@ import {
   AirtelKpis,
   AirtelOutcome,
 } from './airtel/AirtelCalls'
+import { CallReport } from './airtel/CallCheck'
 import { dateRangeLabel, toYmd } from './airtel/airtelFormat'
 import { useLiveTopic } from '../../../app/realtime/useLiveTopic'
 
@@ -36,13 +62,19 @@ const formatDepartmentLabel = (dept: string): string =>
     .toLowerCase()
     .replace(/\b\w/g, (c: string) => c.toUpperCase())
 
-const DEPARTMENT_BOXES = [
-  { type: 'ONBOARDING_DEPARTMENT', label: 'Onboarding' },
-  { type: 'GOOGLE_DEPARTMENT', label: 'Google' },
-  { type: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
-  { type: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement' },
-  { type: 'SMO_DEPARTMENT', label: 'Creative' },
-  { type: 'SUPPORT_DEPARTMENT', label: 'Support' },
+const DEPARTMENT_BOXES: {
+  type: string
+  label: string
+  description: string
+  icon: LucideIcon
+  tone: string
+}[] = [
+  { type: 'ONBOARDING_DEPARTMENT', label: 'Onboarding', description: 'Welcome & setup calls', icon: ClipboardCheck, tone: 'blue' },
+  { type: 'GOOGLE_DEPARTMENT', label: 'Google', description: 'GMB & profile calls', icon: Globe, tone: 'emerald' },
+  { type: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion', description: 'Automation & website calls', icon: Bot, tone: 'violet' },
+  { type: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement', description: 'Ads & campaign calls', icon: Megaphone, tone: 'amber' },
+  { type: 'SMO_DEPARTMENT', label: 'Creative', description: 'SMO & creative calls', icon: Palette, tone: 'rose' },
+  { type: 'SUPPORT_DEPARTMENT', label: 'Support', description: 'Customer help calls', icon: Headphones, tone: 'teal' },
 ]
 
 const OTHER_DEPARTMENT_TYPES = [
@@ -67,8 +99,23 @@ const getDepartmentInfo = (departmentType: string) =>
     label: formatDepartmentLabel(departmentType),
   }
 
+const ALL_DEPARTMENTS = [...DEPARTMENT_BOXES, ...OTHER_DEPARTMENT_TYPES]
+
 export function AdminAirtelServicePage() {
   const [selectedScope, setSelectedScope] = useState<string | null>(null)
+  const [activeMainTab, setActiveMainTab] = useState<'calls' | 'c2c-settings'>('calls')
+  const [permDraft, setPermDraft] = useState<Record<string, boolean> | null>(null)
+  const [auditPermDraft, setAuditPermDraft] = useState<Record<string, boolean> | null>(null)
+  const [permMessage, setPermMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [promptDraft, setPromptDraft] = useState<ClickToCallPromptsData | null>(null)
+  const [promptMessage, setPromptMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [testDept, setTestDept] = useState<string>(ALL_DEPARTMENTS[0]?.type ?? 'SALES_DEPARTMENT')
+  const [testMode, setTestMode] = useState<'audio' | 'script'>('audio')
+  const [testPrompt, setTestPrompt] = useState('')
+  const [testTranscript, setTestTranscript] = useState('')
+  const [testFile, setTestFile] = useState<File | null>(null)
+  const [testResult, setTestResult] = useState<CallAnalysis | null>(null)
+  const [testError, setTestError] = useState<string | null>(null)
 
   // Live: reload when any call starts or its record (status, recording) arrives.
   const queryClient = useQueryClient()
@@ -95,6 +142,107 @@ export function AdminAirtelServicePage() {
 
   const isAllCalls = selectedScope === ALL_CALLS
   const selectedDepartmentInfo = selectedScope && !isAllCalls ? getDepartmentInfo(selectedScope) : null
+
+  const permissionsQuery = useQuery({
+    queryKey: ['airtel-c2c-permissions'],
+    queryFn: getClickToCallPermissions,
+    staleTime: 30_000,
+  })
+
+  const auditPermissionsQuery = useQuery({
+    queryKey: ['airtel-c2c-audit-permissions'],
+    queryFn: getClickToCallAuditPermissions,
+    staleTime: 30_000,
+  })
+
+  const promptsQuery = useQuery({
+    queryKey: ['airtel-c2c-prompts'],
+    queryFn: getClickToCallPrompts,
+    staleTime: 30_000,
+  })
+
+  const savePromptsMutation = useMutation({
+    mutationFn: updateClickToCallPrompts,
+    onSuccess: (res) => {
+      queryClient.setQueryData(['airtel-c2c-prompts'], res)
+      setPromptDraft(null)
+      setPromptMessage({ type: 'success', text: 'Click-to-Call AI prompts saved and synced.' })
+    },
+    onError: (err: unknown) => {
+      setPromptMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update Click-to-Call prompts.',
+      })
+    },
+  })
+
+  const resolvedPrompts: ClickToCallPromptsData = {
+    defaultPrompt: promptDraft?.defaultPrompt ?? promptsQuery.data?.defaultPrompt ?? '',
+    departmentPrompts: promptDraft?.departmentPrompts ?? promptsQuery.data?.departmentPrompts ?? {},
+  }
+
+  const testAuditMutation = useMutation({
+    mutationFn: () =>
+      testClickToCallAudit({
+        departmentType: testDept,
+        prompt:
+          testPrompt.trim() ||
+          resolvedPrompts.departmentPrompts[testDept] ||
+          resolvedPrompts.defaultPrompt ||
+          undefined,
+        transcript: testMode === 'script' ? testTranscript : undefined,
+        file: testMode === 'audio' ? testFile : null,
+      }),
+    onSuccess: (res) => {
+      setTestError(null)
+      setTestResult(res)
+    },
+    onError: (err: unknown) => {
+      setTestResult(null)
+      setTestError(err instanceof Error ? err.message : 'Test audit failed.')
+    },
+  })
+
+  const savePermissionsMutation = useMutation({
+    mutationFn: async (payload: { call: Record<string, boolean>; audit: Record<string, boolean> }) => {
+      const [callRes, auditRes] = await Promise.all([
+        updateClickToCallPermissions(payload.call),
+        updateClickToCallAuditPermissions(payload.audit),
+      ])
+      return { callRes, auditRes }
+    },
+    onSuccess: ({ callRes, auditRes }) => {
+      queryClient.setQueryData(['airtel-c2c-permissions'], callRes)
+      queryClient.setQueryData(['airtel-c2c-audit-permissions'], auditRes)
+      setPermDraft(null)
+      setAuditPermDraft(null)
+      setPermMessage({ type: 'success', text: 'Click-to-Call & AI Audit department permissions saved.' })
+    },
+    onError: (err: unknown) => {
+      setPermMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update Click-to-Call permissions.',
+      })
+    },
+  })
+
+  const resolvedPermissions: Record<string, boolean> = (() => {
+    const server = permissionsQuery.data?.permissions ?? {}
+    const out: Record<string, boolean> = {}
+    for (const d of ALL_DEPARTMENTS) {
+      out[d.type] = permDraft?.[d.type] ?? server[d.type] ?? true
+    }
+    return out
+  })()
+
+  const resolvedAuditPermissions: Record<string, boolean> = (() => {
+    const server = auditPermissionsQuery.data ?? {}
+    const out: Record<string, boolean> = {}
+    for (const d of ALL_DEPARTMENTS) {
+      out[d.type] = auditPermDraft?.[d.type] ?? server[d.type] ?? true
+    }
+    return out
+  })()
 
   useEffect(() => {
     setPage((p) => (p === 0 ? p : 0))
@@ -209,58 +357,409 @@ export function AdminAirtelServicePage() {
     resetFilters()
   }
 
-  // ── Step 1: pick a department (or every call) ──────────────────────────────
+  // ── Step 1: pick a department (or every call) / Click-to-Call Setting ─────
   if (!selectedScope) {
     return (
       <div className="dash-page airtel-page">
-        <DashHeader title="Airtel calls" meta="Pick a department" />
-
-        <button
-          type="button"
-          onClick={() => selectScope(ALL_CALLS)}
-          className="airtel-scope__btn airtel-scope__btn--all"
+        <DashHeader
+          title="Airtel Service"
+          meta={activeMainTab === 'c2c-settings' ? 'Click-to-Call Department Permissions' : 'Pick a department'}
         >
-          <PhoneCall size={18} aria-hidden="true" />
-          <span>
-            All calls
-            <span className="airtel-scope__sub">Every department</span>
-          </span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
-
-        <DashCard title="Departments">
-          <div className="airtel-scope">
-            {DEPARTMENT_BOXES.map(({ type, label }) => (
-              <button key={type} type="button" onClick={() => selectScope(type)} className="airtel-scope__btn">
-                <span>{label}</span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </DashCard>
-
-        <DashCard>
-          <div className="airtel-scope__other">
-            <label htmlFor="airtel-other-dept">Other departments</label>
-            <select
-              id="airtel-other-dept"
-              className="airtel-filters__select"
-              onChange={(e) => {
-                if (e.target.value) selectScope(e.target.value)
-              }}
-              defaultValue=""
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveMainTab('calls')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                activeMainTab === 'calls'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
             >
-              <option value="" disabled>
-                Select a department…
-              </option>
-              {OTHER_DEPARTMENT_TYPES.map((d) => (
-                <option key={d.type} value={d.type}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
+              <PhoneCall size={14} aria-hidden="true" />
+              Airtel Calls
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMainTab('c2c-settings')
+                setPermMessage(null)
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                activeMainTab === 'c2c-settings'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Sliders size={14} aria-hidden="true" />
+              Click to Call Setting
+            </button>
           </div>
-        </DashCard>
+        </DashHeader>
+
+        {activeMainTab === 'c2c-settings' ? (
+          <div className="space-y-4">
+          <DashCard title="Department Click-to-Call Permissions">
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Control <b>Click-to-Call</b> (calling) and <b>AI Call Audit</b> (transcription &amp; AI scoring) independently per department. Departments with AI Call Audit OFF can still make calls without generating audit reports.
+              </p>
+
+              {permMessage && (
+                <div
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    permMessage.type === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-rose-200 bg-rose-50 text-rose-800'
+                  }`}
+                >
+                  {permMessage.text}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {ALL_DEPARTMENTS.map((dept) => {
+                  const enabled = resolvedPermissions[dept.type] ?? true
+                  const auditEnabled = resolvedAuditPermissions[dept.type] ?? true
+                  return (
+                    <div
+                      key={dept.type}
+                      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-800 truncate">{dept.label}</div>
+                        <div className="text-[11px] text-slate-500 truncate">{dept.type}</div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+                        <span className="text-xs font-medium text-slate-700">Click-to-Call</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={enabled}
+                          aria-label={`Toggle Click-to-Call for ${dept.label}`}
+                          onClick={() => {
+                            setPermMessage(null)
+                            setPermDraft({ ...resolvedPermissions, [dept.type]: !enabled })
+                          }}
+                          className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                            enabled ? 'bg-indigo-600' : 'bg-slate-300'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                              enabled ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-slate-700">AI Call Audit</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={auditEnabled}
+                          aria-label={`Toggle AI Call Audit for ${dept.label}`}
+                          onClick={() => {
+                            setPermMessage(null)
+                            setAuditPermDraft({ ...resolvedAuditPermissions, [dept.type]: !auditEnabled })
+                          }}
+                          className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                            auditEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                              auditEnabled ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  disabled={savePermissionsMutation.isPending || permissionsQuery.isLoading || auditPermissionsQuery.isLoading}
+                  onClick={() =>
+                    savePermissionsMutation.mutate({
+                      call: resolvedPermissions,
+                      audit: resolvedAuditPermissions,
+                    })
+                  }
+                >
+                  {savePermissionsMutation.isPending ? 'Saving...' : 'Save Permissions'}
+                </Button>
+              </div>
+            </div>
+          </DashCard>
+
+          <DashCard title="Click-to-Call AI Audit Prompts (Global & Per-Department)">
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Set a custom AI judging prompt per department (e.g. Sales, Onboarding, Support). Leave a department blank to use the Global Default Prompt, or leave both blank to use the built-in call check rules.
+              </p>
+
+              {promptMessage && (
+                <div
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    promptMessage.type === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-rose-200 bg-rose-50 text-rose-800'
+                  }`}
+                >
+                  {promptMessage.text}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <label className="block text-xs font-semibold text-slate-800">
+                  Global Default Prompt (Fallback for all departments)
+                  <textarea
+                    rows={3}
+                    value={resolvedPrompts.defaultPrompt}
+                    onChange={(e) => {
+                      setPromptMessage(null)
+                      setPromptDraft({ ...resolvedPrompts, defaultPrompt: e.target.value })
+                    }}
+                    placeholder="Optional: default instructions used when a department has no custom prompt..."
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {ALL_DEPARTMENTS.map((dept) => (
+                  <div key={dept.type} className="rounded-xl border border-slate-200 bg-white p-3.5">
+                    <label className="block text-xs font-semibold text-slate-800">
+                      <span>{dept.label}</span>
+                      <span className="ml-1.5 text-[10px] font-normal text-slate-400">({dept.type})</span>
+                      <textarea
+                        rows={3}
+                        value={resolvedPrompts.departmentPrompts[dept.type] ?? ''}
+                        onChange={(e) => {
+                          setPromptMessage(null)
+                          setPromptDraft({
+                            ...resolvedPrompts,
+                            departmentPrompts: {
+                              ...resolvedPrompts.departmentPrompts,
+                              [dept.type]: e.target.value,
+                            },
+                          })
+                        }}
+                        placeholder={`Optional custom AI audit prompt for ${dept.label}...`}
+                        className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/40 px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  disabled={savePromptsMutation.isPending || promptsQuery.isLoading}
+                  onClick={() => savePromptsMutation.mutate(resolvedPrompts)}
+                >
+                  {savePromptsMutation.isPending ? 'Saving...' : 'Save AI Prompts'}
+                </Button>
+              </div>
+            </div>
+          </DashCard>
+
+          <DashCard title="Test AI Prompt & Audio / Script Audit">
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Verify your department prompt before going live. Upload a call recording or paste a script to preview the exact AI audit report (test runs are not saved to history).
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-slate-800">
+                  Department
+                  <select
+                    value={testDept}
+                    onChange={(e) => {
+                      setTestDept(e.target.value)
+                      setTestError(null)
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  >
+                    {ALL_DEPARTMENTS.map((d) => (
+                      <option key={d.type} value={d.type}>
+                        {d.label} ({d.type})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="block text-xs font-semibold text-slate-800">
+                  Input Mode
+                  <div className="mt-1.5 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTestMode('audio')
+                        setTestError(null)
+                      }}
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                        testMode === 'audio'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <FileAudio size={14} aria-hidden="true" />
+                      Upload Audio
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTestMode('script')
+                        setTestError(null)
+                      }}
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                        testMode === 'script'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <FileText size={14} aria-hidden="true" />
+                      Paste Script
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <label className="block text-xs font-semibold text-slate-800">
+                Test Prompt (optional override — leave blank to use selected department / global prompt)
+                <textarea
+                  rows={2}
+                  value={testPrompt}
+                  onChange={(e) => setTestPrompt(e.target.value)}
+                  placeholder={
+                    resolvedPrompts.departmentPrompts[testDept]
+                      ? `Using ${testDept} prompt (${resolvedPrompts.departmentPrompts[testDept].slice(0, 60)}...)`
+                      : resolvedPrompts.defaultPrompt
+                        ? `Using Global Default prompt (${resolvedPrompts.defaultPrompt.slice(0, 60)}...)`
+                        : 'Using built-in call check rules...'
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                />
+              </label>
+
+              {testMode === 'audio' ? (
+                <label className="block text-xs font-semibold text-slate-800">
+                  Call Recording Audio (.mp3, .wav, .m4a, .ogg, .webm, .mp4, .flac)
+                  <input
+                    type="file"
+                    accept=".mp3,.wav,.m4a,.ogg,.webm,.mp4,.flac,audio/*"
+                    onChange={(e) => {
+                      setTestError(null)
+                      setTestFile(e.target.files?.[0] ?? null)
+                    }}
+                    className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-indigo-700"
+                  />
+                </label>
+              ) : (
+                <label className="block text-xs font-semibold text-slate-800">
+                  Call Script / Transcript
+                  <textarea
+                    rows={5}
+                    value={testTranscript}
+                    onChange={(e) => {
+                      setTestError(null)
+                      setTestTranscript(e.target.value)
+                    }}
+                    placeholder={'Agent: Good afternoon sir, Rahul bol raha hoon MBG Card se...\nCustomer: Haan boliye...'}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  />
+                </label>
+              )}
+
+              {testError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+                  {testError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  leftIcon={<Sparkles size={14} aria-hidden="true" />}
+                  disabled={
+                    testAuditMutation.isPending ||
+                    (testMode === 'audio' ? !testFile : !testTranscript.trim())
+                  }
+                  onClick={() => testAuditMutation.mutate()}
+                >
+                  {testAuditMutation.isPending ? 'Running AI Audit...' : 'Run Test Audit'}
+                </Button>
+              </div>
+
+              {testResult && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                  <CallReport analysis={testResult} />
+                </div>
+              )}
+            </div>
+          </DashCard>
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => selectScope(ALL_CALLS)}
+              className="airtel-scope__btn airtel-scope__btn--all"
+            >
+              <PhoneCall size={18} aria-hidden="true" />
+              <span>
+                All calls
+                <span className="airtel-scope__sub">Every department</span>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+
+            <DashCard title="Departments">
+              <div className="airtel-scope">
+                {DEPARTMENT_BOXES.map(({ type, label }) => (
+                  <button key={type} type="button" onClick={() => selectScope(type)} className="airtel-scope__btn">
+                    <span>{label}</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </DashCard>
+
+            <DashCard>
+              <div className="airtel-scope__other">
+                <label htmlFor="airtel-other-dept">Other departments</label>
+                <select
+                  id="airtel-other-dept"
+                  className="airtel-filters__select"
+                  onChange={(e) => {
+                    if (e.target.value) selectScope(e.target.value)
+                  }}
+                  defaultValue=""
+                >
+                  <option value="" disabled>
+                    Select a department…
+                  </option>
+                  {OTHER_DEPARTMENT_TYPES.map((d) => (
+                    <option key={d.type} value={d.type}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </DashCard>
+          </>
+        )}
       </div>
     )
   }

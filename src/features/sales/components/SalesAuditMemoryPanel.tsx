@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Pencil, Plus } from 'lucide-react'
+import { History, Loader2, Mail, Pencil, Plus, Save } from 'lucide-react'
 import {
+  backfillRecentCalls,
   fetchAuditMemory,
   fetchAuditSettings,
+  fetchCallIntelligence,
   saveAuditMemory,
   saveAuditSettings,
+  saveCallIntelligence,
+  sendTodayReport,
+  type CallIntelligenceConfig,
   type SalesAuditMemory,
   type SalesAuditMemoryInput,
   type SalesAuditSettings,
@@ -319,14 +324,117 @@ function EmailSettings({ initial }: { initial: SalesAuditSettings }) {
   )
 }
 
+/** Super admin only: Call Intelligence prompt, dispositions, backfill & report triggers. */
+function CallIntelligenceCard({ initial }: { initial: CallIntelligenceConfig }) {
+  const queryClient = useQueryClient()
+  const [form, setForm] = useState(initial)
+  const [actionMsg, setActionMsg] = useState<string | null>(null)
+
+  const save = useMutation({
+    mutationFn: () => saveCallIntelligence(form),
+    onSuccess: (saved) => {
+      setForm(saved)
+      setActionMsg(null)
+      void queryClient.invalidateQueries({ queryKey: ['sales-audit', 'intelligence'] })
+    },
+  })
+
+  const backfill = useMutation({
+    mutationFn: () => backfillRecentCalls(),
+    onSuccess: (res) =>
+      setActionMsg(res.queued > 0 ? `Queued ${res.queued} recording(s) for re-check.` : 'No failed recordings to backfill.'),
+  })
+
+  const sendReport = useMutation({
+    mutationFn: () => sendTodayReport(),
+    onSuccess: (res) =>
+      setActionMsg(res.sent > 0 ? `Triggered daily report for ${res.sent} agent(s).` : 'No pending daily reports to send today.'),
+  })
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        save.mutate()
+      }}
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold text-slate-900">Call Intelligence (AI)</h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Configure allowed call dispositions, custom judging prompt, backfill failed recordings, or send today&apos;s coaching report.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-3 text-xs font-semibold text-slate-700">
+        <label className="block">
+          Dispositions (comma-separated)
+          <input
+            value={form.dispositions}
+            onChange={(event) => setForm({ ...form, dispositions: event.target.value })}
+            placeholder="FOLLOW_UP,NOT_INTERESTED,CLOSED_WON,INTERESTED,NO_ANSWER"
+            className={FIELD}
+          />
+        </label>
+        <label className="block">
+          Analysis prompt — how the AI should judge a conversation (optional override)
+          <textarea
+            rows={4}
+            value={form.analysisPrompt}
+            onChange={(event) => setForm({ ...form, analysisPrompt: event.target.value })}
+            placeholder="Leave blank to use the default sales QA coach prompt, or enter custom instructions (e.g. Hindi/Hinglish focus, pitch, objection handling, closing)..."
+            className={FIELD}
+          />
+        </label>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={save.isPending} className={PRIMARY}>
+          <Save className="h-3.5 w-3.5" />
+          {save.isPending ? 'Saving...' : 'Save Call Intelligence'}
+        </button>
+        <button
+          type="button"
+          disabled={backfill.isPending}
+          onClick={() => backfill.mutate()}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <History className="h-3.5 w-3.5" />
+          {backfill.isPending ? 'Backfilling...' : 'Backfill recent calls'}
+        </button>
+        <button
+          type="button"
+          disabled={sendReport.isPending}
+          onClick={() => sendReport.mutate()}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <Mail className="h-3.5 w-3.5" />
+          {sendReport.isPending ? 'Sending...' : "Send today's report"}
+        </button>
+      </div>
+
+      {(save.error || backfill.error || sendReport.error) && (
+        <p role="alert" className="mt-2 text-xs text-rose-600">
+          {((save.error || backfill.error || sendReport.error) as Error).message}
+        </p>
+      )}
+      {save.isSuccess && !actionMsg && <p role="status" className="mt-2 text-xs text-emerald-700">Call Intelligence saved.</p>}
+      {actionMsg && <p role="status" className="mt-2 text-xs text-emerald-700">{actionMsg}</p>}
+    </form>
+  )
+}
+
 /** Super admin only: what the AI knows, what it scores, and who is told about repeated mistakes. */
 export function SalesAuditMemoryPanel() {
   const memory = useQuery({ queryKey: ['sales-audit', 'memory'], queryFn: fetchAuditMemory })
   const settings = useQuery({ queryKey: ['sales-audit', 'settings'], queryFn: fetchAuditSettings })
-  const error = memory.error || settings.error
+  const intelligence = useQuery({ queryKey: ['sales-audit', 'intelligence'], queryFn: fetchCallIntelligence })
+  const error = memory.error || settings.error || intelligence.error
 
   if (error) return <p role="alert" className="text-xs text-rose-600">{(error as Error).message}</p>
-  if (!memory.data || !settings.data) {
+  if (!memory.data || !settings.data || !intelligence.data) {
     return (
       <p className="flex items-center gap-2 text-xs text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading...
@@ -335,6 +443,7 @@ export function SalesAuditMemoryPanel() {
   }
   return (
     <div className="space-y-4">
+      <CallIntelligenceCard initial={intelligence.data} />
       <EmailSettings initial={settings.data} />
       <MemoryList
         kind="KNOWLEDGE"

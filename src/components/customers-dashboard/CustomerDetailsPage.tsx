@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useRef, type Dispatch, type FormEvent, type SetStateAction } from 'react'
+import { useState, useEffect, useMemo, useRef, type Dispatch, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type SetStateAction } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { CustomerDashboardLayout } from './CustomerDashboardLayout'
 import { Icon } from '../head/shared/Icon'
@@ -16,6 +17,14 @@ import { useCustomerSession } from '../../features/customers/hooks/useCustomerSe
 import { getSession } from '../../app/auth/session'
 import { decryptUrlParams, getCustomerFormUrl } from '../../utils/urlEncryption'
 import { getCustomerProfileDetails, saveCustomerProfileDetails, type CustomerProfileDetails } from '../../api/customer-drawer.api'
+import {
+  createCustomerUpdateRequest,
+  fetchCustomerUpdateRequests,
+} from '../../api/customer-update-requests.api'
+import {
+  RequestFieldUpdateModal,
+  type FieldUpdateTarget,
+} from './RequestFieldUpdateModal'
 import { getCitiesForState } from '../../constants/indianStateCities'
 import { queryClient } from '../../app/queryClient'
 
@@ -273,8 +282,18 @@ export function CustomerDetailsPage() {
   const { session } = useCustomerSession()
   // Customers may update their additional number, but the primary phone remains fixed.
   // Email stays editable only while it is still empty, because it is required to save the form.
-  const isCustomerViewer = (getSession()?.user.role ?? 'CUSTOMER') === 'CUSTOMER'
+  const authSession = getSession()
+  const authRole = (authSession?.user?.role ?? '').toUpperCase()
+  const authDepartment = (authSession?.user?.departmentType ?? '').toUpperCase()
+  const isCustomerViewer = (authSession?.user.role ?? 'CUSTOMER') === 'CUSTOMER'
+  const canEditCustomerForm =
+    Boolean(authSession) &&
+    (authRole === 'SUPERADMIN' ||
+      authRole === 'ADMIN' ||
+      authDepartment === 'ONBOARDING_DEPARTMENT')
+  const isViewOnlyForm = !canEditCustomerForm
   const [savedEmail, setSavedEmail] = useState('')
+  const [updateTarget, setUpdateTarget] = useState<FieldUpdateTarget | null>(null)
 
   // Active step state: 1: Basic Info, 2: Billing, 3: Website, 4: Google, 5: Automation, 6: Done
   const [activeStep, setActiveStep] = useState<number>(1) // Default to step 1 for onboarding
@@ -296,6 +315,121 @@ export function CustomerDetailsPage() {
   const additionalDetailsRef = useRef<HTMLDivElement | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; title: string; message: string } | null>(null)
+
+  const effectiveCustomerId = customerId ? Number(customerId) : undefined
+  const effectiveCustomerPhone = (phone || searchContact || session?.phone || '').trim() || undefined
+
+  const updateRequestsQuery = useQuery({
+    queryKey: ['customer-update-requests', effectiveCustomerId ?? '', effectiveCustomerPhone ?? ''],
+    queryFn: () =>
+      fetchCustomerUpdateRequests({
+        customerId: effectiveCustomerId,
+        phone: effectiveCustomerPhone,
+      }),
+    enabled: Boolean(isCustomerViewer && (effectiveCustomerId || effectiveCustomerPhone)),
+    staleTime: 20_000,
+  })
+  const pendingCustomerRequests = useMemo(
+    () => (updateRequestsQuery.data ?? []).filter((item) => item.status === 'PENDING'),
+    [updateRequestsQuery.data],
+  )
+
+  const requestUpdateMutation = useMutation({
+    mutationFn: (payload: { requestedValue: string; message: string }) => {
+      if (!updateTarget) {
+        return Promise.reject(new Error('No field selected'))
+      }
+      return createCustomerUpdateRequest({
+        customerId: effectiveCustomerId,
+        phone: effectiveCustomerPhone,
+        fieldKey: updateTarget.fieldKey,
+        fieldLabel: updateTarget.fieldLabel,
+        currentValue: updateTarget.currentValue,
+        requestedValue: payload.requestedValue,
+        message: payload.message,
+      })
+    },
+    onSuccess: () => {
+      setUpdateTarget(null)
+      void queryClient.invalidateQueries({ queryKey: ['customer-update-requests'] })
+      void queryClient.invalidateQueries({ queryKey: ['customer-update-request-pending-ids'] })
+      setToast({
+        type: 'success',
+        title: 'Update Request Sent',
+        message: 'Your requested change has been sent to the Onboarding team.',
+      })
+      setTimeout(() => setToast(null), 4500)
+    },
+    onError: (err) => {
+      setToast({
+        type: 'error',
+        title: 'Unable to Request Update',
+        message: err instanceof Error ? err.message : 'Please try again.',
+      })
+    },
+  })
+
+  function openFieldUpdateRequest(target: HTMLElement) {
+    if (!isViewOnlyForm) return
+    const control = target.closest('input, select, textarea') as
+      | HTMLInputElement
+      | HTMLSelectElement
+      | HTMLTextAreaElement
+      | null
+    if (!control) return
+    const fieldWrap = control.closest('.cdb-field')
+    const rawLabel =
+      fieldWrap?.querySelector('span')?.textContent?.replace(/\*/g, '').trim() ||
+      control.getAttribute('aria-label') ||
+      control.getAttribute('placeholder') ||
+      'Customer Detail'
+    const currentValue =
+      control instanceof HTMLSelectElement
+        ? control.selectedOptions[0]?.textContent?.trim() || control.value || ''
+        : control.value || ''
+    const fieldKey = rawLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '') || 'field'
+
+    if (isCustomerViewer) {
+      setUpdateTarget({
+        fieldKey,
+        fieldLabel: rawLabel,
+        currentValue: currentValue === 'Select...' || currentValue === 'Select year...' ? '' : currentValue,
+      })
+    } else {
+      setToast({
+        type: 'error',
+        title: 'View Only',
+        message: 'Only Onboarding department users can edit customer details.',
+      })
+      setTimeout(() => setToast(null), 3500)
+    }
+  }
+
+  function handleViewOnlyClick(event: ReactMouseEvent<HTMLDivElement>) {
+    if (!isViewOnlyForm) return
+    const target = event.target as HTMLElement | null
+    if (!target) return
+    const control = target.closest('input, select, textarea')
+    if (!control) return
+    event.preventDefault()
+    event.stopPropagation()
+    openFieldUpdateRequest(target)
+  }
+
+  function handleViewOnlyKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (!isViewOnlyForm) return
+    if (event.key === 'Tab' || event.key === 'Escape') return
+    const target = event.target as HTMLElement | null
+    if (!target) return
+    const control = target.closest('input, select, textarea')
+    if (!control) return
+    event.preventDefault()
+    event.stopPropagation()
+    openFieldUpdateRequest(target)
+  }
   // UI fix: validation errors appear in this toast at the TOP of the card, but Save/Next is at
   // the bottom. On phones the message was off-screen, so tapping Save looked like it did nothing.
   // Scroll the message into view whenever it changes.
@@ -542,6 +676,23 @@ export function CustomerDetailsPage() {
   async function handleNextStep(e?: FormEvent, confirmedRecommendedFields = false) {
     if (e) e.preventDefault()
     if (isSaving) return
+
+    if (isViewOnlyForm) {
+      if (!isSharedForm && activeStep < 5) {
+        setActiveStep((prev) => prev + 1)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else {
+        setToast({
+          type: 'error',
+          title: 'View Only Form',
+          message: isCustomerViewer
+            ? 'Click any field to request an update from the Onboarding team.'
+            : 'Only Onboarding department users can edit customer details.',
+        })
+        setTimeout(() => setToast(null), 3500)
+      }
+      return
+    }
 
     if ((isSharedForm || activeStep === 5) && missingRecommendedFields.length > 0 && !confirmedRecommendedFields) {
       setCompletionAcknowledged(false)
@@ -1306,7 +1457,54 @@ export function CustomerDetailsPage() {
             })}
           </div> : null}
 
-          <div className={isSharedForm ? 'cdb-shared-form-sections' : undefined}>
+          {isViewOnlyForm ? (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '10px',
+                padding: '10px 14px',
+                marginBottom: '16px',
+                borderRadius: '10px',
+                border: '1px solid #f7dc94',
+                background: '#fffbeb',
+                color: '#92400e',
+                fontSize: '13px',
+                fontWeight: 600,
+              }}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <Lock size={15} />
+                {isCustomerViewer
+                  ? 'View-only profile — click any field to request an update from Onboarding.'
+                  : 'View-only profile — only Onboarding department users can edit these details.'}
+              </span>
+              {pendingCustomerRequests.length > 0 ? (
+                <span
+                  style={{
+                    padding: '2px 10px',
+                    borderRadius: '999px',
+                    background: '#fef3c7',
+                    border: '1px solid #fcd34d',
+                    color: '#92400e',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                  }}
+                >
+                  {pendingCustomerRequests.length} pending request{pendingCustomerRequests.length === 1 ? '' : 's'}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div
+            className={isSharedForm ? 'cdb-shared-form-sections' : undefined}
+            onClickCapture={isViewOnlyForm ? handleViewOnlyClick : undefined}
+            onKeyDownCapture={isViewOnlyForm ? handleViewOnlyKeyDown : undefined}
+          >
 
           {/* STEP 1: Basic Info */}
           {isSharedForm || activeStep === 1 ? (
@@ -2298,7 +2496,7 @@ export function CustomerDetailsPage() {
             </div>
           ) : null}
 
-          {isSharedForm ? (
+          {isSharedForm && !isViewOnlyForm ? (
             <div className="cdb-shared-form-actions">
               <button type="button" className="cdb-shared-form-save" disabled={isSaving} onClick={() => void handleNextStep()}>
                 {isSaving ? <><Loader2 size={17} className="cdb-spin" /> Saving details...</> : <><span>Save Changes</span><CheckCircle2 size={17} /></>}
@@ -2403,13 +2601,20 @@ export function CustomerDetailsPage() {
                     <span>Saving details...</span>
                   </>
                 ) : activeStep === 5 ? (
-                  <>
-                    <span>Save &amp; Complete Profile</span>
-                    <CheckCircle2 style={{ width: '16px', height: '16px' }} />
-                  </>
+                  isViewOnlyForm ? (
+                    <>
+                      <span>Done</span>
+                      <CheckCircle2 style={{ width: '16px', height: '16px' }} />
+                    </>
+                  ) : (
+                    <>
+                      <span>Save &amp; Complete Profile</span>
+                      <CheckCircle2 style={{ width: '16px', height: '16px' }} />
+                    </>
+                  )
                 ) : (
                   <>
-                    <span>Save &amp; next</span>
+                    <span>{isViewOnlyForm ? 'Next' : 'Save & next'}</span>
                     <ArrowRight style={{ width: '15px', height: '15px' }} />
                   </>
                 )}
@@ -2473,6 +2678,14 @@ export function CustomerDetailsPage() {
           </div>
         </div>
       ) : null}
+      <RequestFieldUpdateModal
+        target={updateTarget}
+        isSubmitting={requestUpdateMutation.isPending}
+        onClose={() => {
+          if (!requestUpdateMutation.isPending) setUpdateTarget(null)
+        }}
+        onSubmit={(payload) => requestUpdateMutation.mutate(payload)}
+      />
     </CustomerDashboardLayout>
   )
 }

@@ -13,6 +13,7 @@ import {
 import { normalizeDepartmentTypeName } from '../../../api/dynamic-permission.api'
 import { resolveDeptFromPath } from '../../../features/departments/head/utils/routeUtils'
 import { getSession } from '../../../app/auth/session'
+import { getDepartmentServiceStatuses } from '../../../api/departments.api'
 import type { OnboardingCustomer } from './CustomersList'
 import { recordCustomerActivity } from '../../../utils/customerActivity'
 import { notifyServiceCompleted } from '../../../api/notification-factory'
@@ -565,10 +566,37 @@ export function ServiceFlowModal({
         ? fetchCustomerServiceFlowDetail(customerId, targetServiceType)
         : getCustomerServiceFlow(customerId, effectiveDept)
 
-    fetchFlowPromise
-      .then((res) => {
+    Promise.all([
+      fetchFlowPromise,
+      getDepartmentServiceStatuses().catch(() => []),
+    ])
+      .then(([res, deptStatuses]) => {
         if (isCancelled) return
-        const { subServices: extracted, overallStatus } = extractDepartmentFlows(res, effectiveDept)
+        const { subServices: rawExtracted, overallStatus } = extractDepartmentFlows(res, effectiveDept)
+        const inactiveTokens = Array.from(
+          new Set(
+            deptStatuses
+              .filter((d) => !d.isActive)
+              .map((d) =>
+                d.departmentType
+                  .replace(/_DEPARTMENT$/i, '')
+                  .replace(/_/g, ' ')
+                  .trim()
+                  .toLowerCase(),
+              )
+              .filter((token) => token.length >= 2),
+          ),
+        )
+        const extracted =
+          inactiveTokens.length === 0
+            ? rawExtracted
+            : rawExtracted.filter((sub) => {
+                const name = sub.name.trim().toLowerCase()
+                return !inactiveTokens.some((token) => {
+                  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+                  return new RegExp(`\\b${escaped}\\b`, 'i').test(name)
+                })
+              })
         setSubServices(extracted)
 
         const currentCust = customerRef.current

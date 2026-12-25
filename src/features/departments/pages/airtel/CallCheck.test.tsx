@@ -60,7 +60,17 @@ describe('call check', () => {
   it('offers no check without a recording', async () => {
     vi.mocked(getCallAnalysis).mockResolvedValue(null)
     show(false)
-    expect(await screen.findByText(/Only calls with a recording/)).toBeTruthy()
+    expect(await screen.findByText(/You don't currently have any call audit/i)).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('allows re-auditing a completed call with a recording', async () => {
+    vi.mocked(getCallAnalysis).mockResolvedValue({
+      callId: 'c1', status: 'DONE', score: 70, outcome: 'FOLLOW_UP',
+    })
+    vi.mocked(requestCallAnalysis).mockResolvedValue({ callId: 'c1', status: 'PENDING' })
+    show(true)
+    fireEvent.click(await screen.findByRole('button', { name: 'Re-audit call' }))
+    expect(await screen.findByText(/is being checked/)).toBeTruthy()
   })
 })

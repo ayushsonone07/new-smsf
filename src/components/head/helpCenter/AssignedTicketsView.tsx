@@ -1265,46 +1265,205 @@ export function AssignedTicketsView({
           .toLowerCase()
           .replace(/^\w/, (c) => c.toUpperCase())
 
+        const overviewSection = (
+          <div className="space-y-4">
+            {selectedTicket.ackStatus === 'WAITING_FOR_CUSTOMER_ACK' && (
+              <div className="flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <PhoneCall className="h-4 w-4 shrink-0 text-amber-600 animate-pulse" />
+                <span>
+                  <strong className="font-semibold">OBD Acknowledgement Pending:</strong> Waiting for customer DTMF response
+                  {selectedTicket.ackAttemptCount && selectedTicket.ackMaxAttempts
+                    ? ` (Attempt ${selectedTicket.ackAttemptCount}/${selectedTicket.ackMaxAttempts})`
+                    : ''}
+                  . Status will auto-update once confirmed.
+                </span>
+              </div>
+            )}
+
+            {/* Ticket & Customer Information Card (Customer Drawer Overview Style) */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,27,45,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+                <h3 className="text-[15px] font-bold text-slate-900">Ticket &amp; Customer Information</h3>
+                <div className="flex items-center gap-2">
+                  {canCall && (
+                    <button
+                      type="button"
+                      disabled={!selectedTicket.creatorPhone || ticketCall.isCalling || callCooldownSeconds > 0}
+                      onClick={() => callTicket(selectedTicket)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803d] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                    >
+                      {ticketCall.callingTicket === selectedTicket.ticketNumber ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Phone className="h-3.5 w-3.5" />
+                      )}
+                      <span>{selectedTicket.creatorPhone ? `Call ${selectedTicket.creatorPhone}` : 'No phone'}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(selectedTicket.ticketNumber)
+                      setCopiedTicketNo(true)
+                      setTimeout(() => setCopiedTicketNo(false), 1800)
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  >
+                    {copiedTicketNo ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5 text-slate-400" />}
+                    <span>{copiedTicketNo ? 'Copied ID' : selectedTicket.ticketNumber}</span>
+                  </button>
+                </div>
+              </div>
+
+              {ticketCall.message && (
+                <div
+                  className={`mb-4 flex items-start justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                    ticketCall.message.type === 'success'
+                      ? 'border-[#a5d8e3] bg-[#e6f4f7] text-[#155e75]'
+                      : 'border-rose-200 bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  <span>{ticketCall.message.text}</span>
+                  <button type="button" onClick={ticketCall.clearMessage} aria-label="Dismiss" className="shrink-0 opacity-70 hover:opacity-100">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Customer Name</p>
+                  <p className="mt-1 text-[13.5px] font-semibold text-slate-900">
+                    {selectedTicket.creatorName || 'Customer'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Business Name</p>
+                  <p className="mt-1 text-[13.5px] font-semibold text-slate-900">
+                    {selectedTicket.businessName || '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Phone</p>
+                  <p className="mt-1 text-[13.5px] font-semibold text-slate-900">
+                    {selectedTicket.creatorPhone || '—'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Email</p>
+                  {selectedTicket.creatorEmail ? (
+                    <a
+                      href={`mailto:${selectedTicket.creatorEmail}`}
+                      className="mt-1 block break-all text-[13.5px] font-semibold text-[#2563eb] hover:underline"
+                    >
+                      {selectedTicket.creatorEmail}
+                    </a>
+                  ) : (
+                    <p className="mt-1 text-[13.5px] text-slate-400">—</p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Department</p>
+                  <p className="mt-1 text-[13.5px] font-semibold text-slate-900">{deptPretty}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Creator Status</p>
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-slate-900">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        String(selectedTicket.creatorStatus || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'bg-emerald-500' : 'bg-slate-400'
+                      }`}
+                    />
+                    {titleCase(selectedTicket.creatorStatus || 'ACTIVE')}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Created At</p>
+                  <p className="mt-1 text-[13.5px] font-medium text-slate-800">
+                    {formatFullDate(selectedTicket.ticketCreatedAt)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Last Updated</p>
+                  <p className="mt-1 text-[13.5px] font-medium text-slate-800">
+                    {selectedTicket.ticketUpdatedAt ? formatFullDate(selectedTicket.ticketUpdatedAt) : '—'}
+                  </p>
+                </div>
+                {showAssignee && (
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Assigned To</p>
+                    <p className="mt-1 text-[13.5px] font-semibold text-slate-900">
+                      {selectedTicket.isUnassigned ? 'Unassigned' : selectedTicket.assigneeName || selectedTicket.assigneeEmail || '—'}
+                    </p>
+                  </div>
+                )}
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Priority</p>
+                  <div className="mt-1">
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${getPriorityBadgeClass(selectedTicket.priority)}`}>
+                      {formatPriority(selectedTicket.priority)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Reported Issue */}
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reported Issue</p>
+                <p className="mt-1.5 whitespace-pre-wrap break-words rounded-xl bg-slate-50 px-3.5 py-3 text-[13.5px] leading-relaxed text-slate-800">
+                  {selectedTicket.description?.trim() || 'No description provided.'}
+                </p>
+              </div>
+            </div>
+
+            {/* Attachments if any */}
+            {selectedTicket.attachments && selectedTicket.attachments.length > 0 && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,27,45,0.04)]">
+                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Attachments ({selectedTicket.attachments.length})
+                </p>
+                <TicketAttachmentsView attachments={selectedTicket.attachments} />
+              </div>
+            )}
+          </div>
+        )
+
         return (
         <>
-          <div className="fixed inset-0 z-[45] bg-slate-900/55" onClick={() => setSelectedTicketNumber(null)} />
+          <div className="fixed inset-0 z-[45] bg-slate-900/50" onClick={() => setSelectedTicketNumber(null)} />
           <aside
             role="dialog"
             aria-modal="true"
             aria-label="Ticket details"
-            className="fixed bottom-0 right-0 top-0 z-[46] flex w-full max-w-[980px] flex-col bg-white shadow-[-15px_0_45px_rgba(15,27,45,0.14)] animate-in slide-in-from-right duration-200"
+            className="fixed bottom-0 right-0 top-0 z-[46] flex w-full max-w-[780px] flex-col bg-[#f8fafc] shadow-[-15px_0_45px_rgba(15,27,45,0.16)] animate-in slide-in-from-right duration-200"
           >
-            {/* Header + Dynamic Status Stepper */}
-            <div className="border-b border-[#e3e9f2] bg-white px-5 pb-4 pt-4 sm:px-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-blue-200/80 bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-bold text-[#2563eb]">
-                      {selectedTicket.ticketNumber}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(selectedTicket.ticketNumber)
-                        setCopiedTicketNo(true)
-                        setTimeout(() => setCopiedTicketNo(false), 1800)
-                      }}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#e3e9f2] bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-                    >
-                      {copiedTicketNo ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3 text-slate-400" />}
-                      <span>{copiedTicketNo ? 'Copied' : 'Copy'}</span>
-                    </button>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getPriorityBadgeClass(selectedTicket.priority)}`}>
-                      {formatPriority(selectedTicket.priority)} priority
-                    </span>
-                    {renderStatusBadge(selectedTicket, 'text-[11px] px-2.5 py-0.5')}
+            {/* Royal-Blue Customer Drawer Style Header */}
+            <div className="bg-[#2563eb] px-5 py-5 text-white sm:px-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/20 text-lg font-bold text-white">
+                    {(selectedTicket.creatorName || selectedTicket.creatorEmail || 'T').charAt(0).toUpperCase()}
                   </div>
-                  <h2 className="mt-2.5 break-words text-[21px] font-bold leading-snug tracking-tight text-slate-900">
-                    {selectedTicket.subject || 'No Subject'}
-                  </h2>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="break-words text-lg font-bold uppercase tracking-wide text-white sm:text-xl">
+                        {selectedTicket.subject || 'No Subject'}
+                      </h2>
+                      <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+                        {formatFullDate(selectedTicket.ticketCreatedAt)}
+                      </span>
+                      <span className="rounded-full border border-white/30 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
+                        {formatPriority(selectedTicket.priority)} PRIORITY
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-[12px] font-semibold uppercase tracking-wider text-blue-100">
+                      {selectedTicket.creatorName || 'Customer'}
+                      {selectedTicket.businessName ? ` · ${selectedTicket.businessName}` : ` · ${deptPretty}`}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   {canUpdateStatus && (() => {
                     const isWaitingObd = selectedTicket.ackStatus === 'WAITING_FOR_CUSTOMER_ACK'
                     return (
@@ -1317,7 +1476,7 @@ export function AssignedTicketsView({
                             : 'Update ticket status'
                         }
                         onClick={() => handleOpenStatusModal(selectedTicket)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                        className="rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#2563eb] shadow-xs transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:bg-white/40 disabled:text-white"
                       >
                         {isWaitingObd ? 'Waiting for OBD' : 'Update status'}
                       </button>
@@ -1327,258 +1486,96 @@ export function AssignedTicketsView({
                     type="button"
                     onClick={() => setSelectedTicketNumber(null)}
                     aria-label="Close details"
-                    className="grid h-8 w-8 place-items-center rounded-lg border border-[#e3e9f2] text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+                    className="grid h-9 w-9 place-items-center rounded-xl bg-white/15 text-white transition hover:bg-white/25"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              {/* Dynamic Status Progress Stepper */}
-              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-3">
-                <div className="flex min-w-[460px] items-start">
-                  {baseSteps.map((code, idx) => {
-                    const isTerminalDone =
-                      idx === currentStepIdx && (curStatus === 'RESOLVED' || curStatus === 'CLOSED')
-                    const isCompleted = idx < currentStepIdx || isTerminalDone
-                    const isCurrent = idx === currentStepIdx && !isTerminalDone
-                    return (
-                      <div key={code} className="flex flex-1 flex-col items-center">
-                        <div className="flex w-full items-center">
-                          <div
-                            className={`h-[2px] flex-1 ${
-                              idx === 0
-                                ? 'bg-transparent'
-                                : idx <= currentStepIdx
-                                  ? 'bg-[#2563eb]'
-                                  : 'bg-slate-200'
-                            }`}
-                          />
-                          <div
-                            className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold transition ${
-                              isCompleted
-                                ? 'bg-[#2563eb] text-white'
-                                : isCurrent
-                                  ? 'bg-amber-500 text-white ring-4 ring-amber-100'
-                                  : 'bg-slate-200 text-slate-500'
-                            }`}
-                          >
-                            {isCompleted ? <Check className="h-3.5 w-3.5 stroke-[2.5]" /> : idx + 1}
-                          </div>
-                          <div
-                            className={`h-[2px] flex-1 ${
-                              idx === baseSteps.length - 1
-                                ? 'bg-transparent'
-                                : idx < currentStepIdx
-                                  ? 'bg-[#2563eb]'
-                                  : 'bg-slate-200'
-                            }`}
-                          />
-                        </div>
-                        <span
-                          className={`mt-1.5 px-1 text-center text-[11px] font-semibold leading-tight ${
-                            isCompleted || isCurrent ? 'text-slate-800' : 'text-slate-400'
-                          }`}
-                        >
-                          {formatStepLabel(code)}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
+              {/* Bottom Translucent Pill */}
+              <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-white">
+                  <span>{selectedTicket.ticketNumber}</span>
+                  {showAssignee && (
+                    <>
+                      <span className="opacity-60">·</span>
+                      <span>
+                        Assigned to: {selectedTicket.isUnassigned ? 'Unassigned' : selectedTicket.assigneeName || selectedTicket.assigneeEmail || '—'}
+                      </span>
+                    </>
+                  )}
+                </span>
               </div>
             </div>
 
-            {/* Body: 2-Column Layout */}
-            <div className="flex-1 overflow-y-auto bg-[#f8fafc] px-5 py-5 sm:px-6">
-              {selectedTicket.ackStatus === 'WAITING_FOR_CUSTOMER_ACK' && (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 text-xs text-amber-900">
-                  <div className="flex items-center gap-2">
-                    <PhoneCall className="h-4 w-4 shrink-0 text-amber-600 animate-pulse" />
-                    <span>
-                      <strong className="font-semibold">OBD Acknowledgement Pending:</strong> Waiting for customer DTMF response
-                      {selectedTicket.ackAttemptCount && selectedTicket.ackMaxAttempts
-                        ? ` (Attempt ${selectedTicket.ackAttemptCount}/${selectedTicket.ackMaxAttempts})`
-                        : ''}
-                      . Status will auto-update once confirmed.
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-                {/* Left Column: Reported Issue + Activity Feed */}
-                <div className="min-w-0 space-y-4">
-                  {/* Reported Issue (Warm Accent Card) */}
-                  <div className="rounded-xl border border-amber-200/80 border-l-4 border-l-amber-400 bg-amber-50/60 px-4 py-3.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-amber-700" />
-                        <p className="text-[12.5px] font-bold uppercase tracking-wide text-amber-900/90">Reported issue</p>
-                      </div>
-                      <span className="text-[11.5px] text-slate-500">
-                        {formatFullDate(selectedTicket.ticketCreatedAt)}
-                      </span>
-                    </div>
-                    <p className="mt-2 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-slate-800">
-                      {selectedTicket.description?.trim() || 'No description provided.'}
-                    </p>
-                    <p className="mt-2.5 text-[11.5px] text-slate-500">
-                      Reported by <span className="font-semibold text-slate-700">{selectedTicket.creatorName || selectedTicket.creatorEmail || 'Customer'}</span>
-                    </p>
-                  </div>
-
-                  {/* Attachments if any */}
-                  {selectedTicket.attachments && selectedTicket.attachments.length > 0 && (
-                    <div className="rounded-xl border border-[#e3e9f2] bg-white p-4">
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                        Attachments ({selectedTicket.attachments.length})
-                      </p>
-                      <TicketAttachmentsView attachments={selectedTicket.attachments} />
-                    </div>
-                  )}
-
-                  {/* Unified Activity Feed */}
-                  <TicketInlineHistoryPanel
-                    ticketNumber={selectedTicket.ticketNumber}
-                    creatorId={selectedTicket.creatorId}
-                    previousTicketCount={selectedTicket.previousTicketCount}
-                    hasOtherTickets={hasOtherTickets(selectedTicket)}
-                    canViewStatusHistory={canViewHistory}
-                  />
-                </div>
-
-                {/* Right Column: Customer Card + Metadata Card */}
-                <div className="space-y-4">
-                  {/* Customer & Call Card */}
-                  <div className="rounded-xl border border-[#e3e9f2] bg-white p-4 shadow-[0_1px_3px_rgba(15,27,45,0.04)]">
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#dbe7fd] text-sm font-bold text-[#1e3a8a]">
-                        {(selectedTicket.creatorName || selectedTicket.creatorEmail || 'C').charAt(0).toUpperCase()}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[14.5px] font-bold text-slate-900">
-                          {selectedTicket.creatorName || 'Customer'}
-                        </p>
-                        <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-slate-500">
-                          <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                          <span className="truncate">{selectedTicket.businessName || 'No business name'}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    {canCall ? (
-                      <button
-                        type="button"
-                        disabled={!selectedTicket.creatorPhone || ticketCall.isCalling || callCooldownSeconds > 0}
-                        onClick={() => callTicket(selectedTicket)}
-                        className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#15803d] px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-xs transition hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-                      >
-                        {ticketCall.callingTicket === selectedTicket.ticketNumber ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Phone className="h-4 w-4" />
-                        )}
-                        <span>
-                          {selectedTicket.creatorPhone ? `Call ${selectedTicket.creatorPhone}` : 'No phone number'}
-                        </span>
-                      </button>
-                    ) : (
-                      <div className="mt-3.5 border-t border-slate-100 pt-3">
-                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-                          <Phone className="h-3 w-3" />
-                          Phone
-                        </p>
-                        <p className="mt-0.5 text-[13px] font-semibold text-slate-800">
-                          {selectedTicket.creatorPhone || '—'}
-                        </p>
-                      </div>
-                    )}
-
-                    {ticketCall.message && (
-                      <div
-                        className={`mt-2.5 flex items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs ${
-                          ticketCall.message.type === 'success'
-                            ? 'border-[#a5d8e3] bg-[#e6f4f7] text-[#155e75]'
-                            : 'border-rose-200 bg-rose-50 text-rose-700'
+            {/* Workflow Progress Bar (Top Strip) */}
+            <div className="border-b border-slate-200 bg-white px-5 py-2.5 sm:px-6">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {baseSteps.map((code, idx) => {
+                  const isTerminalDone =
+                    idx === currentStepIdx && (curStatus === 'RESOLVED' || curStatus === 'CLOSED')
+                  const isCompleted = idx < currentStepIdx || isTerminalDone
+                  const isCurrent = idx === currentStepIdx && !isTerminalDone
+                  return (
+                    <div key={code} className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          isCompleted
+                            ? 'border border-blue-200 bg-blue-50 text-[#2563eb]'
+                            : isCurrent
+                              ? 'border border-amber-300 bg-amber-50 text-amber-800 ring-2 ring-amber-100'
+                              : 'border border-slate-200 bg-slate-50 text-slate-400'
                         }`}
                       >
-                        <span>{ticketCall.message.text}</span>
-                        <button type="button" onClick={ticketCall.clearMessage} aria-label="Dismiss" className="shrink-0 opacity-70 hover:opacity-100">
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="mt-3 border-t border-slate-100 pt-3">
-                      <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-                        <Mail className="h-3 w-3" />
-                        Email
-                      </p>
-                      {selectedTicket.creatorEmail ? (
-                        <a
-                          href={`mailto:${selectedTicket.creatorEmail}`}
-                          className="mt-0.5 block break-all text-[12.5px] font-semibold text-[#2563eb] hover:underline"
-                        >
-                          {selectedTicket.creatorEmail}
-                        </a>
-                      ) : (
-                        <p className="mt-0.5 text-[12.5px] text-slate-400">—</p>
+                        {isCompleted ? (
+                          <Check className="h-3 w-3 stroke-[2.5] text-[#2563eb]" />
+                        ) : (
+                          <span className={`h-1.5 w-1.5 rounded-full ${isCurrent ? 'bg-amber-500' : 'bg-slate-300'}`} />
+                        )}
+                        <span>{formatStepLabel(code)}</span>
+                      </span>
+                      {idx < baseSteps.length - 1 && (
+                        <span className={`h-[1.5px] w-2.5 rounded-full ${idx < currentStepIdx ? 'bg-blue-400' : 'bg-slate-200'}`} />
                       )}
                     </div>
-                  </div>
+                  )
+                })}
+              </div>
+            </div>
 
-                  {/* Metadata Card */}
-                  <div className="space-y-3 rounded-xl border border-[#e3e9f2] bg-white p-4 shadow-[0_1px_3px_rgba(15,27,45,0.04)]">
-                    <p className="border-b border-slate-100 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Ticket info
-                    </p>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11.5px] font-medium text-slate-400">Department</span>
-                      <span className="text-right text-[12.5px] font-bold text-slate-800">{deptPretty}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                      <span className="text-[11.5px] font-medium text-slate-400">Creator status</span>
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-slate-800">
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            String(selectedTicket.creatorStatus || 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'bg-emerald-500' : 'bg-slate-400'
-                          }`}
-                        />
-                        {titleCase(selectedTicket.creatorStatus || 'ACTIVE')}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                      <span className="text-[11.5px] font-medium text-slate-400">Priority</span>
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getPriorityBadgeClass(selectedTicket.priority)}`}>
-                        {formatPriority(selectedTicket.priority)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                      <span className="text-[11.5px] font-medium text-slate-400">Created</span>
-                      <span className="text-right text-[12px] font-medium text-slate-700">
-                        {formatFullDate(selectedTicket.ticketCreatedAt)}
-                      </span>
-                    </div>
-                    {selectedTicket.ticketUpdatedAt && (
-                      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                        <span className="text-[11.5px] font-medium text-slate-400">Updated</span>
-                        <span className="text-right text-[12px] font-medium text-slate-700">
-                          {formatFullDate(selectedTicket.ticketUpdatedAt)}
-                        </span>
-                      </div>
-                    )}
-                    {showAssignee && (
-                      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                        <span className="text-[11.5px] font-medium text-slate-400">Assigned to</span>
-                        <span className="text-right text-[12.5px] font-semibold text-slate-800">
-                          {selectedTicket.isUnassigned ? 'Unassigned' : selectedTicket.assigneeName || selectedTicket.assigneeEmail || '—'}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+            {/* Body: 3 Summary Stat Cards + Tabbed Content */}
+            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+              {/* 3 Stat Cards Row */}
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
+                  <p className="text-[11.5px] font-bold text-emerald-600">Status</p>
+                  <p className="mt-1 text-xl font-bold text-slate-900">{formatStatus(selectedTicket.ticketStatus)}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Step {currentStepIdx + 1} of {baseSteps.length}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
+                  <p className="text-[11.5px] font-bold text-[#2563eb]">Department</p>
+                  <p className="mt-1 truncate text-xl font-bold text-slate-900" title={deptPretty}>{deptPretty}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">{formatPriority(selectedTicket.priority)} priority</p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
+                  <p className="text-[11.5px] font-bold text-indigo-600">Customer Tickets</p>
+                  <p className="mt-1 text-xl font-bold text-slate-900">{selectedTicket.previousTicketCount ?? 0}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">previous tickets</p>
                 </div>
               </div>
+
+              {/* White Rounded Tab Bar + Tab Panels */}
+              <TicketInlineHistoryPanel
+                ticketNumber={selectedTicket.ticketNumber}
+                creatorId={selectedTicket.creatorId}
+                previousTicketCount={selectedTicket.previousTicketCount}
+                hasOtherTickets={hasOtherTickets(selectedTicket)}
+                canViewStatusHistory={canViewHistory}
+                overviewNode={overviewSection}
+              />
             </div>
           </aside>
         </>

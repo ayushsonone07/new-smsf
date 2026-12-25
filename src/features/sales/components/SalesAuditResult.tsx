@@ -252,8 +252,27 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <AuditStatusBadge audit={audit} />
+        {audit.status === 'DONE' && analysis?.disposition && (
+          <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+            {analysis.disposition.replace(/_/g, ' ')}
+          </span>
+        )}
+        {audit.status === 'DONE' && analysis?.onDataset != null && (
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+              analysis.onDataset
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-rose-200 bg-rose-50 text-rose-700'
+            }`}
+          >
+            {analysis.onDataset ? '✓ On dataset' : '✗ Off dataset'}
+          </span>
+        )}
+        {audit.status === 'DONE' && analysis?.language && (
+          <span className="text-[11px] font-medium text-slate-500">{analysis.language}</span>
+        )}
         {audit.status === 'DONE' && (
           <span className="text-xs font-semibold text-slate-700">
             {audit.mistakeCount === 0
@@ -265,7 +284,20 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
           {audit.agentName || audit.agentEmail} · {formatAuditTime(audit.createdAt)}
           {audit.fromRecording ? ' · From the phone recording' : audit.meeting ? ' · Meeting' : ' · Phone call'}
         </span>
+        {audit.status === 'DONE' && (
+          <button
+            type="button"
+            disabled={retry.isPending}
+            onClick={() => retry.mutate()}
+            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            <RotateCcw className="h-3 w-3" /> {retry.isPending ? 'Re-auditing...' : 'Re-audit'}
+          </button>
+        )}
       </div>
+      {audit.status === 'DONE' && retry.error && (
+        <p role="alert" className="text-xs text-rose-600">{(retry.error as Error).message}</p>
+      )}
 
       {isAuditRunning(audit) && (
         <p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">

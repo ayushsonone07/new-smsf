@@ -19,6 +19,14 @@ interface AssignedUser {
   phoneNumber?: string | null
 }
 
+interface ApiAutomationDetails {
+  apiLink?: string | null
+  email?: string | null
+  password?: string | null
+  detailsSubmitted?: boolean | null
+  status?: string | null
+}
+
 interface ApiService {
   serviceType?: string
   status?: string
@@ -26,6 +34,7 @@ interface ApiService {
   department?: string
   isServiceActive?: boolean
   assignedTo?: AssignedUser[]
+  automationDetails?: ApiAutomationDetails | null
 }
 
 interface ApiCustomer {
@@ -41,6 +50,24 @@ interface ApiCustomer {
   amountPaid?: string | number | null
   amountPending?: string | number | null
   generatedBillInfo?: string | Record<string, unknown> | null
+  websiteLink?: string | null
+  domain?: string | null
+  gmbProfileLink?: string | null
+  googleReviewLink?: string | null
+}
+
+interface ApiDepartmentServiceStatus {
+  departmentType?: string | null
+  serviceType?: string | null
+  isActive?: boolean | null
+}
+
+interface ApiDeliveryLinks {
+  creativeBundle?: string | null
+  website?: string | null
+  googleBusinessProfileLink?: string | null
+  positiveReviewQr?: string | null
+  invoice?: string | null
 }
 
 interface ApiNotification {
@@ -159,11 +186,56 @@ function toNotificationTimestamp(timestamp?: string | number[]): string | undefi
   })
 }
 
-function mapService(service: ApiService, index: number): CustomerServiceItem {
+function mapService(
+  service: ApiService,
+  index: number,
+  customer?: ApiCustomer,
+  deliveryLinks?: ApiDeliveryLinks | null,
+): CustomerServiceItem {
   const status = toDisplayStatus(service.status)
   const categoryName = service.serviceType || service.department || 'Service'
   const department = `${service.department || ''} ${categoryName}`.toUpperCase()
   const dotColor = department.includes('GOOGLE') ? 'green' : 'blue'
+  const auto = service.automationDetails
+  const websiteUrl =
+    (customer?.websiteLink || customer?.domain || deliveryLinks?.website || '').trim() || undefined
+  const gmbLink =
+    (customer?.gmbProfileLink || deliveryLinks?.googleBusinessProfileLink || '').trim() || undefined
+  const qrLink =
+    (customer?.googleReviewLink || deliveryLinks?.positiveReviewQr || '').trim() || undefined
+  const creativeBundle = deliveryLinks?.creativeBundle?.trim() || undefined
+  const billUrl =
+    (customer ? getBillUrl(customer.generatedBillInfo) : undefined) ||
+    deliveryLinks?.invoice?.trim() ||
+    undefined
+  const billDetails = customer && billUrl ? getBillDetails(customer.generatedBillInfo) : undefined
+  const isWebsite = department.includes('WEBSITE')
+  const isGoogle = department.includes('GOOGLE')
+  const isCreative = department.includes('CREATIVE') || department.includes('SMO')
+  const isBilling = department.includes('BILLING') || department.includes('INVOICE')
+  const credentials =
+    auto && (auto.apiLink || auto.email || auto.password)
+      ? {
+          url: auto.apiLink?.trim() || undefined,
+          loginId: auto.email?.trim() || undefined,
+          password: auto.password?.trim() || undefined,
+        }
+      : isWebsite && websiteUrl
+        ? { url: websiteUrl }
+        : isGoogle && (gmbLink || qrLink)
+          ? { gmbLink, qrLink }
+          : isCreative && creativeBundle
+            ? { creativeBundle }
+            : isBilling && billUrl
+              ? {
+                  invoice: {
+                    url: billUrl,
+                    invoiceNo: billDetails?.invoiceNo,
+                    date: billDetails?.date,
+                    status: billDetails?.status,
+                  },
+                }
+              : undefined
 
   return {
     id: `${service.department || categoryName}-${index}`,
@@ -171,6 +243,7 @@ function mapService(service: ApiService, index: number): CustomerServiceItem {
     dotColor,
     status,
     tasks: [],
+    credentials,
   }
 }
 
@@ -217,7 +290,7 @@ export async function fetchCustomerDashboardData(): Promise<CustomerDashboardDat
         : {}),
     },
   }
-  const [serviceResponse, customerResponse, notificationResponse] = await Promise.all([
+  const [serviceResponse, customerResponse, notificationResponse, deliveryLinksResponse, deptStatusesResponse] = await Promise.all([
     apiRequest<ApiEnvelope<ApiService[]>>(
       `/api/auth/customer-services/details?customerId=${customerId}`,
       requestOptions,
@@ -230,11 +303,44 @@ export async function fetchCustomerDashboardData(): Promise<CustomerDashboardDat
       `/api/notifications/customer?customerId=${customerId}`,
       requestOptions,
     ),
+    apiRequest<ApiEnvelope<ApiDeliveryLinks>>(
+      `/api/auth/customer/delivery-links?customerId=${customerId}`,
+      requestOptions,
+    ).catch(() => null),
+    apiRequest<ApiEnvelope<ApiDepartmentServiceStatus[]>>(
+      '/api/auth/departments/services',
+      requestOptions,
+    ).catch(() => null),
   ])
 
   const services = unwrap(serviceResponse, 'Could not load your services.')
   const customer = unwrap(customerResponse, 'Could not load your customer profile.')
   const notifications = unwrap(notificationResponse, 'Could not load your notifications.')
+  const deliveryLinks = deliveryLinksResponse?.data ?? null
+  const deptStatuses = Array.isArray(deptStatusesResponse?.data) ? deptStatusesResponse.data : []
+  const inactiveDepartments = new Set(
+    deptStatuses
+      .filter((item) => item.isActive === false && item.departmentType)
+      .map((item) => item.departmentType!.trim().toUpperCase()),
+  )
+  const inactiveServiceTypes = new Set(
+    deptStatuses
+      .filter((item) => item.isActive === false && item.serviceType)
+      .map((item) => item.serviceType!.trim().toUpperCase()),
+  )
+  const inactiveTokens = Array.from(inactiveDepartments)
+    .map((dept) => dept.replace(/_DEPARTMENT$/i, '').replace(/_/g, ' ').trim().toLowerCase())
+    .filter((token) => token.length >= 2)
+  const visibleServices = services.filter((service) => {
+    const dept = (service.department || '').trim().toUpperCase()
+    const svc = (service.serviceType || '').trim().toUpperCase()
+    if (dept && inactiveDepartments.has(dept)) return false
+    if (svc && inactiveServiceTypes.has(svc)) return false
+    if (svc && inactiveTokens.some((token) => new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(svc))) {
+      return false
+    }
+    return true
+  })
   const onboardingService = services.find((service) =>
     `${service.department || ''} ${service.serviceType || ''}`
       .toUpperCase()
@@ -275,7 +381,7 @@ export async function fetchCustomerDashboardData(): Promise<CustomerDashboardDat
       },
     },
     meeting: undefined,
-    services: services.map(mapService),
+    services: visibleServices.map((service, index) => mapService(service, index, customer, deliveryLinks)),
     updates: notifications.map(mapNotification),
     tickets: [],
   }

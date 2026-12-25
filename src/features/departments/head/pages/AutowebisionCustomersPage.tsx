@@ -241,6 +241,7 @@ export function AutowebisionCustomersPage({
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [showFilterDrawer, setShowFilterDrawer] = useState(false)
   const [selectedAssignee, setSelectedAssignee] = useState<string>('all')
+  const [followUpFilter, setFollowUpFilter] = useState<0 | 1 | 2>(0)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [completedFrom, setCompletedFrom] = useState('')
@@ -486,6 +487,7 @@ export function AutowebisionCustomersPage({
       activeStatus,
       activeSubTab,
       effectiveAssignee,
+      followUpFilter,
       dateFrom,
       dateTo,
       completedFrom,
@@ -503,6 +505,7 @@ export function AutowebisionCustomersPage({
         endDate: dateTo || undefined,
         completedStartDate: completedFrom || undefined,
         completedEndDate: completedTo || undefined,
+        isFollowUp: followUpFilter || undefined,
       }),
   })
 
@@ -512,6 +515,7 @@ export function AutowebisionCustomersPage({
       'autowebisionCustomerListCounts',
       debouncedSearch,
       effectiveAssignee,
+      followUpFilter,
       dateFrom,
       dateTo,
       completedFrom,
@@ -530,6 +534,7 @@ export function AutowebisionCustomersPage({
           endDate: dateTo || undefined,
           completedStartDate: completedFrom || undefined,
           completedEndDate: completedTo || undefined,
+          isFollowUp: followUpFilter || undefined,
         })
         return response.totalElements ?? 0
       }
@@ -1473,6 +1478,7 @@ export function AutowebisionCustomersPage({
                       endDate: dateTo || undefined,
                       completedStartDate: completedFrom || undefined,
                       completedEndDate: completedTo || undefined,
+                      isFollowUp: followUpFilter || undefined,
                     })
                     const chunk = Array.isArray(res?.data) ? res.data : []
                     allRows.push(...chunk)
@@ -1537,6 +1543,11 @@ export function AutowebisionCustomersPage({
           setSelectedAssignee(id || 'all')
           setPage(0)
         }}
+        followUpFilter={followUpFilter}
+        onFollowUpChange={(val: 0 | 1 | 2) => {
+          setFollowUpFilter(val)
+          setPage(0)
+        }}
         dateFrom={dateFrom}
         dateTo={dateTo}
         onDateChange={(from, to) => {
@@ -1555,6 +1566,7 @@ export function AutowebisionCustomersPage({
           setDateFrom('')
           setDateTo('')
           setSelectedAssignee('all')
+          setFollowUpFilter(0)
           setSearch('')
           setActiveStatus('ALL')
           setWaitingDetailsOnly(false)

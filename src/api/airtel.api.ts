@@ -401,3 +401,98 @@ export async function moveCallContext(
   )
   return 'id' in response ? response : response.data
 }
+
+export interface ClickToCallPermissionsData {
+  permissions: Record<string, boolean>
+  currentDepartmentEnabled: boolean
+}
+
+export async function getClickToCallPermissions(): Promise<ClickToCallPermissionsData> {
+  const response = await authedApiRequest<{ data?: ClickToCallPermissionsData } & Partial<ClickToCallPermissionsData>>(
+    `${AIRTEL_API_BASE}/click-to-call/permissions`,
+  )
+  const payload = response?.data ?? response
+  return {
+    permissions: payload?.permissions ?? {},
+    currentDepartmentEnabled: payload?.currentDepartmentEnabled ?? true,
+  }
+}
+
+export async function updateClickToCallPermissions(
+  permissions: Record<string, boolean>,
+): Promise<ClickToCallPermissionsData> {
+  const response = await authedApiRequest<{ data?: ClickToCallPermissionsData } & Partial<ClickToCallPermissionsData>>(
+    `${AIRTEL_API_BASE}/click-to-call/permissions`,
+    { method: 'PUT', body: JSON.stringify(permissions) },
+  )
+  const payload = response?.data ?? response
+  return {
+    permissions: payload?.permissions ?? permissions,
+    currentDepartmentEnabled: payload?.currentDepartmentEnabled ?? true,
+  }
+}
+
+export interface ClickToCallPromptsData {
+  defaultPrompt: string
+  departmentPrompts: Record<string, string>
+}
+
+export async function getClickToCallPrompts(): Promise<ClickToCallPromptsData> {
+  const response = await authedApiRequest<{ data?: ClickToCallPromptsData } & Partial<ClickToCallPromptsData>>(
+    `${AIRTEL_API_BASE}/click-to-call/prompts`,
+  )
+  const payload = response?.data ?? response
+  return {
+    defaultPrompt: payload?.defaultPrompt ?? '',
+    departmentPrompts: payload?.departmentPrompts ?? {},
+  }
+}
+
+export async function updateClickToCallPrompts(
+  data: ClickToCallPromptsData,
+): Promise<ClickToCallPromptsData> {
+  const response = await authedApiRequest<{ data?: ClickToCallPromptsData } & Partial<ClickToCallPromptsData>>(
+    `${AIRTEL_API_BASE}/click-to-call/prompts`,
+    { method: 'PUT', body: JSON.stringify(data) },
+  )
+  const payload = response?.data ?? response
+  return {
+    defaultPrompt: payload?.defaultPrompt ?? data.defaultPrompt,
+    departmentPrompts: payload?.departmentPrompts ?? data.departmentPrompts,
+  }
+}
+
+export async function getClickToCallAuditPermissions(): Promise<Record<string, boolean>> {
+  const response = await authedApiRequest<{ data?: Record<string, boolean> }>(
+    `${AIRTEL_API_BASE}/click-to-call/audit-permissions`,
+  )
+  return response?.data ?? {}
+}
+
+export async function updateClickToCallAuditPermissions(
+  permissions: Record<string, boolean>,
+): Promise<Record<string, boolean>> {
+  const response = await authedApiRequest<{ data?: Record<string, boolean> }>(
+    `${AIRTEL_API_BASE}/click-to-call/audit-permissions`,
+    { method: 'PUT', body: JSON.stringify(permissions) },
+  )
+  return response?.data ?? permissions
+}
+
+export async function testClickToCallAudit(params: {
+  departmentType: string
+  prompt?: string
+  transcript?: string
+  file?: File | null
+}): Promise<CallAnalysis> {
+  const body = new FormData()
+  if (params.departmentType) body.append('departmentType', params.departmentType)
+  if (params.prompt?.trim()) body.append('prompt', params.prompt.trim())
+  if (params.transcript?.trim()) body.append('transcript', params.transcript.trim())
+  if (params.file) body.append('file', params.file)
+  const response = await authedApiRequest<CallAnalysis | { data: CallAnalysis }>(
+    `${AIRTEL_API_BASE}/click-to-call/test-audit`,
+    { method: 'POST', body },
+  )
+  return 'status' in response ? response : response.data
+}

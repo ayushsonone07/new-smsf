@@ -11,7 +11,7 @@ const fromYmd = (value: string): Date | undefined => (value ? new Date(`${value}
 
 export type TimeRangePreset =
   | 'all'
-  | '3_days'
+  | 'today'
   | '7_days'
   | '10_days'
   | 'this_month'
@@ -37,7 +37,7 @@ interface TimeRangeFilterProps {
 
 const PRESETS: { key: TimeRangePreset; label: string; days?: number; months?: string }[] = [
   { key: 'all', label: 'All Time' },
-  { key: '3_days', label: '3 Days', days: 3 },
+  { key: 'today', label: 'Today' },
   { key: '7_days', label: '7 Days', days: 7 },
   { key: '10_days', label: '10 Days', days: 10 },
   { key: 'this_month', label: 'This Month', months: 'this_month' },

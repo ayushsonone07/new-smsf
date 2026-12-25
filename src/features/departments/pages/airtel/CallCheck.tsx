@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { RotateCcw, Sparkles } from 'lucide-react'
 import {
   getCallAnalysis,
   requestCallAnalysis,
@@ -66,7 +66,31 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
 
   let body
   if (query.isLoading) body = <p className="call-check__note" role="status">Loading…</p>
-  else if (query.isError) body = <p className="call-check__note" role="alert">The call check could not be loaded.</p>
+  else if (query.isError || !analysis || analysis.status === 'NOT_CHECKED') {
+    body = (
+      <div className="call-check__start">
+        <p className="call-check__note">
+          {analysis?.message || "You don't currently have any call audit."}
+        </p>
+        {hasRecording && !query.isError && (
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<Sparkles size={14} aria-hidden="true" />}
+            onClick={() => check.mutate()}
+            disabled={check.isPending}
+          >
+            Check this call
+          </Button>
+        )}
+        {check.isError && (
+          <p className="call-check__error" role="alert">
+            {check.error instanceof Error && check.error.message ? check.error.message : 'The check could not be started.'}
+          </p>
+        )}
+      </div>
+    )
+  }
   else if (analysis?.status === 'DONE') body = <CallReport analysis={analysis} />
   else if (isWaiting(analysis?.status)) {
     body = (
@@ -78,7 +102,7 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
     body = (
       <div className="call-check__start">
         <p className="call-check__note">
-          {analysis?.message || (hasRecording ? 'This call has not been checked yet. Calls are checked by themselves, a few each minute.' : 'Only calls with a recording can be checked.')}
+          {analysis?.message || "You don't currently have any call audit."}
         </p>
         {hasRecording && (
           <Button
@@ -88,7 +112,7 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
             onClick={() => check.mutate()}
             disabled={check.isPending}
           >
-            {analysis && analysis.status !== 'NOT_CHECKED' ? 'Check again' : 'Check this call'}
+            Check again
           </Button>
         )}
         {check.isError && (
@@ -102,7 +126,25 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
 
   return (
     <section className="call-check" aria-label="Call check">
-      <h3>Call check</h3>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
+        <h3 style={{ margin: 0 }}>Call check</h3>
+        {analysis?.status === 'DONE' && hasRecording && (
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<RotateCcw size={14} aria-hidden="true" />}
+            onClick={() => check.mutate()}
+            disabled={check.isPending}
+          >
+            {check.isPending ? 'Re-auditing…' : 'Re-audit call'}
+          </Button>
+        )}
+      </div>
+      {analysis?.status === 'DONE' && check.isError && (
+        <p className="call-check__error" role="alert">
+          {check.error instanceof Error && check.error.message ? check.error.message : 'The check could not be started.'}
+        </p>
+      )}
       {body}
     </section>
   )

@@ -80,7 +80,7 @@ function PayAction({ link }: { link: PaymentLink }) {
   if (link.payUrl) {
     return (
       <div className="space-y-2">
-        <a className={PAY_CLASS} href={link.payUrl} rel="noreferrer">{label}</a>
+        <a className={PAY_CLASS} href={link.payUrl} target="_blank" rel="noopener noreferrer">{label}</a>
         <PayNote gateway={link.gatewayName} />
       </div>
     )

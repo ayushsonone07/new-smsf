@@ -24,7 +24,7 @@ interface CreateEmployeeDialogProps {
 }
 
 const ROLES: UserRole[] = ["employee", "manager", "hr", "sub_hr"];
-const HR_CREATABLE_ROLES: UserRole[] = ["employee", "sub_hr"];
+const HR_CREATABLE_ROLES: UserRole[] = ["employee", "sub_hr", "manager"];
 const SUB_HR_CREATABLE_ROLES: UserRole[] = ["employee"];
 const EMPLOYMENT_TYPES: EmploymentType[] = ["full_time", "part_time", "contract", "intern"];
 const EMAIL_RE = /^\S+@\S+\.\S+$/;

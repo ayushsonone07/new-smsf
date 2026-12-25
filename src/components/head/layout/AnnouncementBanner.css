@@ -309,7 +309,8 @@
 .xt__fly {
   position: absolute;
   inset: 0;
-  overflow: visible;
+  overflow-x: clip;
+  overflow-y: visible;
   pointer-events: none;
   z-index: 25;
 }
