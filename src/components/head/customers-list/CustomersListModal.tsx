@@ -24,6 +24,7 @@ import { CustomerPurchaseCard } from './CustomerPurchaseCard'
 import { RefreshButton } from '../../ui/RefreshButton'
 import { getDuplicateCustomerSummaries } from '../../../api/department-users.api'
 import { getCustomerFormUrl } from '../../../utils/urlEncryption'
+import { CustomerUpdateRequestsCard } from './CustomerUpdateRequestsCard'
 import { useCustomerDrawerDetails } from '../../../features/departments/hooks/useCustomerDrawerDetails'
 import type {
   OnboardingCustomer,
@@ -1783,6 +1784,15 @@ export function CustomersListModal({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2 }}
             >
+              <CustomerUpdateRequestsCard
+                customerId={customer.id}
+                phone={
+                  apiDetails.profile?.phone ||
+                  rowDetails?.phoneNumber ||
+                  customer.phone
+                }
+              />
+
               <div className="cl-drawer__card">
                 <div className="cl-drawer__card-head">
                   <h3>Personal information</h3>

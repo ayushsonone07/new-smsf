@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { fetchPendingUpdateRequestCustomerIds } from '../../../api/customer-update-requests.api'
 import { formatIfDate } from '../../../utils/displayDate'
 import { createPortal } from 'react-dom'
 import { motion, type Variants } from 'framer-motion'
@@ -220,6 +222,16 @@ export function CustomersList({
   showUpdated = false,
   isLoading = false,
 }: CustomersListProps) {
+  const pendingUpdateQuery = useQuery({
+    queryKey: ['customer-update-request-pending-ids'],
+    queryFn: fetchPendingUpdateRequestCustomerIds,
+    staleTime: 30_000,
+  })
+  const pendingUpdateCustomerIds = useMemo(
+    () => new Set((pendingUpdateQuery.data ?? []).map((id) => String(id))),
+    [pendingUpdateQuery.data],
+  )
+
   const [validationModal, setValidationModal] = useState<{
     open: boolean
     type: 'incomplete' | 'acknowledgment'
@@ -366,6 +378,7 @@ export function CustomersList({
             <CustomerRow
               key={customer.id}
               customer={customer}
+              hasUpdateRequest={pendingUpdateCustomerIds.has(String(customer.id))}
               assignees={assignees}
               onStatusChange={(status) =>
                 onStatusChange(customer.id, status)
@@ -785,6 +798,7 @@ export function AssigneeDropdown({
 
 interface CustomerRowProps {
   customer: OnboardingCustomer
+  hasUpdateRequest?: boolean
   assignees: OnboardingAssignee[]
   onStatusChange: (status: OnboardingStatus) => void
   onAssigneeChange: (assigneeId: string | null) => void
@@ -838,6 +852,7 @@ const formatServiceName = (name: string): string => {
 
 function CustomerRow({
   customer,
+  hasUpdateRequest = false,
   assignees,
   onStatusChange,
   onAssigneeChange,
@@ -1196,7 +1211,7 @@ function CustomerRow({
               type="button"
               className="cl-biz-name cl-biz-name--link"
               onClick={() => onOpenDetail()}
-              title={customer.businessName}
+              title={hasUpdateRequest ? `${customer.businessName} — Update requested` : customer.businessName}
             >
               {customer.businessName}
             </button>
@@ -1241,21 +1256,50 @@ function CustomerRow({
                 </button>
               </>
             ) : (
+                <button
+                  type="button"
+                  className="cl-form-pill"
+                  title="Open client form"
+                  onClick={openForm}
+                >
+                  <Icon
+                    d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 13h6M9 17h6"
+                    name="eye"
+                    size={12}
+                    strokeWidth={2}
+                  />
+                  Form
+                </button>
+            )}
+
+            {hasUpdateRequest ? (
               <button
                 type="button"
-                className="cl-form-pill"
-                title="Open client form"
-                onClick={openForm}
+                title="View customer's requested details update"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onOpenDetail('overview')
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  border: '1px solid #f59e0b',
+                  background: '#fef3c7',
+                  color: '#92400e',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                }}
               >
-                <Icon
-                  d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 13h6M9 17h6"
-                  name="eye"
-                  size={12}
-                  strokeWidth={2}
-                />
-                Form
+                <Icon name="alert" size={12} strokeWidth={2.2} />
+                Update requested
               </button>
-            )}
+            ) : null}
 
             {(Boolean(customer.isLinkedBusiness) || Boolean(customer.parentCustomerId)) && (
               <span
