@@ -13,6 +13,7 @@ import {
   NotificationCenter,
   NotificationsMenu,
 } from '../head/layout'
+import { AnnouncementBanner } from '../head/layout/AnnouncementBanner'
 
 interface AdminLayoutProps {
   children: ReactNode
@@ -115,6 +116,8 @@ export function AdminLayout({
               <NotificationsMenu />
             </div>
           </header>
+
+          <AnnouncementBanner />
 
           {children}
         </div>

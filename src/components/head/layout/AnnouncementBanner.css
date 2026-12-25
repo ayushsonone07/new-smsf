@@ -267,3 +267,151 @@
     max-width: none;
   }
 }
+
+
+/* ── Scrolling Marquee & Festive Sleigh Animation ── */
+
+.announcement-strip__view {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+.announcement-strip__track {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  white-space: nowrap;
+  animation: announcement-marquee var(--dur, 24s) linear infinite;
+}
+
+.announcement-strip:hover .announcement-strip__track,
+.announcement-strip:focus-within .announcement-strip__track {
+  animation-play-state: paused;
+}
+
+.announcement-strip__copy {
+  padding-right: 48px;
+  font-weight: 600;
+}
+
+@keyframes announcement-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.xt__fly {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.xt__sleigh {
+  position: absolute;
+  top: -10px;
+  left: 0;
+  width: 96px;
+  height: 42px;
+  animation: xt-sleigh-fly 14s linear infinite;
+  will-change: transform;
+}
+
+.xt__sleigh svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.xmas__leg {
+  transform-origin: center top;
+  animation: xt-leg-trot 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes xt-leg-trot {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes xt-sleigh-fly {
+  0% {
+    transform: translateX(-110px) translateY(0);
+  }
+  25% {
+    transform: translateX(25vw) translateY(-3px);
+  }
+  50% {
+    transform: translateX(55vw) translateY(2px);
+  }
+  75% {
+    transform: translateX(80vw) translateY(-2px);
+  }
+  100% {
+    transform: translateX(calc(100vw + 120px)) translateY(0);
+  }
+}
+
+.xt__gift {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--c, #ef4444);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  animation: xt-gift-fall 1.9s ease-in forwards;
+}
+
+.xt__gift::before,
+.xt__gift::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.xt__gift::before {
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.xt__gift::after {
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+@keyframes xt-gift-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--fall, 110px)) rotate(var(--rot, 120deg)) scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-strip__track,
+  .xt__sleigh,
+  .xmas__leg,
+  .xt__gift {
+    animation: none;
+  }
+  .xt__fly {
+    display: none;
+  }
+}

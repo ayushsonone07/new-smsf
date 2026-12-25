@@ -30,12 +30,23 @@ describe('call check', () => {
 
   it('tells what to improve and what to say instead', async () => {
     vi.mocked(getCallAnalysis).mockResolvedValue({
-      callId: 'c1', status: 'DONE', score: 67, outcome: 'RESOLVED',
+      callId: 'c1', status: 'DONE', score: 67, outcome: 'RESOLVED', summary: 'Sent a link\nNo pitch',
+      notDone: ['No benefits explained'], focusNext: ['Fix a time'],
       improvements: [{ point: 'Give a time', sayInstead: 'Main aaj hi karwata hoon' }],
     })
     show()
     expect(await screen.findByText('Give a time')).toBeTruthy()
-    expect(screen.getByText(/Main aaj hi karwata hoon/)).toBeTruthy()
+    expect(screen.getByText('Fix: Main aaj hi karwata hoon')).toBeTruthy()
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(expect.arrayContaining(['Sent a link', 'No pitch']))
+    expect(screen.getByText('No benefits explained')).toBeTruthy()
+    expect(screen.getByText('Fix a time')).toBeTruthy()
+  })
+
+  it('says why a call has no score', async () => {
+    vi.mocked(getCallAnalysis).mockResolvedValue({ callId: 'c1', status: 'NOT_CHECKED', message: 'The call check is off: no Groq key is saved.' })
+    show()
+    expect(await screen.findByText(/no Groq key is saved/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Check this call' })).toBeTruthy()
   })
 
   it('starts a check for a call that was never checked', async () => {
