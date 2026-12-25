@@ -163,6 +163,41 @@ describe('delivery confirmation', () => {
     expect(window.location.pathname).toBe('/customer/delivery/7')
   })
 
+  it('confirms a service that waits for the reply', async () => {
+    fetchMock.mockResolvedValueOnce(services('PENDING_CUSTOMER_ACK', 'IN_PROGRESS'))
+    openDelivery()
+    expect(await confirmButton()).toBeEnabled()
+  })
+
+  it('rejects one service and confirms only the others', async () => {
+    fetchMock
+      .mockResolvedValueOnce(services('PENDING_CUSTOMER_ACK', 'IN_PROGRESS', 'COMPLETED'))
+      .mockResolvedValueOnce(answer({ success: true }))
+      .mockResolvedValueOnce(answer({ success: true }))
+      .mockResolvedValueOnce(services('IN_PROGRESS', 'COMPLETED', 'COMPLETED'))
+    openDelivery()
+    expect(await screen.findAllByRole('button', { name: /^Reject/ })).toHaveLength(2)
+    await userEvent.click(screen.getByRole('button', { name: 'Reject Service 1' }))
+    expect(await screen.findByText('Rejected')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm the others as delivered' }))
+    await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
+    expect(requests().slice(1, 3).map(({ body }) => JSON.parse(String(body)))).toEqual([
+      { subServiceName: 'Service 1', newStatus: 'IN_PROGRESS' },
+      { subServiceName: 'Service 2', newStatus: 'COMPLETED' },
+    ])
+    expect(screen.getByRole('status')).toHaveTextContent('Your answer is saved')
+  })
+
+  it('keeps the service open when the rejection is refused', async () => {
+    fetchMock
+      .mockResolvedValueOnce(services('IN_PROGRESS'))
+      .mockResolvedValueOnce(answer({ message: 'Only a started service', success: false }, 400))
+    openDelivery()
+    await userEvent.click(await screen.findByRole('button', { name: 'Reject Service 1' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be saved')
+    expect(screen.queryByText('Rejected')).toBeNull()
+  })
+
   it('waits until all services have started', async () => {
     fetchMock.mockResolvedValueOnce(services('IN_PROGRESS', 'PENDING'))
     openDelivery()

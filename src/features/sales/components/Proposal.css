@@ -33,5 +33,6 @@
 .calls-way.is-missed { color: var(--sp-red); }
 .calls-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .calls small { flex-basis: 100%; font-size: 12px; color: var(--sp-soft); }
+.calls-none { font-size: 12px; color: var(--sp-soft); }
 .calls .call-check { margin-top: 8px; }
 .calls .call-score { flex-direction: row; align-items: center; gap: 6px; }

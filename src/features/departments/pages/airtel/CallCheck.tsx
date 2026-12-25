@@ -33,7 +33,7 @@ const SPEAKER: Record<string, string> = { AGENT: 'Agent', CUSTOMER: 'Customer', 
 
 export const outcomeLabel = (outcome?: string | null) => (outcome ? (OUTCOME[outcome] ?? outcome) : '')
 export const scoreTone = (score: number): DashTone => (score >= 75 ? 'done' : score >= 50 ? 'waiting' : 'late')
-const isWaiting = (status?: string | null) => status === 'PENDING' || status === 'PROCESSING'
+export const isWaiting = (status?: string | null) => status === 'PENDING' || status === 'PROCESSING'
 const clock = (second: number) => `${Math.floor(second / 60)}:${String(Math.floor(second % 60)).padStart(2, '0')}`
 
 /** Score and outcome of one call, for a table cell or a list line. */
@@ -69,12 +69,16 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
   else if (query.isError) body = <p className="call-check__note" role="alert">The call check could not be loaded.</p>
   else if (analysis?.status === 'DONE') body = <CallReport analysis={analysis} />
   else if (isWaiting(analysis?.status)) {
-    body = <p className="call-check__note" role="status">The call is being checked. This can take a few minutes.</p>
+    body = (
+      <p className="call-check__note" role="status">
+        {analysis?.message ? `Waiting: ${analysis.message}.` : 'The call is being checked. This can take a few minutes.'}
+      </p>
+    )
   } else {
     body = (
       <div className="call-check__start">
         <p className="call-check__note">
-          {analysis?.message || (hasRecording ? 'This call has not been checked yet.' : 'Only calls with a recording can be checked.')}
+          {analysis?.message || (hasRecording ? 'This call has not been checked yet. Calls are checked by themselves, a few each minute.' : 'Only calls with a recording can be checked.')}
         </p>
         {hasRecording && (
           <Button
@@ -84,7 +88,7 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
             onClick={() => check.mutate()}
             disabled={check.isPending}
           >
-            {analysis ? 'Check again' : 'Check this call'}
+            {analysis && analysis.status !== 'NOT_CHECKED' ? 'Check again' : 'Check this call'}
           </Button>
         )}
         {check.isError && (
@@ -104,6 +108,16 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
   )
 }
 
+function Points({ title, items, kind }: { title: string; items?: string[] | null; kind?: 'good' | 'bad' | 'next' }) {
+  if (!items?.length) return null
+  return (
+    <div>
+      <h4>{title}</h4>
+      <ul className={`call-report__points${kind ? ` is-${kind}` : ''}`}>{items.map((item, i) => <li key={i}>{item}</li>)}</ul>
+    </div>
+  )
+}
+
 export function CallReport({ analysis }: { analysis: CallAnalysis }) {
   const { score, agentTalkPercent } = analysis
   const mood = analysis.customerMood ? MOOD[analysis.customerMood] : ''
@@ -118,7 +132,25 @@ export function CallReport({ analysis }: { analysis: CallAnalysis }) {
           {mood && <span className="call-report__mood">Customer: {mood}</span>}
         </div>
       </div>
-      {analysis.summary && <p>{analysis.summary}</p>}
+      <Points title="Summary" items={analysis.summary?.split('\n').filter(Boolean)} />
+      <Points title="What went well" items={analysis.goodPoints} kind="good" />
+      <Points title="Said wrong or not said" items={analysis.notDone} kind="bad" />
+
+      {(analysis.improvements?.length ?? 0) > 0 && (
+        <div>
+          <h4>Mistakes and how to improve</h4>
+          <ul className="call-report__improve">
+            {analysis.improvements?.map((item, i) => (
+              <li key={i}>
+                <b>{item.point}</b>
+                {item.sayInstead && <span>Fix: {item.sayInstead}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <Points title="Focus next time" items={analysis.focusNext} kind="next" />
 
       {(analysis.howTheyTalked || agentTalkPercent != null) && (
         <div>
@@ -133,27 +165,6 @@ export function CallReport({ analysis }: { analysis: CallAnalysis }) {
         </div>
       )}
 
-      {(analysis.improvements?.length ?? 0) > 0 && (
-        <div>
-          <h4>What to improve</h4>
-          <ul className="call-report__improve">
-            {analysis.improvements?.map((item, i) => (
-              <li key={i}>
-                {item.point}
-                {item.sayInstead && <span>Say: “{item.sayInstead}”</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {(analysis.goodPoints?.length ?? 0) > 0 && (
-        <div>
-          <h4>What went well</h4>
-          <ul className="call-report__good">{analysis.goodPoints?.map((point, i) => <li key={i}>{point}</li>)}</ul>
-        </div>
-      )}
-
       {analysis.nextStep && (
         <div>
           <h4>Next step</h4>
@@ -162,8 +173,8 @@ export function CallReport({ analysis }: { analysis: CallAnalysis }) {
       )}
 
       {(analysis.checks?.length ?? 0) > 0 && (
-        <div>
-          <h4>How the score was made</h4>
+        <details className="call-report__more">
+          <summary>How the score was made</summary>
           <ul className="call-report__checks">
             {analysis.checks?.map((item) => {
               const result = RESULT[item.result] ?? RESULT.NOT_APPLICABLE
@@ -178,11 +189,11 @@ export function CallReport({ analysis }: { analysis: CallAnalysis }) {
               )
             })}
           </ul>
-        </div>
+        </details>
       )}
 
       {(analysis.transcript?.length ?? 0) > 0 && (
-        <details className="call-report__transcript">
+        <details className="call-report__more call-report__transcript">
           <summary>Transcript</summary>
           <ol>
             {analysis.transcript?.map((line, i) => (

@@ -90,12 +90,16 @@ export interface AirtelCallSummary {
 
 export interface CallAnalysis {
   callId: string
-  status: 'PENDING' | 'PROCESSING' | 'DONE' | 'SKIPPED' | 'FAILED'
+  status: 'PENDING' | 'PROCESSING' | 'DONE' | 'SKIPPED' | 'FAILED' | 'NOT_CHECKED'
   message?: string | null
   score?: number | null
   outcome?: string | null
   customerMood?: string | null
+  /** One point in each line. */
   summary?: string | null
+  /** What the agent said wrong or left out. */
+  notDone?: string[]
+  focusNext?: string[]
   howTheyTalked?: string | null
   nextStep?: string | null
   agentTalkPercent?: number | null
