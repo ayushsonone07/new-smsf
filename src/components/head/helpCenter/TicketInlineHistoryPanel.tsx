@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react'
 import {
   RefreshCw,
   Loader2,
@@ -20,7 +20,7 @@ import {
 import { getCallsHistory, type AirtelCallSummary } from '../../../api/airtel.api'
 import { getHelpCenterObdResponses, type AirtelObdResponseItem } from '../../../api/voice-campaign.api'
 
-export type TicketActivityFilter = 'all' | 'status' | 'calls' | 'tickets'
+export type TicketActivityFilter = 'overview' | 'all' | 'status' | 'calls' | 'tickets'
 
 interface TicketInlineHistoryPanelProps {
   ticketNumber: string
@@ -28,6 +28,7 @@ interface TicketInlineHistoryPanelProps {
   previousTicketCount?: number | null
   hasOtherTickets?: boolean
   canViewStatusHistory?: boolean
+  overviewNode?: ReactNode
 }
 
 function formatWhen(value?: string | null) {
@@ -157,8 +158,10 @@ export function TicketInlineHistoryPanel({
   previousTicketCount,
   hasOtherTickets = false,
   canViewStatusHistory = true,
+  overviewNode,
 }: TicketInlineHistoryPanelProps) {
-  const [filter, setFilter] = useState<TicketActivityFilter>(canViewStatusHistory ? 'all' : 'calls')
+  const defaultTab: TicketActivityFilter = overviewNode ? 'overview' : canViewStatusHistory ? 'all' : 'calls'
+  const [filter, setFilter] = useState<TicketActivityFilter>(defaultTab)
   const [statusEntries, setStatusEntries] = useState<TicketHistoryEntry[]>([])
   const [clickCalls, setClickCalls] = useState<AirtelCallSummary[]>([])
   const [voiceCalls, setVoiceCalls] = useState<AirtelObdResponseItem[]>([])
@@ -229,11 +232,11 @@ export function TicketInlineHistoryPanel({
   }, [creatorId, ticketNumber])
 
   useEffect(() => {
-    setFilter(canViewStatusHistory ? 'all' : 'calls')
+    setFilter(overviewNode ? 'overview' : canViewStatusHistory ? 'all' : 'calls')
     setOtherTickets([])
     setTicketsError(null)
     loadAll()
-  }, [ticketNumber, canViewStatusHistory, loadAll])
+  }, [ticketNumber, canViewStatusHistory, loadAll, overviewNode])
 
   useEffect(() => {
     if (filter === 'tickets' && showTicketsPill && otherTickets.length === 0 && !ticketsLoading) {
@@ -307,6 +310,7 @@ export function TicketInlineHistoryPanel({
   const totalCallsCount = clickCalls.length + voiceCalls.length
 
   const pills: { key: TicketActivityFilter; label: string; count?: number; hidden?: boolean }[] = [
+    { key: 'overview', label: 'Overview', hidden: !overviewNode },
     { key: 'all', label: 'All activity', count: totalActivityCount, hidden: !canViewStatusHistory },
     { key: 'status', label: 'Status', count: statusEntries.length, hidden: !canViewStatusHistory },
     { key: 'calls', label: 'Calls', count: totalCallsCount },
@@ -321,10 +325,10 @@ export function TicketInlineHistoryPanel({
   const isBusy = filter === 'tickets' ? ticketsLoading : loading
 
   return (
-    <div className="space-y-3">
-      {/* Filter Pills Row */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-4">
+      {/* White Rounded Tab Bar (Customer Drawer Style) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
+        <div className="flex flex-wrap items-center gap-1">
           {pills
             .filter((p) => !p.hidden)
             .map((pill) => {
@@ -334,17 +338,17 @@ export function TicketInlineHistoryPanel({
                   key={pill.key}
                   type="button"
                   onClick={() => setFilter(pill.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-semibold transition ${
                     active
                       ? 'bg-[#2563eb] text-white shadow-xs'
-                      : 'border border-[#e3e9f2] bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
                   <span>{pill.label}</span>
                   {typeof pill.count === 'number' && (
                     <span
                       className={`rounded-full px-1.5 py-0.2 text-[10.5px] font-bold ${
-                        active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                        active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {pill.count}
@@ -359,14 +363,16 @@ export function TicketInlineHistoryPanel({
           onClick={() => (filter === 'tickets' ? loadOtherTickets() : loadAll())}
           disabled={isBusy}
           title="Refresh"
-          className="grid h-8 w-8 place-items-center rounded-full border border-[#e3e9f2] bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50"
+          className="mr-1 grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isBusy ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
-      {/* Tickets Tab Content */}
-      {filter === 'tickets' ? (
+      {/* Overview Tab Content */}
+      {filter === 'overview' && overviewNode ? (
+        <>{overviewNode}</>
+      ) : filter === 'tickets' ? (
         ticketsError ? (
           <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
             <AlertCircle className="h-4 w-4 shrink-0" />
