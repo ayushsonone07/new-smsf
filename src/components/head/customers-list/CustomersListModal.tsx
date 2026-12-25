@@ -2103,6 +2103,8 @@ export function CustomersListModal({
                           await queryClient.invalidateQueries({ queryKey: ['customer-drawer-internal-remarks'] })
                           await queryClient.invalidateQueries({ queryKey: ['customer-drawer-details'] })
                           await queryClient.invalidateQueries({ queryKey: ['customer-drawer-remarks'] })
+                          await queryClient.invalidateQueries({ queryKey: ['onboarding-dashboard-summary'] })
+                          await queryClient.invalidateQueries({ queryKey: ['autowebisionDashboardCounts'] })
                           input.value = ''
                         } catch (err) {
                           console.error('Failed to add remark', err); alert(err instanceof Error ? err.message : 'Failed to add internal remark');
