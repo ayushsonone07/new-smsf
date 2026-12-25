@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -10,7 +10,6 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { fetchGstinDetails, fetchPlanAmounts } from '../../../api/register-business.api'
-import { INDIAN_STATE_CITIES } from '../../../constants/indianStateCities'
 import { formatApiDate } from '../../../utils/displayDate'
 import type { PlanAmount } from '../types/register-business.types'
 import {
@@ -30,149 +29,18 @@ import {
   type NewRegisterCouponResult,
   type NewRegisterVerifyResponse,
 } from '../../../api/new-update-register.api'
+import { ChoiceField, Field, TextField } from '../components/OrderFields'
 import { StateSelect } from '../components/StateSelect'
+import { STATES, controlId, controlProps, digitsOnly, inr, loadRazorpayCheckoutScript } from '../orderForm'
 import '@fontsource-variable/hanken-grotesk'
 import './NewRegisterPage.css'
 
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => { open: () => void }
-  }
-}
-
-/* The shared list has no cities for the smaller union territories, but they can be billed too. */
-const STATES = [
-  ...Object.keys(INDIAN_STATE_CITIES),
-  'Andaman and Nicobar Islands',
-  'Chandigarh',
-  'Dadra and Nagar Haveli and Daman and Diu',
-  'Lakshadweep',
-].sort()
-
 const monthsText = (count: number) => `${count} ${count === 1 ? 'month' : 'months'}`
-
-const digitsOnly = (value: string, max: number) => value.replace(/\D/g, '').slice(0, max)
-
-const inr = (n: number) =>
-  '₹' +
-  n.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-
-function loadRazorpayCheckoutScript(): Promise<void> {
-  if (window.Razorpay) return Promise.resolve()
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-    script.async = true
-    script.onload = () => resolve()
-    script.onerror = () => reject(new Error('Failed to load Razorpay Checkout.'))
-    document.body.appendChild(script)
-  })
-}
 
 function resolvePlanBaseAmount(plan: PlanAmount | undefined): number {
   if (!plan) return 0
   if (plan.baseAmount != null && Number(plan.baseAmount) > 0) return Number(plan.baseAmount)
   return (Number(plan.amount) || 0) + (Number(plan.additionalAmount) || 0)
-}
-
-/* The name is also the key in the form errors. */
-const controlId = (name: string) => `nr-${name}`
-
-const controlProps = (name: string, error?: string) => ({
-  id: controlId(name),
-  className: 'nr-control',
-  'aria-invalid': error ? true : undefined,
-  'aria-describedby': error ? `${controlId(name)}-error` : undefined,
-})
-
-function Field({
-  name,
-  label,
-  required,
-  optional,
-  error,
-  span,
-  children,
-}: {
-  name: string
-  label: string
-  required?: boolean
-  optional?: boolean
-  error?: string
-  span?: 'two' | 'full'
-  children: ReactNode
-}) {
-  return (
-    <div className={`nr-field ${span ? `nr-span-${span}` : ''}`}>
-      <label htmlFor={controlId(name)} className="nr-label">
-        {label}
-        {required && <span className="nr-req" aria-hidden="true"> *</span>}
-        {optional && <span className="nr-opt"> (optional)</span>}
-      </label>
-      {children}
-      {error && <small id={`${controlId(name)}-error`} className="nr-err">{error}</small>}
-    </div>
-  )
-}
-
-function TextField({
-  name,
-  label,
-  error,
-  prefix,
-  onChange,
-  ...input
-}: {
-  name: string
-  label: string
-  error?: string
-  prefix?: string
-  onChange: (value: string) => void
-} & Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'prefix'>) {
-  const control = <input {...input} {...controlProps(name, error)} onChange={(e) => onChange(e.target.value)} />
-  return (
-    <Field name={name} label={label} required={input.required} error={error}>
-      {prefix ? (
-        <div className="nr-prefixed">
-          <span className="nr-prefix" aria-hidden="true">{prefix}</span>
-          {control}
-        </div>
-      ) : (
-        control
-      )}
-    </Field>
-  )
-}
-
-function ChoiceField<T extends string>({
-  name,
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  name: string
-  label: string
-  value: T
-  options: ReadonlyArray<readonly [NoInfer<T>, string]>
-  onChange: (value: NoInfer<T>) => void
-}) {
-  return (
-    <div className="nr-field">
-      <span className="nr-label" id={controlId(name)}>{label}</span>
-      <div className="nr-seg" role="radiogroup" aria-labelledby={controlId(name)}>
-        {options.map(([option, text]) => (
-          <label key={option}>
-            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
-            <span>{text}</span>
-          </label>
-        ))}
-      </div>
-    </div>
-  )
 }
 
 function ReviewItem({ label, children }: { label: string; children: ReactNode }) {
