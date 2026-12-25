@@ -38,6 +38,7 @@ import { PhoneCall } from 'lucide-react'
 import { triggerManualObdAckCall } from '../../../api/help-center-config.api'
 import { TimeRangeFilter, TimeRangeFilterValue } from '../../../components/head/helpCenter/TimeRangeFilter'
 import { AllDepartmentsTicketAnalytics } from '../../../components/head/helpCenter/AllDepartmentsTicketAnalytics'
+import { DelayedTicketsSection } from '../../../components/head/helpCenter/DelayedTicketsSection'
 import { getSession } from '../../../app/auth/session'
 import type {
   CustomerHistoryTicket,
@@ -2379,6 +2380,11 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
                       setSelectedDeptId(id)
                       setSelectedMember(null)
                     }}
+                  />
+                  <DelayedTicketsSection
+                    scope="admin"
+                    timeFilter={timeFilter}
+                    onViewTicket={setSelectedTicket}
                   />
                 </div>
               )}
