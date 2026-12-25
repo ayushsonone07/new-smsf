@@ -173,26 +173,28 @@ function notificationTone(text: string, link?: string): 'is-completed' | 'is-pen
 }
 
 function openNotificationLink(link: string) {
+  const trimmed = link.trim()
   try {
-    const target = new URL(link, window.location.origin)
+    const target = new URL(trimmed, window.location.origin)
+    if (target.origin !== window.location.origin) {
+      window.open(target.toString(), '_blank', 'noopener,noreferrer')
+      return
+    }
     if (target.pathname.startsWith('/confirmation/')) {
       sessionStorage.setItem(
         'smsf.active-confirmation-link',
         `${target.pathname}${target.search}`,
       )
     }
-    if (
-      target.origin === window.location.origin ||
-      target.pathname.startsWith('/confirmation/')
-    ) {
-      // Keep the current tab and its sessionStorage so authenticated onboarding
-      // routes do not send the customer back to the login screen.
-      window.location.assign(`${target.pathname}${target.search}${target.hash}`)
+    // Keep same-origin navigation in the current tab so authenticated routes
+    // preserve sessionStorage.
+    window.location.assign(`${target.pathname}${target.search}${target.hash}`)
+  } catch {
+    if (/^https?:\/\//i.test(trimmed)) {
+      window.open(trimmed, '_blank', 'noopener,noreferrer')
       return
     }
-    window.open(target.toString(), '_blank', 'noopener,noreferrer')
-  } catch {
-    window.location.assign(link)
+    window.location.assign(trimmed)
   }
 }
 
