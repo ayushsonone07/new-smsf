@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../hooks/useDebounce'
-import { ArrowLeft, ChevronRight, PhoneCall } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bot,
+  Building2,
+  ChevronRight,
+  ClipboardCheck,
+  Globe,
+  Headphones,
+  Megaphone,
+  Palette,
+  PhoneCall,
+  type LucideIcon,
+} from 'lucide-react'
 import {
   getAirtelCalls,
   getAirtelAnalytics,
@@ -36,13 +48,19 @@ const formatDepartmentLabel = (dept: string): string =>
     .toLowerCase()
     .replace(/\b\w/g, (c: string) => c.toUpperCase())
 
-const DEPARTMENT_BOXES = [
-  { type: 'ONBOARDING_DEPARTMENT', label: 'Onboarding' },
-  { type: 'GOOGLE_DEPARTMENT', label: 'Google' },
-  { type: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
-  { type: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement' },
-  { type: 'SMO_DEPARTMENT', label: 'Creative' },
-  { type: 'SUPPORT_DEPARTMENT', label: 'Support' },
+const DEPARTMENT_BOXES: {
+  type: string
+  label: string
+  description: string
+  icon: LucideIcon
+  tone: string
+}[] = [
+  { type: 'ONBOARDING_DEPARTMENT', label: 'Onboarding', description: 'Welcome & setup calls', icon: ClipboardCheck, tone: 'blue' },
+  { type: 'GOOGLE_DEPARTMENT', label: 'Google', description: 'GMB & profile calls', icon: Globe, tone: 'emerald' },
+  { type: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion', description: 'Automation & website calls', icon: Bot, tone: 'violet' },
+  { type: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement', description: 'Ads & campaign calls', icon: Megaphone, tone: 'amber' },
+  { type: 'SMO_DEPARTMENT', label: 'Creative', description: 'SMO & creative calls', icon: Palette, tone: 'rose' },
+  { type: 'SUPPORT_DEPARTMENT', label: 'Support', description: 'Customer help calls', icon: Headphones, tone: 'teal' },
 ]
 
 const OTHER_DEPARTMENT_TYPES = [
@@ -220,8 +238,10 @@ export function AdminAirtelServicePage() {
           onClick={() => selectScope(ALL_CALLS)}
           className="airtel-scope__btn airtel-scope__btn--all"
         >
-          <PhoneCall size={18} aria-hidden="true" />
-          <span>
+          <span className="airtel-scope__icon airtel-scope__icon--all" aria-hidden="true">
+            <PhoneCall size={18} />
+          </span>
+          <span className="airtel-scope__text">
             All calls
             <span className="airtel-scope__sub">Every department</span>
           </span>
@@ -230,9 +250,15 @@ export function AdminAirtelServicePage() {
 
         <DashCard title="Departments">
           <div className="airtel-scope">
-            {DEPARTMENT_BOXES.map(({ type, label }) => (
+            {DEPARTMENT_BOXES.map(({ type, label, description, icon: DeptIcon, tone }) => (
               <button key={type} type="button" onClick={() => selectScope(type)} className="airtel-scope__btn">
-                <span>{label}</span>
+                <span className={`airtel-scope__icon airtel-scope__icon--${tone}`} aria-hidden="true">
+                  <DeptIcon size={17} />
+                </span>
+                <span className="airtel-scope__text">
+                  {label}
+                  <span className="airtel-scope__sub">{description}</span>
+                </span>
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
             ))}
@@ -241,7 +267,10 @@ export function AdminAirtelServicePage() {
 
         <DashCard>
           <div className="airtel-scope__other">
-            <label htmlFor="airtel-other-dept">Other departments</label>
+            <label htmlFor="airtel-other-dept" className="airtel-scope__other-label">
+              <Building2 size={16} aria-hidden="true" />
+              Other departments
+            </label>
             <select
               id="airtel-other-dept"
               className="airtel-filters__select"
