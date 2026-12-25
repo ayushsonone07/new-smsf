@@ -284,7 +284,20 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
           {audit.agentName || audit.agentEmail} · {formatAuditTime(audit.createdAt)}
           {audit.fromRecording ? ' · From the phone recording' : audit.meeting ? ' · Meeting' : ' · Phone call'}
         </span>
+        {audit.status === 'DONE' && (
+          <button
+            type="button"
+            disabled={retry.isPending}
+            onClick={() => retry.mutate()}
+            className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            <RotateCcw className="h-3 w-3" /> {retry.isPending ? 'Re-auditing...' : 'Re-audit'}
+          </button>
+        )}
       </div>
+      {audit.status === 'DONE' && retry.error && (
+        <p role="alert" className="text-xs text-rose-600">{(retry.error as Error).message}</p>
+      )}
 
       {isAuditRunning(audit) && (
         <p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">

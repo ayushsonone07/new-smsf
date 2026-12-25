@@ -21,11 +21,16 @@ import {
   getDepartmentAirtelCalls,
   getDepartmentAirtelAnalytics,
   getAirtelCallDetail,
+  getClickToCallAuditPermissions,
   getClickToCallPermissions,
+  getClickToCallPrompts,
+  updateClickToCallAuditPermissions,
   updateClickToCallPermissions,
+  updateClickToCallPrompts,
   type AirtelCallDetail,
   type AirtelCallsQuery,
   type AirtelPagination,
+  type ClickToCallPromptsData,
 } from '../../../api/airtel.api'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 import { Button } from '../../../components/ui/Button'
@@ -94,7 +99,10 @@ export function AdminAirtelServicePage() {
   const [selectedScope, setSelectedScope] = useState<string | null>(null)
   const [activeMainTab, setActiveMainTab] = useState<'calls' | 'c2c-settings'>('calls')
   const [permDraft, setPermDraft] = useState<Record<string, boolean> | null>(null)
+  const [auditPermDraft, setAuditPermDraft] = useState<Record<string, boolean> | null>(null)
   const [permMessage, setPermMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [promptDraft, setPromptDraft] = useState<ClickToCallPromptsData | null>(null)
+  const [promptMessage, setPromptMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   // Live: reload when any call starts or its record (status, recording) arrives.
   const queryClient = useQueryClient()
@@ -128,12 +136,52 @@ export function AdminAirtelServicePage() {
     staleTime: 30_000,
   })
 
-  const savePermissionsMutation = useMutation({
-    mutationFn: updateClickToCallPermissions,
+  const auditPermissionsQuery = useQuery({
+    queryKey: ['airtel-c2c-audit-permissions'],
+    queryFn: getClickToCallAuditPermissions,
+    staleTime: 30_000,
+  })
+
+  const promptsQuery = useQuery({
+    queryKey: ['airtel-c2c-prompts'],
+    queryFn: getClickToCallPrompts,
+    staleTime: 30_000,
+  })
+
+  const savePromptsMutation = useMutation({
+    mutationFn: updateClickToCallPrompts,
     onSuccess: (res) => {
-      queryClient.setQueryData(['airtel-c2c-permissions'], res)
+      queryClient.setQueryData(['airtel-c2c-prompts'], res)
+      setPromptDraft(null)
+      setPromptMessage({ type: 'success', text: 'Click-to-Call AI prompts saved and synced.' })
+    },
+    onError: (err: unknown) => {
+      setPromptMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update Click-to-Call prompts.',
+      })
+    },
+  })
+
+  const resolvedPrompts: ClickToCallPromptsData = {
+    defaultPrompt: promptDraft?.defaultPrompt ?? promptsQuery.data?.defaultPrompt ?? '',
+    departmentPrompts: promptDraft?.departmentPrompts ?? promptsQuery.data?.departmentPrompts ?? {},
+  }
+
+  const savePermissionsMutation = useMutation({
+    mutationFn: async (payload: { call: Record<string, boolean>; audit: Record<string, boolean> }) => {
+      const [callRes, auditRes] = await Promise.all([
+        updateClickToCallPermissions(payload.call),
+        updateClickToCallAuditPermissions(payload.audit),
+      ])
+      return { callRes, auditRes }
+    },
+    onSuccess: ({ callRes, auditRes }) => {
+      queryClient.setQueryData(['airtel-c2c-permissions'], callRes)
+      queryClient.setQueryData(['airtel-c2c-audit-permissions'], auditRes)
       setPermDraft(null)
-      setPermMessage({ type: 'success', text: 'Click-to-Call department permissions saved.' })
+      setAuditPermDraft(null)
+      setPermMessage({ type: 'success', text: 'Click-to-Call & AI Audit department permissions saved.' })
     },
     onError: (err: unknown) => {
       setPermMessage({
@@ -148,6 +196,15 @@ export function AdminAirtelServicePage() {
     const out: Record<string, boolean> = {}
     for (const d of ALL_DEPARTMENTS) {
       out[d.type] = permDraft?.[d.type] ?? server[d.type] ?? true
+    }
+    return out
+  })()
+
+  const resolvedAuditPermissions: Record<string, boolean> = (() => {
+    const server = auditPermissionsQuery.data ?? {}
+    const out: Record<string, boolean> = {}
+    for (const d of ALL_DEPARTMENTS) {
+      out[d.type] = auditPermDraft?.[d.type] ?? server[d.type] ?? true
     }
     return out
   })()
@@ -305,10 +362,11 @@ export function AdminAirtelServicePage() {
         </DashHeader>
 
         {activeMainTab === 'c2c-settings' ? (
+          <div className="space-y-4">
           <DashCard title="Department Click-to-Call Permissions">
             <div className="space-y-4">
               <p className="text-xs text-slate-500">
-                Enable or disable Click-to-Call for each department. When turned OFF, users in that department cannot initiate Click-to-Call calls.
+                Control <b>Click-to-Call</b> (calling) and <b>AI Call Audit</b> (transcription &amp; AI scoring) independently per department. Departments with AI Call Audit OFF can still make calls without generating audit reports.
               </p>
 
               {permMessage && (
@@ -326,34 +384,60 @@ export function AdminAirtelServicePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {ALL_DEPARTMENTS.map((dept) => {
                   const enabled = resolvedPermissions[dept.type] ?? true
+                  const auditEnabled = resolvedAuditPermissions[dept.type] ?? true
                   return (
                     <div
                       key={dept.type}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3"
+                      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3"
                     >
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-slate-800 truncate">{dept.label}</div>
                         <div className="text-[11px] text-slate-500 truncate">{dept.type}</div>
                       </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={enabled}
-                        aria-label={`Toggle Click-to-Call for ${dept.label}`}
-                        onClick={() => {
-                          setPermMessage(null)
-                          setPermDraft({ ...resolvedPermissions, [dept.type]: !enabled })
-                        }}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                          enabled ? 'bg-indigo-600' : 'bg-slate-300'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                            enabled ? 'translate-x-6' : 'translate-x-1'
+                      <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+                        <span className="text-xs font-medium text-slate-700">Click-to-Call</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={enabled}
+                          aria-label={`Toggle Click-to-Call for ${dept.label}`}
+                          onClick={() => {
+                            setPermMessage(null)
+                            setPermDraft({ ...resolvedPermissions, [dept.type]: !enabled })
+                          }}
+                          className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                            enabled ? 'bg-indigo-600' : 'bg-slate-300'
                           }`}
-                        />
-                      </button>
+                        >
+                          <span
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                              enabled ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-slate-700">AI Call Audit</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={auditEnabled}
+                          aria-label={`Toggle AI Call Audit for ${dept.label}`}
+                          onClick={() => {
+                            setPermMessage(null)
+                            setAuditPermDraft({ ...resolvedAuditPermissions, [dept.type]: !auditEnabled })
+                          }}
+                          className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                            auditEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                              auditEnabled ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
                     </div>
                   )
                 })}
@@ -364,14 +448,95 @@ export function AdminAirtelServicePage() {
                   type="button"
                   variant="primary"
                   size="md"
-                  disabled={savePermissionsMutation.isPending || permissionsQuery.isLoading}
-                  onClick={() => savePermissionsMutation.mutate(resolvedPermissions)}
+                  disabled={savePermissionsMutation.isPending || permissionsQuery.isLoading || auditPermissionsQuery.isLoading}
+                  onClick={() =>
+                    savePermissionsMutation.mutate({
+                      call: resolvedPermissions,
+                      audit: resolvedAuditPermissions,
+                    })
+                  }
                 >
                   {savePermissionsMutation.isPending ? 'Saving...' : 'Save Permissions'}
                 </Button>
               </div>
             </div>
           </DashCard>
+
+          <DashCard title="Click-to-Call AI Audit Prompts (Global & Per-Department)">
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Set a custom AI judging prompt per department (e.g. Sales, Onboarding, Support). Leave a department blank to use the Global Default Prompt, or leave both blank to use the built-in call check rules.
+              </p>
+
+              {promptMessage && (
+                <div
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    promptMessage.type === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-rose-200 bg-rose-50 text-rose-800'
+                  }`}
+                >
+                  {promptMessage.text}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <label className="block text-xs font-semibold text-slate-800">
+                  Global Default Prompt (Fallback for all departments)
+                  <textarea
+                    rows={3}
+                    value={resolvedPrompts.defaultPrompt}
+                    onChange={(e) => {
+                      setPromptMessage(null)
+                      setPromptDraft({ ...resolvedPrompts, defaultPrompt: e.target.value })
+                    }}
+                    placeholder="Optional: default instructions used when a department has no custom prompt..."
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {ALL_DEPARTMENTS.map((dept) => (
+                  <div key={dept.type} className="rounded-xl border border-slate-200 bg-white p-3.5">
+                    <label className="block text-xs font-semibold text-slate-800">
+                      <span>{dept.label}</span>
+                      <span className="ml-1.5 text-[10px] font-normal text-slate-400">({dept.type})</span>
+                      <textarea
+                        rows={3}
+                        value={resolvedPrompts.departmentPrompts[dept.type] ?? ''}
+                        onChange={(e) => {
+                          setPromptMessage(null)
+                          setPromptDraft({
+                            ...resolvedPrompts,
+                            departmentPrompts: {
+                              ...resolvedPrompts.departmentPrompts,
+                              [dept.type]: e.target.value,
+                            },
+                          })
+                        }}
+                        placeholder={`Optional custom AI audit prompt for ${dept.label}...`}
+                        className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/40 px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  disabled={savePromptsMutation.isPending || promptsQuery.isLoading}
+                  onClick={() => savePromptsMutation.mutate(resolvedPrompts)}
+                >
+                  {savePromptsMutation.isPending ? 'Saving...' : 'Save AI Prompts'}
+                </Button>
+              </div>
+            </div>
+          </DashCard>
+          </div>
         ) : (
           <>
             <button
