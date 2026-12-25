@@ -3,6 +3,7 @@ import {
   Settings,
   CreditCard,
   PhoneCall,
+  Video,
   Mail,
   Server,
   FileText,
@@ -47,6 +48,7 @@ type ConfigTabKey =
   | 'security'
   | 'payment-gateways'
   | 'call-keys'
+  | 'zoho-meeting'
   | 'crm-lists'
   | 'lead-statuses'
   | 'ai-memory'
@@ -69,6 +71,7 @@ const TAB_OPTIONS: TabOption[] = [
   { key: 'webhooks', label: 'Webhooks', icon: WebhookIcon },
   { key: 'payment-gateways', label: 'Payment gateways', icon: CreditCard },
   { key: 'call-keys', label: 'Call recording', icon: PhoneCall },
+  { key: 'zoho-meeting', label: 'Zoho Meeting', icon: Video },
   { key: 'crm-lists', label: 'CRM settings', icon: ListChecks },
   { key: 'lead-statuses', label: 'Lead statuses', icon: ListChecks },
   { key: 'ai-memory', label: 'AI memory', icon: Bot },
@@ -174,7 +177,8 @@ export function ConfigPage() {
         {activeTab === 'tutorials' && <TutorialsTab onNotify={showNotification} />}
         {activeTab === 'webhooks' && <WebhooksTab onNotify={showNotification} />}
         {activeTab === 'payment-gateways' && <PaymentGatewaysTab onNotify={showNotification} />}
-        {activeTab === 'call-keys' && <PaymentGatewaysTab key="calls" calls onNotify={showNotification} />}
+        {activeTab === 'call-keys' && <PaymentGatewaysTab key="calls" group="calls" onNotify={showNotification} />}
+        {activeTab === 'zoho-meeting' && <PaymentGatewaysTab key="meetings" group="meetings" onNotify={showNotification} />}
         {activeTab === 'crm-lists' && <CrmListsTab onNotify={showNotification} />}
         {activeTab === 'lead-statuses' && <LeadStatusesTab onNotify={showNotification} />}
         {activeTab === 'ai-memory' && <SalesAuditMemoryPanel />}

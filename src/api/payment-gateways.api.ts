@@ -1,12 +1,12 @@
 import { authedApiRequest } from './client'
 
-export type GatewayId = 'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE' | 'BACKBLAZE' | 'GROQ'
+export type GatewayId = 'RAZORPAY' | 'PAYU' | 'EASEBUZZ' | 'CASHFREE' | 'BACKBLAZE' | 'GROQ' | 'ZOHO_MEETING'
 
 export interface GatewayField {
   name: string
   label: string
-  /** MODE is LIVE or TEST. A SECRET never comes back from the server, only a hint of it. */
-  kind: 'PLAIN' | 'SECRET' | 'MODE' | 'URL'
+  /** MODE is LIVE or TEST. A SECRET never comes back from the server, only a hint of it. Nobody types a CONNECTION. */
+  kind: 'PLAIN' | 'SECRET' | 'MODE' | 'URL' | 'CONNECTION'
   required: boolean
   set: boolean
   /** Saved in this screen; otherwise the value comes from the server's own settings. */
