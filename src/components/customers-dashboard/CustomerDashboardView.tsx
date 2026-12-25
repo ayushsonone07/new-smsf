@@ -162,7 +162,7 @@ export function CustomerDashboardView() {
 
         <div className="grid grid-cols-1 gap-4 min-[701px]:grid-cols-[3fr_2fr] min-[701px]:gap-6">
           <div className="min-w-0">
-            <CustomerServicesSection services={data.services} />
+            <CustomerServicesSection services={data.services} tickets={data.tickets} />
           </div>
 
           <div className="flex min-w-0 flex-col gap-4">

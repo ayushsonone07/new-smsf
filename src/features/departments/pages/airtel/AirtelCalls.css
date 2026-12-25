@@ -213,25 +213,44 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 52px;
-  padding: 10px 14px;
+  min-height: 60px;
+  padding: 12px 14px;
   border: 1px solid var(--dash-line);
   border-radius: 10px;
   background: var(--dash-surface);
   color: var(--dash-ink);
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
-.airtel-scope__btn:hover { border-color: hsl(var(--border-strong, 214 32% 86%)); background: hsl(var(--surface-hover, 219 91% 96%) / 0.5); }
-.airtel-scope__btn > svg:first-child { flex: 0 0 auto; color: var(--dash-ink-3); }
-.airtel-scope__btn > span { flex: 1; min-width: 0; }
+.airtel-scope__btn:hover {
+  border-color: hsl(var(--border-strong, 214 32% 86%));
+  background: hsl(var(--surface-hover, 219 91% 96%) / 0.55);
+}
+.airtel-scope__icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.airtel-scope__icon--all { background: #e8efff; color: #2459e0; }
+.airtel-scope__icon--blue { background: #eff6ff; color: #2563eb; }
+.airtel-scope__icon--emerald { background: #ecfdf5; color: #059669; }
+.airtel-scope__icon--violet { background: #f5f3ff; color: #7c3aed; }
+.airtel-scope__icon--amber { background: #fffbeb; color: #d97706; }
+.airtel-scope__icon--rose { background: #fff1f2; color: #e11d48; }
+.airtel-scope__icon--teal { background: #f0fdfa; color: #0d9488; }
+.airtel-scope__text { flex: 1; min-width: 0; }
 .airtel-scope__btn > svg:last-child { flex: 0 0 auto; color: var(--dash-ink-3); }
 .airtel-scope__btn--all { border-color: var(--dash-brand); }
-.airtel-scope__btn--all > svg:first-child { color: var(--dash-brand); }
-.airtel-scope__sub { display: block; font-size: 12px; font-weight: 400; color: var(--dash-ink-3); }
+.airtel-scope__sub { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--dash-ink-3); }
 
 .airtel-scope__other {
   display: flex;
@@ -239,5 +258,13 @@
   align-items: center;
   gap: 8px 12px;
 }
-.airtel-scope__other label { font-size: 13px; color: var(--dash-ink-2); }
+.airtel-scope__other label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dash-ink-2);
+}
+.airtel-scope__other label svg { color: var(--dash-ink-3); }
 .airtel-scope__other .airtel-filters__select { flex: 0 1 260px; }
