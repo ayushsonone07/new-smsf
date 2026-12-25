@@ -7,12 +7,15 @@ import {
   Building2,
   ChevronRight,
   ClipboardCheck,
+  FileAudio,
+  FileText,
   Globe,
   Headphones,
   Megaphone,
   Palette,
   PhoneCall,
   Sliders,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -24,12 +27,14 @@ import {
   getClickToCallAuditPermissions,
   getClickToCallPermissions,
   getClickToCallPrompts,
+  testClickToCallAudit,
   updateClickToCallAuditPermissions,
   updateClickToCallPermissions,
   updateClickToCallPrompts,
   type AirtelCallDetail,
   type AirtelCallsQuery,
   type AirtelPagination,
+  type CallAnalysis,
   type ClickToCallPromptsData,
 } from '../../../api/airtel.api'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
@@ -42,6 +47,7 @@ import {
   AirtelKpis,
   AirtelOutcome,
 } from './airtel/AirtelCalls'
+import { CallReport } from './airtel/CallCheck'
 import { dateRangeLabel, toYmd } from './airtel/airtelFormat'
 import { useLiveTopic } from '../../../app/realtime/useLiveTopic'
 
@@ -103,6 +109,13 @@ export function AdminAirtelServicePage() {
   const [permMessage, setPermMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [promptDraft, setPromptDraft] = useState<ClickToCallPromptsData | null>(null)
   const [promptMessage, setPromptMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [testDept, setTestDept] = useState<string>(ALL_DEPARTMENTS[0]?.type ?? 'SALES_DEPARTMENT')
+  const [testMode, setTestMode] = useState<'audio' | 'script'>('audio')
+  const [testPrompt, setTestPrompt] = useState('')
+  const [testTranscript, setTestTranscript] = useState('')
+  const [testFile, setTestFile] = useState<File | null>(null)
+  const [testResult, setTestResult] = useState<CallAnalysis | null>(null)
+  const [testError, setTestError] = useState<string | null>(null)
 
   // Live: reload when any call starts or its record (status, recording) arrives.
   const queryClient = useQueryClient()
@@ -167,6 +180,28 @@ export function AdminAirtelServicePage() {
     defaultPrompt: promptDraft?.defaultPrompt ?? promptsQuery.data?.defaultPrompt ?? '',
     departmentPrompts: promptDraft?.departmentPrompts ?? promptsQuery.data?.departmentPrompts ?? {},
   }
+
+  const testAuditMutation = useMutation({
+    mutationFn: () =>
+      testClickToCallAudit({
+        departmentType: testDept,
+        prompt:
+          testPrompt.trim() ||
+          resolvedPrompts.departmentPrompts[testDept] ||
+          resolvedPrompts.defaultPrompt ||
+          undefined,
+        transcript: testMode === 'script' ? testTranscript : undefined,
+        file: testMode === 'audio' ? testFile : null,
+      }),
+    onSuccess: (res) => {
+      setTestError(null)
+      setTestResult(res)
+    },
+    onError: (err: unknown) => {
+      setTestResult(null)
+      setTestError(err instanceof Error ? err.message : 'Test audit failed.')
+    },
+  })
 
   const savePermissionsMutation = useMutation({
     mutationFn: async (payload: { call: Record<string, boolean>; audit: Record<string, boolean> }) => {
@@ -534,6 +569,144 @@ export function AdminAirtelServicePage() {
                   {savePromptsMutation.isPending ? 'Saving...' : 'Save AI Prompts'}
                 </Button>
               </div>
+            </div>
+          </DashCard>
+
+          <DashCard title="Test AI Prompt & Audio / Script Audit">
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Verify your department prompt before going live. Upload a call recording or paste a script to preview the exact AI audit report (test runs are not saved to history).
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-slate-800">
+                  Department
+                  <select
+                    value={testDept}
+                    onChange={(e) => {
+                      setTestDept(e.target.value)
+                      setTestError(null)
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  >
+                    {ALL_DEPARTMENTS.map((d) => (
+                      <option key={d.type} value={d.type}>
+                        {d.label} ({d.type})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="block text-xs font-semibold text-slate-800">
+                  Input Mode
+                  <div className="mt-1.5 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTestMode('audio')
+                        setTestError(null)
+                      }}
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                        testMode === 'audio'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <FileAudio size={14} aria-hidden="true" />
+                      Upload Audio
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTestMode('script')
+                        setTestError(null)
+                      }}
+                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                        testMode === 'script'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <FileText size={14} aria-hidden="true" />
+                      Paste Script
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <label className="block text-xs font-semibold text-slate-800">
+                Test Prompt (optional override — leave blank to use selected department / global prompt)
+                <textarea
+                  rows={2}
+                  value={testPrompt}
+                  onChange={(e) => setTestPrompt(e.target.value)}
+                  placeholder={
+                    resolvedPrompts.departmentPrompts[testDept]
+                      ? `Using ${testDept} prompt (${resolvedPrompts.departmentPrompts[testDept].slice(0, 60)}...)`
+                      : resolvedPrompts.defaultPrompt
+                        ? `Using Global Default prompt (${resolvedPrompts.defaultPrompt.slice(0, 60)}...)`
+                        : 'Using built-in call check rules...'
+                  }
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                />
+              </label>
+
+              {testMode === 'audio' ? (
+                <label className="block text-xs font-semibold text-slate-800">
+                  Call Recording Audio (.mp3, .wav, .m4a, .ogg, .webm, .mp4, .flac)
+                  <input
+                    type="file"
+                    accept=".mp3,.wav,.m4a,.ogg,.webm,.mp4,.flac,audio/*"
+                    onChange={(e) => {
+                      setTestError(null)
+                      setTestFile(e.target.files?.[0] ?? null)
+                    }}
+                    className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-indigo-700"
+                  />
+                </label>
+              ) : (
+                <label className="block text-xs font-semibold text-slate-800">
+                  Call Script / Transcript
+                  <textarea
+                    rows={5}
+                    value={testTranscript}
+                    onChange={(e) => {
+                      setTestError(null)
+                      setTestTranscript(e.target.value)
+                    }}
+                    placeholder={'Agent: Good afternoon sir, Rahul bol raha hoon MBG Card se...\nCustomer: Haan boliye...'}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  />
+                </label>
+              )}
+
+              {testError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+                  {testError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  leftIcon={<Sparkles size={14} aria-hidden="true" />}
+                  disabled={
+                    testAuditMutation.isPending ||
+                    (testMode === 'audio' ? !testFile : !testTranscript.trim())
+                  }
+                  onClick={() => testAuditMutation.mutate()}
+                >
+                  {testAuditMutation.isPending ? 'Running AI Audit...' : 'Run Test Audit'}
+                </Button>
+              </div>
+
+              {testResult && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                  <CallReport analysis={testResult} />
+                </div>
+              )}
             </div>
           </DashCard>
           </div>
