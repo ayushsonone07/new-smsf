@@ -36,3 +36,10 @@
 .calls-none { font-size: 12px; color: var(--sp-soft); }
 .calls .call-check { margin-top: 8px; }
 .calls .call-score { flex-direction: row; align-items: center; gap: 6px; }
+
+/* A new meeting, or another time for one. */
+.meet-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.meet-form label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 500; }
+.sp .meet-form input, .sp .meet-form select { width: 100%; }
+.meet-form .is-wide { grid-column: 1 / -1; }
+@media (max-width: 480px) { .meet-form { grid-template-columns: minmax(0, 1fr); } }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GatewayField } from '../../api/payment-gateways.api'
 import { paymentLinkRequest } from '../../api/leads.api'
-import { callbackAddress, changedValues, returnsToServer } from './paymentGateways'
+import { callbackAddress, changedValues, keyGroup, returnsToServer } from './paymentGateways'
 
 const field = (name: string, kind: GatewayField['kind'], value?: string): GatewayField =>
   ({ name, label: name, kind, required: true, set: true, savedHere: false, value })
@@ -11,6 +11,12 @@ describe('payment gateway settings', () => {
     const fields = [field('key', 'PLAIN', 'abc'), field('salt', 'SECRET'), field('mode', 'MODE', 'LIVE')]
     expect(changedValues(fields, { key: 'abc', salt: '  ', mode: 'TEST' })).toEqual({ mode: 'TEST' })
     expect(changedValues(fields, { key: ' xyz ', salt: 's1' })).toEqual({ key: 'xyz', salt: 's1' })
+  })
+
+  it('keeps every key on its own tab', () => {
+    expect(keyGroup('RAZORPAY')).toBe('payments')
+    expect(keyGroup('GROQ')).toBe('calls')
+    expect(keyGroup('ZOHO_MEETING')).toBe('meetings')
   })
 
   it('knows an address that never reaches the server', () => {

@@ -10,6 +10,7 @@ import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
 import { LeadCallAudits } from './LeadCallAudits'
 import { LeadCallButton, LeadCalls } from './LeadCalls'
+import { LeadMeetings } from './LeadMeetings'
 import { LeadPaymentCard } from './LeadPaymentCard'
 import { Badge, StatusBadge } from '../pipeline/parts'
 
@@ -199,6 +200,8 @@ export function LeadDetail({ lead, myPhone, showAudit = true, more, onSaved, onS
   /** More buttons. */
   children?: ReactNode
 }) {
+  // A new meeting changes the status on the server, so the form starts again from the new one.
+  const [planned, setPlanned] = useState(0)
   return (
     <>
       <div className="sp-row">
@@ -215,9 +218,18 @@ export function LeadDetail({ lead, myPhone, showAudit = true, more, onSaved, onS
       </div>
       {onSaleWon && (
         <Section title="Status and follow-up">
-          <UpdateForm lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
+          <UpdateForm key={planned} lead={lead} onSaved={onSaved} onSaleWon={onSaleWon} />
         </Section>
       )}
+      <Section title="Meetings">
+        <LeadMeetings
+          key={lead.leadId} leadId={lead.leadId} contact={lead.contact} name={known(lead.ownerName)} closed={lead.status === 'DONE'}
+          onPlanned={({ startsAt, remark }) => {
+            onSaved({ ...lead, status: 'MEETING_SCHEDULED_AT', followUpAt: startsAt, late: false, remark: remark || lead.remark })
+            setPlanned((count) => count + 1)
+          }}
+        />
+      </Section>
       <Section title="Payment">
         <LeadPaymentCard leadId={lead.leadId} contact={lead.contact} name={known(lead.ownerName)} onProposal={onProposal && (() => onProposal(lead))} />
       </Section>

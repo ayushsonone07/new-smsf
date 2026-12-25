@@ -1,7 +1,16 @@
 import type { GatewayField, GatewayId } from '../../api/payment-gateways.api'
 
-/** Not gateways: these store and check the calls. Their keys are saved in the same way, on a tab of their own. */
-export const isCallService = (id: GatewayId) => id === 'BACKBLAZE' || id === 'GROQ'
+/** All keys are saved in the same way, but each group has a tab of its own. */
+export type KeyGroup = 'payments' | 'calls' | 'meetings'
+export const keyGroup = (id: GatewayId): KeyGroup =>
+  id === 'BACKBLAZE' || id === 'GROQ' ? 'calls' : id === 'ZOHO_MEETING' ? 'meetings' : 'payments'
+
+/** Where Zoho sends the browser back to, on the server. */
+export const ZOHO_CALLBACK = '/api/oauth/zoho/callback'
+export const ZOHO_REGIONS = [
+  ['in', 'India (zoho.in)'], ['com', 'United States (zoho.com)'], ['eu', 'Europe (zoho.eu)'],
+  ['com.au', 'Australia (zoho.com.au)'], ['jp', 'Japan (zoho.jp)'], ['sa', 'Saudi Arabia (zoho.sa)'],
+]
 
 /** The gateway posts the result to this address, so it must be the server and not a page of the website. */
 export const returnsToServer = (address: string) => address.includes('/api/')
