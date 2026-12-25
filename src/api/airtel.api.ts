@@ -401,3 +401,33 @@ export async function moveCallContext(
   )
   return 'id' in response ? response : response.data
 }
+
+export interface ClickToCallPermissionsData {
+  permissions: Record<string, boolean>
+  currentDepartmentEnabled: boolean
+}
+
+export async function getClickToCallPermissions(): Promise<ClickToCallPermissionsData> {
+  const response = await authedApiRequest<{ data?: ClickToCallPermissionsData } & Partial<ClickToCallPermissionsData>>(
+    `${AIRTEL_API_BASE}/click-to-call/permissions`,
+  )
+  const payload = response?.data ?? response
+  return {
+    permissions: payload?.permissions ?? {},
+    currentDepartmentEnabled: payload?.currentDepartmentEnabled ?? true,
+  }
+}
+
+export async function updateClickToCallPermissions(
+  permissions: Record<string, boolean>,
+): Promise<ClickToCallPermissionsData> {
+  const response = await authedApiRequest<{ data?: ClickToCallPermissionsData } & Partial<ClickToCallPermissionsData>>(
+    `${AIRTEL_API_BASE}/click-to-call/permissions`,
+    { method: 'PUT', body: JSON.stringify(permissions) },
+  )
+  const payload = response?.data ?? response
+  return {
+    permissions: payload?.permissions ?? permissions,
+    currentDepartmentEnabled: payload?.currentDepartmentEnabled ?? true,
+  }
+}
