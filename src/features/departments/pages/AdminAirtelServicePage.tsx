@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../hooks/useDebounce'
+import {
+  ArrowLeft,
+  Bot,
+  Building2,
+  ChevronRight,
+  ClipboardCheck,
+  Globe,
+  Headphones,
+  Megaphone,
+  Palette,
+  PhoneCall,
+  type LucideIcon,
+} from 'lucide-react'
 import { ArrowLeft, ChevronRight, PhoneCall, Sliders } from 'lucide-react'
 import {
   getAirtelCalls,
@@ -38,13 +51,19 @@ const formatDepartmentLabel = (dept: string): string =>
     .toLowerCase()
     .replace(/\b\w/g, (c: string) => c.toUpperCase())
 
-const DEPARTMENT_BOXES = [
-  { type: 'ONBOARDING_DEPARTMENT', label: 'Onboarding' },
-  { type: 'GOOGLE_DEPARTMENT', label: 'Google' },
-  { type: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
-  { type: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement' },
-  { type: 'SMO_DEPARTMENT', label: 'Creative' },
-  { type: 'SUPPORT_DEPARTMENT', label: 'Support' },
+const DEPARTMENT_BOXES: {
+  type: string
+  label: string
+  description: string
+  icon: LucideIcon
+  tone: string
+}[] = [
+  { type: 'ONBOARDING_DEPARTMENT', label: 'Onboarding', description: 'Welcome & setup calls', icon: ClipboardCheck, tone: 'blue' },
+  { type: 'GOOGLE_DEPARTMENT', label: 'Google', description: 'GMB & profile calls', icon: Globe, tone: 'emerald' },
+  { type: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion', description: 'Automation & website calls', icon: Bot, tone: 'violet' },
+  { type: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement', description: 'Ads & campaign calls', icon: Megaphone, tone: 'amber' },
+  { type: 'SMO_DEPARTMENT', label: 'Creative', description: 'SMO & creative calls', icon: Palette, tone: 'rose' },
+  { type: 'SUPPORT_DEPARTMENT', label: 'Support', description: 'Customer help calls', icon: Headphones, tone: 'teal' },
 ]
 
 const OTHER_DEPARTMENT_TYPES = [
