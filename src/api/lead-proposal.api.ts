@@ -1,4 +1,15 @@
 import { authedApiRequest } from './client'
+import type { OfferCustomer } from './lead-offer.api'
+
+/** What the customer did on the page of the offer. */
+export interface OfferProgress {
+  openedAt?: number | null
+  /** The details they filled in. */
+  customer?: OfferCustomer | null
+  customerId?: number | null
+  /** Once paid. BY_HAND: the sales person has to enter the sale. */
+  registration?: 'DONE' | 'RUNNING' | 'BY_HAND' | null
+}
 
 /** Amounts in rupees with GST, times in milliseconds. */
 export interface LeadPayment {
@@ -13,6 +24,8 @@ export interface LeadPayment {
   paymentId?: string | null
   mailedTo?: string | null
   mailedAt?: number | null
+  /** Missing for an old link that leads straight to Razorpay. */
+  progress?: OfferProgress | null
 }
 
 export type DiscountType = 'NONE' | 'PERCENT' | 'AMOUNT' | 'COUPON'
@@ -30,6 +43,9 @@ export interface ProposalPayload {
   businessName: string
   customerEmail: string
   customerPhone: string
+  /** For a proposal plan: the company plan the customer is registered with after paying. */
+  registerPlanId?: string
+  onboardingCity: 'Jabalpur' | 'Delhi'
 }
 
 export interface ProposalPreview {

@@ -125,6 +125,9 @@ const CustomerLoginPage = lazy(() =>
 const RegisterBusinessPage = lazy(() =>
   import('../features/customers/pages/RegisterBusinessPage').then((module) => ({ default: module.RegisterBusinessPage })),
 )
+const OfferPage = lazy(() =>
+  import('../features/customers/pages/OfferPage').then((module) => ({ default: module.OfferPage })),
+)
 const NewRegisterPage = lazy(() =>
   import('../features/customers/pages/NewRegisterPage').then((module) => ({ default: module.NewRegisterPage })),
 )
@@ -292,6 +295,13 @@ const newRegisterRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/new-register',
   component: NewRegisterPage,
+})
+
+/** Public: the plan of a proposal, the customer's details and the payment. */
+const offerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/offer/$token',
+  component: OfferPage,
 })
 
 const salesProposalRoute = createRoute({
@@ -1182,6 +1192,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   registerBusinessRoute,
   newRegisterRoute,
+  offerRoute,
   salesProposalRoute,
   paymentSuccessRoute,
   paymentFailureRoute,
