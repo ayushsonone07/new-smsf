@@ -478,3 +478,21 @@ export async function updateClickToCallAuditPermissions(
   )
   return response?.data ?? permissions
 }
+
+export async function testClickToCallAudit(params: {
+  departmentType: string
+  prompt?: string
+  transcript?: string
+  file?: File | null
+}): Promise<CallAnalysis> {
+  const body = new FormData()
+  if (params.departmentType) body.append('departmentType', params.departmentType)
+  if (params.prompt?.trim()) body.append('prompt', params.prompt.trim())
+  if (params.transcript?.trim()) body.append('transcript', params.transcript.trim())
+  if (params.file) body.append('file', params.file)
+  const response = await authedApiRequest<CallAnalysis | { data: CallAnalysis }>(
+    `${AIRTEL_API_BASE}/click-to-call/test-audit`,
+    { method: 'POST', body },
+  )
+  return 'status' in response ? response : response.data
+}
