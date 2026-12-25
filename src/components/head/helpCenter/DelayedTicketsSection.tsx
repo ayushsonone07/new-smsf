@@ -260,10 +260,10 @@ export function DelayedTicketsSection({
               priority: t.priority,
               createdAt: t.ticketCreatedAt,
               updatedAt: t.ticketUpdatedAt,
-              departmentName: t.departmentName ?? t.department,
+              departmentName: t.departmentName,
               customerName: t.creatorName || t.businessName,
-              assigneeName: t.isUnassigned ? null : t.assigneeName || t.assigneeEmail,
-              isUnassigned: t.isUnassigned,
+              assigneeName: t.unassigned ? null : t.assignedToName || t.assignedToEmail,
+              isUnassigned: t.unassigned,
               ackStatus: t.ackStatus,
             }))
           )
@@ -274,9 +274,9 @@ export function DelayedTicketsSection({
             (res.rows || []).map((t) => ({
               ticketNumber: t.ticketNumber,
               subject: t.subject || 'No Subject',
-              status: t.status,
-              priority: t.priority,
-              createdAt: t.createdAt,
+              status: t.status || 'OPEN',
+              priority: t.priority || 'MEDIUM',
+              createdAt: t.createdAt || '',
               departmentName: t.department,
               customerName: t.customerName || t.businessName,
             }))
