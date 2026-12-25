@@ -14,6 +14,7 @@ export interface ServiceCredentials {
   url?: string
   gmbLink?: string
   qrLink?: string
+  creativeBundle?: string
   invoice?: {
     url?: string
     invoiceNo?: string
