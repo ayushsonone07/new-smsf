@@ -16,7 +16,7 @@ import { AuditStatusBadge, SalesAuditResult, ScoreBadge } from './SalesAuditResu
 import { SalesAuditHealthPanel } from './SalesAuditHealthPanel'
 import { SalesAuditMemoryPanel } from './SalesAuditMemoryPanel'
 
-type Section = 'agents' | 'calls' | 'alerts' | 'memory' | 'health'
+type Section = 'agents' | 'calls' | 'meetings' | 'alerts' | 'memory' | 'health'
 
 const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
 const TD = 'px-4 py-3 text-xs text-slate-700'
@@ -135,30 +135,39 @@ function AgentsTable({ onOpenAgent }: { onOpenAgent: (email: string) => void }) 
 
 function CallsTable({
   agent,
+  kind,
   onClearAgent,
   onOpen,
 }: {
   agent?: string
+  kind: 'calls' | 'meetings'
   onClearAgent: () => void
   onOpen: (id: number) => void
 }) {
   const [page, setPage] = useState(0)
   const { data, isLoading, error } = useQuery({
-    queryKey: ['sales-audit', 'calls', agent ?? '', page],
-    queryFn: () => fetchAudits({ agent, page }),
+    queryKey: ['sales-audit', 'calls', kind, agent ?? '', page],
+    queryFn: () => fetchAudits({ agent, page, size: 100 }),
     placeholderData: keepPreviousData,
     refetchInterval: (query) => (query.state.data?.content.some(isAuditRunning) ? 10_000 : false),
   })
+  const rows = (data?.content ?? []).filter((audit) =>
+    kind === 'meetings' ? Boolean(audit.meeting) : !audit.meeting,
+  )
   return (
     <>
       {agent && (
         <div className="flex items-center gap-3 border-b border-slate-100 p-4 text-xs text-slate-600">
-          Calls of {agent}
+          {kind === 'meetings' ? 'Meetings' : 'Calls'} of {agent}
           <button type="button" className={LINK} onClick={onClearAgent}>Show all</button>
         </div>
       )}
-      {!data?.content.length ? (
-        <Notice loading={isLoading} error={error} empty="No calls yet. Add a transcript from a lead." />
+      {!rows.length ? (
+        <Notice
+          loading={isLoading}
+          error={error}
+          empty={kind === 'meetings' ? "You don't currently have any meeting audit." : "You don't currently have any call audit."}
+        />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px]">
@@ -173,7 +182,7 @@ function CallsTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data.content.map((audit) => (
+              {rows.map((audit) => (
                 <tr key={audit.id}>
                   <td className={TD}>
                     <button type="button" className={LINK} onClick={() => onOpen(audit.id)}>
@@ -284,7 +293,8 @@ export function SalesAuditView() {
 
   const sections: Array<{ id: Section; label: string }> = [
     ...(isManager ? [{ id: 'agents' as const, label: 'Agents' }] : []),
-    { id: 'calls', label: isManager ? 'All calls and meetings' : 'My calls and meetings' },
+    { id: 'calls', label: isManager ? 'All calls' : 'My calls' },
+    { id: 'meetings', label: isManager ? 'All meetings' : 'My meetings' },
     { id: 'alerts', label: isManager ? 'Mistakes reported' : 'Reported to my manager' },
     ...(isAdmin
       ? [{ id: 'memory' as const, label: 'AI memory' }, { id: 'health' as const, label: 'Health' }]
@@ -327,9 +337,10 @@ export function SalesAuditView() {
               }}
             />
           )}
-          {section === 'calls' && (
+          {(section === 'calls' || section === 'meetings') && (
             <CallsTable
-              key={agent ?? 'all'}
+              key={`${section}-${agent ?? 'all'}`}
+              kind={section}
               agent={agent}
               onClearAgent={() => setAgent(undefined)}
               onOpen={setOpenId}
