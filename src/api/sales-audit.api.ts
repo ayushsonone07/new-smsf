@@ -80,6 +80,9 @@ export interface SalesAuditDetail {
     checks: SalesAuditCheck[]
     /** Missing in older audits. */
     topics?: SalesAuditTopic[] | null
+    disposition?: string | null
+    onDataset?: boolean | null
+    language?: string | null
   } | null
 }
 
@@ -243,3 +246,17 @@ export const fetchAuditSettings = () => call<SalesAuditSettings>('/settings')
 
 export const saveAuditSettings = (input: SalesAuditSettings) =>
   call<SalesAuditSettings>('/settings', 'PUT', input)
+
+export interface CallIntelligenceConfig {
+  dispositions: string
+  analysisPrompt: string
+}
+
+export const fetchCallIntelligence = () => call<CallIntelligenceConfig>('/intelligence')
+
+export const saveCallIntelligence = (input: CallIntelligenceConfig) =>
+  call<CallIntelligenceConfig>('/intelligence', 'PUT', input)
+
+export const backfillRecentCalls = () => call<{ queued: number }>('/backfill', 'POST')
+
+export const sendTodayReport = () => call<{ sent: number }>('/send-report', 'POST')
