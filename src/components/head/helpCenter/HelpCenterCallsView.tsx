@@ -40,6 +40,14 @@ function resolveDateRange(filter?: TimeRangeFilterValue): { fromDate?: string; t
     }
   }
 
+  if (filter.preset === 'today' || filter.period === 'today') {
+    const today = toYmd(now)
+    return {
+      fromDate: today,
+      toDate: today,
+    }
+  }
+
   if (filter.days) {
     const from = new Date(now)
     from.setDate(now.getDate() - filter.days)
