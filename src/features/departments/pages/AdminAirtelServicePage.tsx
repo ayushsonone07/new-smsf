@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../hooks/useDebounce'
 import {
   ArrowLeft,
@@ -14,12 +14,15 @@ import {
   PhoneCall,
   type LucideIcon,
 } from 'lucide-react'
+import { ArrowLeft, ChevronRight, PhoneCall, Sliders } from 'lucide-react'
 import {
   getAirtelCalls,
   getAirtelAnalytics,
   getDepartmentAirtelCalls,
   getDepartmentAirtelAnalytics,
   getAirtelCallDetail,
+  getClickToCallPermissions,
+  updateClickToCallPermissions,
   type AirtelCallDetail,
   type AirtelCallsQuery,
   type AirtelPagination,
@@ -85,8 +88,13 @@ const getDepartmentInfo = (departmentType: string) =>
     label: formatDepartmentLabel(departmentType),
   }
 
+const ALL_DEPARTMENTS = [...DEPARTMENT_BOXES, ...OTHER_DEPARTMENT_TYPES]
+
 export function AdminAirtelServicePage() {
   const [selectedScope, setSelectedScope] = useState<string | null>(null)
+  const [activeMainTab, setActiveMainTab] = useState<'calls' | 'c2c-settings'>('calls')
+  const [permDraft, setPermDraft] = useState<Record<string, boolean> | null>(null)
+  const [permMessage, setPermMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   // Live: reload when any call starts or its record (status, recording) arrives.
   const queryClient = useQueryClient()
@@ -113,6 +121,36 @@ export function AdminAirtelServicePage() {
 
   const isAllCalls = selectedScope === ALL_CALLS
   const selectedDepartmentInfo = selectedScope && !isAllCalls ? getDepartmentInfo(selectedScope) : null
+
+  const permissionsQuery = useQuery({
+    queryKey: ['airtel-c2c-permissions'],
+    queryFn: getClickToCallPermissions,
+    staleTime: 30_000,
+  })
+
+  const savePermissionsMutation = useMutation({
+    mutationFn: updateClickToCallPermissions,
+    onSuccess: (res) => {
+      queryClient.setQueryData(['airtel-c2c-permissions'], res)
+      setPermDraft(null)
+      setPermMessage({ type: 'success', text: 'Click-to-Call department permissions saved.' })
+    },
+    onError: (err: unknown) => {
+      setPermMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update Click-to-Call permissions.',
+      })
+    },
+  })
+
+  const resolvedPermissions: Record<string, boolean> = (() => {
+    const server = permissionsQuery.data?.permissions ?? {}
+    const out: Record<string, boolean> = {}
+    for (const d of ALL_DEPARTMENTS) {
+      out[d.type] = permDraft?.[d.type] ?? server[d.type] ?? true
+    }
+    return out
+  })()
 
   useEffect(() => {
     setPage((p) => (p === 0 ? p : 0))
@@ -227,69 +265,163 @@ export function AdminAirtelServicePage() {
     resetFilters()
   }
 
-  // ── Step 1: pick a department (or every call) ──────────────────────────────
+  // ── Step 1: pick a department (or every call) / Click-to-Call Setting ─────
   if (!selectedScope) {
     return (
       <div className="dash-page airtel-page">
-        <DashHeader title="Airtel calls" meta="Pick a department" />
-
-        <button
-          type="button"
-          onClick={() => selectScope(ALL_CALLS)}
-          className="airtel-scope__btn airtel-scope__btn--all"
+        <DashHeader
+          title="Airtel Service"
+          meta={activeMainTab === 'c2c-settings' ? 'Click-to-Call Department Permissions' : 'Pick a department'}
         >
-          <span className="airtel-scope__icon airtel-scope__icon--all" aria-hidden="true">
-            <PhoneCall size={18} />
-          </span>
-          <span className="airtel-scope__text">
-            All calls
-            <span className="airtel-scope__sub">Every department</span>
-          </span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
-
-        <DashCard title="Departments">
-          <div className="airtel-scope">
-            {DEPARTMENT_BOXES.map(({ type, label, description, icon: DeptIcon, tone }) => (
-              <button key={type} type="button" onClick={() => selectScope(type)} className="airtel-scope__btn">
-                <span className={`airtel-scope__icon airtel-scope__icon--${tone}`} aria-hidden="true">
-                  <DeptIcon size={17} />
-                </span>
-                <span className="airtel-scope__text">
-                  {label}
-                  <span className="airtel-scope__sub">{description}</span>
-                </span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </DashCard>
-
-        <DashCard>
-          <div className="airtel-scope__other">
-            <label htmlFor="airtel-other-dept" className="airtel-scope__other-label">
-              <Building2 size={16} aria-hidden="true" />
-              Other departments
-            </label>
-            <select
-              id="airtel-other-dept"
-              className="airtel-filters__select"
-              onChange={(e) => {
-                if (e.target.value) selectScope(e.target.value)
-              }}
-              defaultValue=""
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveMainTab('calls')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                activeMainTab === 'calls'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
             >
-              <option value="" disabled>
-                Select a department…
-              </option>
-              {OTHER_DEPARTMENT_TYPES.map((d) => (
-                <option key={d.type} value={d.type}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
+              <PhoneCall size={14} aria-hidden="true" />
+              Airtel Calls
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveMainTab('c2c-settings')
+                setPermMessage(null)
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                activeMainTab === 'c2c-settings'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Sliders size={14} aria-hidden="true" />
+              Click to Call Setting
+            </button>
           </div>
-        </DashCard>
+        </DashHeader>
+
+        {activeMainTab === 'c2c-settings' ? (
+          <DashCard title="Department Click-to-Call Permissions">
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">
+                Enable or disable Click-to-Call for each department. When turned OFF, users in that department cannot initiate Click-to-Call calls.
+              </p>
+
+              {permMessage && (
+                <div
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    permMessage.type === 'success'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-rose-200 bg-rose-50 text-rose-800'
+                  }`}
+                >
+                  {permMessage.text}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {ALL_DEPARTMENTS.map((dept) => {
+                  const enabled = resolvedPermissions[dept.type] ?? true
+                  return (
+                    <div
+                      key={dept.type}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-800 truncate">{dept.label}</div>
+                        <div className="text-[11px] text-slate-500 truncate">{dept.type}</div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        aria-label={`Toggle Click-to-Call for ${dept.label}`}
+                        onClick={() => {
+                          setPermMessage(null)
+                          setPermDraft({ ...resolvedPermissions, [dept.type]: !enabled })
+                        }}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                          enabled ? 'bg-indigo-600' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                            enabled ? 'translate-x-6' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  disabled={savePermissionsMutation.isPending || permissionsQuery.isLoading}
+                  onClick={() => savePermissionsMutation.mutate(resolvedPermissions)}
+                >
+                  {savePermissionsMutation.isPending ? 'Saving...' : 'Save Permissions'}
+                </Button>
+              </div>
+            </div>
+          </DashCard>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => selectScope(ALL_CALLS)}
+              className="airtel-scope__btn airtel-scope__btn--all"
+            >
+              <PhoneCall size={18} aria-hidden="true" />
+              <span>
+                All calls
+                <span className="airtel-scope__sub">Every department</span>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+
+            <DashCard title="Departments">
+              <div className="airtel-scope">
+                {DEPARTMENT_BOXES.map(({ type, label }) => (
+                  <button key={type} type="button" onClick={() => selectScope(type)} className="airtel-scope__btn">
+                    <span>{label}</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </DashCard>
+
+            <DashCard>
+              <div className="airtel-scope__other">
+                <label htmlFor="airtel-other-dept">Other departments</label>
+                <select
+                  id="airtel-other-dept"
+                  className="airtel-filters__select"
+                  onChange={(e) => {
+                    if (e.target.value) selectScope(e.target.value)
+                  }}
+                  defaultValue=""
+                >
+                  <option value="" disabled>
+                    Select a department…
+                  </option>
+                  {OTHER_DEPARTMENT_TYPES.map((d) => (
+                    <option key={d.type} value={d.type}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </DashCard>
+          </>
+        )}
       </div>
     )
   }
