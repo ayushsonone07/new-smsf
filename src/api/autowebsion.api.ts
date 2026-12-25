@@ -67,6 +67,7 @@ export interface FetchAutowebsionParams {
   endDate?: string
   completedStartDate?: string
   completedEndDate?: string
+  isFollowUp?: number
 }
 
 /**
@@ -102,6 +103,7 @@ export async function fetchLightAutowebisionCustomers(
   if (endDate) search.set('endDate', endDate)
   if (completedStartDate) search.set('completedStartDate', completedStartDate)
   if (completedEndDate) search.set('completedEndDate', completedEndDate)
+  if (params.isFollowUp === 1 || params.isFollowUp === 2) search.set('isFollowUp', String(params.isFollowUp))
 
   return authedApiRequest<AutowebsionPageResponse>(
     `/api/autowebision/customers/light?${search.toString()}`,
