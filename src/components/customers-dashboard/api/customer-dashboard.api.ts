@@ -19,6 +19,14 @@ interface AssignedUser {
   phoneNumber?: string | null
 }
 
+interface ApiAutomationDetails {
+  apiLink?: string | null
+  email?: string | null
+  password?: string | null
+  detailsSubmitted?: boolean | null
+  status?: string | null
+}
+
 interface ApiService {
   serviceType?: string
   status?: string
@@ -26,6 +34,7 @@ interface ApiService {
   department?: string
   isServiceActive?: boolean
   assignedTo?: AssignedUser[]
+  automationDetails?: ApiAutomationDetails | null
 }
 
 interface ApiCustomer {
@@ -41,6 +50,10 @@ interface ApiCustomer {
   amountPaid?: string | number | null
   amountPending?: string | number | null
   generatedBillInfo?: string | Record<string, unknown> | null
+  websiteLink?: string | null
+  domain?: string | null
+  gmbProfileLink?: string | null
+  googleReviewLink?: string | null
 }
 
 interface ApiNotification {
@@ -159,11 +172,45 @@ function toNotificationTimestamp(timestamp?: string | number[]): string | undefi
   })
 }
 
-function mapService(service: ApiService, index: number): CustomerServiceItem {
+function mapService(
+  service: ApiService,
+  index: number,
+  customer?: ApiCustomer,
+): CustomerServiceItem {
   const status = toDisplayStatus(service.status)
   const categoryName = service.serviceType || service.department || 'Service'
   const department = `${service.department || ''} ${categoryName}`.toUpperCase()
   const dotColor = department.includes('GOOGLE') ? 'green' : 'blue'
+  const auto = service.automationDetails
+  const websiteUrl = (customer?.websiteLink || customer?.domain || '').trim() || undefined
+  const gmbLink = customer?.gmbProfileLink?.trim() || undefined
+  const qrLink = customer?.googleReviewLink?.trim() || undefined
+  const billUrl = customer ? getBillUrl(customer.generatedBillInfo) : undefined
+  const billDetails = customer && billUrl ? getBillDetails(customer.generatedBillInfo) : undefined
+  const isWebsite = department.includes('WEBSITE')
+  const isGoogle = department.includes('GOOGLE')
+  const isBilling = department.includes('BILLING') || department.includes('INVOICE')
+  const credentials =
+    auto && (auto.apiLink || auto.email || auto.password)
+      ? {
+          url: auto.apiLink?.trim() || undefined,
+          loginId: auto.email?.trim() || undefined,
+          password: auto.password?.trim() || undefined,
+        }
+      : isWebsite && websiteUrl
+        ? { url: websiteUrl }
+        : isGoogle && (gmbLink || qrLink)
+          ? { gmbLink, qrLink }
+          : isBilling && billUrl
+            ? {
+                invoice: {
+                  url: billUrl,
+                  invoiceNo: billDetails?.invoiceNo,
+                  date: billDetails?.date,
+                  status: billDetails?.status,
+                },
+              }
+            : undefined
 
   return {
     id: `${service.department || categoryName}-${index}`,
@@ -171,6 +218,7 @@ function mapService(service: ApiService, index: number): CustomerServiceItem {
     dotColor,
     status,
     tasks: [],
+    credentials,
   }
 }
 
@@ -275,7 +323,7 @@ export async function fetchCustomerDashboardData(): Promise<CustomerDashboardDat
       },
     },
     meeting: undefined,
-    services: services.map(mapService),
+    services: services.map((service, index) => mapService(service, index, customer)),
     updates: notifications.map(mapNotification),
     tickets: [],
   }

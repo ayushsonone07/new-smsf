@@ -8,6 +8,20 @@ export interface ServiceTask {
   status: ServiceTaskStatus
 }
 
+export interface ServiceCredentials {
+  loginId?: string
+  password?: string
+  url?: string
+  gmbLink?: string
+  qrLink?: string
+  invoice?: {
+    url?: string
+    invoiceNo?: string
+    date?: string
+    status?: string
+  }
+}
+
 export interface CustomerServiceItem {
   id: string
   categoryName: string
@@ -16,6 +30,7 @@ export interface CustomerServiceItem {
   completedCount?: number
   totalCount?: number
   tasks: ServiceTask[]
+  credentials?: ServiceCredentials
 }
 
 export interface ExecutiveInfo {
