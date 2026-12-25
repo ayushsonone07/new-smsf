@@ -12,9 +12,9 @@ import {
   Megaphone,
   Palette,
   PhoneCall,
+  Sliders,
   type LucideIcon,
 } from 'lucide-react'
-import { ArrowLeft, ChevronRight, PhoneCall, Sliders } from 'lucide-react'
 import {
   getAirtelCalls,
   getAirtelAnalytics,
