@@ -35,7 +35,6 @@ export function DashboardChartCard({
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className={cn("mbg-card relative overflow-hidden bg-gradient-to-br from-card via-card to-surface-muted/20 p-4 sm:p-5 shadow-md hover:shadow-lg transition-shadow", className)}
     >
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-primary via-primary/50 to-transparent opacity-80" />
       <div className="mb-4 flex items-center justify-between border-b border-border/80 pb-3">
         <h3 className="text-sm font-bold tracking-tight text-card-foreground flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-primary shadow-sm" />
