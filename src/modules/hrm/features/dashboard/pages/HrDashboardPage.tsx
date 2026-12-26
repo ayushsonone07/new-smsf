@@ -1387,7 +1387,7 @@ return (
             />
           }
           refreshing={charts.isFetching && !charts.isLoading}
-          className="xl:col-span-5"
+          className="xl:col-span-7"
           loading={charts.isLoading}
           emptyMessage="No candidate intake has been recorded for this period."
         >
@@ -1401,6 +1401,27 @@ return (
         </DashboardChartCard>
 
         <DashboardChartCard
+          title="Profile completion"
+          actions={
+            <RefreshButton
+              onRefresh={() => kpis.refetch()}
+              isRefreshing={kpis.isFetching}
+              label="profile completion"
+            />
+          }
+          refreshing={kpis.isFetching && !kpis.isLoading}
+          className="xl:col-span-5"
+          loading={kpis.isLoading}
+          emptyMessage="Add candidates to see profile quality."
+        >
+          <PipelineRing value={data?.withRemarksPct ?? 0} total={data?.totalCandidates ?? 0} />
+        </DashboardChartCard>
+      </section>
+      </StaggerItem>
+
+      <StaggerItem variant="card">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <DashboardChartCard
           title="Candidate sources"
           actions={
             <RefreshButton
@@ -1410,8 +1431,9 @@ return (
             />
           }
           refreshing={charts.isFetching && !charts.isLoading}
-          className="xl:col-span-4"
+          className="xl:col-span-12"
           loading={charts.isLoading}
+          isEmpty={(chartData?.sourceBreakdown ?? []).length === 0}
           emptyMessage="No source data has been recorded yet."
         >
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -1423,7 +1445,7 @@ return (
               View all →
             </Link>
           </div>
-          <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {(chartData?.sourceBreakdown ?? []).map((src, idx) => {
               const barColors = [
                 "bg-blue-500",
@@ -1438,21 +1460,21 @@ return (
                 <Link
                   key={src.source}
                   to="/hrm/candidates"
-                  className="block rounded-xl border border-border/60 bg-surface/60 px-3 py-2 transition hover:border-primary/40 hover:bg-surface"
+                  className="block rounded-xl border border-border/70 bg-surface/60 p-3 transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-surface hover:shadow-sm"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-foreground">{prettySource(src.source)}</span>
-                    <span className="font-bold text-foreground">
-                      {src.count}{" "}
-                      <span className="font-medium text-muted-foreground">({pct}%)</span>
-                    </span>
+                  <p className="truncate text-xs font-semibold text-muted-foreground">
+                    {prettySource(src.source)}
+                  </p>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                    <span className="text-xl font-bold text-foreground">{src.count}</span>
+                    <span className="text-[11px] font-semibold text-muted-foreground">{pct}%</span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
                         barColors[idx % barColors.length]
                       }`}
-                      style={{ width: `${Math.max(pct, src.count > 0 ? 8 : 0)}%` }}
+                      style={{ width: `${Math.max(pct, src.count > 0 ? 10 : 0)}%` }}
                     />
                   </div>
                 </Link>
@@ -1462,23 +1484,6 @@ return (
           <div className="hidden">
             <CandidateSourcesChart data={chartData?.sourceBreakdown ?? []} />
           </div>
-        </DashboardChartCard>
-
-        <DashboardChartCard
-          title="Profile completion"
-          actions={
-            <RefreshButton
-              onRefresh={() => kpis.refetch()}
-              isRefreshing={kpis.isFetching}
-              label="profile completion"
-            />
-          }
-          refreshing={kpis.isFetching && !kpis.isLoading}
-          className="xl:col-span-3"
-          loading={kpis.isLoading}
-          emptyMessage="Add candidates to see profile quality."
-        >
-          <PipelineRing value={data?.withRemarksPct ?? 0} total={data?.totalCandidates ?? 0} />
         </DashboardChartCard>
       </section>
       </StaggerItem>
@@ -1831,8 +1836,8 @@ function MetricSparkline({ values }: { values: number[] }) {
 function PipelineRing({ value, total }: { value: number; total: number }) {
   const data = [{ value, fill: "hsl(var(--primary))" }];
   return (
-    <div className="flex min-h-[280px] flex-col items-center justify-center sm:flex-row sm:gap-6">
-      <div className="relative h-48 w-48 shrink-0">
+    <div className="flex min-h-[260px] flex-wrap items-center justify-center gap-5 px-2">
+      <div className="relative h-44 w-44 shrink-0">
         <ResponsiveContainer>
           <RadialBarChart
               data={data}
@@ -1851,13 +1856,13 @@ function PipelineRing({ value, total }: { value: number; total: number }) {
           </div>
         </div>
       </div>
-      <div className="mt-4 space-y-3 sm:mt-0">
-        <p className="max-w-[180px] text-sm leading-6 text-muted-foreground">
+      <div className="min-w-0 max-w-[200px] space-y-3 text-center sm:text-left">
+        <p className="text-sm leading-6 text-muted-foreground">
           {value.toFixed(1)}% of {total.toLocaleString()} candidate profiles include recruiter
           remarks.
         </p>
-        <div className="inline-flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-sm font-semibold text-success">
-          <CheckCircle2 className="h-4 w-4" /> Profile quality indicator
+        <div className="inline-flex items-center gap-1.5 rounded-lg bg-success-soft px-3 py-1.5 text-xs font-semibold text-success">
+          <CheckCircle2 className="h-4 w-4 shrink-0" /> Profile quality indicator
         </div>
       </div>
     </div>
