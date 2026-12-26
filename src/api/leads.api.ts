@@ -1,5 +1,6 @@
 import { getSession } from '../app/auth/session'
 import { apiRequest, authedApiRequest } from './client'
+import { isoDateTime } from '../utils/displayDate'
 import type { GatewayId } from './payment-gateways.api'
 import {
   isSalesFamilyDepartment,
@@ -202,7 +203,7 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
   const currentPage = Number(res?.pageNumber ?? res?.currentPage ?? params.page ?? 0)
 
   return {
-    leads: Array.isArray(rawList) ? rawList : [],
+    leads: Array.isArray(rawList) ? rawList.map((lead) => ({ ...lead, latestFollowUpCall: isoDateTime(lead.latestFollowUpCall) })) : [],
     totalElements,
     totalPages,
     currentPage,
