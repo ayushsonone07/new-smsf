@@ -27,11 +27,18 @@ export interface EmployeeFilters {
   force?: boolean;
 }
 
+export interface EmployeeLocationCounts {
+  noida: number;
+  jabalpur: number;
+  other: number;
+}
+
 interface EmployeeState {
   items: EmployeeListItem[];
   selectedEmployee: EmployeeListItem | null;
   managerOptions: EmployeeListItem[];
   pagination: PaginationMeta;
+  locationCounts: EmployeeLocationCounts;
   filters: EmployeeFilters;
   activeFilterKey: string | null;
   isLoading: boolean;
@@ -73,11 +80,18 @@ const initialFilters: EmployeeFilters = {
   sort: "createdAt,desc",
 };
 
+const initialLocationCounts: EmployeeLocationCounts = {
+  noida: 0,
+  jabalpur: 0,
+  other: 0,
+};
+
 const initialState: EmployeeState = {
   items: [],
   selectedEmployee: null,
   managerOptions: [],
   pagination: initialPagination,
+  locationCounts: initialLocationCounts,
   filters: initialFilters,
   activeFilterKey: null,
   isLoading: false,
@@ -103,7 +117,7 @@ interface LegacyEnvelope<T> {
 }
 
 export const fetchEmployees = createAsyncThunk<
-  { items: EmployeeListItem[]; meta: PaginationMeta },
+  { items: EmployeeListItem[]; meta: PaginationMeta; locationCounts: EmployeeLocationCounts },
   EmployeeFilters | undefined,
   { rejectValue: ApiErrorPayload; state: EmployeeStateShape }
 >(
@@ -118,17 +132,28 @@ export const fetchEmployees = createAsyncThunk<
       params.page = f.page ?? 0;
       params.size = f.size ?? 12;
       if (f.sort) params.sort = f.sort;
-      const response = await apiClient.get<HrEnvelope<{ items: EmployeeListItem[] }>>(
-        HR_ENDPOINTS.employees,
-        { params },
-      );
+      const response = await apiClient.get<
+        HrEnvelope<{
+          items: EmployeeListItem[];
+          locationCounts?: Partial<EmployeeLocationCounts>;
+        }>
+      >(HR_ENDPOINTS.employees, { params });
       const envelope = response.data;
       if (!envelope.success || !envelope.data || !envelope.meta) {
         return rejectWithValue({
           message: envelope.error?.message ?? "Failed to load employees",
         });
       }
-      return { items: envelope.data.items, meta: envelope.meta };
+      const lc = envelope.data.locationCounts;
+      return {
+        items: envelope.data.items,
+        meta: envelope.meta,
+        locationCounts: {
+          noida: lc?.noida ?? 0,
+          jabalpur: lc?.jabalpur ?? 0,
+          other: lc?.other ?? 0,
+        },
+      };
     } catch (error) {
       return rejectWithValue(normalizeApiError(error, "Unable to load employees"));
     }
@@ -248,6 +273,7 @@ const employeeSlice = createSlice({
         state.activeFilterKey = null;
         state.items = action.payload.items;
         state.pagination = action.payload.meta;
+        state.locationCounts = action.payload.locationCounts;
         state.error = null;
       })
       .addCase(fetchEmployees.rejected, (state, action) => {
@@ -349,3 +375,5 @@ export const selectManagerOptions = (state: RootStateWithEmployees): EmployeeLis
   state.employees.managerOptions;
 export const selectManagerOptionsLoading = (state: RootStateWithEmployees): boolean =>
   state.employees.isManagerOptionsLoading;
+export const selectEmployeesLocationCounts = (state: RootStateWithEmployees): EmployeeLocationCounts =>
+  state.employees.locationCounts;

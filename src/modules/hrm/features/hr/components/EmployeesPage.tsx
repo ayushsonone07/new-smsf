@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Cake,
   Eye,
+  MapPin,
   Plus,
   RefreshCw,
   Search,
@@ -41,6 +42,7 @@ import {
   selectEmployees,
   selectEmployeesError,
   selectEmployeesLoading,
+  selectEmployeesLocationCounts,
   selectEmployeesPagination,
 } from "@hrm/slices/employeeSlice";
 import { getApiErrorMessage } from "@hrm/utils/apiError";
@@ -100,6 +102,7 @@ export function EmployeesPage() {
 
   const items = useAppSelector(selectEmployees);
   const meta = useAppSelector(selectEmployeesPagination);
+  const locationCounts = useAppSelector(selectEmployeesLocationCounts);
   const isLoading = useAppSelector(selectEmployeesLoading);
   const error = useAppSelector(selectEmployeesError);
   const total = meta.totalElements ?? 0;
@@ -197,6 +200,23 @@ export function EmployeesPage() {
               value={String(total)}
               icon={<Briefcase size={18} />}
               tone="blue"
+              footer={
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                    <MapPin size={11} />
+                    Noida: {locationCounts.noida}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    <MapPin size={11} />
+                    Jabalpur: {locationCounts.jabalpur}
+                  </span>
+                  {locationCounts.other > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-500/10 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      Other: {locationCounts.other}
+                    </span>
+                  )}
+                </div>
+              }
             />
             <StatTile
               label="Active on page"
@@ -392,11 +412,13 @@ function StatTile({
   value,
   icon,
   tone,
+  footer,
 }: {
   label: string;
   value: string;
   icon?: React.ReactNode;
   tone: StatTone;
+  footer?: React.ReactNode;
 }) {
   const t = STAT_TONES[tone];
   return (
@@ -415,6 +437,7 @@ function StatTile({
       <p className="mt-3 text-3xl font-extrabold tracking-tight text-foreground">
         <AnimatedNumber value={value} />
       </p>
+      {footer}
     </Card>
   );
 }

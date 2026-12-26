@@ -48,6 +48,7 @@ export {
   selectEmployees,
   selectSelectedEmployee,
   selectEmployeesPagination,
+  selectEmployeesLocationCounts,
   selectEmployeesLoading,
   selectEmployeeDetailLoading,
   selectEmployeeMutating,
