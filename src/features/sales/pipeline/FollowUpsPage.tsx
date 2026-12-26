@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, CalendarClock, Hourglass } from 'lucide-react'
+import { fetchLateLeads, type LateLead } from '../../../api/lead-time.api'
 import { fetchMyLeads, type MyLead } from '../../../api/my-leads.api'
 import { fetchPipelineLeads, type FollowUpDone, type FollowUpPerson, type PipelineLead } from '../../../api/sales-reports.api'
 import { fmt } from '../../../components/dash/format'
@@ -10,19 +11,21 @@ import { withStatusNames } from '../components/StatusNames'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
 import { formatDue, leadTitle } from '../utils/myLeads'
 import { FollowUpMeter } from './FollowUps'
+import { LateLeadTable } from './LateLeadTable'
 import { Card, Choice, KpiTile, Page, Pager, SearchBox, StatusBadge, Table, Tabs, Waiting, type Col } from './parts'
 import { followUpTotals, useFollowUps } from './useFollowUps'
 
-type Tab = 'DUE_TODAY' | 'FROM_BEFORE' | 'LATER' | 'DONE'
+type Tab = 'DUE_TODAY' | 'FROM_BEFORE' | 'LATER' | 'DONE' | 'NOT_IN_TIME'
 
 const EMPTY: Record<Tab, string> = {
   DUE_TODAY: 'No follow-up is left for today',
   FROM_BEFORE: 'Nothing is late from the days before',
   LATER: 'No follow-up is planned for a later day',
   DONE: 'No follow-up has a result yet today',
+  NOT_IN_TIME: 'Every lead is worked on in time',
 }
 
-const toMyLead = (lead: PipelineLead): MyLead => ({
+const toMyLead = (lead: PipelineLead | (LateLead & { late: boolean })): MyLead => ({
   leadId: lead.leadId, ownerName: lead.name, businessName: lead.business, contact: lead.contact, city: lead.city,
   category: lead.category, leadType: lead.type, leadGroup: lead.group, funnelType: lead.funnel, status: lead.status,
   followUpAt: lead.followUpAt, statusSince: '', createdAt: '', late: lead.late, stuck: false,
@@ -35,7 +38,8 @@ const lead = (row: { name?: string | null; business?: string | null; contact?: s
 /** Whom to follow up today, and what is done: the own ones, and for a manager those of each person. */
 export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
   const client = useQueryClient()
-  const [tab, setTab] = useState<Tab>('DUE_TODAY')
+  // The bell opens the page with ?show=late.
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('show') === 'late' ? 'NOT_IN_TIME' : 'DUE_TODAY'))
   const [agent, setAgent] = useState('')
   const [typed, setTyped] = useState('')
   const [search, setSearch] = useState('')
@@ -52,26 +56,32 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
   const { data: mine } = useQuery({
     queryKey: ['my-leads', 'list', 'TODAY', '', 0], queryFn: () => fetchMyLeads({ view: 'TODAY', search: '', page: 0 }), enabled: own,
   })
-  const list = { view: tab === 'DONE' ? 'DUE_TODAY' as const : tab, search, agent, page, size: 25 }
+  const inTime = useQuery({ queryKey: ['lead-time', 'late'], queryFn: fetchLateLeads, retry: false, refetchInterval: 60_000 })
+  const list = { view: tab === 'DONE' || tab === 'NOT_IN_TIME' ? 'DUE_TODAY' as const : tab, search, agent, page, size: 25 }
   const leads = useQuery({
     queryKey: ['sales-reports', 'leads', list],
     queryFn: () => fetchPipelineLeads(list),
-    enabled: tab !== 'DONE',
+    enabled: tab !== 'DONE' && tab !== 'NOT_IN_TIME',
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   })
   const again = () => {
     void client.invalidateQueries({ queryKey: ['sales-reports'] })
     void client.invalidateQueries({ queryKey: ['my-leads'] })
+    void client.invalidateQueries({ queryKey: ['lead-time', 'late'] })
   }
 
   const people = useMemo(() => today.data?.people ?? [], [today.data])
   const totals = followUpTotals(agent ? people.filter((row) => row.email === agent) : people)
-  const done = useMemo(() => {
-    const words = search.toLowerCase()
-    return (today.data?.done ?? []).filter((row) => (!agent || row.agentEmail === agent)
-      && (!words || [row.name, row.business, row.contact].some((text) => text?.toLowerCase().includes(words))))
-  }, [today.data, agent, search])
+  const matches = (row: FollowUpDone | LateLead) => (!agent || row.agentEmail.toLowerCase() === agent.toLowerCase())
+    && (!search || [row.name, row.business, row.contact].some((text) => text?.toLowerCase().includes(search.toLowerCase())))
+  const done = (today.data?.done ?? []).filter(matches)
+  const notInTime = (inTime.data?.rows ?? []).filter(matches)
+  const known = new Set(people.map((row) => row.email.toLowerCase()))
+  const choices = new Map([
+    ...people.map((row) => [row.email, row.name] as const),
+    ...(inTime.data?.rows ?? []).filter((row) => !known.has(row.agentEmail.toLowerCase())).map((row) => [row.agentEmail, row.agent] as const),
+  ])
 
   const show = (next: Tab) => { setTab(next); setPage(0) }
   const choose = (email: string) => { setAgent(email); setPage(0) }
@@ -128,14 +138,24 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
       )}
       <div style={{ height: own ? 0 : 12 }} />
       <Tabs<Tab> label="Follow-ups" value={tab} onChange={show}
-        tabs={[{ value: 'DUE_TODAY', label: 'Today' }, { value: 'FROM_BEFORE', label: 'Late from before' }, { value: 'DONE', label: 'Done today' }, { value: 'LATER', label: 'Later' }]} />
+        tabs={[
+          { value: 'DUE_TODAY', label: 'Today' }, { value: 'FROM_BEFORE', label: 'Late from before' }, { value: 'DONE', label: 'Done today' }, { value: 'LATER', label: 'Later' },
+          ...(inTime.data?.on || tab === 'NOT_IN_TIME' ? [{ value: 'NOT_IN_TIME' as const, label: `Not done in time${inTime.data?.total ? ` (${fmt(inTime.data.total)})` : ''}` }] : []),
+        ]} />
       <Card>
         <div className="sp-tools">
           <SearchBox label="Search lead" value={typed} onChange={setTyped} />
-          {!own && <Choice label="Person" all="All people" value={agent} onChange={choose} options={people.map((row) => ({ value: row.email, label: row.name }))} />}
+          {!own && <Choice label="Person" all="All people" value={agent} onChange={choose} options={[...choices].map(([value, label]) => ({ value, label }))} />}
         </div>
         {tab === 'DONE'
           ? <Table key="done" rows={done} cols={doneCols} rowKey={(row) => row.leadId} empty={EMPTY.DONE} />
+          : tab === 'NOT_IN_TIME' ? (inTime.data ? (
+            <>
+              <LateLeadTable rows={notInTime} own={own} myPhone={mine?.myPhone} onOpen={(row) => setOpen(toMyLead({ ...row, late: true }))}
+                empty={!inTime.data.on ? 'The admin has not turned the time limits on' : search || agent ? 'No lead matches' : EMPTY.NOT_IN_TIME} />
+              {inTime.data.total > inTime.data.rows.length && <p className="sp-pager">The {fmt(inTime.data.rows.length)} longest waiting of {fmt(inTime.data.total)} are shown.</p>}
+            </>
+          ) : <Waiting error={inTime.error} onRetry={() => void inTime.refetch()} />)
           : !leads.data ? <Waiting error={leads.error} onRetry={() => void leads.refetch()} /> : (
             <>
               <Table key={tab} rows={leads.data.leads} cols={leadCols} rowKey={(row) => row.leadId} pageSize={100}
