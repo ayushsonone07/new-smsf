@@ -12,6 +12,8 @@ export interface HeadNavItem {
   group?: string
   /** Route path. Omit for items without a page yet. */
   to?: string
+  /** How much is waiting there. */
+  badge?: number
 }
 
 export interface HeadAccount {

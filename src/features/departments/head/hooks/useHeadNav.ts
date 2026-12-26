@@ -21,6 +21,7 @@ import {
 } from '../utils/routeUtils'
 import { SCREEN_REGISTRY } from '../config/screenRegistry'
 import { isFieldSalesDepartment, isSalesFamilyDepartment } from '../../../../utils/departmentFamilies'
+import { useFollowUps } from '../../../sales/pipeline/useFollowUps'
 import { salesMenu, withSalesScreens } from '../../../sales/salesNav'
 import {
   buildFieldTrackingFeature,
@@ -586,6 +587,9 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
     return withSalesScreens(mapped, departmentId, isUser, routePerms.isMasterDisabled)
   }, [baseFeatures, isFieldSales, isSales, isUser, routePerms, departmentId])
 
+  const { data: followUps } = useFollowUps(isSales && features.some((feature) => feature.slug === 'follow-ups'))
+  const followUpsLeft = followUps?.people.reduce((sum, person) => sum + person.left, 0)
+
   const items = useMemo<HeadNavItem[]>(() => {
     if (isGoogle) {
       return features
@@ -628,8 +632,9 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
           ? buildOnboardingRoute(feature.slug, role)
           : buildDepartmentRoute(feature.slug, effectiveDeptType, role),
       }))
-    return isSales ? salesMenu(menu, isUser) : menu
-  }, [isSales, isGoogle, isUser, isAutowebsion, features, basePath, isOnboarding, role, routePerms, effectiveDeptType])
+    if (!isSales) return menu
+    return salesMenu(menu, isUser).map((item) => (item.key === 'follow-ups' ? { ...item, badge: followUpsLeft } : item))
+  }, [isSales, isGoogle, isUser, isAutowebsion, features, basePath, isOnboarding, role, routePerms, effectiveDeptType, followUpsLeft])
 
   const PROFILE_MENU_SCREENS: Record<
     string,

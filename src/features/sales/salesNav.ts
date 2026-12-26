@@ -21,6 +21,7 @@ const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'sales-reports', label: 'Reports', icon: 'book', group: TEAM },
   { slug: 'sales-dashboard', label: 'Sales Dashboard', icon: 'bar', group: TEAM },
   { slug: 'sales-summary', label: 'Sales Summary', icon: 'trend', group: TEAM },
+  { slug: 'follow-ups', label: "Today's follow-ups", icon: 'clock', group: WORK },
   { slug: 'airtel-calls', label: 'Calls', icon: 'phone', group: WORK },
   { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
   { slug: 'customer-payments', label: 'Customer Payments', icon: 'creditCard', group: WORK },
@@ -30,6 +31,7 @@ const HEAD_SCREENS: SalesScreen[] = [
 ]
 
 const AGENT_SCREENS: SalesScreen[] = [
+  { slug: 'follow-ups', label: "Today's follow-ups", icon: 'clock', group: WORK },
   { slug: 'airtel-calls', label: 'My calls', icon: 'phone', group: WORK },
   { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
   { slug: 'customer-payments', label: 'Customer Payments', icon: 'creditCard', group: WORK },
@@ -38,7 +40,7 @@ const AGENT_SCREENS: SalesScreen[] = [
   { slug: 'my-target', label: 'Target', icon: 'trend', group: ACCOUNT },
 ]
 
-export const SALES_SCREENS = ['team-performance', 'ai-audit', 'sales-reports', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
+export const SALES_SCREENS = ['team-performance', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
 
 /** Older pages whose numbers are now on the sales pages. Their address still works. */
 const REPLACED = ['analytics', 'sales-analytics', 'member-performance']

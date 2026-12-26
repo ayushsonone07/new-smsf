@@ -98,6 +98,20 @@
 }
 .sp button.sp-banner { display: inline-flex; padding: 6px 14px; background: var(--sp-amber-s); color: var(--sp-amber); }
 
+.sp button.follow-line {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; padding: 12px 16px; text-align: left;
+  border: 1px solid #fcd34d; border-radius: 12px; background: var(--sp-amber-s); color: var(--sp-amber);
+}
+.sp button.follow-line.is-done { border-color: #bbf7d0; background: var(--sp-green-s); color: var(--sp-green); }
+.follow-line > span { flex: 1; min-width: 0; }
+.follow-line b { display: block; font-size: 16px; font-weight: 650; }
+.follow-line small { font-size: 13px; color: var(--d-ink); }
+.follow-line svg { flex: none; }
+.follow-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 24px; }
+.follow-people b { display: block; margin-bottom: 4px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.follow-meter { display: flex; align-items: center; gap: 10px; font-size: 12px; white-space: nowrap; color: var(--sp-soft); }
+.follow-meter .sp-meter { flex: 1; min-width: 80px; height: 8px; }
+
 .sp-kpis { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .sp .sp-kpi {
   display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 10px; align-content: start; padding: 12px; background: #fff; border: 1px solid var(--d-line); border-radius: 12px;

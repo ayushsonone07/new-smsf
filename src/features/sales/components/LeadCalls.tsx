@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Play } from 'lucide-react'
+import { ChevronDown, Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Sparkles } from 'lucide-react'
 import { getLeadCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import type { MyLead } from '../../../api/my-leads.api'
 import { CallCheck, CallScore, isWaiting } from '../../departments/pages/airtel/CallCheck'
+import { RecordingPlayer } from '../../departments/pages/airtel/RecordingPlayer'
 import { Badge } from '../pipeline/parts'
 import { formatDue, leadCall, leadTitle } from '../utils/myLeads'
 import './Proposal.css'
@@ -55,7 +56,8 @@ const STEP = 10
 /** Every Airtel call with this lead, newest first: incoming and outgoing, with the result, the recording and the check. */
 export function LeadCalls({ leadId, contact }: { leadId: string; contact: string }) {
   const [size, setSize] = useState(STEP)
-  const [open, setOpen] = useState<number | null>(null)
+  // Nothing chosen yet: the newest checked call is open by itself.
+  const [open, setOpen] = useState<number | null>()
   const { data, error } = useQuery({
     queryKey: ['my-leads', 'calls', contact, leadId, size],
     queryFn: () => getLeadCalls(leadId, size),
@@ -67,6 +69,7 @@ export function LeadCalls({ leadId, contact }: { leadId: string; contact: string
   if (error) return <p role="alert" className="text-xs text-rose-600">The calls could not be loaded.</p>
   if (!data) return <p className="text-xs text-slate-500">Loading...</p>
   const calls = data.data
+  const shown = open === undefined ? calls.find((call) => call.analysisStatus === 'DONE')?.id : open
   if (calls.length === 0) return <p className="text-xs text-slate-500">No Airtel calls yet.</p>
   return (
     <>
@@ -77,26 +80,24 @@ export function LeadCalls({ leadId, contact }: { leadId: string; contact: string
           const Way = missed ? PhoneMissed : incoming ? PhoneIncoming : PhoneOutgoing
           const hasReport = Boolean(call.analysisStatus || call.hasRecording)
           return (
-            <li key={call.id}>
+            <li key={call.id} className={incoming ? 'is-in' : 'is-out'}>
               <div className="calls-line">
-                <span className={`calls-way${missed ? ' is-missed' : ''}`}><Way size={15} aria-hidden="true" /> {incoming ? 'Inbound' : 'Outbound'}</span>
+                <span className={`calls-way${missed ? ' is-missed' : ''}`}><Way size={14} aria-hidden="true" /> {incoming ? 'Inbound' : 'Outbound'}</span>
+                <span className="calls-when">{at ? formatDue(at) : 'No time'}{person && <small>{person}</small>}</span>
                 <Badge tone={tone}>{result}</Badge>
                 {talked && <span>{talked}</span>}
                 {call.analysisStatus === 'DONE' || isWaiting(call.analysisStatus) ? <CallScore call={call} />
                   : result === 'Connected' && call.hasRecording && <span className="calls-none">No score yet</span>}
                 <span className="calls-end">
-                  {call.hasRecording && call.recordingUrl && (
-                    <a href={call.recordingUrl} target="_blank" rel="noreferrer" className="lt-link"><Play size={14} /> Recording</a>
-                  )}
                   {hasReport && (
-                    <button type="button" className="lt-link" aria-expanded={open === call.id} onClick={() => setOpen(open === call.id ? null : call.id)}>
-                      {open === call.id ? 'Hide report' : 'Report'}
+                    <button type="button" className="sp-toggle" aria-expanded={shown === call.id} onClick={() => setOpen(shown === call.id ? null : call.id)}>
+                      <Sparkles size={14} aria-hidden="true" /> AI analysis <ChevronDown size={14} aria-hidden="true" />
                     </button>
                   )}
+                  {call.hasRecording ? <RecordingPlayer callId={call.id} leadId={leadId} length={talked} /> : <span className="calls-none">No recording</span>}
                 </span>
-                <small>{[at && formatDue(at), person].filter(Boolean).join(' · ')}</small>
               </div>
-              {open === call.id && <CallCheck callId={call.id} hasRecording={Boolean(call.hasRecording)} leadId={leadId} />}
+              {shown === call.id && <CallCheck callId={call.id} hasRecording={Boolean(call.hasRecording)} leadId={leadId} />}
             </li>
           )
         })}
