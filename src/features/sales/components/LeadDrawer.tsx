@@ -87,7 +87,7 @@ export function LeadDrawer({
         <LeadDetail
           key={lead.leadId} lead={toMyLead(lead)} myPhone={myPhone} showAudit={showAudit} more={more}
           onSaved={onSaved}
-          onSaleWon={actions.onStatus && (() => actions.onStatus!(lead, 'DONE'))}
+          onSaleWon={actions.onStatus && actions.isOwn?.(lead) !== false ? () => actions.onStatus!(lead, 'DONE') : undefined}
           onProposal={() => actions.onProposal(lead)}
           onBuyPlan={() => actions.onBuyPlan(lead)}
         >

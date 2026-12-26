@@ -163,7 +163,7 @@ export function SalesDashboardView() {
       </div>
 
       {section === 'setup' ? (
-        <SalesTeamPanel seesSalary={Boolean(setup?.seesSalary)} cities={setup?.cities ?? []} />
+        <SalesTeamPanel seesSalary={Boolean(setup?.seesSalary)} />
       ) : section === 'alerts' ? (
         <SalesAlertsPanel />
       ) : (

@@ -19,6 +19,7 @@ import {
   X,
   ListChecks,
   Bot,
+  Network,
 } from 'lucide-react'
 import { SmtpSettingsTab } from './tabs/SmtpSettingsTab'
 import { HrmSmtpTab } from './tabs/HrmSmtpTab'
@@ -33,6 +34,7 @@ import { SecurityTab } from './tabs/SecurityTab'
 import { PaymentGatewaysTab } from './tabs/PaymentGatewaysTab'
 import { CrmListsTab } from './tabs/CrmListsTab'
 import { LeadStatusesTab } from './tabs/LeadStatusesTab'
+import { TeamStructureTab } from './tabs/TeamStructureTab'
 import { SalesAuditMemoryPanel } from '../sales/components/SalesAuditMemoryPanel'
 
 type ConfigTabKey =
@@ -50,6 +52,7 @@ type ConfigTabKey =
   | 'call-keys'
   | 'zoho-meeting'
   | 'crm-lists'
+  | 'team-structure'
   | 'lead-statuses'
   | 'ai-memory'
 
@@ -72,6 +75,7 @@ const TAB_OPTIONS: TabOption[] = [
   { key: 'payment-gateways', label: 'Payment gateways', icon: CreditCard },
   { key: 'call-keys', label: 'Call recording', icon: PhoneCall },
   { key: 'zoho-meeting', label: 'Zoho Meeting', icon: Video },
+  { key: 'team-structure', label: 'Team structure', icon: Network },
   { key: 'crm-lists', label: 'CRM settings', icon: ListChecks },
   { key: 'lead-statuses', label: 'Lead statuses', icon: ListChecks },
   { key: 'ai-memory', label: 'AI memory', icon: Bot },
@@ -179,6 +183,7 @@ export function ConfigPage() {
         {activeTab === 'payment-gateways' && <PaymentGatewaysTab onNotify={showNotification} />}
         {activeTab === 'call-keys' && <PaymentGatewaysTab key="calls" group="calls" onNotify={showNotification} />}
         {activeTab === 'zoho-meeting' && <PaymentGatewaysTab key="meetings" group="meetings" onNotify={showNotification} />}
+        {activeTab === 'team-structure' && <TeamStructureTab onNotify={showNotification} />}
         {activeTab === 'crm-lists' && <CrmListsTab onNotify={showNotification} />}
         {activeTab === 'lead-statuses' && <LeadStatusesTab onNotify={showNotification} />}
         {activeTab === 'ai-memory' && <SalesAuditMemoryPanel />}

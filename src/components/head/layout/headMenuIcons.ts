@@ -5,6 +5,7 @@ import {
   Workflow,
   ChartNoAxesColumnIncreasing,
   Clock3,
+  CalendarClock,
   ChartColumnIncreasing,
   CircleHelp,
   PhoneCall,
@@ -40,6 +41,7 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   'service flow': Workflow,
   'member performance': ChartNoAxesColumnIncreasing,
   attendance: Clock3,
+  "today's follow-ups": CalendarClock,
   analytics: ChartColumnIncreasing,
   // Design icons for the remaining menu entries (they showed the "?" fallback before)
   'department users': UsersRound,

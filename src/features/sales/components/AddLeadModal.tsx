@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { statusLabel } from '../utils/myLeads'
 import { UserPlus, X, AlertCircle, Loader2 } from 'lucide-react'
 import {
@@ -6,6 +7,7 @@ import {
   type AssignableUser,
   type FunnelItem,
 } from '../../../api/leads.api'
+import { fetchLeadHolder } from '../../../api/org.api'
 
 interface AddLeadModalProps {
   isOpen: boolean
@@ -109,6 +111,13 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   const [errors, setErrors] = useState<Partial<Record<keyof LeadForm, string>>>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+
+  // Says at once who already has this number.
+  const digits = form.contact.replace(/\D/g, '')
+  const holder = useQuery({
+    queryKey: ['org', 'lead-holder', digits], queryFn: () => fetchLeadHolder(digits),
+    enabled: isOpen && digits.length >= 10, retry: false, staleTime: 0,
+  })
 
   if (!isOpen) return null
 
@@ -276,7 +285,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 <input value={form.city} onChange={set('city')} placeholder="e.g. Indore" className={inputClass} />
               </Field>
 
-              <Field label="Contact" required error={errors.contact}>
+              <Field label="Contact" required error={errors.contact ?? (holder.data || undefined)}>
                 <input
                   type="tel"
                   inputMode="numeric"

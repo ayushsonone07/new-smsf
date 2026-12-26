@@ -1,7 +1,7 @@
 import { authedApiRequest } from './client'
+import type { OrgLevel } from './org.api'
 import type { MyLeadStatus } from './my-leads.api'
 
-export type TeamRole = 'AGENT' | 'MANAGER' | 'CITY_HEAD'
 
 export interface ReportFilter {
   from?: string
@@ -43,7 +43,7 @@ export interface TeamRow {
   email?: string | null
   name: string
   city?: string | null
-  role?: TeamRole | null
+  role?: OrgLevel | null
   reportsTo?: string | null
   active: boolean
   leads: number
@@ -125,13 +125,14 @@ export interface TeamMember {
   /** Head of the whole department. */
   head: boolean
   city?: string | null
-  role: TeamRole
+  role: OrgLevel
   reportsTo?: string | null
   target?: number | null
   salary?: number | null
 }
 
-export type TeamMemberSettings = Pick<TeamMember, 'city' | 'role' | 'reportsTo' | 'target' | 'salary'>
+/** `role`: the code of the level. */
+export type TeamMemberSettings = Pick<TeamMember, 'city' | 'reportsTo' | 'target' | 'salary'> & { role: string }
 
 export type AlertBasis = 'LEAD_AGE' | 'IN_STATUS' | 'CALL_LATE'
 

@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { fetchAssignableUsers, fetchFunnels, fetchPaidLeadPaymentLinks, getLeads, updateLeadDetails, updateLeadStatus, type LeadInfo } from '../../../api/leads.api'
 import { setSession } from '../../../app/auth/session'
 import { fetchLeadHistory, fetchMyLeads } from '../../../api/my-leads.api'
+import { fetchMyTeam } from '../../../api/org.api'
 import { fetchLatestAudits } from '../../../api/sales-audit.api'
 import { saveActiveCachedPaymentLink } from '../utils/paymentLinkCache'
 import { LeadsManagementPage } from './LeadsManagementPage'
@@ -17,6 +18,8 @@ vi.mock('../../../api/leads.api', async (importOriginal) => ({
   updateLeadDetails: vi.fn(),
   updateLeadStatus: vi.fn(),
 }))
+
+vi.mock('../../../api/org.api', () => ({ fetchMyTeam: vi.fn(), fetchLeadHolder: vi.fn() }))
 
 vi.mock('../../../api/my-leads.api', () => ({ fetchMyLeads: vi.fn(), fetchLeadHistory: vi.fn() }))
 
@@ -222,4 +225,20 @@ it('gives a field sales agent their own list, as the server refuses them the tab
 
   await waitFor(() => expect(fetchMyLeads).toHaveBeenCalled())
   expect(getLeads).not.toHaveBeenCalled()
+})
+
+it('lets a team leader give a lead to someone else in the team, but not change its status', async () => {
+  loginAgent('SALES_DEPARTMENT')
+  mockOneLead()
+  vi.mocked(fetchMyTeam).mockResolvedValue({
+    scope: 'TEAM', mayAssign: true, people: [{ email: 'agent@example.test', name: 'Agent' }, { email: 'amit@example.test', name: 'Amit' }],
+  })
+  renderLeads()
+
+  await screen.findByText('Audit Customer')
+  await waitFor(() => expect(screen.queryByLabelText(/^Status of/)).not.toBeInTheDocument())
+  fireEvent.click(screen.getAllByRole('checkbox')[1])
+  fireEvent.click(await screen.findByRole('button', { name: 'Assign (1)' }))
+  const amit = await screen.findByText('amit@example.test')
+  expect(amit).toBeInTheDocument()
 })
