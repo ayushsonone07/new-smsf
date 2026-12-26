@@ -73,7 +73,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
           {tab === 'next' && team?.scope === 'OWN' && isZoho(row.link)
             ? <button type="button" className="sp-btn is-primary" onClick={() => setOpen(row)}>Start</button>
             : tab === 'next' && webLink(row.link) && <a className="sp-btn" href={webLink(row.link)!} target="_blank" rel="noopener noreferrer">Join</a>}
-          <button type="button" className="sp-btn" onClick={() => setOpen(row)}>Transcript and audit</button>
+          <button type="button" className="sp-btn" onClick={() => setOpen(row)}>Recording and audit</button>
         </div>
       ),
     },
