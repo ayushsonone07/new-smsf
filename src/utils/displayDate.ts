@@ -17,6 +17,15 @@ function parseSerializedDateArray(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/** The live server sends some dates as [2026, 12, 26, 17, 22]. This is the same time as "2026-12-26T17:22:00". */
+export function isoDateTime(value: unknown): string | null {
+  if (!Array.isArray(value)) return typeof value === 'string' && value ? value : null
+  if (value.length < 3 || value.some((part) => typeof part !== 'number')) return null
+  const [year, ...rest] = value as number[]
+  const [month, day, hour, minute, second] = rest.map((part) => String(part).padStart(2, '0'))
+  return `${year}-${month}-${day}T${hour ?? '00'}:${minute ?? '00'}:${second ?? '00'}`
+}
+
 /** Formats ISO strings or Jackson's numeric LocalDateTime array representation. */
 export function formatApiDate(value: unknown, includeTime = false): string {
   if (value === null || value === undefined || value === '') return ''
@@ -25,7 +34,8 @@ export function formatApiDate(value: unknown, includeTime = false): string {
   if (value instanceof Date) {
     date = Number.isNaN(value.getTime()) ? null : value
   } else if (Array.isArray(value)) {
-    date = parseSerializedDateArray(JSON.stringify(value))
+    const iso = isoDateTime(value)
+    date = iso ? new Date(iso) : null
   } else if (typeof value === 'string') {
     const serializedDate = parseSerializedDateArray(value)
     if (serializedDate) date = serializedDate

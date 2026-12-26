@@ -266,16 +266,15 @@ function SetupNotice({ isAdmin }: { isAdmin: boolean }) {
       <p className="mt-0.5">
         {data.ai
           ? 'Only transcripts added from a lead get a score. The service that turns phone calls into text is not set on the server.'
-          : 'No call can get a score, because the key of the AI is not set on the server.'}
+          : 'No call can get a score, because the ChatGPT key is not set.'}
         {!isAdmin && ' Please tell your admin.'}
       </p>
       {isAdmin && (
         <p className="mt-1">
-          To set on the server:{' '}
           {[
-            !data.ai && 'AI_API_KEY',
-            !data.phoneCalls && 'sales.call-audit.enabled, sales.call-audit.stt.base-url and sales.call-audit.stt.api-key',
-          ].filter(Boolean).join('; ')}
+            !data.ai && 'Add the ChatGPT key in Settings, Call recording.',
+            !data.phoneCalls && 'To set on the server: sales.call-audit.enabled, sales.call-audit.stt.base-url and sales.call-audit.stt.api-key.',
+          ].filter(Boolean).join(' ')}
         </p>
       )}
     </div>

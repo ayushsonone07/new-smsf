@@ -15,6 +15,7 @@ import {
 } from '../../../api/payment-gateways.api'
 import { callbackAddress, changedValues, keyGroup, returnsToServer, ZOHO_REGIONS, type KeyGroup } from '../paymentGateways'
 import { ZohoMeetingSetup } from './ZohoMeetingSetup'
+import { formatApiDate } from '../../../utils/displayDate'
 
 interface PaymentGatewaysTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -31,6 +32,7 @@ const GROUP = {
 const ABOUT: Partial<Record<GatewaySettings['id'], string>> = {
   BACKBLAZE: 'Keeps the recordings of all calls in your private bucket.',
   GROQ: 'Writes down every connected call, gives it a score and says what to improve. The recordings are sent to Groq for this.',
+  OPENAI: 'Scores the meetings and says what to improve. The transcripts are sent to OpenAI for this. The other AI texts in the CRM use it too.',
   ZOHO_MEETING: 'Sales people make their meetings from the lead. Each meeting is saved with its lead, so meetings never get mixed up.',
 }
 
@@ -345,7 +347,7 @@ export function PaymentGatewaysTab({ onNotify, group = 'payments' }: PaymentGate
                 {changes.map((change, index) => (
                   <tr key={index} className="border-b border-slate-100 last:border-0">
                     <td className="whitespace-nowrap py-2 pr-4">
-                      {new Date(change.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                      {formatApiDate(change.at, true)}
                     </td>
                     <td className="py-2 pr-4">{data.gateways.find((gateway) => gateway.id === change.gateway)?.name}</td>
                     <td className={`whitespace-nowrap py-2 pr-4 ${change.action === 'WRONG_CODE' ? 'font-medium text-rose-700' : ''}`}>
