@@ -1,5 +1,20 @@
 import { authedApiRequest } from './client'
 
+export interface MeetingRecording {
+  id: number
+  startedAt?: string | null
+  seconds: number
+  status: 'WAITING' | 'WORKING' | 'DONE' | 'FAILED'
+  /** Why it waits or was not checked. */
+  message?: string | null
+  /** It can be played here. */
+  saved: boolean
+  /** Only while it is not saved here. */
+  zohoLink?: string | null
+  auditStatus?: string | null
+  score?: number | null
+}
+
 export interface LeadMeeting {
   id: number
   topic: string
@@ -10,6 +25,10 @@ export interface LeadMeeting {
   joinLink: string
   /** Opens the meeting as its host; only the host gets it. */
   startLink?: string | null
+  /** Null while the meeting is not over. */
+  recordings?: MeetingRecording[] | null
+  /** None was found so far, but it can still come. */
+  recordingExpected?: boolean
 }
 
 export interface LeadMeetingsView {
@@ -48,6 +67,11 @@ export const fetchLeadMeetings = (leadId: string) => send<LeadMeetingsView>(lead
 export const createLeadMeeting = (leadId: string, plan: MeetingPlan) => send<LeadMeetingsView>(lead(leadId), 'POST', plan)
 export const moveLeadMeeting = (leadId: string, id: number, plan: MeetingPlan) => send<LeadMeetingsView>(`${lead(leadId)}/${id}`, 'PUT', plan)
 export const cancelLeadMeeting = (leadId: string, id: number) => send<LeadMeetingsView>(`${lead(leadId)}/${id}/cancel`, 'POST', {})
+/** Asks Zoho now, instead of waiting for the next time the server does. */
+export const lookForRecording = (leadId: string, id: number) => send<LeadMeetingsView>(`${lead(leadId)}/${id}/recordings/look`, 'POST', {})
+/** A link that plays the video for three hours. */
+export const fetchRecordingLink = async (leadId: string, id: number, recordingId: number) =>
+  (await send<{ url: string }>(`${lead(leadId)}/${id}/recordings/${recordingId}/link`)).url
 
 const ADMIN = '/api/auth/admin/zoho'
 /** Zoho's own page, where the admin allows TaskCRM. */

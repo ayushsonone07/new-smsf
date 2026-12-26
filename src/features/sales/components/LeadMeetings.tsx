@@ -13,6 +13,7 @@ import {
 import { meetingChat, minutesOf } from '../utils/leadMeetings'
 import { formatDue, toServerTime } from '../utils/myLeads'
 import { Badge } from '../pipeline/parts'
+import { MeetingRecordings } from './MeetingRecordings'
 import './Proposal.css'
 
 const LENGTHS = [15, 30, 45, 60, 90, 120]
@@ -147,6 +148,7 @@ export function LeadMeetings({ leadId, contact, name, closed = false, onPlanned 
               <span>{formatDue(meeting.startsAt)}</span>
               <span className="calls-none">{minutesOf(meeting)} minutes · {meeting.agentEmail}</span>
               <span className="calls-end"><Badge tone="grey">{meeting.status === 'CANCELLED' ? 'Cancelled' : 'Over'}</Badge></span>
+              {meeting.recordings && <MeetingRecordings leadId={leadId} meeting={meeting} ready={data.ready} onLooked={keep} />}
             </li>
           ))}
         </ul>

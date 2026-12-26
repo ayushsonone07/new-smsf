@@ -40,6 +40,11 @@
 .calls .call-check { margin-top: 8px; }
 .calls .call-score { flex-direction: row; align-items: center; gap: 6px; }
 
+/* The recordings of a meeting that is over. */
+.meet-recs { display: grid; flex-basis: 100%; gap: 8px; min-width: 0; }
+.meet-rec { display: grid; gap: 6px; min-width: 0; }
+.meet-rec video { display: block; width: 100%; max-height: 60vh; border-radius: 8px; background: #000; }
+
 /* A new meeting, or another time for one. */
 .meet-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .meet-form label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 500; }
