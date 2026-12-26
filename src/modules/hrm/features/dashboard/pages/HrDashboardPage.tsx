@@ -15,7 +15,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Area,
   AreaChart,
@@ -1267,64 +1267,68 @@ function RecruitmentDashboard({ title, description, filter }: DashboardHeaderPro
 return (
     <div className="space-y-5">
       <StaggerItem variant="card">
-      <DashboardHeaderCard
-        title={title}
-        description={description}
-        filter={filter}
-        refresh={
-          <RefreshButton
-            onRefresh={() => Promise.all([kpis.refetch(), charts.refetch(), reports.refetch()])}
-            isRefreshing={kpis.isFetching || charts.isFetching || reports.isFetching}
-            label="recruitment dashboard"
-          />
-        }
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      {/* Clean Simple Header Card */}
+      <section className="mbg-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">{title}</h1>
+            <p className="text-xs text-muted-foreground">{description}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {filter}
+            <RefreshButton
+              onRefresh={() => Promise.all([kpis.refetch(), charts.refetch(), reports.refetch()])}
+              isRefreshing={kpis.isFetching || charts.isFetching || reports.isFetching}
+              label="recruitment dashboard"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Recruitment intelligence
-            </div>
-            <h2 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
+            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {greeting}, {firstName}
             </h2>
-            <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground sm:text-[13px]">
               {new Date().toLocaleDateString(undefined, {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
                 year: "numeric",
               })}
-              {" · "}Your live candidate activity over the last 30 days.
+              {" · "}Live recruitment &amp; candidate pipeline overview
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <span className="mbg-status-pill rounded-md bg-success-soft px-2 py-1 text-[11px] font-semibold text-success">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-[11px] font-semibold text-success">
+                <Users className="h-3.5 w-3.5" />
                 {(data?.totalCandidates ?? 0).toLocaleString()} candidate
-                {(data?.totalCandidates ?? 0) === 1 ? "" : "s"} in your database
+                {(data?.totalCandidates ?? 0) === 1 ? "" : "s"} in database
               </span>
-              <span className="mbg-status-pill rounded-md bg-primary-soft px-2 py-1 text-[11px] font-semibold text-primary">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[11px] font-semibold text-primary">
+                <Sparkles className="h-3.5 w-3.5" />
                 {data?.topSource
-                  ? `Top source: ${prettySource(data.topSource.source)} · ${Math.round(data.topSource.pct)}%`
+                  ? `Top source: ${prettySource(data.topSource.source)} (${Math.round(data.topSource.pct)}%)`
                   : "Tracking candidate sources"}
               </span>
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
+
+          <div className="flex shrink-0 flex-wrap gap-2.5">
             <Link
               to="/hrm/candidates"
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover"
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground shadow-2xs transition hover:bg-primary-hover"
             >
               <PlusCircle className="h-4 w-4" /> Add candidate
             </Link>
             <Link
               to="/hrm/interviews"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-[13px] font-semibold text-foreground transition-colors duration-150 hover:bg-surface-hover"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface-elevated px-3.5 text-[13px] font-semibold text-foreground transition hover:bg-surface-hover"
             >
               <CalendarDays className="h-4 w-4" /> View interviews
             </Link>
           </div>
         </div>
-      </DashboardHeaderCard>
+      </section>
       </StaggerItem>
 
       <StaggerItem>
@@ -1339,6 +1343,7 @@ return (
           detail="Candidates in your database"
           icon={Users}
           tone="indigo"
+          to="/hrm/candidates"
         />
         <RecruitmentMetric
           label="Added today"
@@ -1346,6 +1351,7 @@ return (
           detail={`New profiles · ${(data?.addedThisWeek ?? 0).toLocaleString()} this week`}
           icon={PlusCircle}
           tone="cyan"
+          to="/hrm/candidates"
         />
         <RecruitmentMetric
           label="Added this month"
@@ -1355,13 +1361,16 @@ return (
           tone="amber"
           trend={monthGrowth}
           sparkline={intakeSparkline}
+          to="/hrm/candidates"
         />
         <RecruitmentMetric
           label="Profile quality"
           value={data?.withRemarksPct === undefined ? undefined : Math.round(data.withRemarksPct)}
+          suffix="%"
           detail="Profiles with recruiter notes"
           icon={Sparkles}
           tone="violet"
+          to="/hrm/candidates"
         />
       </section>
       </StaggerItem>
@@ -1378,19 +1387,81 @@ return (
             />
           }
           refreshing={charts.isFetching && !charts.isLoading}
-          className="xl:col-span-7"
+          className="xl:col-span-5"
           loading={charts.isLoading}
           emptyMessage="No candidate intake has been recorded for this period."
         >
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              Daily profiles added during the selected period
-            </p>
-            <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">Daily profiles added (30d)</p>
+            <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
               Last 30 days
             </span>
           </div>
           <DailyIntakeChart data={chartData?.dailyIntake ?? []} />
+        </DashboardChartCard>
+
+        <DashboardChartCard
+          title="Candidate sources"
+          actions={
+            <RefreshButton
+              onRefresh={() => charts.refetch()}
+              isRefreshing={charts.isFetching}
+              label="candidate sources"
+            />
+          }
+          refreshing={charts.isFetching && !charts.isLoading}
+          className="xl:col-span-4"
+          loading={charts.isLoading}
+          emptyMessage="No source data has been recorded yet."
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">Applications by channel</p>
+            <Link
+              to="/hrm/candidates"
+              className="text-[11px] font-semibold text-primary hover:underline"
+            >
+              View all →
+            </Link>
+          </div>
+          <div className="space-y-2">
+            {(chartData?.sourceBreakdown ?? []).map((src, idx) => {
+              const barColors = [
+                "bg-blue-500",
+                "bg-emerald-500",
+                "bg-violet-500",
+                "bg-amber-500",
+                "bg-rose-500",
+                "bg-cyan-500",
+              ];
+              const pct = Math.round(src.pct ?? 0);
+              return (
+                <Link
+                  key={src.source}
+                  to="/hrm/candidates"
+                  className="block rounded-xl border border-border/60 bg-surface/60 px-3 py-2 transition hover:border-primary/40 hover:bg-surface"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-foreground">{prettySource(src.source)}</span>
+                    <span className="font-bold text-foreground">
+                      {src.count}{" "}
+                      <span className="font-medium text-muted-foreground">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        barColors[idx % barColors.length]
+                      }`}
+                      style={{ width: `${Math.max(pct, src.count > 0 ? 8 : 0)}%` }}
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="hidden">
+            <CandidateSourcesChart data={chartData?.sourceBreakdown ?? []} />
+          </div>
         </DashboardChartCard>
 
         <DashboardChartCard
@@ -1403,40 +1474,11 @@ return (
             />
           }
           refreshing={kpis.isFetching && !kpis.isLoading}
-          className="xl:col-span-5"
+          className="xl:col-span-3"
           loading={kpis.isLoading}
           emptyMessage="Add candidates to see profile quality."
         >
           <PipelineRing value={data?.withRemarksPct ?? 0} total={data?.totalCandidates ?? 0} />
-        </DashboardChartCard>
-      </section>
-      </StaggerItem>
-
-      <StaggerItem variant="card">
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <DashboardChartCard
-          title="Candidate sources"
-          actions={
-            <RefreshButton
-              onRefresh={() => charts.refetch()}
-              isRefreshing={charts.isFetching}
-              label="candidate sources"
-            />
-          }
-          refreshing={charts.isFetching && !charts.isLoading}
-          className="xl:col-span-12"
-          loading={charts.isLoading}
-          emptyMessage="No source data has been recorded yet."
-        >
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              Where your candidate applications originate
-            </p>
-            <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-              By channel
-            </span>
-          </div>
-          <CandidateSourcesChart data={chartData?.sourceBreakdown ?? []} />
         </DashboardChartCard>
       </section>
       </StaggerItem>
@@ -1509,54 +1551,128 @@ function stageBadgeBackground(index: number): string {
   return (backgrounds[index % backgrounds.length] ?? backgrounds[0]) as string;
 }
 
+const ACTIVE_FUNNEL_STAGES = new Set([
+  "NEW",
+  "SHORTLISTED",
+  "CONTACTED",
+  "IN_PROCESS",
+  "INTERVIEW",
+  "OFFERED",
+  "REQUEST_HIRING_APPROVAL",
+]);
+
 function RecruitmentFunnelStageList({ data }: { data: RecruitmentFunnelStage[] }) {
+  const navigate = useNavigate();
+  const [stageGroup, setStageGroup] = useState<"all" | "active" | "outcomes">("all");
+  const [selectedStage, setSelectedStage] = useState<string | null>(null);
+
   if (data.length === 0) {
     return <EmptyChart message="No recruitment funnel data has been recorded yet." />;
   }
 
   const total = data.reduce((sum, item) => sum + item.count, 0);
   const formattedTotal = total.toLocaleString();
+  const activeStages = data.filter((item) => ACTIVE_FUNNEL_STAGES.has(item.stage));
+  const outcomeStages = data.filter((item) => !ACTIVE_FUNNEL_STAGES.has(item.stage));
+  const filteredStages =
+    stageGroup === "active" ? activeStages : stageGroup === "outcomes" ? outcomeStages : data;
+  const activeDetail = selectedStage ? data.find((d) => d.stage === selectedStage) ?? null : null;
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-3xl border border-border/70 bg-gradient-to-br from-background via-surface to-surface-muted/80 p-4 shadow shadow-slate-900/5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">Funnel overview</p>
-            <h4 className="mt-2 text-lg font-semibold text-foreground">Recruitment progress</h4>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <div className="rounded-full border border-border/70 bg-white/80 px-3 py-1 text-foreground shadow">
-              {formattedTotal} candidates
-            </div>
-            <div className="rounded-full border border-border/70 bg-white/80 px-3 py-1 text-foreground shadow">
-              {data.length} stages
-            </div>
-          </div>
+    <div className="space-y-4">
+      {/* Interactive Funnel Control Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-gradient-to-r from-surface via-background to-surface-muted/70 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full border border-border/80 bg-background px-3 py-1 text-xs font-semibold text-foreground shadow-2xs">
+            {formattedTotal} candidates
+          </span>
+          <span className="rounded-full border border-border/80 bg-background px-3 py-1 text-xs font-semibold text-muted-foreground shadow-2xs">
+            {data.length} stages
+          </span>
+        </div>
+
+        {/* Group filter */}
+        <div className="inline-flex items-center gap-1 rounded-xl bg-surface-muted p-1">
+          {[
+            { key: "all", label: `All (${data.length})` },
+            { key: "active", label: `Pipeline (${activeStages.length})` },
+            { key: "outcomes", label: `Outcomes (${outcomeStages.length})` },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setStageGroup(tab.key as "all" | "active" | "outcomes")}
+              className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition ${
+                stageGroup === tab.key
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="space-y-4">
-        {data.map((item, index) => {
+      {/* Selected Stage Quick Inspector */}
+      {activeDetail && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary-soft/50 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-bold text-primary">{stageLabel(activeDetail.stage)}</span>
+            <span className="text-muted-foreground">·</span>
+            <span className="font-semibold text-foreground">
+              {activeDetail.count.toLocaleString()} candidate{activeDetail.count === 1 ? "" : "s"}
+            </span>
+            {activeDetail.rate !== undefined && activeDetail.rate !== null && (
+              <>
+                <span className="text-muted-foreground">·</span>
+                <span className="font-medium text-muted-foreground">{activeDetail.rate}% conversion</span>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/hrm/candidates?status=${encodeURIComponent(activeDetail.stage)}`)}
+              className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1 text-[11.5px] font-semibold text-primary-foreground transition hover:bg-primary-hover"
+            >
+              <span>Open in Candidates</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedStage(null)}
+              className="rounded-lg px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-background hover:text-foreground"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {filteredStages.map((item, index) => {
           const percent = total > 0 ? Math.round((item.count / total) * 100) : 0;
           const stageGradientStyle = stageGradient(index);
           const badgeStyle = { backgroundColor: stageBadgeBackground(index) };
 
           return (
-            <motion.div
+            <motion.button
               key={item.stage}
-              initial={{ opacity: 0, y: 20 }}
+              type="button"
+              onClick={() => setSelectedStage(selectedStage === item.stage ? null : item.stage)}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: index * 0.04 }}
-              className="rounded-3xl border border-border/70 bg-card/80 p-4 shadow shadow-slate-900/5 transition transform hover:-translate-y-0.5 hover:shadow-md"
+              transition={{ duration: 0.25, delay: index * 0.03 }}
+              className="w-full rounded-2xl border border-border/70 bg-card/80 p-3.5 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-foreground" style={badgeStyle}>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.15em] text-foreground" style={badgeStyle}>
                     {stageLabel(item.stage)}
                   </span>
                   {item.rate !== undefined && item.rate !== null ? (
-                    <span className="rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
                       {item.rate}% conversion
                     </span>
                   ) : null}
@@ -1566,13 +1682,13 @@ function RecruitmentFunnelStageList({ data }: { data: RecruitmentFunnelStage[] }
                   <span>{percent}%</span>
                 </div>
               </div>
-              <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100/60">
+              <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-slate-100/60">
                 <div
                   className="h-full rounded-full transition-all duration-500"
                   style={{ width: `${Math.max(percent, 6)}%`, backgroundImage: stageGradientStyle }}
                 />
               </div>
-            </motion.div>
+            </motion.button>
           );
         })}
       </div>
@@ -1583,25 +1699,42 @@ function RecruitmentFunnelStageList({ data }: { data: RecruitmentFunnelStage[] }
 function RecruitmentMetric({
   label,
   value,
+  suffix = "",
   detail,
   icon: Icon,
   tone,
   trend,
   sparkline,
+  to,
 }: {
   label: string;
   value: number | undefined;
+  suffix?: string;
   detail: string;
   icon: typeof Users;
   tone: "indigo" | "cyan" | "violet" | "amber";
   trend?: number;
   sparkline?: number[];
+  to?: string;
 }) {
+  const navigate = useNavigate();
   const tones = {
-    indigo: "bg-primary-soft text-primary",
-    cyan: "bg-info-soft text-info",
-    violet: "bg-primary-soft text-primary",
-    amber: "bg-warning-soft text-warning",
+    indigo: {
+      icon: "bg-indigo-50 text-indigo-600",
+      border: "border-l-4 border-l-indigo-500",
+    },
+    cyan: {
+      icon: "bg-cyan-50 text-cyan-600",
+      border: "border-l-4 border-l-cyan-500",
+    },
+    violet: {
+      icon: "bg-violet-50 text-violet-600",
+      border: "border-l-4 border-l-violet-500",
+    },
+    amber: {
+      icon: "bg-amber-50 text-amber-600",
+      border: "border-l-4 border-l-amber-500",
+    },
   };
   const trendUp = (trend ?? 0) >= 0;
   return (
@@ -1609,23 +1742,34 @@ function RecruitmentMetric({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: 0.05 }}
-      className="mbg-card group flex min-h-[150px] flex-col justify-between gap-3 p-4"
+      onClick={to ? () => navigate(to) : undefined}
+      className={`mbg-card group flex min-h-[144px] flex-col justify-between gap-3 p-4 transition-all duration-150 ${tones[tone].border} ${
+        to ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-md" : ""
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           {label}
         </p>
         <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-transform duration-150 group-hover:scale-110 ${tones[tone]}`}
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform duration-150 group-hover:scale-110 ${tones[tone].icon}`}
         >
           <Icon className="h-4 w-4" />
         </span>
       </div>
 
       <div>
-        <p className="text-3xl font-bold tracking-tight text-card-foreground">
-          <AnimatedNumber value={value ?? "—"} />
-        </p>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-3xl font-bold tracking-tight text-card-foreground">
+            <AnimatedNumber value={value ?? "—"} />
+            {value !== undefined ? suffix : ""}
+          </p>
+          {to && (
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-primary opacity-0 transition group-hover:opacity-100">
+              View <ArrowUpRight className="h-3 w-3" />
+            </span>
+          )}
+        </div>
         <div className="mt-2 flex items-end justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
             {trend !== undefined ? (
@@ -1788,44 +1932,175 @@ function CandidateSourcesChart({ data }: { data: { source: string; count: number
 
 
 function DailyIntakeChart({ data }: { data: { date: string; count: number }[] }) {
+  const [chartMode, setChartMode] = useState<"bars" | "cumulative">("bars");
+  const [windowDays, setWindowDays] = useState<14 | 30>(30);
+
   if (data.length === 0)
     return <EmptyChart message="No candidate intake has been recorded for this period." />;
+
+  const sliced = windowDays === 14 ? data.slice(-14) : data;
+  const totalAdded = sliced.reduce((sum, d) => sum + d.count, 0);
+  const activeDays = sliced.filter((d) => d.count > 0).length;
+  const peak = sliced.reduce((best, d) => (d.count > best.count ? d : best), sliced[0]!);
+
+  let running = 0;
+  const chartData = sliced.map((d) => {
+    running += d.count;
+    return { ...d, cumulative: running };
+  });
+
   return (
-    <ResponsiveContainer width="100%" height={250}>
-      <AreaChart data={data} margin={{ top: 8, right: 6, left: -18, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-        <XAxis
-          dataKey="date"
-          tick={{ fontSize: 11, className: "fill-muted-foreground" }}
-          axisLine={false}
-          tickLine={false}
-          minTickGap={26}
-          tickFormatter={(date: string) =>
-            new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-            })
-          }
-        />
-        <YAxis
-          tick={{ fontSize: 11, className: "fill-muted-foreground" }}
-          axisLine={false}
-          tickLine={false}
-          allowDecimals={false}
-        />
-        <Tooltip
-          cursor={{ className: "fill-surface-muted" }}
-          contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid var(--border)" }}
-          labelFormatter={(date) =>
-            new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-              month: "long",
-              day: "numeric",
-            })
-          }
-        />
-        <Area type="monotone" dataKey="count" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="hsl(var(--primary))" fillOpacity={0.14} />
-      </AreaChart>
-    </ResponsiveContainer>
+    <div className="space-y-3">
+      {/* Mini Summary + Mode Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="rounded-md bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">
+            Total: {totalAdded}
+          </span>
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+            Active days: {activeDays}
+          </span>
+          {peak && peak.count > 0 && (
+            <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+              Peak: {peak.count} (
+              {new Date(`${peak.date}T00:00:00`).toLocaleDateString(undefined, {
+                month: "short",
+                day: "numeric",
+              })}
+              )
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex rounded-lg bg-surface-muted p-0.5 text-[11px] font-semibold">
+            {([14, 30] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setWindowDays(d)}
+                className={`rounded-md px-2 py-0.5 transition ${
+                  windowDays === d ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
+                }`}
+              >
+                {d}D
+              </button>
+            ))}
+          </div>
+          <div className="inline-flex rounded-lg bg-surface-muted p-0.5 text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setChartMode("bars")}
+              className={`rounded-md px-2 py-0.5 transition ${
+                chartMode === "bars" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
+              }`}
+            >
+              Daily
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartMode("cumulative")}
+              className={`rounded-md px-2 py-0.5 transition ${
+                chartMode === "cumulative" ? "bg-background text-foreground shadow-2xs" : "text-muted-foreground"
+              }`}
+            >
+              Trend
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ResponsiveContainer width="100%" height={215}>
+        {chartMode === "bars" ? (
+          <BarChart data={chartData} margin={{ top: 8, right: 6, left: -20, bottom: 0 }}>
+            <defs>
+              <linearGradient id="intakeBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2563eb" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#6366f1" stopOpacity={0.75} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
+            <XAxis
+              dataKey="date"
+              tick={{ fontSize: 10.5, className: "fill-muted-foreground" }}
+              axisLine={false}
+              tickLine={false}
+              minTickGap={22}
+              tickFormatter={(date: string) =>
+                new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })
+              }
+            />
+            <YAxis
+              tick={{ fontSize: 10.5, className: "fill-muted-foreground" }}
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
+            />
+            <Tooltip
+              cursor={{ fill: "rgba(37, 99, 235, 0.06)" }}
+              contentStyle={{ fontSize: 12, borderRadius: 10, border: "1px solid var(--border)" }}
+              formatter={(val) => [`${val ?? 0} candidate${val === 1 ? "" : "s"}`, "Added"]}
+              labelFormatter={(date) =>
+                new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+                  month: "long",
+                  day: "numeric",
+                })
+              }
+            />
+            <Bar dataKey="count" fill="url(#intakeBarGrad)" radius={[6, 6, 0, 0]} maxBarSize={22} />
+          </BarChart>
+        ) : (
+          <AreaChart data={chartData} margin={{ top: 8, right: 6, left: -20, bottom: 0 }}>
+            <defs>
+              <linearGradient id="intakeTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2563eb" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
+            <XAxis
+              dataKey="date"
+              tick={{ fontSize: 10.5, className: "fill-muted-foreground" }}
+              axisLine={false}
+              tickLine={false}
+              minTickGap={22}
+              tickFormatter={(date: string) =>
+                new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                })
+              }
+            />
+            <YAxis
+              tick={{ fontSize: 10.5, className: "fill-muted-foreground" }}
+              axisLine={false}
+              tickLine={false}
+              allowDecimals={false}
+            />
+            <Tooltip
+              contentStyle={{ fontSize: 12, borderRadius: 10, border: "1px solid var(--border)" }}
+              formatter={(val) => [`${val ?? 0} total`, "Cumulative"]}
+              labelFormatter={(date) =>
+                new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+                  month: "long",
+                  day: "numeric",
+                })
+              }
+            />
+            <Area
+              type="monotone"
+              dataKey="cumulative"
+              stroke="#2563eb"
+              strokeWidth={2.5}
+              fill="url(#intakeTrendGrad)"
+            />
+          </AreaChart>
+        )}
+      </ResponsiveContainer>
+    </div>
   );
 }
 
