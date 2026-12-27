@@ -83,7 +83,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
 
   return (
     <Page filters={team && team.scope !== 'OWN' && <Filters people data={team} filter={filter} onChange={setFilter} />} loading={isFetching && Boolean(data)}
-      actions={<><RangePicker value={range} />{!isHead && <button type="button" className="sp-btn is-primary" onClick={() => go('manage-leads')}>Plan a meeting</button>}</>}>
+      actions={<><RangePicker value={range} /><button type="button" className="sp-btn" onClick={() => go('follow-ups')}>Today's follow-ups</button>{!isHead && <button type="button" className="sp-btn is-primary" onClick={() => go('manage-leads')}>Plan a meeting</button>}</>}>
       <div className="sp-kpis" style={{ ['--n' as string]: 6 }}>
         <KpiTile icon={<CalendarDays size={19} />} tone="blue" label="All meetings" value={fmt(data && data.doneTotal + data.comingUpTotal + data.waitingTotal)} note="Done, planned and open" />
         <KpiTile icon={<CalendarCheck size={19} />} tone="blue" label="Meetings done" value={fmt(data?.doneTotal)} note="In this period" onClick={() => setTab('done')} />

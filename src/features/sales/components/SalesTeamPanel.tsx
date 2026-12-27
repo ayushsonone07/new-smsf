@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { fetchSalesTeam, saveTeamMember, type TeamMember, type TeamRole } from '../../../api/sales-reports.api'
+import { fetchSalesTeam, saveTeamMember, type TeamMember } from '../../../api/sales-reports.api'
+import { ORG_KEY, fetchOrg } from '../../../api/org.api'
 import { DashCard } from '../../../components/dash/Dash'
-import { ROLE_LABEL, rupees } from '../utils/salesReports'
+import { rupees } from '../utils/salesReports'
 import { AuditDialog } from './AuditDialog'
 import { ReportTable, type Column } from './SalesReportTables'
 
@@ -11,19 +12,23 @@ const INPUT =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500'
 const LABEL = 'block text-xs font-semibold text-slate-700'
 
-const leads = (member: TeamMember) => member.head || member.role !== 'AGENT'
+const leads = (member: TeamMember) => member.head || member.role.sees !== 'OWN'
 
-function MemberForm({ member, team, cities, seesSalary, onClose }: {
+function MemberForm({ member, team, seesSalary, onClose }: {
   member: TeamMember
   team: TeamMember[]
-  cities: string[]
   seesSalary: boolean
   onClose: () => void
 }) {
   const client = useQueryClient()
   const [city, setCity] = useState(member.city ?? '')
-  const [role, setRole] = useState<TeamRole>(member.role)
+  const [role, setRole] = useState(member.role.code ?? '')
   const [reportsTo, setReportsTo] = useState(member.reportsTo ?? '')
+  // The admin manages the levels and offices.
+  const { data: org } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg })
+  const levels = org?.levels.filter((level) => level.active || level.code === member.role.code) ?? [member.role]
+  const level = levels.find(({ code }) => code === role) ?? member.role
+  const offices = [...new Set([...(org?.offices ?? []).filter((office) => office.active).map((office) => office.name), ...(member.city ? [member.city] : [])])]
   const [target, setTarget] = useState(member.target?.toString() ?? '')
   const [salary, setSalary] = useState(member.salary?.toString() ?? '')
   const save = useMutation({
@@ -54,28 +59,28 @@ function MemberForm({ member, team, cities, seesSalary, onClose }: {
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={LABEL}>
-            <span className="mb-1 block">Role</span>
-            <select className={INPUT} value={role} onChange={(event) => setRole(event.target.value as TeamRole)}>
-              {Object.entries(ROLE_LABEL).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            <span className="mb-1 block">Level</span>
+            <select className={INPUT} value={role} onChange={(event) => setRole(event.target.value)}>
+              {levels.map(({ code, name }) => <option key={code} value={code!}>{name}</option>)}
             </select>
           </label>
           <label className={LABEL}>
             <span className="mb-1 block">Reports to</span>
             <select className={INPUT} value={reportsTo} onChange={(event) => setReportsTo(event.target.value)}>
               <option value="">Nobody</option>
-              {team.filter((other) => leads(other) && other.email !== member.email).map((other) => (
+              {team.filter((other) => other.email !== member.email && (other.head || leads(other) && other.role.order < level.order)).map((other) => (
                 <option key={other.email} value={other.email}>
-                  {other.name} ({other.head ? 'Department head' : ROLE_LABEL[other.role]})
+                  {other.name} ({other.head ? 'Department head' : other.role.name})
                 </option>
               ))}
             </select>
           </label>
           <label className={LABEL}>
-            <span className="mb-1 block">City</span>
-            <input className={INPUT} list="sales-team-cities" maxLength={100} value={city} onChange={(event) => setCity(event.target.value)} />
-            <datalist id="sales-team-cities">
-              {cities.filter((name) => name !== 'No city').map((name) => <option key={name} value={name} />)}
-            </datalist>
+            <span className="mb-1 block">Office</span>
+            <select className={INPUT} value={city} onChange={(event) => setCity(event.target.value)}>
+              <option value="">No office</option>
+              {offices.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
           </label>
           <label className={LABEL}>
             <span className="mb-1 block">Target per month (₹)</span>
@@ -84,7 +89,7 @@ function MemberForm({ member, team, cities, seesSalary, onClose }: {
               type="number"
               min={0}
               step="any"
-              placeholder={role === 'AGENT' ? 'No target' : 'Sum of the team'}
+              placeholder={level.sees === 'OWN' ? 'No target' : 'Sum of the team'}
               value={target}
               onChange={(event) => setTarget(event.target.value)}
             />
@@ -98,11 +103,11 @@ function MemberForm({ member, team, cities, seesSalary, onClose }: {
           )}
         </div>
         <p className="text-xs text-slate-500">
-          {role === 'AGENT'
+          {level.sees === 'OWN'
             ? 'Sees only their own leads and target.'
-            : role === 'MANAGER'
-              ? 'Sees the dashboard of everyone who reports to them.'
-              : 'Sees the dashboard of their team and of everyone in the same city.'}
+            : level.sees === 'TEAM'
+              ? 'Sees the leads and the dashboard of everyone below.'
+              : 'Sees the leads and the dashboard of their team and of the lower levels in the same office.'}
         </p>
         <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
           <button type="button" onClick={onClose} className="cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
@@ -123,7 +128,7 @@ function MemberForm({ member, team, cities, seesSalary, onClose }: {
 }
 
 /** Who leads whom, with city, target and salary. */
-export function SalesTeamPanel({ seesSalary, cities }: { seesSalary: boolean; cities: string[] }) {
+export function SalesTeamPanel({ seesSalary }: { seesSalary: boolean }) {
   const { data, error } = useQuery({ queryKey: ['sales-reports', 'team'], queryFn: fetchSalesTeam })
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<TeamMember | null>(null)
@@ -133,8 +138,8 @@ export function SalesTeamPanel({ seesSalary, cities }: { seesSalary: boolean; ci
     !member.head && [member.name, member.email, member.city].some((text) => text?.toLowerCase().includes(term)))
   const columns: Array<Column<TeamMember>> = [
     { title: 'Name', text: true, strong: true, cell: (member) => <>{member.name}<small>{member.email}</small></> },
-    { title: 'Role', text: true, cell: (member) => ROLE_LABEL[member.role] },
-    { title: 'City', text: true, cell: (member) => member.city || '—' },
+    { title: 'Level', text: true, cell: (member) => member.role.name },
+    { title: 'Office', text: true, cell: (member) => member.city || '—' },
     {
       title: 'Reports to',
       text: true,
@@ -158,7 +163,7 @@ export function SalesTeamPanel({ seesSalary, cities }: { seesSalary: boolean; ci
         <input
           type="search"
           aria-label="Search people"
-          placeholder="Search name or city"
+          placeholder="Search name or office"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           className="w-52 max-w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800"
@@ -172,7 +177,7 @@ export function SalesTeamPanel({ seesSalary, cities }: { seesSalary: boolean; ci
         empty={error ? error.message : data ? 'Nobody found.' : 'Loading...'}
       />
       {editing && data && (
-        <MemberForm member={editing} team={data} cities={cities} seesSalary={seesSalary} onClose={() => setEditing(null)} />
+        <MemberForm member={editing} team={data} seesSalary={seesSalary} onClose={() => setEditing(null)} />
       )}
     </DashCard>
   )

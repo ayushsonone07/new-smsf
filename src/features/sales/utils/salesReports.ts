@@ -1,4 +1,4 @@
-import type { ReportFilter, ReportSale, ReportSetup, TeamRole } from '../../../api/sales-reports.api'
+import type { ReportFilter, ReportSale, ReportSetup } from '../../../api/sales-reports.api'
 
 export type Period = 'TODAY' | 'YESTERDAY' | 'WEEK' | 'DAYS_30' | 'MONTH' | 'LAST_MONTH' | 'ALL' | 'CUSTOM'
 
@@ -12,8 +12,6 @@ export const PERIODS: Array<{ id: Period; label: string }> = [
   { id: 'ALL', label: 'All time' },
   { id: 'CUSTOM', label: 'Choose dates' },
 ]
-
-export const ROLE_LABEL: Record<TeamRole, string> = { AGENT: 'Agent', MANAGER: 'Manager', CITY_HEAD: 'City head' }
 
 export const canOpenDashboard = (setup?: ReportSetup) => setup?.scope === 'ALL' || setup?.scope === 'TEAM'
 

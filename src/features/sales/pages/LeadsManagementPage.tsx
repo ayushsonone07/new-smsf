@@ -72,6 +72,7 @@ import { fetchLatestAudits, isAuditRunning } from '../../../api/sales-audit.api'
 import { LeadsBoard } from '../components/LeadsBoard'
 import { LeadsTable, type LeadRowActions } from '../components/LeadsTable'
 import { LeadNameDialog } from '../components/LeadNameDialog'
+import { fetchMyTeam } from '../../../api/org.api'
 import { leadNames } from '../utils/leadRow'
 import { useCrmLists } from '../utils/crmLists'
 import { fmt } from '../../../components/dash/format'
@@ -979,6 +980,9 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const isAgent =
     user?.role === 'USER' &&
     (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
+  /** A manager or team leader sees the leads of the whole team here, and may give them to someone else in it. */
+  const { data: myTeam } = useQuery({ queryKey: ['org', 'my-team'], queryFn: fetchMyTeam, enabled: isAgent, retry: false })
+  const leadsTeam = isAgent && myTeam?.scope === 'TEAM'
   /** A manager also gets the numbers of the team. */
   const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard'>(isAgent && isFieldSales ? 'mine' : 'leads')
   const lists = useCrmLists()
@@ -1044,7 +1048,11 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
       return [{ value: name, label: name }]
     })
   }, [funnels])
-  const [assignableUsers, setAssignableUsers] = useState<AssignableUser[]>([])
+  const [loadedUsers, setAssignableUsers] = useState<AssignableUser[]>([])
+  const assignableUsers = useMemo<AssignableUser[]>(
+    () => (leadsTeam ? myTeam.people.map(({ email, name }) => ({ email, username: name })) : loadedUsers),
+    [leadsTeam, myTeam, loadedUsers],
+  )
   // Memoized, deduplicated, sorted assignable users list with clean labels
   const cleanAssignableOptions = useMemo(() => {
     const seen = new Set<string>()
@@ -1117,10 +1125,12 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const canManageAgents = leadAgents !== undefined
   const { data: reportSetup } = useQuery({ queryKey: ['sales-reports', 'setup'], queryFn: fetchReportSetup, enabled: isAgent, retry: false })
   const showDashboard = isAgent && canOpenDashboard(reportSetup)
+  const mayAssign = canManageAgents || (leadsTeam && myTeam.mayAssign)
   const tabs = [
     isAgent && isFieldSales
       ? { value: 'mine' as const, label: 'My leads', icon: <ListChecks className="w-4 h-4" /> }
-      : { value: 'leads' as const, label: 'My leads', icon: <LayoutGrid className="w-4 h-4" /> },
+      : { value: 'leads' as const, label: leadsTeam ? 'Team leads' : 'My leads', icon: <LayoutGrid className="w-4 h-4" /> },
+    ...(isFieldSales && leadsTeam ? [{ value: 'leads' as const, label: 'Team leads', icon: <LayoutGrid className="w-4 h-4" /> }] : []),
     ...(showDashboard ? [{ value: 'dashboard' as const, label: 'Sales Dashboard', icon: <BarChart3 className="w-4 h-4" /> }] : []),
   ]
   // An agent's calls ring the number of their own profile first.
@@ -1422,12 +1432,13 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
       })
       setStatusModalOpen(true)
     } : undefined,
+    isOwn: leadsTeam ? (lead) => assignedTo(lead).toLowerCase() === (user?.email ?? '').toLowerCase() : undefined,
     onAudit: (lead) => setAuditLead({ id: lead.leadId, name: leadNames(lead).title }),
     onName: setNameLead,
     onDetails: setOpenLead,
     onProposal: (lead) => setProposalLead({ ...lead, email: lead.businessEmail }),
     onBuyPlan: (lead) => { setSelectedLeadForBuyPlan(lead); setBuyPlanModalOpen(true) },
-    onTransfer: canManageAgents ? (lead) => { setLeadsToTransfer([lead]); setTransferModalOpen(true) } : undefined,
+    onTransfer: mayAssign ? (lead) => { setLeadsToTransfer([lead]); setTransferModalOpen(true) } : undefined,
     onDelete: canManageAgents ? (lead) => { setSelectedLeads([lead.leadId]); setDeleteModalOpen(true) } : undefined,
     onMessage: showToast,
   }
@@ -1528,7 +1539,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
                   onChange={(val) => { setSelectedLeadStatus(val); setCurrentPage(0) }}
                 />
               </div>
-              {!isAgent && (
+              {(!isAgent || leadsTeam) && (
                 <div className="lt-filter">
                   <DepartmentUserFilterSelect
                     value={selectedDepartmentUser} options={cleanAssignableOptions}
@@ -1605,7 +1616,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
             {selectedLeads.length > 0 && (
               <div className="lt-picked">
                 <b>{fmt(selectedLeads.length)} selected</b>
-                {canManageAgents && (
+                {mayAssign && (
                   <button
                     type="button" className="sp-btn"
                     onClick={() => {
@@ -1652,7 +1663,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
                         audits={auditByLead} showAudit={showAudit} paidLinks={paidPaymentLinks} now={paymentNowMs}
                         myPhone={mine?.phoneNumber} sort={sort}
                         onSort={(by) => { setSort({ by, down: sort?.by === by && !sort.down }); setCurrentPage(0) }}
-                        assigned={(lead) => isAgent ? personName(lead) : (
+                        assigned={(lead) => isAgent && !mayAssign ? personName(lead) : (
                           <AssignedRepSelect leadId={lead.leadId} currentVal={assignedTo(lead)} options={cleanAssignableOptions} onAssign={handleAssignUser} />
                         )}
                       />
@@ -1672,6 +1683,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
         onClose={() => setTransferModalOpen(false)}
         leads={leadsToTransfer}
         assignableUsers={assignableUsers}
+        salesOnly={isAgent}
         onTransferred={() => {
           showToast(
             leadsToTransfer.length > 1

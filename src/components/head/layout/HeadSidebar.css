@@ -466,6 +466,22 @@
   padding: 0;
 }
 
+.head-sidebar-v2 .hnav__badge {
+  flex: none;
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.head-sidebar-v2.is-collapsed .hnav__item { position: relative; }
+.head-sidebar-v2.is-collapsed .hnav__badge { position: absolute; top: 1px; right: 4px; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+
 .head-sidebar-v2.is-collapsed .hnav__label {
   flex: 0 0 0;
   max-width: 0;

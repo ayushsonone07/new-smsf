@@ -29,8 +29,9 @@ export type NotificationKind =
   | 'service-completed'
   | 'call-initiated'
   | 'ticket-sla-breach'
+  | 'lead-time'
 
-export type NotificationAudience = 'ALL' | 'DEPARTMENT' | 'CUSTOMER'
+export type NotificationAudience = 'ALL' | 'DEPARTMENT' | 'CUSTOMER' | 'USER'
 
 export interface SuperAdminNotification {
   id: string

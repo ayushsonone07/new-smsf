@@ -153,7 +153,7 @@ export function CallCheck({ callId, hasRecording, leadId }: { callId: number | s
 function Points({ title, items, kind }: { title: string; items?: string[] | null; kind?: 'good' | 'bad' | 'next' }) {
   if (!items?.length) return null
   return (
-    <div>
+    <div className={kind === 'good' || kind === 'bad' ? `is-box is-${kind}` : undefined}>
       <h4>{title}</h4>
       <ul className={`call-report__points${kind ? ` is-${kind}` : ''}`}>{items.map((item, i) => <li key={i}>{item}</li>)}</ul>
     </div>
@@ -166,7 +166,7 @@ export function CallReport({ analysis }: { analysis: CallAnalysis }) {
   return (
     <div className="call-report">
       <div className="call-report__top">
-        <span className="call-report__score">
+        <span className={`call-report__score is-${score != null ? scoreTone(score) : 'muted'}`}>
           {score != null ? <><b>{score}</b>/100</> : <b className="is-none">No score</b>}
         </span>
         <div>

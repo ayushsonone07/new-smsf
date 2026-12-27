@@ -2,7 +2,18 @@ import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { HeadNotification } from '../../features/departments/head/types/head.types'
 import type { SuperAdminNotification } from '../../api/superadmin-notifications.api'
+import { getSession } from '../../app/auth/session'
+import { isSalesFamilyDepartment } from '../../utils/departmentFamilies'
 import { fetchNotifications, fetchUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.api'
+
+/** Each role has the page at its own address, so the bell opens it below the one that is open now. */
+const lateLeads = () => `/${window.location.pathname.split('/')[1]}/follow-ups?show=late`
+
+/** Team members have a bell only in Sales, and it holds only what is meant for them. */
+export function bellOf(user?: { role: string; departmentType?: string | null } | null): 'NONE' | 'PERSONAL' | 'ALL' {
+  if (user?.role !== 'USER') return 'ALL'
+  return isSalesFamilyDepartment(user.departmentType) ? 'PERSONAL' : 'NONE'
+}
 
 function toHeadNotification(item: SuperAdminNotification): HeadNotification {
   return {
@@ -10,7 +21,7 @@ function toHeadNotification(item: SuperAdminNotification): HeadNotification {
     text: item.title ? `${item.title} — ${item.message}` : item.message,
     timeLabel: formatTime(item.createdAt),
     unread: !item.read,
-    link: item.link,
+    link: item.kind === 'lead-time' ? lateLeads() : item.link,
     kind: item.kind,
   }
 }
@@ -23,19 +34,23 @@ function formatTime(iso: string): string {
 
 /**
  * Feeds the shared NotificationCenter with the notifications visible to the
- * signed-in user (role- and department-scoped). Super admins see everything.
+ * signed-in user (role- and department-scoped). Super admins see everything but
+ * what is meant for one other person.
  */
 export function useNotifications() {
   const queryClient = useQueryClient()
+  const bell = bellOf(getSession()?.user)
+  const personal = bell === 'PERSONAL'
   const latestQuery = useQuery({
     queryKey: ['notifications', 'latest'],
-    queryFn: () => fetchNotifications(10),
+    queryFn: () => fetchNotifications(10, personal),
     enabled: false,
     staleTime: 45_000,
   })
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['notifications', 'unread-count'],
-    queryFn: fetchUnreadNotificationCount,
+    queryFn: () => fetchUnreadNotificationCount(personal),
+    enabled: bell !== 'NONE',
     refetchInterval: 45_000,
     staleTime: 45_000,
     refetchOnWindowFocus: false,

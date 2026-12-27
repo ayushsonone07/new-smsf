@@ -8,6 +8,7 @@ import { percent, rupees, share } from '../utils/salesReports'
 import { CallNow } from './CallNow'
 import { DayBars, Funnels, OutcomeDonut } from './charts'
 import { useSalesPages, usePipeline } from './data'
+import { FollowUpLine } from './FollowUps'
 import { MeetingList } from './MeetingList'
 import { Card, KpiTile, Page, Part, RangePicker, Waiting, useRange } from './parts'
 
@@ -36,6 +37,7 @@ export function SalesAgentDashboard() {
 
   return (
     <Page loading={isPlaceholderData} actions={<RangePicker value={range} />}>
+      <FollowUpLine />
       <div className="sp-kpis">
         <KpiTile icon={<PhoneOutgoing size={19} />} tone="amber" label="Calls due" value={fmt(all.late + all.today)} red={all.late > 0}
           note={all.late ? `${fmt(all.late)} are late` : 'None are late'} onClick={() => go('manage-leads')} />

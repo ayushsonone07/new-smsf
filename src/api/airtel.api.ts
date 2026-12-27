@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { authedApiRequest } from './client'
+import { authedApiRequest, authedFileRequest } from './client'
 import {
   getCurrentPhoneNumber,
   updateSessionPhoneNumber,
@@ -220,6 +220,12 @@ export async function getCallAnalysis(id: number | string, leadId?: string): Pro
   // While the notification service is down the gateway answers with an empty list.
   if (Array.isArray(response?.data)) throw new Error('The call service is not available right now.')
   return response?.data ?? null
+}
+
+/** The sound of a call. The app fetches it itself, so the address of the call service is not needed. */
+export async function fetchCallRecording(id: number | string, leadId?: string): Promise<Blob> {
+  const calls = leadId ? `/api/my-leads/${encodeURIComponent(leadId)}/calls` : `${AIRTEL_API_BASE}/calls`
+  return (await authedFileRequest(`${calls}/${encodeURIComponent(String(id))}/recording`)).blob
 }
 
 export async function requestCallAnalysis(id: number | string): Promise<CallAnalysis | null> {

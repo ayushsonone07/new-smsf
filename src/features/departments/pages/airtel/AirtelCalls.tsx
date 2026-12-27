@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Eye, PhoneIncoming, PhoneOutgoing, Play, RotateCcw, Search } from 'lucide-react'
+import { Eye, PhoneIncoming, PhoneOutgoing, RotateCcw, Search } from 'lucide-react'
 import type { AirtelAnalytics, AirtelCallDetail, AirtelCallSummary } from '../../../../api/airtel.api'
 import { Chip, DashCard, Kpi, KpiRow, SplitBar, type DashTone } from '../../../../components/dash/Dash'
 import { fmt, pct } from '../../../../components/dash/format'
@@ -11,6 +11,7 @@ import { TablePagination } from '../../../../components/ui/TablePagination'
 import { DepartmentDateRangePicker } from '../components/DepartmentDateRangePicker'
 import { formatDateTime, formatMs } from './airtelFormat'
 import { CallCheck, CallScore } from './CallCheck'
+import { RecordingPlayer } from './RecordingPlayer'
 import './AirtelCalls.css'
 
 /*
@@ -307,16 +308,7 @@ export function AirtelCallsTable({
         </td>
         <td className="is-center">
           {c.hasRecording && c.recordingUrl ? (
-            <a
-              href={c.recordingUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="dash-icon-btn airtel-play"
-              title="Play recording"
-              aria-label="Play recording"
-            >
-              <Play size={14} aria-hidden="true" />
-            </a>
+            <RecordingPlayer callId={c.id} />
           ) : (
             <span className="airtel-none" aria-label="No recording">
               —
@@ -452,9 +444,7 @@ export function AirtelCallDetailModal({
             {detail.recordingUrl ? (
               <div className="airtel-detail__rec">
                 <span>Recording</span>
-                <a href={detail.recordingUrl} target="_blank" rel="noreferrer" className="secondary-button ui-btn--sm">
-                  <Play size={14} aria-hidden="true" /> Play
-                </a>
+                <RecordingPlayer callId={detail.id} />
               </div>
             ) : null}
 

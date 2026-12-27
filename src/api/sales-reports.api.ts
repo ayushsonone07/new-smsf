@@ -1,7 +1,7 @@
 import { authedApiRequest } from './client'
+import type { OrgLevel } from './org.api'
 import type { MyLeadStatus } from './my-leads.api'
 
-export type TeamRole = 'AGENT' | 'MANAGER' | 'CITY_HEAD'
 
 export interface ReportFilter {
   from?: string
@@ -43,7 +43,7 @@ export interface TeamRow {
   email?: string | null
   name: string
   city?: string | null
-  role?: TeamRole | null
+  role?: OrgLevel | null
   reportsTo?: string | null
   active: boolean
   leads: number
@@ -125,13 +125,14 @@ export interface TeamMember {
   /** Head of the whole department. */
   head: boolean
   city?: string | null
-  role: TeamRole
+  role: OrgLevel
   reportsTo?: string | null
   target?: number | null
   salary?: number | null
 }
 
-export type TeamMemberSettings = Pick<TeamMember, 'city' | 'role' | 'reportsTo' | 'target' | 'salary'>
+/** `role`: the code of the level. */
+export type TeamMemberSettings = Pick<TeamMember, 'city' | 'reportsTo' | 'target' | 'salary'> & { role: string }
 
 export type AlertBasis = 'LEAD_AGE' | 'IN_STATUS' | 'CALL_LATE'
 
@@ -266,7 +267,7 @@ export interface PipelineTrend {
   days: Array<Sent<PipelineDay>>
 }
 
-export type LeadView = 'OPEN' | 'TODO' | 'NEW' | 'LATE' | 'TODAY' | 'FOLLOW_UP' | 'MEETING' | 'TALKING' | 'WON' | 'ALL' | 'LOST'
+export type LeadView = 'DUE_TODAY' | 'FROM_BEFORE' | 'LATER' | 'OPEN' | 'TODO' | 'NEW' | 'LATE' | 'TODAY' | 'FOLLOW_UP' | 'MEETING' | 'TALKING' | 'WON' | 'ALL' | 'LOST'
 
 export interface PipelineLead {
   leadId: string
@@ -306,6 +307,36 @@ export interface PipelineLeadPage {
   total: number
   page: number
   size: number
+}
+
+export interface FollowUpPerson {
+  email: string
+  name: string
+  office?: string | null
+  /** Still to do today. */
+  left: number
+  done: number
+  /** From the days before; not part of `left`. */
+  late: number
+}
+
+/** A follow-up or meeting that got a result today. */
+export interface FollowUpDone {
+  leadId: string
+  name?: string | null
+  business?: string | null
+  contact?: string | null
+  agentEmail: string
+  agent: string
+  at: string
+  result?: MyLeadStatus | null
+  remark?: string | null
+}
+
+export interface FollowUpsToday {
+  scope: 'ALL' | 'TEAM' | 'OWN'
+  people: FollowUpPerson[]
+  done: FollowUpDone[]
 }
 
 export interface SalesMeeting {
@@ -386,6 +417,7 @@ export const fetchFurther = (dates: Pick<ReportFilter, 'from' | 'to'> & GroupFil
 export const fetchTrend = (dates: Pick<ReportFilter, 'from' | 'to'> & GroupFilter) => request<PipelineTrend>(`/pipeline/trend${search(dates)}`)
 export const fetchSalesCalls = (dates: Pick<ReportFilter, 'from' | 'to'>) => request<SalesCalls>(`/calls${search(dates)}`)
 export const fetchPipelineLeads = (filter: LeadListFilter) => request<PipelineLeadPage>(`/leads${search(filter)}`)
+export const fetchFollowUps = () => request<FollowUpsToday>('/follow-ups')
 export const fetchSalesMeetings = (
   filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter & { limit?: number },
 ) => request<SalesMeetings>(`/meetings${search(filter)}`)

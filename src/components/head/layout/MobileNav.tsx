@@ -5,8 +5,8 @@ import { getMenuIcon } from './headMenuIcons'
 
 const SHOWN = 4
 /** The pages people need most on a phone. A department without them gets its first pages. */
-const FIRST = ['dashboard', 'manage-leads', 'leads', 'sales-leads', 'airtel-calls', 'sales-meetings', 'customers', 'customer-list', 'help-center']
-const SHORT: Record<string, string> = { 'manage-leads': 'Leads', leads: 'Leads', 'sales-leads': 'Leads', 'airtel-calls': 'Calls', customers: 'Customers', 'customer-list': 'Customers' }
+const FIRST = ['dashboard', 'manage-leads', 'leads', 'sales-leads', 'follow-ups', 'airtel-calls', 'sales-meetings', 'customers', 'customer-list', 'help-center']
+const SHORT: Record<string, string> = { 'manage-leads': 'Leads', leads: 'Leads', 'sales-leads': 'Leads', 'airtel-calls': 'Calls', 'follow-ups': 'Follow-ups', customers: 'Customers', 'customer-list': 'Customers' }
 
 export function mobileItems(items: HeadNavItem[]): HeadNavItem[] {
   const pages = items.filter((item) => item.to)

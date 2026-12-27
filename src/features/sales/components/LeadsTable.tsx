@@ -19,6 +19,8 @@ import './LeadsTable.css'
 export interface LeadRowActions {
   /** Missing when this person may not do it: the server lets only the assigned person change the status. */
   onStatus?: (lead: LeadInfo, status: string) => void
+  /** A leader sees leads of others too. Missing: all of them are this person's own. */
+  isOwn?: (lead: LeadInfo) => boolean
   onAudit: (lead: LeadInfo) => void
   onName: (lead: LeadInfo) => void
   onDetails: (lead: LeadInfo) => void
@@ -35,10 +37,10 @@ const STATUS_TINT: Record<string, Tone> = {
 }
 
 /** The status opens its form: a follow-up needs a date, a sale its amounts. It changes only after saving there. */
-export function StatusSelect({ lead, onStatus }: { lead: LeadInfo } & Pick<LeadRowActions, 'onStatus'>) {
+export function StatusSelect({ lead, onStatus, isOwn }: { lead: LeadInfo } & Pick<LeadRowActions, 'onStatus' | 'isOwn'>) {
   const status = lead.leadStatus || 'PENDING'
   const tint = `lt-pick--${STATUS_TINT[status] ?? 'grey'}`
-  if (!onStatus) return <span className={`lt-chip ${tint}`} title="The assigned person changes the status">{statusLabel(status)}</span>
+  if (!onStatus || isOwn?.(lead) === false) return <span className={`lt-chip ${tint}`} title="The assigned person changes the status">{statusLabel(status)}</span>
   return (
     <select
       aria-label={`Status of ${leadNames(lead).title}`}

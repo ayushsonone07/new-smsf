@@ -186,6 +186,7 @@ export function HeadSidebar({
         <span className="hnav__label" aria-hidden={!open}>
           {item.label}
         </span>
+        {Boolean(item.badge) && <span className="hnav__badge" aria-label={`${item.badge} to do today`}>{item.badge! > 99 ? '99+' : item.badge}</span>}
 
         {isHelp && open && (
           <ChevronDown
