@@ -35,7 +35,6 @@ import {
   getLeads,
   fetchPaidLeadPaymentLinks,
   deleteLeads,
-  fetchFunnels,
   fetchAssignableUsers,
   assignLeadToUser,
   type LeadInfo,
@@ -74,7 +73,7 @@ import { LeadsTable, type LeadRowActions } from '../components/LeadsTable'
 import { LeadNameDialog } from '../components/LeadNameDialog'
 import { fetchMyTeam } from '../../../api/org.api'
 import { leadNames } from '../utils/leadRow'
-import { useCrmLists } from '../utils/crmLists'
+import { CRM_LISTS_KEY, uniqueNames, useCrmLists } from '../utils/crmLists'
 import { fmt } from '../../../components/dash/format'
 import { Choice, Empty, Pager, SearchBox, Seg, Waiting } from '../pipeline/parts'
 import { ScrollableSelect } from '../../../components/ui/ScrollableSelect'
@@ -1017,37 +1016,10 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const [selectedDepartmentUser, setSelectedDepartmentUser] = useState('all')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [funnels, setFunnels] = useState<FunnelItem[]>([])
-  // Memoized, deduplicated, sorted funnels list
-  const cleanFunnelOptions = useMemo(() => {
-    const seen = new Set<string>()
-    const list: { value: string; label: string }[] = []
-
-    funnels.forEach((f) => {
-      const val = (f.funnelName || f.funnelType || '').trim()
-      if (!val) return
-      const key = val.toLowerCase()
-      if (!seen.has(key)) {
-        seen.add(key)
-        list.push({
-          value: val,
-          label: val,
-        })
-      }
-    })
-
-    return list.sort((a, b) => a.label.localeCompare(b.label))
-  }, [funnels])
-
-  const funnelOptions = useMemo(() => {
-    const seen = new Set<string>()
-    return funnels.flatMap((funnel) => {
-      const name = funnel.funnelName || funnel.funnelType || ''
-      if (!name || seen.has(name)) return []
-      seen.add(name)
-      return [{ value: name, label: name }]
-    })
-  }, [funnels])
+  const funnels = useMemo<FunnelItem[]>(() => lists.funnels.map((name) => ({ funnelName: name })), [lists.funnels])
+  const cleanFunnelOptions = useMemo(
+    () => uniqueNames(lists.filters.funnels).sort((a, b) => a.localeCompare(b)).map((name) => ({ value: name, label: name })), [lists.filters.funnels])
+  const funnelOptions = cleanFunnelOptions
   const [loadedUsers, setAssignableUsers] = useState<AssignableUser[]>([])
   const assignableUsers = useMemo<AssignableUser[]>(
     () => (leadsTeam ? myTeam.people.map(({ email, name }) => ({ email, username: name })) : loadedUsers),
@@ -1105,7 +1077,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const { data: latestAudits } = useQuery({
     queryKey: ['sales-audit', 'latest', leadIds],
     queryFn: () => fetchLatestAudits(leadIds),
-    enabled: activeMainTab === 'leads',
+    enabled: activeMainTab === 'leads' && !(loading && leadIds.length === 0),
     retry: false,
     placeholderData: (previous) => previous,
     refetchInterval: (query) => (query.state.data?.some(isAuditRunning) ? 10_000 : false),
@@ -1243,9 +1215,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     return () => clearTimeout(timer)
   }, [searchTerm])
 
-  // Load funnels and assignable users once
   useEffect(() => {
-    fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
     // An agent cannot give leads to others, and the server refuses the list.
     if (!isAgent) fetchAssignableUsers().then((data) => setAssignableUsers(data)).catch(() => {})
   }, [isAgent])
@@ -1717,11 +1687,11 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
         <UploadLeadModal
           onClose={() => setUploadModalOpen(false)}
           onImported={() => {
-            fetchFunnels().then((data) => setFunnels(data)).catch(() => {})
+            void queryClient.invalidateQueries({ queryKey: CRM_LISTS_KEY })
             void queryClient.invalidateQueries({ queryKey: ['lead-import'] })
             void fetchLeadsData()
           }}
-          funnelNames={Array.from(new Set(funnels.map((f) => f.funnelName || f.funnelType || '').filter(Boolean)))}
+          funnelNames={lists.funnels}
           leadTypes={lists.types}
           leadGroups={lists.groups}
           assignableUsers={assignableUsers}

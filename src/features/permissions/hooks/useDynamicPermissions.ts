@@ -29,6 +29,8 @@ import {
   type UpdateDynamicRoutePayload,
   type UpdateDynamicColumnPayload,
 } from '../../../api/dynamic-permission.api'
+import { atSalesStart } from '../../../api/sales-start.api'
+import { getSession } from '../../../app/auth/session'
 
 // client.ts refetches these as soon as the backend reports a permission change.
 // This time limit is only the backstop if that signal is ever missed.
@@ -59,7 +61,8 @@ export function useCreateDynamicDepartmentType() {
 export function useDynamicRoutes(departmentType?: string, enabled = true) {
   return useQuery({
     queryKey: ['dynamic-permissions', 'routes', departmentType],
-    queryFn: () => getDynamicRoutes(departmentType),
+    queryFn: () => (departmentType && departmentType === getSession()?.user?.departmentType
+      ? atSalesStart('routes', () => getDynamicRoutes(departmentType)) : getDynamicRoutes(departmentType)),
     enabled: enabled && Boolean(departmentType),
     staleTime: PERMISSIONS_STALE_MS,
   })

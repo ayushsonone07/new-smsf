@@ -111,6 +111,7 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
           key: t.key,
           templateName: t.templateName.trim() || t.defaultTemplateName,
           enabled: t.enabled,
+          minutes: t.minutes,
         })),
       )
       setMetaTemplates(saved)
@@ -257,6 +258,20 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
                     </div>
 
                     <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-3 pt-1 md:pt-4">
+                      {tpl.minutes != null && (
+                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                          <input
+                            type="number"
+                            min={5}
+                            max={1440}
+                            aria-label={`${tpl.label}: minutes before`}
+                            value={tpl.minutes}
+                            onChange={(e) => setMetaTemplates((prev) => prev.map((item) => (item.key === tpl.key ? { ...item, minutes: Number(e.target.value) } : item)))}
+                            className="w-16 px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+                          />
+                          min before
+                        </label>
+                      )}
                       <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                         <input
                           type="checkbox"

@@ -8,10 +8,14 @@ export interface TreeRow {
 }
 
 const key = (text?: string | null) => (text ?? '').trim().toLowerCase()
-/** Sales and Field Sales work the same leads, so they are one team. */
-export const teamOf = (department: string) => (department === 'FIELD_SALES_DEPARTMENT' ? 'SALES_DEPARTMENT' : department)
-export const teamName = (department: string) =>
-  teamOf(department).replace(/_DEPARTMENT$/, '').split('_').map((word) => word.charAt(0) + word.slice(1).toLowerCase()).join(' ')
+const SAME_TEAM: Record<string, string> = {
+  FIELD_SALES_DEPARTMENT: 'SALES_DEPARTMENT', WEBSITE_DEPARTMENT: 'AUTOWEBSION_DEPARTMENT', AUTOMATION_DEPARTMENT: 'AUTOWEBSION_DEPARTMENT',
+}
+/** Departments that do the same work, with the head in only one of them, are one team. */
+export const teamOf = (department: string) => SAME_TEAM[department] ?? department
+export const teamName = (department: string) => departmentName(teamOf(department))
+export const departmentName = (department: string) =>
+  department.replace(/_DEPARTMENT$/, '').split('_').map((word) => word.charAt(0) + word.slice(1).toLowerCase()).join(' ')
 
 export const levelOf = (levels: OrgLevel[], code: string) => levels.find((level) => level.code === code)
 

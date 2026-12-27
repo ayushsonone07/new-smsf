@@ -8,6 +8,7 @@ import {
   CalendarClock,
   ChartColumnIncreasing,
   CircleHelp,
+  ClipboardList,
   PhoneCall,
   LifeBuoy,
   Banknote,
@@ -17,6 +18,7 @@ import {
   Receipt,
   ContactRound,
   Trophy,
+  Timer,
   Sparkles,
   FileText,
   MessagesSquare,
@@ -60,6 +62,7 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   // Sales pages
   'all leads': Target,
   'team performance': Trophy,
+  'work in time': Timer,
   'ai audit': Sparkles,
   reports: FileText,
   calls: PhoneCall,
@@ -74,6 +77,8 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   'lead agents': UsersRound,
   target: Target,
   'field sales': MapPinned,
+  'team work': ClipboardList,
+  'my work': ClipboardList,
   '': CircleHelp,
 }
 
@@ -105,6 +110,8 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
   leads: 'Assign leads and follow them up.',
   '15 days meeting': 'Follow-up meeting 15 days after onboarding.',
   'field tracking': 'Attendance, visits, distance and live location.',
+  'team work': 'Open services and tickets of your team.',
+  'my work': 'Your open services and tickets.',
 }
 
 export function getPageDescription(label: string | undefined): string {

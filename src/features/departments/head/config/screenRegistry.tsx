@@ -35,6 +35,7 @@ const RecurringDashboardPage = lazyScreen(() => import('../pages/RecurringDashbo
 const LeadsManagementPage = lazyScreen(() => import('../../../sales/pages/LeadsManagementPage'), 'LeadsManagementPage')
 const salesScreen = (name: keyof typeof import('../../../sales/pipeline')) =>
   lazy(async () => ({ default: (await import('../../../sales/pipeline'))[name] as ComponentType<{ feature: FeaturePermission }> }))
+const TeamWorkPage = lazyScreen(() => import('../../../team-work/TeamWorkPage'), 'TeamWorkPage')
 const FieldTrackingPage = lazyScreen(() => import('../../../field-sales/pages/FieldTrackingPage'), 'FieldTrackingPage')
 const PlanManagementPage = lazyScreen(() => import('../../../plans/pages/PlanManagementPage'), 'PlanManagementPage')
 const ConfirmationPreviewPage = lazy(() =>
@@ -94,9 +95,11 @@ export const SCREEN_REGISTRY: Record<HeadScreenKey, ScreenEntry> = {
   'sales-reports': { component: salesScreen('SalesReportsPage'), title: 'Reports' },
   'sales-calls': { component: salesScreen('SalesCallsPage'), title: 'Calls' },
   'follow-ups': { component: salesScreen('FollowUpsPage'), title: "Today's follow-ups" },
+  'work-in-time': { component: salesScreen('WorkInTimePage'), title: 'Work in time' },
   'sales-meetings': { component: salesScreen('SalesMeetingsPage'), title: 'Meetings' },
   'sales-setup': { component: salesScreen('SalesSetupPage'), title: 'Offices and targets' },
   'my-target': { component: salesScreen('SalesTargetPage'), title: 'Target' },
+  'team-work': { component: TeamWorkPage },
   'field-tracking': { component: FieldTrackingPage, title: 'Field Tracking' },
   plans: { component: PlanManagementPage as any, title: 'Plan Management' },
   'manage-plans': { component: PlanManagementPage as any, title: 'Plan Management' },

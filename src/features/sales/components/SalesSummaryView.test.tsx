@@ -2,12 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fetchFunnels } from '../../../api/leads.api'
 import { fetchPipeline } from '../../../api/sales-reports.api'
 import { fetchSalesHeadSummary } from '../../../api/sales-summary.api'
 import { SalesSummaryView } from './SalesSummaryView'
 
-vi.mock('../../../api/leads.api', () => ({ fetchFunnels: vi.fn() }))
+vi.mock('../utils/crmLists', () => ({ useCrmLists: () => ({ filters: { funnels: [] } }) }))
 vi.mock('../../../api/sales-reports.api', () => ({ fetchPipeline: vi.fn() }))
 vi.mock('../../../api/sales-summary.api', () => ({ fetchSalesHeadSummary: vi.fn() }))
 
@@ -24,7 +23,6 @@ beforeEach(() => {
 })
 
 it('tells an agent these are their own leads and offers no other agent', async () => {
-  vi.mocked(fetchFunnels).mockResolvedValue([])
   vi.mocked(fetchSalesHeadSummary).mockResolvedValue({ ...counts, assignedUser: 'agent@example.test', departmentUsers: [] })
   show()
 
@@ -33,7 +31,6 @@ it('tells an agent these are their own leads and offers no other agent', async (
 })
 
 it('asks for all time after an agent is chosen without dates', async () => {
-  vi.mocked(fetchFunnels).mockResolvedValue([])
   vi.mocked(fetchSalesHeadSummary).mockResolvedValue({ ...counts, departmentUsers: ['agent@example.test'] })
   show()
 
@@ -47,7 +44,6 @@ it('asks for all time after an agent is chosen without dates', async () => {
 
 it('shows the leads, sales and revenue of each agent', async () => {
   const row = { type: 'Web', funnel: 'Oct', agent: 'agent@example.test' }
-  vi.mocked(fetchFunnels).mockResolvedValue([])
   vi.mocked(fetchSalesHeadSummary).mockResolvedValue({ ...counts, departmentUsers: ['agent@example.test'] })
   vi.mocked(fetchPipeline).mockResolvedValue({
     scope: 'ALL', targets: [],

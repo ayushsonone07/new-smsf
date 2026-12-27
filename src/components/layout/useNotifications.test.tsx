@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { authedApiRequest } from '../../api/client'
 import { getSession } from '../../app/auth/session'
-import { bellOf, useNotifications } from './useNotifications'
+import { useNotifications } from './useNotifications'
 
 vi.mock('../../api/client', () => ({ authedApiRequest: vi.fn() }))
 vi.mock('../../app/auth/session', () => ({ getSession: vi.fn() }))
@@ -27,8 +27,17 @@ it('gives team members of Sales a bell with only their own messages', async () =
   expect(vi.mocked(authedApiRequest).mock.calls.every(([path]) => path.includes('audience=USER'))).toBe(true)
 })
 
-it('leaves the bell of everyone else as it was', async () => {
-  expect(bellOf({ role: 'USER', departmentType: 'SUPPORT_DEPARTMENT' })).toBe('NONE')
+it('opens the work of the team in the other departments', async () => {
+  signIn('USER', 'SUPPORT_DEPARTMENT')
+  window.history.replaceState(null, '', '/support-user/dashboard')
+  vi.mocked(authedApiRequest).mockResolvedValue({ data: [{ id: 'n1', kind: 'work-time', message: 'Shop', createdAt: '2026-12-27T10:00:00Z' }] })
+  const { result } = renderHook(() => useNotifications(), { wrapper })
+  await result.current.loadLatest()
+  await waitFor(() => expect(result.current.items[0]?.link).toBe('/support-user/team-work?show=late'))
+  expect(vi.mocked(authedApiRequest).mock.calls.every(([path]) => path.includes('audience=USER'))).toBe(true)
+})
+
+it('leaves the bell of the heads as it was', async () => {
   signIn('DEPARTMENT', 'SALES_DEPARTMENT')
   vi.mocked(authedApiRequest).mockResolvedValue({ data: 5 })
   const { result } = renderHook(() => useNotifications(), { wrapper })

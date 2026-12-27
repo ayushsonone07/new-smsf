@@ -63,6 +63,7 @@ export type NavPath =
   | '/admin/sales-summary'
   | '/admin/sales-audit'
   | '/admin/team-performance'
+  | '/admin/team-work'
   | '/admin/sales-dashboard'
   | '/admin/lead-agents'
   | '/admin/salary-management'
@@ -109,10 +110,12 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) =>
       pathname === '/admin' ||
       pathname.startsWith('/admin/departments') ||
-      pathname === '/admin/create-department',
+      pathname === '/admin/create-department' ||
+      pathname === '/admin/team-work',
     children: [
       { to: '/admin', label: 'All Department', icon: Building2 },
       { to: '/admin/create-department', label: 'Create Department', icon: Building2 },
+      { to: '/admin/team-work', label: 'Team work', icon: ClipboardList },
       { to: '/admin/department-performance', label: 'Department Performance', icon: BarChart3 },
     ],
   },

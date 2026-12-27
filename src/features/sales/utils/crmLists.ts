@@ -28,6 +28,10 @@ export function useCrmLists() {
     types: choicesOf(data, 'LEAD_TYPE'),
     groups: choicesOf(data, 'LEAD_GROUP'),
     categories: choicesOf(data, 'CATEGORY'),
-    filters: { types: filtersOf(data, 'LEAD_TYPE'), groups: filtersOf(data, 'LEAD_GROUP'), categories: filtersOf(data, 'CATEGORY') },
+    funnels: choicesOf(data, 'FUNNEL'),
+    filters: {
+      types: filtersOf(data, 'LEAD_TYPE'), groups: filtersOf(data, 'LEAD_GROUP'),
+      categories: filtersOf(data, 'CATEGORY'), funnels: filtersOf(data, 'FUNNEL'),
+    },
   }), [data])
 }

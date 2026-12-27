@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchLeadStatuses } from '../../../api/lead-statuses.api'
+import { atSalesStart } from '../../../api/sales-start.api'
 import { LoadingState } from '../../../components/ui/LoadingState'
 import { applyStatuses } from '../utils/myLeads'
 
@@ -10,7 +11,7 @@ export function withStatusNames<P extends object>(Page: ComponentType<P>) {
     const { isPending } = useQuery({
       queryKey: ['lead-statuses', 'names'],
       queryFn: async () => {
-        applyStatuses(await fetchLeadStatuses())
+        applyStatuses(await atSalesStart('statuses', fetchLeadStatuses))
         return true
       },
       staleTime: 300_000,

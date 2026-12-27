@@ -20,9 +20,12 @@ import {
   resolveDeptFromPath,
 } from '../utils/routeUtils'
 import { SCREEN_REGISTRY } from '../config/screenRegistry'
+import { withTeamWork } from '../../../team-work/teamWorkNav'
 import { isFieldSalesDepartment, isSalesFamilyDepartment } from '../../../../utils/departmentFamilies'
 import { useFollowUps } from '../../../sales/pipeline/useFollowUps'
 import { salesMenu, withSalesScreens } from '../../../sales/salesNav'
+import { useReportSetup } from '../../../sales/pipeline/useReportSetup'
+import { canOpenDashboard } from '../../../sales/utils/salesReports'
 import {
   buildFieldTrackingFeature,
   FIELD_TRACKING_SLUG,
@@ -568,9 +571,13 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
   // Field Sales (head + user): always offer the Field Tracking screen. A DB route
   // named `field_sales/field-tracking` is mapped onto the same screen; when no DB
   // route exists the built-in entry is appended unless the admin disabled it.
+  // A city head, manager or team leader has the login of an agent, so the server says who leads a team.
+  const setupQuery = useReportSetup(isUser && isSales)
+  const leads = canOpenDashboard(setupQuery.data)
+
   const features = useMemo<FeaturePermission[]>(() => {
-    if (isSales && !isFieldSales) return withSalesScreens(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled)
-    if (!isFieldSales) return baseFeatures
+    if (isSales && !isFieldSales) return withSalesScreens(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled, leads)
+    if (!isFieldSales) return withTeamWork(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled)
     let hasFieldTracking = false
     const mapped = baseFeatures.map((feature) => {
       if (feature.slug !== FIELD_TRACKING_SLUG) return feature
@@ -584,8 +591,8 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
     if (!hasFieldTracking && routePerms.isRouteEnabled(FIELD_TRACKING_SLUG)) {
       mapped.push(buildFieldTrackingFeature(departmentId, mapped.length))
     }
-    return withSalesScreens(mapped, departmentId, isUser, routePerms.isMasterDisabled)
-  }, [baseFeatures, isFieldSales, isSales, isUser, routePerms, departmentId])
+    return withSalesScreens(mapped, departmentId, isUser, routePerms.isMasterDisabled, leads)
+  }, [baseFeatures, isFieldSales, isSales, isUser, leads, routePerms, departmentId])
 
   const { data: followUps } = useFollowUps(isSales && features.some((feature) => feature.slug === 'follow-ups'))
   const followUpsLeft = followUps?.people.reduce((sum, person) => sum + person.left, 0)
@@ -633,8 +640,8 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
           : buildDepartmentRoute(feature.slug, effectiveDeptType, role),
       }))
     if (!isSales) return menu
-    return salesMenu(menu, isUser).map((item) => (item.key === 'follow-ups' ? { ...item, badge: followUpsLeft } : item))
-  }, [isSales, isGoogle, isUser, isAutowebsion, features, basePath, isOnboarding, role, routePerms, effectiveDeptType, followUpsLeft])
+    return salesMenu(menu, isUser, leads).map((item) => (item.key === 'follow-ups' ? { ...item, badge: followUpsLeft } : item))
+  }, [isSales, isGoogle, isUser, leads, isAutowebsion, features, basePath, isOnboarding, role, routePerms, effectiveDeptType, followUpsLeft])
 
   const PROFILE_MENU_SCREENS: Record<
     string,
@@ -854,7 +861,7 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
 
   return {
     ...query,
-    isPending: query.isPending || routePerms.isPending || isAutomationCountPending,
+    isPending: query.isPending || routePerms.isPending || isAutomationCountPending || (isUser && isSales && setupQuery.isPending),
     isError: query.isError || routePerms.isError || (
       isUser && isAutowebsion && automationCountQuery.isError
     ),

@@ -198,6 +198,8 @@ export interface WhatsAppMetaTemplateItem {
   enabled: boolean
   variablesHint: string
   hasButton: boolean
+  /** Only for the call reminder: how long before the call. */
+  minutes?: number
 }
 
 export async function getWhatsAppMetaTemplates(): Promise<WhatsAppMetaTemplateItem[]> {
@@ -208,7 +210,7 @@ export async function getWhatsAppMetaTemplates(): Promise<WhatsAppMetaTemplateIt
 }
 
 export async function saveWhatsAppMetaTemplates(
-  templates: Array<{ key: string; templateName: string; enabled: boolean }>,
+  templates: Array<{ key: string; templateName: string; enabled: boolean; minutes?: number }>,
 ): Promise<WhatsAppMetaTemplateItem[]> {
   const res = await apiClient.put<CustomApiResponse<WhatsAppMetaTemplateItem[]>>(
     '/api/config/whatsapp-templates',

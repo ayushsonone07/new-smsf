@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { fetchAssignableUsers, fetchFunnels, fetchPaidLeadPaymentLinks, getLeads, updateLeadDetails, updateLeadStatus, type LeadInfo } from '../../../api/leads.api'
+import { fetchAssignableUsers, fetchPaidLeadPaymentLinks, getLeads, updateLeadDetails, updateLeadStatus, type LeadInfo } from '../../../api/leads.api'
 import { setSession } from '../../../app/auth/session'
 import { fetchLeadHistory, fetchMyLeads } from '../../../api/my-leads.api'
 import { fetchMyTeam } from '../../../api/org.api'
@@ -12,7 +12,6 @@ import { LeadsManagementPage } from './LeadsManagementPage'
 vi.mock('../../../api/leads.api', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../../api/leads.api')>(),
   fetchAssignableUsers: vi.fn(),
-  fetchFunnels: vi.fn(),
   fetchPaidLeadPaymentLinks: vi.fn(),
   getLeads: vi.fn(),
   updateLeadDetails: vi.fn(),
@@ -50,7 +49,6 @@ afterEach(() => {
 it('removes the timer for the paid Buy Plan link and keeps it for the unpaid link', async () => {
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
   vi.mocked(fetchAssignableUsers).mockResolvedValue([])
-  vi.mocked(fetchFunnels).mockResolvedValue([])
 
   const cachedLink = 'https://rzp.io/l/buy-plan'
   const unpaidLink = 'https://rzp.io/l/still-unpaid'
@@ -95,7 +93,6 @@ it('removes the timer for the paid Buy Plan link and keeps it for the unpaid lin
 
 function mockOneLead(lead: Partial<LeadInfo> = {}) {
   vi.mocked(fetchAssignableUsers).mockResolvedValue([])
-  vi.mocked(fetchFunnels).mockResolvedValue([])
   vi.mocked(fetchPaidLeadPaymentLinks).mockResolvedValue([])
   vi.mocked(getLeads).mockResolvedValue({
     leads: [{ leadId: 'lead-1', ownerName: 'Audit Customer', businessName: '', leadType: 'Inbound', leadStatus: 'CONNECTED', category: '', ...lead }],

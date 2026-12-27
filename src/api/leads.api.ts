@@ -340,23 +340,6 @@ export async function updateTelecallerStatus(payload: UpdateTelecallerStatusPayl
 }
 
 /**
- * Fetch funnels list: POST /api/leads/Funnel?action=fetch
- */
-export async function fetchFunnels(): Promise<FunnelItem[]> {
-  try {
-    const res = await authedApiRequest<any>('/api/leads/Funnel?action=fetch', {
-      method: 'POST',
-      body: JSON.stringify({}),
-    })
-    const data = unwrapPayload<any>(res)
-    return Array.isArray(data) ? data : []
-  } catch (err) {
-    console.warn('[leads.api] fetchFunnels error:', err)
-    return []
-  }
-}
-
-/**
  * Fetch assignable sales & department members
  */
 export async function fetchAssignableUsers(departmentType?: string): Promise<AssignableUser[]> {
