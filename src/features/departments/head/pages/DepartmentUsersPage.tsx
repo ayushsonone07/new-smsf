@@ -102,6 +102,8 @@ export function DepartmentUsersPage() {
   const { data: org } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg, enabled: isSalesHead, retry: false })
   const salesOrg = isSalesHead ? org : undefined
   const isUser = session?.user.role === 'USER'
+  // The server lets only admins and heads add users.
+  const canAddUsers = canManageUsers && !isUser
 
   // Map the API columns onto the table's fixed columns: a fixed column is
   // hidden only when the API explicitly disables it for this department and
@@ -958,13 +960,15 @@ export function DepartmentUsersPage() {
                     <UsersRound className="mr-2 h-4 w-4 text-blue-600" />
                     Bulk Assign
                   </Button>
-                  <Button
-                    className="head-primary-button"
-                    onClick={() => setModal({ kind: 'create' })}
-                  >
-                    <Icon name="userPlus" size={16} />
-                    Add User
-                  </Button>
+                  {canAddUsers ? (
+                    <Button
+                      className="head-primary-button"
+                      onClick={() => setModal({ kind: 'create' })}
+                    >
+                      <Icon name="userPlus" size={16} />
+                      Add User
+                    </Button>
+                  ) : null}
                 </>
               ) : null}
             </div>
@@ -996,13 +1000,15 @@ export function DepartmentUsersPage() {
                 <UsersRound className="h-4 w-4" />
                 Bulk Assign
               </Button>
-              <Button
-                className="head-primary-button"
-                onClick={() => setModal({ kind: 'create' })}
-              >
-                <Icon name="userPlus" size={16} />
-                Add User
-              </Button>
+              {canAddUsers ? (
+                <Button
+                  className="head-primary-button"
+                  onClick={() => setModal({ kind: 'create' })}
+                >
+                  <Icon name="userPlus" size={16} />
+                  Add User
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>
