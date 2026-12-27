@@ -574,9 +574,10 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
   // A city head, manager or team leader has the login of an agent, so the server says who leads a team.
   const setupQuery = useReportSetup(isUser && isSales)
   const leads = canOpenDashboard(setupQuery.data)
+  const addsPeople = Boolean(setupQuery.data?.addsPeople)
 
   const features = useMemo<FeaturePermission[]>(() => {
-    if (isSales && !isFieldSales) return withSalesScreens(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled, leads)
+    if (isSales && !isFieldSales) return withSalesScreens(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled, leads, addsPeople)
     if (!isFieldSales) return withTeamWork(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled)
     let hasFieldTracking = false
     const mapped = baseFeatures.map((feature) => {
@@ -591,8 +592,8 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
     if (!hasFieldTracking && routePerms.isRouteEnabled(FIELD_TRACKING_SLUG)) {
       mapped.push(buildFieldTrackingFeature(departmentId, mapped.length))
     }
-    return withSalesScreens(mapped, departmentId, isUser, routePerms.isMasterDisabled, leads)
-  }, [baseFeatures, isFieldSales, isSales, isUser, leads, routePerms, departmentId])
+    return withSalesScreens(mapped, departmentId, isUser, routePerms.isMasterDisabled, leads, addsPeople)
+  }, [baseFeatures, isFieldSales, isSales, isUser, leads, addsPeople, routePerms, departmentId])
 
   const { data: followUps } = useFollowUps(isSales && features.some((feature) => feature.slug === 'follow-ups'))
   const followUpsLeft = followUps?.people.reduce((sum, person) => sum + person.left, 0)

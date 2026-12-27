@@ -11,8 +11,8 @@ vi.mock('../../../api/org.api', () => ({
 const org: OrgStructure = {
   admin: true,
   levels: [
-    { code: 'MANAGER', name: 'Manager', order: 1, sees: 'TEAM', mayAssign: true, active: true },
-    { code: 'AGENT', name: 'Team member', order: 2, sees: 'OWN', mayAssign: false, active: true },
+    { code: 'MANAGER', name: 'Manager', order: 1, sees: 'TEAM', mayAssign: true, mayAdd: false, active: true },
+    { code: 'AGENT', name: 'Team member', order: 2, sees: 'OWN', mayAssign: false, mayAdd: false, active: true },
   ],
   offices: [{ id: 1, name: 'Delhi', active: true }],
   people: [

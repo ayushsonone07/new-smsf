@@ -35,4 +35,10 @@ describe('sales menu', () => {
       ['history', 'history', 'Daily work'], ['users', 'Sales team', 'Manage'],
     ])
   })
+
+  it('gives My team only to a leader who adds people', () => {
+    const of = (adds: boolean) => withSalesScreens([], '1', true, () => false, true, adds).map(({ slug }) => slug)
+    expect(of(true)).toContain('team-structure')
+    expect(of(false)).not.toContain('team-structure')
+  })
 })

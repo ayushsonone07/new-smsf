@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Loader2, Plus, UserPlus } from 'lucide-react'
 import {
   ORG_KEY, fetchOrg, placePeople, saveLevels, saveOffices,
-  type LevelSees, type OrgLevel, type OrgOffice, type OrgPlacement, type OrgStructure,
+  type LevelSees, type OrgLevel, type OrgOffice, type OrgPerson, type OrgPlacement, type OrgStructure,
 } from '../../../api/org.api'
-import { leadersFor, levelOf, placeOf, seesText, teamName, teamOf, teamTree } from '../teamTree'
+import { leadersFor, levelOf, levelsFor, placeOf, seesText, teamName, teamOf, teamTree } from '../teamTree'
 import { AddPersonDialog } from './AddPersonDialog'
 import { RemovePeopleDialog } from './RemovePeopleDialog'
 
@@ -63,7 +63,7 @@ function Levels({ saved, onNotify }: { saved: OrgLevel[]; onNotify: Notify }) {
     setRows(next)
   }
   // Everyone starts in the last one, so a new level goes above it.
-  const add = () => setRows([...rows.slice(0, -1), { name: '', order: 0, sees: 'TEAM', mayAssign: true, active: true }, ...rows.slice(-1)])
+  const add = () => setRows([...rows.slice(0, -1), { name: '', order: 0, sees: 'TEAM', mayAssign: true, mayAdd: false, active: true }, ...rows.slice(-1)])
   return (
     <form onSubmit={(event) => { event.preventDefault(); save.mutate(rows) }}>
       <SaveButtons busy={save.isPending} onAdd={add} />
@@ -84,6 +84,10 @@ function Levels({ saved, onNotify }: { saved: OrgLevel[]; onNotify: Notify }) {
               <label className={CHECK}>
                 <input type="checkbox" className="h-4 w-4" checked={row.mayAssign && row.sees !== 'OWN'} disabled={row.sees === 'OWN'} onChange={(event) => change(index, { mayAssign: event.target.checked })} />
                 Gives leads to the team
+              </label>
+              <label className={CHECK}>
+                <input type="checkbox" className="h-4 w-4" checked={row.mayAdd && row.sees !== 'OWN'} disabled={row.sees === 'OWN'} onChange={(event) => change(index, { mayAdd: event.target.checked })} />
+                Adds people to the team
               </label>
               <label className={CHECK}>
                 <input type="checkbox" className="h-4 w-4" checked={row.active} disabled={first} onChange={(event) => change(index, { active: event.target.checked })} />
@@ -143,9 +147,11 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   const shown = teamTree(inTeam, data.levels).filter(({ person }) =>
     (!office || (office === 'NONE' ? !person.office : person.office === office))
     && (!term || `${person.name} ${person.email}`.toLowerCase().includes(term)))
-  const choosable = shown.filter(({ person }) => !person.head).map(({ person }) => person.email)
+  // A leader changes the people below, not the own place.
+  const fixed = (person: OrgPerson) => person.head || person.email === data.leader
+  const choosable = shown.filter(({ person }) => !fixed(person)).map(({ person }) => person.email)
   const all = choosable.length > 0 && choosable.every((email) => picked.includes(email))
-  const unset = inTeam.filter((person) => !person.head && (!person.office || !person.reportsTo)).length
+  const unset = inTeam.filter((person) => !fixed(person) && (!person.office || !person.reportsTo)).length
   const submit = () => {
     const sent = (value: string) => (value === KEEP ? undefined : value)
     save.mutate({ emails: picked, office: sent(change.office), level: sent(change.level), reportsTo: sent(change.reportsTo) })
@@ -153,14 +159,14 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
-        <select aria-label="Department" className={`${INPUT} sm:w-44`} value={team} onChange={(event) => { setTeam(event.target.value); clear() }}>
-          {teams.map((id) => <option key={id} value={id}>{teamName(id)}</option>)}
-        </select>
-        <select aria-label="Office" className={`${INPUT} sm:w-40`} value={office} onChange={(event) => setOffice(event.target.value)}>
+        {teams.length > 1 && <select aria-label="Department" className={`${INPUT} sm:w-44`} value={team} onChange={(event) => { setTeam(event.target.value); clear() }}>
+          {teams.map((id) => <option key={id} value={id}> {teamName(id)}</option>)}
+        </select>}
+        {!data.leader && <select aria-label="Office" className={`${INPUT} sm:w-40`} value={office} onChange={(event) => setOffice(event.target.value)}>
           <option value="">All offices</option>
           {data.offices.map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
           <option value="NONE">No office yet</option>
-        </select>
+        </select>}
         <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${INPUT} sm:w-56`} value={search} onChange={(event) => setSearch(event.target.value)} />
         <span className="text-xs text-slate-500">{unset > 0 ? `${unset} without an office or a leader` : 'Everyone has a place'}</span>
         <button type="button" className={`${PRIMARY} sm:ml-auto`} onClick={() => setDialog('ADD')}><UserPlus className="h-3.5 w-3.5" /> Add person</button>
@@ -168,23 +174,23 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
       {picked.length > 0 && (
         <form className="flex flex-wrap items-end gap-2 border-b border-blue-100 bg-blue-50 p-4" onSubmit={(event) => { event.preventDefault(); submit() }}>
           <b className="w-full text-xs text-slate-800">{picked.length} selected</b>
-          <label className="text-xs text-slate-600">Office
+          {!data.leader && <label className="text-xs text-slate-600">Office
             <select className={INPUT} value={change.office} onChange={(event) => setChange({ ...change, office: event.target.value })}>
               <option value={KEEP}>No change</option>
               <option value="">No office</option>
               {data.offices.filter((row) => row.active).map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
             </select>
-          </label>
+          </label>}
           <label className="text-xs text-slate-600">Level
             <select className={INPUT} value={change.level} onChange={(event) => setChange({ ...change, level: event.target.value, reportsTo: KEEP })}>
               <option value={KEEP}>No change</option>
-              {data.levels.filter((level) => level.active).map((level) => <option key={level.code} value={level.code!}>{level.name}</option>)}
+              {levelsFor(data).map((level) => <option key={level.code} value={level.code!}>{level.name}</option>)}
             </select>
           </label>
           <label className="text-xs text-slate-600">Reports to
             <select className={`${INPUT} sm:w-56`} value={change.reportsTo} onChange={(event) => setChange({ ...change, reportsTo: event.target.value })}>
               <option value={KEEP}>No change</option>
-              <option value="">Nobody</option>
+              {!data.leader && <option value="">Nobody</option>}
               {leadersFor(inTeam, data.levels, team, change.level === KEEP ? undefined : change.level)
                 .filter((person) => !picked.includes(person.email))
                 .map((person) => (
@@ -198,7 +204,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
             {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
           </button>
           <button type="button" className={PLAIN} onClick={clear}>Cancel</button>
-          <button type="button" className="cursor-pointer rounded-lg border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 sm:ml-auto" onClick={() => setDialog('REMOVE')}>Remove</button>
+          {!data.leader && <button type="button" className="cursor-pointer rounded-lg border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 sm:ml-auto" onClick={() => setDialog('REMOVE')}>Remove</button>}
         </form>
       )}
       <div className="overflow-x-auto">
@@ -216,7 +222,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
             {shown.map(({ person, depth, below }) => (
               <tr key={person.email} className={picked.includes(person.email) ? 'bg-blue-50/60' : undefined}>
                 <td className="px-4 py-2">
-                  {!person.head && (
+                  {!fixed(person) && (
                     <input
                       type="checkbox" aria-label={`Select ${person.name}`} className="h-4 w-4" checked={picked.includes(person.email)}
                       onChange={() => setPicked(picked.includes(person.email) ? picked.filter((email) => email !== person.email) : [...picked, person.email])}
@@ -258,13 +264,13 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   )
 }
 
-/** Super admin only: levels, offices, and who reports to whom in every department. */
+/** Who reports to whom. An admin also has the levels and offices; a leader has only the people below. */
 export function TeamStructureTab({ onNotify, wide }: { onNotify: Notify; wide?: boolean }) {
   const [section, setSection] = useState<Section>('PEOPLE')
   const { data, error, refetch } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg })
   return (
     <section className={`${wide ? '' : 'max-w-5xl '}rounded-2xl border border-slate-200 bg-white shadow-sm`}>
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Team structure">
+      {data?.admin !== false && <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Team structure">
         {SECTIONS.map(({ id, label }) => (
           <button
             key={id} type="button" role="tab" aria-selected={id === section} onClick={() => setSection(id)}
@@ -273,8 +279,10 @@ export function TeamStructureTab({ onNotify, wide }: { onNotify: Notify; wide?: 
             {label}
           </button>
         ))}
-      </div>
-      <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">{SECTIONS.find(({ id }) => id === section)!.note}</p>
+      </div>}
+      <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
+        {data?.leader ? 'Add people to your office and choose their level and leader. Tick people to change them.' : SECTIONS.find(({ id }) => id === section)!.note}
+      </p>
       {data ? (
         section === 'PEOPLE' ? <People data={data} onNotify={onNotify} />
           : section === 'LEVELS' ? <Levels saved={data.levels} onNotify={onNotify} />

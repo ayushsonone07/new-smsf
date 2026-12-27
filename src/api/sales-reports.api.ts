@@ -15,6 +15,8 @@ export interface ReportSetup {
   /** ALL: admin or sales head. TEAM: city head or manager. The others do not get the dashboard. */
   scope: 'ALL' | 'TEAM' | 'OWN' | 'NONE'
   seesSalary: boolean
+  /** A leader who adds people below. */
+  addsPeople?: boolean
   cities: string[]
   leadTypes: string[]
   managers: Array<{ email: string; name: string }>

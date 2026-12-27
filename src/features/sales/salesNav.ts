@@ -48,7 +48,11 @@ const LEADER_SCREENS: SalesScreen[] = [
   ...AGENT_SCREENS.filter(({ slug }) => slug !== 'work-in-time'),
 ]
 
-const screensOf = (isUser: boolean, leads: boolean) => (!isUser ? HEAD_SCREENS : leads ? LEADER_SCREENS : AGENT_SCREENS)
+/** A leader whose level adds people. */
+const MY_TEAM: SalesScreen = { slug: 'team-structure', label: 'My team', icon: 'users', group: MANAGE }
+
+const screensOf = (isUser: boolean, leads: boolean, addsPeople = false) =>
+  !isUser ? HEAD_SCREENS : !leads ? AGENT_SCREENS : addsPeople ? [...LEADER_SCREENS, MY_TEAM] : LEADER_SCREENS
 
 export const SALES_SCREENS = ['team-performance', 'work-in-time', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
 
@@ -58,8 +62,8 @@ const REPLACED = ['analytics', 'sales-analytics', 'member-performance']
 const LEADS = ['manage-leads', 'leads', 'sales-leads']
 
 /** Adds the sales pages to what the admin has turned on for the department. */
-export function withSalesScreens(features: FeaturePermission[], departmentId: string, isUser: boolean, isOff: (slug: string) => boolean, leads = false): FeaturePermission[] {
-  const added = screensOf(isUser, leads)
+export function withSalesScreens(features: FeaturePermission[], departmentId: string, isUser: boolean, isOff: (slug: string) => boolean, leads = false, addsPeople = false): FeaturePermission[] {
+  const added = screensOf(isUser, leads, addsPeople)
     .filter(({ slug }) => !isOff(slug) && !features.some((feature) => feature.slug === slug))
     .map(({ slug, label, icon }, index): FeaturePermission => ({
       id: `sales-feat-${slug}`,
@@ -85,7 +89,7 @@ const LABELS: Record<string, string> = { users: 'Sales team', 'department-user':
 function place(slug: string, isUser: boolean, leads: boolean): { group?: string; order: number } {
   if (slug === 'dashboard') return { order: 0 }
   if (LEADS.includes(slug)) return { order: 1 }
-  const screens = screensOf(isUser, leads)
+  const screens = screensOf(isUser, leads, true)
   const index = screens.findIndex((screen) => screen.slug === slug)
   if (index >= 0) return { group: screens[index].group, order: index }
   if (slug === 'attendance') return { group: isUser ? ACCOUNT : MANAGE, order: 1 }

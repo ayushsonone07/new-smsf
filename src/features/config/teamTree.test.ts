@@ -3,9 +3,9 @@ import type { OrgLevel, OrgPerson } from '../../api/org.api'
 import { leadersFor, teamName, teamTree } from './teamTree'
 
 const levels: OrgLevel[] = [
-  { code: 'CITY_HEAD', name: 'City head', order: 1, sees: 'OFFICE', mayAssign: true, active: true },
-  { code: 'MANAGER', name: 'Manager', order: 2, sees: 'TEAM', mayAssign: true, active: true },
-  { code: 'AGENT', name: 'Team member', order: 3, sees: 'OWN', mayAssign: false, active: true },
+  { code: 'CITY_HEAD', name: 'City head', order: 1, sees: 'OFFICE', mayAssign: true, mayAdd: false, active: true },
+  { code: 'MANAGER', name: 'Manager', order: 2, sees: 'TEAM', mayAssign: true, mayAdd: false, active: true },
+  { code: 'AGENT', name: 'Team member', order: 3, sees: 'OWN', mayAssign: false, mayAdd: false, active: true },
 ]
 const person = (name: string, level: string, reportsTo?: string, more: Partial<OrgPerson> = {}): OrgPerson =>
   ({ email: `${name}@x`, name, department: 'SALES_DEPARTMENT', head: false, level, reportsTo, ...more })
