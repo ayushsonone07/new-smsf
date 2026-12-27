@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Loader2, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, Loader2, Plus, UserPlus } from 'lucide-react'
 import {
   ORG_KEY, fetchOrg, placePeople, saveLevels, saveOffices,
   type LevelSees, type OrgLevel, type OrgOffice, type OrgPlacement, type OrgStructure,
 } from '../../../api/org.api'
-import { leadersFor, levelOf, teamName, teamOf, teamTree } from '../teamTree'
+import { leadersFor, levelOf, placeOf, seesText, teamName, teamOf, teamTree } from '../teamTree'
+import { AddPersonDialog } from './AddPersonDialog'
+import { RemovePeopleDialog } from './RemovePeopleDialog'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
 type Section = 'PEOPLE' | 'LEVELS' | 'OFFICES'
 
 const SECTIONS: Array<{ id: Section; label: string; note: string }> = [
-  { id: 'PEOPLE', label: 'People', note: 'Tick one or more people, then give them an office, a level and the person they report to.' },
+  { id: 'PEOPLE', label: 'People', note: 'Add the city head of an office first, then managers, team leaders and members. Tick people to change their place or to remove them.' },
   { id: 'LEVELS', label: 'Levels', note: 'The highest first. A leader sees the work of everyone below, and nothing of another leader’s team.' },
   { id: 'OFFICES', label: 'Offices', note: 'A new name also changes the people of that office. One that is off cannot be chosen.' },
 ]
@@ -130,6 +132,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   const [office, setOffice] = useState('')
   const [search, setSearch] = useState('')
   const [picked, setPicked] = useState<string[]>([])
+  const [dialog, setDialog] = useState<'ADD' | 'REMOVE'>()
   const [change, setChange] = useState({ office: KEEP, level: KEEP, reportsTo: KEEP })
   const clear = () => { setPicked([]); setChange({ office: KEEP, level: KEEP, reportsTo: KEEP }) }
   const save = useSave((placement: OrgPlacement) => placePeople(placement), 'Team saved.', onNotify, clear)
@@ -160,6 +163,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         </select>
         <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${INPUT} sm:w-56`} value={search} onChange={(event) => setSearch(event.target.value)} />
         <span className="text-xs text-slate-500">{unset > 0 ? `${unset} without an office or a leader` : 'Everyone has a place'}</span>
+        <button type="button" className={`${PRIMARY} sm:ml-auto`} onClick={() => setDialog('ADD')}><UserPlus className="h-3.5 w-3.5" /> Add person</button>
       </div>
       {picked.length > 0 && (
         <form className="flex flex-wrap items-end gap-2 border-b border-blue-100 bg-blue-50 p-4" onSubmit={(event) => { event.preventDefault(); submit() }}>
@@ -185,7 +189,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
                 .filter((person) => !picked.includes(person.email))
                 .map((person) => (
                   <option key={person.email} value={person.email}>
-                    {person.name} ({[person.head ? 'Department head' : levelOf(data.levels, person.level)?.name, person.office].filter(Boolean).join(', ')})
+                    {person.name} ({placeOf(person, data.levels)})
                   </option>
                 ))}
             </select>
@@ -194,6 +198,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
             {save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
           </button>
           <button type="button" className={PLAIN} onClick={clear}>Cancel</button>
+          <button type="button" className="cursor-pointer rounded-lg border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 sm:ml-auto" onClick={() => setDialog('REMOVE')}>Remove</button>
         </form>
       )}
       <div className="overflow-x-auto">
@@ -225,7 +230,10 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
                     <span className="block text-slate-500">{person.email}</span>
                   </div>
                 </td>
-                <td className="px-2 py-2 text-slate-700">{person.head ? 'Department head' : levelOf(data.levels, person.level)?.name}</td>
+                <td className="px-2 py-2 text-slate-700">
+                  {person.head ? 'Department head' : levelOf(data.levels, person.level)?.name}
+                  <span className="block text-slate-500">{person.head ? 'Sees the whole department' : levelOf(data.levels, person.level) && seesText(levelOf(data.levels, person.level)!)}</span>
+                </td>
                 <td className="px-2 py-2 text-slate-700">{person.office || '—'}</td>
                 <td className="px-2 py-2 text-slate-700">{person.reportsTo ? names.get(person.reportsTo.toLowerCase()) ?? `${person.reportsTo} (left)` : '—'}</td>
               </tr>
@@ -234,16 +242,28 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         </table>
         {shown.length === 0 && <p className="p-4 text-xs text-slate-500">Nobody found.</p>}
       </div>
+      {dialog === 'ADD' && (
+        <AddPersonDialog
+          org={data} team={inTeam.find((person) => person.department === team)?.department ?? inTeam[0]?.department ?? team}
+          onClose={() => setDialog(undefined)} onAdded={(name) => { setDialog(undefined); onNotify(`${name} added.`) }}
+        />
+      )}
+      {dialog === 'REMOVE' && (
+        <RemovePeopleDialog
+          org={data} emails={picked} onClose={() => setDialog(undefined)}
+          onRemoved={(count) => { setDialog(undefined); clear(); onNotify(count === 1 ? 'Removed.' : `${count} people removed.`) }}
+        />
+      )}
     </>
   )
 }
 
 /** Super admin only: levels, offices, and who reports to whom in every department. */
-export function TeamStructureTab({ onNotify }: { onNotify: Notify }) {
+export function TeamStructureTab({ onNotify, wide }: { onNotify: Notify; wide?: boolean }) {
   const [section, setSection] = useState<Section>('PEOPLE')
   const { data, error, refetch } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg })
   return (
-    <section className="max-w-5xl rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className={`${wide ? '' : 'max-w-5xl '}rounded-2xl border border-slate-200 bg-white shadow-sm`}>
       <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Team structure">
         {SECTIONS.map(({ id, label }) => (
           <button

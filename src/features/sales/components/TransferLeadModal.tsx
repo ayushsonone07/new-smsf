@@ -269,7 +269,7 @@ export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
                         </span>
                         <div className="truncate">
                           <p className="font-semibold text-slate-900 truncate">{u.username}</p>
-                          <p className="text-[11px] text-slate-400 truncate">{u.email}</p>
+                          <p className="text-[11px] text-slate-400 truncate">{[u.place, u.email].filter(Boolean).join(' · ')}</p>
                         </div>
                       </div>
 

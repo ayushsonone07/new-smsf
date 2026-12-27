@@ -12,6 +12,7 @@ import {
   type ImportContactLeadPayload,
 } from '../../../api/field-sales.api'
 import { fetchAssignableUsers } from '../../../api/leads.api'
+import { getSession } from '../../../app/auth/session'
 import { formatDateTime, safeHttpUrl } from '../fieldSalesUtils'
 import { MapLink, SectionEmpty, SectionError, SectionLoading } from './FieldSalesUi'
 import { btnPrimary, btnSecondary, errorMessage, inputClass, tdClass, thClass } from './fieldSalesStyles'
@@ -245,7 +246,9 @@ function ImportLeadModal({
   const set = (key: keyof ImportContactLeadPayload) => (value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
-  const canSubmit = form.contactName.trim() !== '' && form.contactPhone.trim() !== '' && !mutation.isPending
+  // A field person keeps the lead when nobody is chosen; an admin or head has to choose.
+  const mayKeep = getSession()?.user.role === 'USER'
+  const canSubmit = form.contactName.trim() !== '' && form.contactPhone.trim() !== '' && (mayKeep || Boolean(form.assignToEmail)) && !mutation.isPending
 
   function submit() {
     if (!canSubmit) return
@@ -301,16 +304,16 @@ function ImportLeadModal({
           <input className={inputClass} value={form.address ?? ''} onChange={(e) => set('address')(e.target.value)} />
         </label>
         <label className="block text-xs font-semibold text-slate-600">
-          Assign to (optional)
+          Assign to{mayKeep ? '' : ' *'}
           <select
             className={inputClass}
             value={form.assignToEmail ?? ''}
             onChange={(e) => set('assignToEmail')(e.target.value)}
             disabled={usersQuery.isPending}
           >
-            <option value="">{usersQuery.isPending ? 'Loading users...' : 'Default (backend decides)'}</option>
+            <option value="">{usersQuery.isPending ? 'Loading users...' : mayKeep ? 'Me' : 'Choose a person'}</option>
             {(usersQuery.data ?? [])
-              .filter((u) => u.email)
+              .filter((u) => u.email && (!u.departmentType || ['SALES_DEPARTMENT', 'FIELD_SALES_DEPARTMENT'].includes(u.departmentType)))
               .map((u) => (
                 <option key={u.email} value={u.email}>
                   {u.username || u.email} ({u.email})

@@ -105,6 +105,8 @@ export interface AssignableUser {
   email: string
   departmentType?: string
   role?: string
+  /** Level and office, such as "Team leader, Delhi". */
+  place?: string
 }
 
 export interface UpdateLeadStatusPayload {

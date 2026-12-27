@@ -828,6 +828,13 @@ const adminTeamPerformanceRoute = createRoute(salesPage('/admin/team-performance
 const adminSalesDashboardRoute = createRoute(salesPage('/admin/sales-dashboard', 'SalesNumbersPage'))
 const adminLeadAgentsRoute = createRoute(salesPage('/admin/lead-agents', 'LeadAgentsPage'))
 
+const adminTeamStructureRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/team-structure',
+  component: lazy(async () => ({ default: (await import('../features/config/TeamStructurePage')).TeamStructurePage })),
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const adminTeamWorkRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/team-work',
@@ -1289,6 +1296,7 @@ const routeTree = rootRoute.addChildren([
   adminTeamPerformanceRoute,
   adminSalesDashboardRoute,
   adminLeadAgentsRoute,
+  adminTeamStructureRoute,
     adminTeamWorkRoute,
     adminBulkEmailRoute,
     salesSummaryAliasRoute,
