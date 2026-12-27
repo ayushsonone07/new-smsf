@@ -3,12 +3,13 @@ import { isSalesFamilyDepartment } from '../utils/departmentFamilies'
 import { authedApiRequest } from './client'
 import type { DynamicRouteResponse } from './dynamic-permission.api'
 import type { LeadStatusSetting } from './lead-statuses.api'
-import type { FollowUpsToday } from './sales-reports.api'
+import type { FollowUpsToday, ReportSetup } from './sales-reports.api'
 
 interface Start {
   routes: DynamicRouteResponse[] | null
   statuses: LeadStatusSetting[] | null
   followUps: FollowUpsToday | null
+  setup: ReportSetup | null
 }
 
 /** Only for opening the website. Later each part is read alone, so it is never old. */
