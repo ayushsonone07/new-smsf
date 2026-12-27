@@ -980,7 +980,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     user?.role === 'USER' &&
     (isFieldSales || normalizeDepartmentTypeName(user.departmentType ?? '') === SALES_DEPARTMENT)
   /** A manager or team leader sees the leads of the whole team here, and may give them to someone else in it. */
-  const { data: myTeam } = useQuery({ queryKey: ['org', 'my-team'], queryFn: fetchMyTeam, enabled: isAgent, retry: false })
+  const { data: myTeam } = useQuery({ queryKey: ['org', 'my-team'], queryFn: fetchMyTeam, retry: false, staleTime: 5 * 60_000 })
   const leadsTeam = isAgent && myTeam?.scope === 'TEAM'
   /** A manager also gets the numbers of the team. */
   const [activeMainTab, setActiveMainTab] = useState<'mine' | 'leads' | 'dashboard'>(isAgent && isFieldSales ? 'mine' : 'leads')
@@ -1022,7 +1022,11 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const funnelOptions = cleanFunnelOptions
   const [loadedUsers, setAssignableUsers] = useState<AssignableUser[]>([])
   const assignableUsers = useMemo<AssignableUser[]>(
-    () => (leadsTeam ? myTeam.people.map(({ email, name }) => ({ email, username: name })) : loadedUsers),
+    () => {
+      const places = new Map((myTeam?.people ?? []).map((person) => [person.email.toLowerCase(), [person.level, person.office].filter(Boolean).join(', ')]))
+      return (leadsTeam ? myTeam.people.map(({ email, name }) => ({ email, username: name })) : loadedUsers)
+        .map((user) => ({ ...user, place: places.get((user.email || '').toLowerCase()) || undefined }))
+    },
     [leadsTeam, myTeam, loadedUsers],
   )
   // Memoized, deduplicated, sorted assignable users list with clean labels
@@ -1680,7 +1684,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
         groupOptions={lists.groups}
         categoryOptions={lists.categories}
         assignableUsers={assignableUsers}
-        nobody={isAgent ? 'Me' : 'Not Assigned'}
+        mayKeep={isAgent}
       />
 
       {uploadModalOpen && (

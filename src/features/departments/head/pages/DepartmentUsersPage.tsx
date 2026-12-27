@@ -46,6 +46,9 @@ import {
 } from '../utils/userColumnMatch'
 import { resolveDeptFromPath } from '../utils/routeUtils'
 import { useQuery } from '@tanstack/react-query'
+import { ORG_KEY, fetchOrg } from '../../../../api/org.api'
+import { AddPersonDialog } from '../../../config/tabs/AddPersonDialog'
+import { RemovePeopleDialog } from '../../../config/tabs/RemovePeopleDialog'
 import {
   fetchUsersByDepartmentType,
   fetchAutowebEmployeeOffboardingCheck,
@@ -94,6 +97,10 @@ export function DepartmentUsersPage() {
   const columnFeatures = useColumnFeatures(departmentId, 'users', deptType)
   const canManageUsers = columnFeatures.canEdit('actions')
   const dynamicColumnsQuery = useDynamicColumns(deptType)
+  // Sales people get an office, a level and a leader at once, and their leads go to someone else before they leave.
+  const isSalesHead = canManageUsers && ['SALES_DEPARTMENT', 'FIELD_SALES_DEPARTMENT'].includes(deptType ?? '') && session?.user.role !== 'USER'
+  const { data: org } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg, enabled: isSalesHead, retry: false })
+  const salesOrg = isSalesHead ? org : undefined
   const isUser = session?.user.role === 'USER'
 
   // Map the API columns onto the table's fixed columns: a fixed column is
@@ -1087,7 +1094,33 @@ export function DepartmentUsersPage() {
         </div>
       </SectionCard>
 
-      {canManageUsers ? (
+      {salesOrg && modal.kind === 'create' ? (
+        <AddPersonDialog
+          org={salesOrg}
+          team={deptType || 'SALES_DEPARTMENT'}
+          onClose={closeModal}
+          onAdded={(name) => {
+            closeModal()
+            void departmentUsersQuery.refetch()
+            notify.success(`${name} added.`)
+          }}
+        />
+      ) : null}
+
+      {salesOrg && modal.kind === 'delete' ? (
+        <RemovePeopleDialog
+          org={salesOrg}
+          emails={[modal.user.email]}
+          onClose={closeModal}
+          onRemoved={() => {
+            closeModal()
+            void departmentUsersQuery.refetch()
+            notify.success('User removed.')
+          }}
+        />
+      ) : null}
+
+      {canManageUsers && !salesOrg ? (
         <UserFormModal
           open={modal.kind === 'create'}
           mode="create"
@@ -1129,7 +1162,7 @@ export function DepartmentUsersPage() {
         />
       ) : null}
 
-      {canManageUsers && modal.kind === 'delete' ? (
+      {canManageUsers && !salesOrg && modal.kind === 'delete' ? (
         <ConfirmDialog
           open
           title="Remove user?"

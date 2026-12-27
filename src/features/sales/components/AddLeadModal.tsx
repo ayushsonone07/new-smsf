@@ -19,8 +19,8 @@ interface AddLeadModalProps {
   groupOptions: string[]
   categoryOptions: string[]
   assignableUsers: AssignableUser[]
-  /** Who gets the lead when no name is chosen. */
-  nobody?: string
+  /** A sales person who chooses nobody keeps the lead. */
+  mayKeep?: boolean
 }
 
 interface LeadForm {
@@ -105,7 +105,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
   groupOptions,
   categoryOptions,
   assignableUsers,
-  nobody = 'Not Assigned',
+  mayKeep = false,
 }) => {
   const [form, setForm] = useState<LeadForm>(emptyForm)
   const [errors, setErrors] = useState<Partial<Record<keyof LeadForm, string>>>({})
@@ -139,6 +139,10 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     if (!form.businessName.trim()) next.businessName = 'Business name is required'
     if (!form.platform) next.platform = 'Select a lead type'
     if (!form.funnelType) next.funnelType = 'Select a funnel type'
+    if (!form.timeStamp) next.timeStamp = 'Choose the date and time'
+    else if (new Date(form.timeStamp).getTime() > Date.now() + 60_000) next.timeStamp = 'This time has not come yet'
+    if (!form.assignedUser && !mayKeep) next.assignedUser = 'Choose who gets the lead'
+    if (!form.city.trim()) next.city = 'City is required'
     if (form.contact.replace(/\D/g, '').length < 10) next.contact = 'Enter at least 10 digits'
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = 'Enter a valid email'
@@ -166,14 +170,14 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
     setSubmitError(null)
     try {
       const res = await createLead({
-        timeStamp: form.timeStamp ? toSheetTimestamp(form.timeStamp) : undefined,
+        timeStamp: toSheetTimestamp(form.timeStamp),
         ownerName: form.ownerName.trim(),
         businessName: form.businessName.trim(),
         email: form.email.trim() || undefined,
         platform: form.platform.trim(),
         leadStatus: form.leadStatus || undefined,
         category: form.category.trim() || undefined,
-        city: form.city.trim() || undefined,
+        city: form.city.trim(),
         contact: form.contact.trim(),
         funnelType: form.funnelType.trim(),
         leadPrice: form.leadPrice.trim() ? Number(form.leadPrice) : undefined,
@@ -213,7 +217,7 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
             </span>
             <div>
               <h3 className="text-base font-bold text-slate-900">Add Lead</h3>
-              <p className="text-xs text-slate-500 mt-0.5">The lead is saved to your Leads list.</p>
+              <p className="text-xs text-slate-500 mt-0.5">Fields with * are needed.</p>
             </div>
           </div>
           <button
@@ -236,23 +240,8 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <Field label="Time stamp">
-                <input type="datetime-local" value={form.timeStamp} onChange={set('timeStamp')} className={inputClass} />
-              </Field>
-
-              <Field label="Owner Name" required error={errors.ownerName}>
-                <input value={form.ownerName} onChange={set('ownerName')} placeholder="e.g. Satyam Tiwari" className={inputClass} />
-              </Field>
-
-              <Field label="Business Name" required error={errors.businessName}>
-                <input value={form.businessName} onChange={set('businessName')} placeholder="e.g. Lala Company" className={inputClass} />
-              </Field>
-
-              <Field label="Email" error={errors.email}>
-                <input type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" className={inputClass} />
-              </Field>
-
+            <h4 className="mb-2 text-xs font-bold text-slate-900">Lead</h4>
+            <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Lead Type" required error={errors.platform}>
                 <select value={form.platform} onChange={set('platform')} className={inputClass}>
                   <option value="">Select lead type</option>
@@ -262,38 +251,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                     </option>
                   ))}
                 </select>
-              </Field>
-
-              <Field label="Lead Status">
-                <select value={form.leadStatus} onChange={set('leadStatus')} className={inputClass}>
-                  {leadStatusOptions.map((st) => (
-                    <option key={st} value={st}>
-                      {statusLabel(st)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="Category">
-                <select value={form.category} onChange={set('category')} className={inputClass}>
-                  <option value="">Select category</option>
-                  {categoryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-                </select>
-              </Field>
-
-              <Field label="City">
-                <input value={form.city} onChange={set('city')} placeholder="e.g. Indore" className={inputClass} />
-              </Field>
-
-              <Field label="Contact" required error={errors.contact ?? (holder.data || undefined)}>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  value={form.contact}
-                  onChange={set('contact')}
-                  placeholder="10-digit mobile number"
-                  className={inputClass}
-                />
               </Field>
 
               <Field label="Funnel Type" required error={errors.funnelType}>
@@ -307,6 +264,72 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 </select>
               </Field>
 
+              <Field label="Upload date and time" required error={errors.timeStamp}>
+                <input type="datetime-local" value={form.timeStamp} onChange={set('timeStamp')} className={inputClass} />
+              </Field>
+
+              <Field label="Assign to" required={!mayKeep} error={errors.assignedUser}>
+                <select value={form.assignedUser} onChange={set('assignedUser')} className={inputClass}>
+                  <option value="">{mayKeep ? 'Me' : 'Choose a person'}</option>
+                  {assignableUsers.map((user) => {
+                    const value = user.email || user.username
+                    return (
+                      <option key={user.id ?? value} value={value}>
+                        {user.username}{user.place ? ` (${user.place})` : user.email && user.email !== user.username ? ` · ${user.email}` : ''}
+                      </option>
+                    )
+                  })}
+                </select>
+              </Field>
+            </div>
+            <h4 className="mb-2 text-xs font-bold text-slate-900">Customer</h4>
+            <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Owner Name" required error={errors.ownerName}>
+                <input value={form.ownerName} onChange={set('ownerName')} placeholder="e.g. Satyam Tiwari" className={inputClass} />
+              </Field>
+
+              <Field label="Business Name" required error={errors.businessName}>
+                <input value={form.businessName} onChange={set('businessName')} placeholder="e.g. Lala Company" className={inputClass} />
+              </Field>
+
+              <Field label="Contact" required error={errors.contact ?? (holder.data || undefined)}>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={form.contact}
+                  onChange={set('contact')}
+                  placeholder="10-digit mobile number"
+                  className={inputClass}
+                />
+              </Field>
+
+              <Field label="City" required error={errors.city}>
+                <input value={form.city} onChange={set('city')} placeholder="e.g. Indore" className={inputClass} />
+              </Field>
+            </div>
+            <h4 className="mb-2 text-xs font-bold text-slate-900">More (optional)</h4>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Field label="Email" error={errors.email}>
+                <input type="email" value={form.email} onChange={set('email')} placeholder="name@example.com" className={inputClass} />
+              </Field>
+
+              <Field label="Category">
+                <select value={form.category} onChange={set('category')} className={inputClass}>
+                  <option value="">Select category</option>
+                  {categoryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </Field>
+
+              <Field label="Lead Status">
+                <select value={form.leadStatus} onChange={set('leadStatus')} className={inputClass}>
+                  {leadStatusOptions.map((st) => (
+                    <option key={st} value={st}>
+                      {statusLabel(st)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
               <Field label="Lead Price (₹)" error={errors.leadPrice}>
                 <input inputMode="decimal" value={form.leadPrice} onChange={set('leadPrice')} placeholder="e.g. 999" className={inputClass} />
               </Field>
@@ -315,20 +338,6 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
                 <select value={form.leadGroup} onChange={set('leadGroup')} className={inputClass}>
                   <option value="">Select lead group</option>
                   {groupOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-                </select>
-              </Field>
-
-              <Field label="Assigned To">
-                <select value={form.assignedUser} onChange={set('assignedUser')} className={inputClass}>
-                  <option value="">{nobody}</option>
-                  {assignableUsers.map((user) => {
-                    const value = user.email || user.username
-                    return (
-                      <option key={user.id ?? value} value={value}>
-                        {user.username}{user.email && user.email !== user.username ? ` · ${user.email}` : ''}
-                      </option>
-                    )
-                  })}
                 </select>
               </Field>
             </div>

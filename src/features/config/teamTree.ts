@@ -55,3 +55,19 @@ export function leadersFor(people: OrgPerson[], levels: OrgLevel[], department: 
     return own !== undefined && own.sees !== 'OWN' && own.order < limit
   })
 }
+
+/** Leaders for this level in this office, the closest level first; the head of the department comes last. */
+export function leadersIn(people: OrgPerson[], levels: OrgLevel[], department: string, level: string, office?: string) {
+  const rank = (person: OrgPerson) => (person.head ? -1 : levelOf(levels, person.level)?.order ?? 0)
+  return leadersFor(people, levels, department, level)
+    .filter((person) => person.head || !office || !person.office || person.office === office)
+    .sort((one, other) => rank(other) - rank(one) || one.name.localeCompare(other.name))
+}
+
+/** "Manager, Delhi" */
+export const placeOf = (person: OrgPerson, levels: OrgLevel[]) =>
+  [person.head ? 'Department head' : levelOf(levels, person.level)?.name, person.office].filter(Boolean).join(', ')
+
+const SEES = { OFFICE: 'Sees everyone of the office', TEAM: 'Sees their own team', OWN: 'Sees only their own work' }
+/** What someone of this level sees and may do. */
+export const seesText = (level: OrgLevel) => `${SEES[level.sees]}${level.mayAssign && level.sees !== 'OWN' ? ', gives leads to them' : ''}`
