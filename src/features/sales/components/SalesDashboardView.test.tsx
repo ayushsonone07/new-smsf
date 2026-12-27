@@ -18,8 +18,8 @@ vi.mock('../../../api/sales-reports.api', () => ({
 
 vi.mock('../../../api/org.api', () => ({ ORG_KEY: ['org'], fetchOrg: vi.fn() }))
 
-const AGENT: OrgLevel = { code: 'AGENT', name: 'Team member', order: 2, sees: 'OWN', mayAssign: false, active: true }
-const MANAGER: OrgLevel = { code: 'MANAGER', name: 'Manager', order: 1, sees: 'TEAM', mayAssign: true, active: true }
+const AGENT: OrgLevel = { code: 'AGENT', name: 'Team member', order: 2, sees: 'OWN', mayAssign: false, mayAdd: false, active: true }
+const MANAGER: OrgLevel = { code: 'MANAGER', name: 'Manager', order: 1, sees: 'TEAM', mayAssign: true, mayAdd: false, active: true }
 const stages = { PENDING: 6, CONNECTED: 0, FOLLOW_UP: 0, MEETING_SCHEDULED_AT: 0, NOT_CONNECTED: 0, NOT_INTERESTED: 0, DONE: 2 }
 const row = (name: string, more: Partial<TeamRow>): TeamRow => ({
   email: `${name}@x`.toLowerCase(), name, active: true, role: AGENT, leads: 8, won: 2, stages, sales: 2, priced: 2,

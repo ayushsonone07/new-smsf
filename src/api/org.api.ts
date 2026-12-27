@@ -12,6 +12,8 @@ export interface OrgLevel {
   order: number
   sees: LevelSees
   mayAssign: boolean
+  /** Adds people below, and changes their level and leader. */
+  mayAdd: boolean
   active: boolean
 }
 
@@ -36,6 +38,8 @@ export interface OrgPerson {
 export interface OrgStructure {
   /** May also change levels and offices. */
   admin: boolean
+  /** Email of a leader who gets only the own team. */
+  leader?: string | null
   levels: OrgLevel[]
   offices: OrgOffice[]
   people: OrgPerson[]

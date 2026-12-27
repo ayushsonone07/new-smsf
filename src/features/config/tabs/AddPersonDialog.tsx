@@ -4,7 +4,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { ORG_KEY, addPerson, type NewPerson, type OrgStructure } from '../../../api/org.api'
 import { AuditDialog } from '../../sales/components/AuditDialog'
 import { INPUT, PLAIN, PRIMARY } from '../../sales/utils/formStyles'
-import { departmentName, leadersIn, levelOf, placeOf, seesText, teamOf } from '../teamTree'
+import { departmentName, leadersIn, levelOf, levelsFor, placeOf, seesText, teamOf } from '../teamTree'
 
 type Form = Record<'name' | 'email' | 'phone' | 'password' | 'department' | 'office' | 'level' | 'reportsTo' | 'bookingLink', string>
 type Errors = Partial<Record<keyof Form, string>>
@@ -32,7 +32,7 @@ export function AddPersonDialog({ org, team, onClose, onAdded }: {
   const client = useQueryClient()
   const people = org.people.filter((person) => teamOf(person.department) === teamOf(team))
   const departments = [...new Set([team, ...people.map((person) => person.department)])]
-  const [form, setForm] = useState<Form>({ name: '', email: '', phone: '', password: '', department: team, office: '', level: '', reportsTo: '', bookingLink: '' })
+  const [form, setForm] = useState<Form>({ name: '', email: '', phone: '', password: '', department: team, office: org.leader ? org.offices[0]?.name ?? '' : '', level: '', reportsTo: '', bookingLink: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [show, setShow] = useState(false)
   const save = useMutation({
@@ -103,7 +103,7 @@ export function AddPersonDialog({ org, team, onClose, onAdded }: {
             </Field>
           )}
           <Field label={sales ? 'Office *' : 'Office'} error={errors.office}>
-            <select className={INPUT} value={form.office} onChange={(event) => set({ office: event.target.value })}>
+            <select className={INPUT} value={form.office} disabled={Boolean(org.leader)} onChange={(event) => set({ office: event.target.value })}>
               <option value="">Choose an office</option>
               {org.offices.filter((office) => office.active).map((office) => <option key={office.name} value={office.name}>{office.name}</option>)}
             </select>
@@ -111,7 +111,7 @@ export function AddPersonDialog({ org, team, onClose, onAdded }: {
           <Field label="Level *" error={errors.level} hint={level && seesText(level)}>
             <select className={INPUT} value={form.level} onChange={(event) => set({ level: event.target.value })}>
               <option value="">Choose a level</option>
-              {org.levels.filter((row) => row.active).map((row) => <option key={row.code} value={row.code!}>{row.name}</option>)}
+              {levelsFor(org).map((row) => <option key={row.code} value={row.code!}>{row.name}</option>)}
             </select>
           </Field>
           <Field label="Reports to" error={errors.reportsTo} hint={form.level && leaders.length === 0 ? 'No leader in this office yet' : undefined}>

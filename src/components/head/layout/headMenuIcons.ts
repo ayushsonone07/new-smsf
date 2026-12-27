@@ -69,6 +69,7 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   'my calls': PhoneCall,
   meetings: MessagesSquare,
   'sales team': UserCog,
+  'my team': UserCog,
   'offices and targets': Building2,
   'my audit': Sparkles,
   'sales dashboard': ChartColumnIncreasing,

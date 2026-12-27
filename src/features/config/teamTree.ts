@@ -1,4 +1,4 @@
-import type { OrgLevel, OrgPerson } from '../../api/org.api'
+import type { OrgLevel, OrgPerson, OrgStructure } from '../../api/org.api'
 
 export interface TreeRow {
   person: OrgPerson
@@ -70,4 +70,11 @@ export const placeOf = (person: OrgPerson, levels: OrgLevel[]) =>
 
 const SEES = { OFFICE: 'Sees everyone of the office', TEAM: 'Sees their own team', OWN: 'Sees only their own work' }
 /** What someone of this level sees and may do. */
-export const seesText = (level: OrgLevel) => `${SEES[level.sees]}${level.mayAssign && level.sees !== 'OWN' ? ', gives leads to them' : ''}`
+export const seesText = (level: OrgLevel) => `${SEES[level.sees]}${level.mayAssign && level.sees !== 'OWN' ? ', gives leads to them' : ''}${level.mayAdd && level.sees !== 'OWN' ? ', adds people' : ''}`
+
+/** Levels that may be given to someone. A leader gives only levels below the own one. */
+export function levelsFor(org: OrgStructure) {
+  const me = org.leader ? org.people.find((person) => key(person.email) === key(org.leader)) : undefined
+  const own = me && levelOf(org.levels, me.level)
+  return org.levels.filter((level) => level.active && (!org.leader || (own !== undefined && level.order > own.order)))
+}

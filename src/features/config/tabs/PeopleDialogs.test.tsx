@@ -12,9 +12,9 @@ const person = (email: string, level: string, office: string) => ({ email, name:
 const org: OrgStructure = {
   admin: true,
   levels: [
-    { code: 'CITY_HEAD', name: 'City head', order: 1, sees: 'OFFICE', mayAssign: true, active: true },
-    { code: 'MANAGER', name: 'Manager', order: 2, sees: 'TEAM', mayAssign: true, active: true },
-    { code: 'AGENT', name: 'Team member', order: 3, sees: 'OWN', mayAssign: false, active: true },
+    { code: 'CITY_HEAD', name: 'City head', order: 1, sees: 'OFFICE', mayAssign: true, mayAdd: false, active: true },
+    { code: 'MANAGER', name: 'Manager', order: 2, sees: 'TEAM', mayAssign: true, mayAdd: false, active: true },
+    { code: 'AGENT', name: 'Team member', order: 3, sees: 'OWN', mayAssign: false, mayAdd: false, active: true },
   ],
   offices: [{ id: 1, name: 'Delhi', active: true }, { id: 2, name: 'Jabalpur', active: true }],
   people: [person('neha@x', 'CITY_HEAD', 'Delhi'), person('mina@x', 'MANAGER', 'Delhi'), person('jaya@x', 'CITY_HEAD', 'Jabalpur'), person('amit@x', 'AGENT', 'Delhi')],
@@ -58,4 +58,17 @@ it('removes someone with leads only after another person gets them', async () =>
   fireEvent.click(button)
   await waitFor(() => expect(removed).toHaveBeenCalledWith(1))
   expect(removePeople).toHaveBeenCalledWith(['amit@x'], 'mina@x')
+})
+
+it('lets a city head add people of the own office, on a lower level', async () => {
+  vi.mocked(addPerson).mockResolvedValue(org)
+  const mine: OrgStructure = { ...org, admin: false, leader: 'neha@x', offices: [org.offices[0]], people: org.people.filter((one) => one.office === 'Delhi') }
+  show(<AddPersonDialog org={mine} team="SALES_DEPARTMENT" onClose={vi.fn()} onAdded={vi.fn()} />)
+  expect(screen.getByLabelText(/^Office/)).toHaveValue('Delhi')
+  expect(screen.getByLabelText(/^Office/)).toBeDisabled()
+  expect(screen.queryByRole('option', { name: 'City head' })).not.toBeInTheDocument()
+  type(/^Name/, 'Ravi Kumar'); type(/^Phone/, '9000000001'); type(/^Email/, 'ravi@x.com'); type(/^Password/, 'abc12345')
+  type(/^Level/, 'MANAGER')
+  fireEvent.click(screen.getByRole('button', { name: 'Add person' }))
+  await waitFor(() => expect(vi.mocked(addPerson).mock.calls[0]?.[0]).toMatchObject({ office: 'Delhi', level: 'MANAGER', reportsTo: 'neha@x' }))
 })
