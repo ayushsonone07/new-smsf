@@ -38,6 +38,7 @@ import { PaymentGatewaysTab } from './tabs/PaymentGatewaysTab'
 import { CrmListsTab } from './tabs/CrmListsTab'
 import { LeadStatusesTab } from './tabs/LeadStatusesTab'
 import { LeadTimeTab } from './tabs/LeadTimeTab'
+import { WorkTimeTab } from './tabs/WorkTimeTab'
 import { SendProblemsTab } from './tabs/SendProblemsTab'
 import { OldLeadsTab } from './tabs/OldLeadsTab'
 import { TeamStructureTab } from './tabs/TeamStructureTab'
@@ -60,6 +61,7 @@ type ConfigTabKey =
   | 'crm-lists'
   | 'team-structure'
   | 'lead-time'
+  | 'work-time'
   | 'send-problems'
   | 'old-leads'
   | 'lead-statuses'
@@ -86,6 +88,7 @@ const TAB_OPTIONS: TabOption[] = [
   { key: 'zoho-meeting', label: 'Zoho Meeting', icon: Video },
   { key: 'team-structure', label: 'Team structure', icon: Network },
   { key: 'lead-time', label: 'Lead time limits', icon: AlarmClock },
+  { key: 'work-time', label: 'Work time limits', icon: AlarmClock },
   { key: 'old-leads', label: 'Old leads', icon: Archive },
   { key: 'send-problems', label: 'Messages not sent', icon: MailWarning },
   { key: 'crm-lists', label: 'CRM settings', icon: ListChecks },
@@ -197,6 +200,7 @@ export function ConfigPage() {
         {activeTab === 'zoho-meeting' && <PaymentGatewaysTab key="meetings" group="meetings" onNotify={showNotification} />}
         {activeTab === 'team-structure' && <TeamStructureTab onNotify={showNotification} />}
         {activeTab === 'lead-time' && <LeadTimeTab onNotify={showNotification} />}
+        {activeTab === 'work-time' && <WorkTimeTab onNotify={showNotification} />}
         {activeTab === 'old-leads' && <OldLeadsTab onNotify={showNotification} />}
         {activeTab === 'send-problems' && <SendProblemsTab onNotify={showNotification} />}
         {activeTab === 'crm-lists' && <CrmListsTab onNotify={showNotification} />}

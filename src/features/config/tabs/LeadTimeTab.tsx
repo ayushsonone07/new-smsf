@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, X } from 'lucide-react'
-import { fetchLeadTime, LEAD_BACK, saveLeadTime, type LeadTimeConfig, type LeadTimeLimit, type LeadTimeRule } from '../../../api/lead-time.api'
+import { fetchLeadTime, saveLeadTime, type LeadTimeConfig, type LeadTimeRule } from '../../../api/lead-time.api'
+import { CHECK, INPUT, PLAIN, PRIMARY } from './limitStyles'
+import { LimitTable, type Amount } from './LimitTable'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
-/** Hours are only another way to write minutes. */
-type Choice = 'OFF' | 'MINUTES' | 'HOURS' | 'EVENING' | 'DAYS'
-
 const KEY = ['lead-time', 'config']
 const RULES: Array<{ id: LeadTimeRule; name: string; note: string }> = [
   { id: 'NEW_LEAD', name: 'New lead not called', note: 'Since the lead was given' },
@@ -14,47 +13,9 @@ const RULES: Array<{ id: LeadTimeRule; name: string; note: string }> = [
   { id: 'MEETING_RESULT', name: 'Meeting result missing', note: 'Since the meeting was over' },
   { id: 'NEXT_DATE', name: 'Next date missing', note: 'Since the last call or status' },
 ]
-const CHOICES: Array<{ id: Choice; label: string }> = [
-  { id: 'OFF', label: 'Not told' },
-  { id: 'MINUTES', label: 'minutes' },
-  { id: 'HOURS', label: 'hours' },
-  { id: 'EVENING', label: 'Same evening' },
-  { id: 'DAYS', label: 'working days' },
-]
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const OWNER = 'AGENT'
-const BACK = { code: LEAD_BACK, name: 'Lead goes back' }
 
-const PRIMARY = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
-const PLAIN = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50'
-const INPUT = 'rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
-const CHECK = 'flex cursor-pointer items-center gap-2 text-xs text-slate-700'
 const BLOCK = 'space-y-3 border-b border-slate-100 p-4'
-
-function LimitCell({ name, off = 'Not told', limit, onChange }: { name: string; off?: string; limit?: LeadTimeLimit; onChange: (limit: { amount: number; unit: LeadTimeLimit['unit'] } | null) => void }) {
-  const [inHours, setInHours] = useState(limit?.unit === 'MINUTES' && limit.amount >= 60 && limit.amount % 30 === 0)
-  const choice: Choice = !limit ? 'OFF' : limit.unit === 'MINUTES' && inHours ? 'HOURS' : limit.unit
-  const choose = (next: Choice) => {
-    setInHours(next === 'HOURS')
-    if (next === 'OFF') onChange(null)
-    else if (next === 'HOURS') onChange({ amount: 60, unit: 'MINUTES' })
-    else onChange({ amount: next === 'MINUTES' ? 30 : next === 'DAYS' ? 1 : 0, unit: next })
-  }
-  return (
-    <span className="flex gap-1">
-      {limit && choice !== 'EVENING' && (
-        <input
-          type="number" required aria-label={`${name}: how long`} className={`${INPUT} w-16`} min={choice === 'HOURS' ? 0.5 : 1} step={choice === 'HOURS' ? 0.5 : 1}
-          value={limit.amount ? (choice === 'HOURS' ? limit.amount / 60 : limit.amount) : ''}
-          onChange={(event) => onChange({ unit: limit.unit, amount: Math.round(Number(event.target.value) * (choice === 'HOURS' ? 60 : 1)) })}
-        />
-      )}
-      <select aria-label={`${name}: when`} className={`${INPUT} min-w-28 flex-1`} value={choice} onChange={(event) => choose(event.target.value as Choice)}>
-        {CHOICES.map(({ id, label }) => <option key={id} value={id}>{id === 'OFF' ? off : label}</option>)}
-      </select>
-    </span>
-  )
-}
 
 function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: Notify }) {
   const client = useQueryClient()
@@ -70,7 +31,7 @@ function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: No
     },
     onError: (error: Error) => onNotify(error.message, 'error'),
   })
-  const setLimit = (rule: LeadTimeRule, level: string, limit: { amount: number; unit: LeadTimeLimit['unit'] } | null) =>
+  const setLimit = (rule: LeadTimeRule, level: string, limit: Amount | null) =>
     change({ limits: [...form.limits.filter((row) => row.rule !== rule || row.level !== level), ...(limit ? [{ rule, level, ...limit }] : [])] })
   const time = (key: 'dayStart' | 'dayEnd' | 'evening', label: string) => (
     <label className="text-xs text-slate-600">{label}
@@ -94,34 +55,9 @@ function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: No
         </span>
       </div>
 
-      <div className="overflow-x-auto border-b border-slate-100">
-        <table className="w-full min-w-[860px] text-left text-xs">
-          <thead className="border-b border-slate-100 text-slate-500">
-            <tr>
-              <th className="px-4 py-2 font-semibold">Who is told</th>
-              {RULES.map((rule) => (
-                <th key={rule.id} className="px-2 py-2 font-semibold text-slate-700">{rule.name}<span className="block font-normal text-slate-500">{rule.note}</span></th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {[...form.levels.map((level) => ({ ...level, name: level.code === OWNER ? 'Who has the lead' : level.name })), BACK].map((level) => (
-              <tr key={level.code} className={level.code === LEAD_BACK ? 'bg-slate-50' : undefined}>
-                <th scope="row" className="px-4 py-2 font-semibold text-slate-800">{level.name}</th>
-                {RULES.map((rule) => (
-                  <td key={rule.id} className="px-2 py-2">
-                    <LimitCell
-                      name={`${rule.name}, ${level.name}`} off={level.code === LEAD_BACK ? 'Never' : undefined}
-                      limit={form.limits.find((row) => row.rule === rule.id && row.level === level.code)}
-                      onChange={(limit) => setLimit(rule.id, level.code, limit)}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <LimitTable
+        rules={RULES} levels={form.levels} owner="Who has the lead" back="Lead goes back" limits={form.limits} onChange={setLimit}
+      />
 
       <div className={BLOCK}>
         <h3 className="text-xs font-semibold text-slate-800">Office time</h3>

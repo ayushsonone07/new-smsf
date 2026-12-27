@@ -3,17 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { HeadNotification } from '../../features/departments/head/types/head.types'
 import type { SuperAdminNotification } from '../../api/superadmin-notifications.api'
 import { getSession } from '../../app/auth/session'
-import { isSalesFamilyDepartment } from '../../utils/departmentFamilies'
 import { fetchNotifications, fetchUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.api'
 
 /** Each role has the page at its own address, so the bell opens it below the one that is open now. */
 const page = (path: string) => `/${window.location.pathname.split('/')[1]}/${path}`
-const PAGES: Record<string, string> = { 'lead-time': 'follow-ups?show=late', 'lead-back': 'follow-ups?show=back', 'lead-given': 'manage-leads' }
-
-/** Team members have a bell only in Sales, and it holds only what is meant for them. */
-export function bellOf(user?: { role: string; departmentType?: string | null } | null): 'NONE' | 'PERSONAL' | 'ALL' {
-  if (user?.role !== 'USER') return 'ALL'
-  return isSalesFamilyDepartment(user.departmentType) ? 'PERSONAL' : 'NONE'
+const PAGES: Record<string, string> = {
+  'lead-time': 'follow-ups?show=late', 'lead-back': 'follow-ups?show=back', 'lead-given': 'manage-leads',
+  'work-time': 'team-work?show=late', 'work-given': 'team-work',
 }
 
 function toHeadNotification(item: SuperAdminNotification): HeadNotification {
@@ -40,8 +36,8 @@ function formatTime(iso: string): string {
  */
 export function useNotifications() {
   const queryClient = useQueryClient()
-  const bell = bellOf(getSession()?.user)
-  const personal = bell === 'PERSONAL'
+  // The bell of a team member holds only what is meant for them.
+  const personal = getSession()?.user.role === 'USER'
   const latestQuery = useQuery({
     queryKey: ['notifications', 'latest'],
     queryFn: () => fetchNotifications(10, personal),
@@ -51,7 +47,6 @@ export function useNotifications() {
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => fetchUnreadNotificationCount(personal),
-    enabled: bell !== 'NONE',
     refetchInterval: 45_000,
     staleTime: 45_000,
     refetchOnWindowFocus: false,

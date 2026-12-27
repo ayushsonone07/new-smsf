@@ -20,6 +20,7 @@ import {
   resolveDeptFromPath,
 } from '../utils/routeUtils'
 import { SCREEN_REGISTRY } from '../config/screenRegistry'
+import { withTeamWork } from '../../../team-work/teamWorkNav'
 import { isFieldSalesDepartment, isSalesFamilyDepartment } from '../../../../utils/departmentFamilies'
 import { useFollowUps } from '../../../sales/pipeline/useFollowUps'
 import { salesMenu, withSalesScreens } from '../../../sales/salesNav'
@@ -576,7 +577,7 @@ export function useHeadNav(departmentId: string, departmentType?: string) {
 
   const features = useMemo<FeaturePermission[]>(() => {
     if (isSales && !isFieldSales) return withSalesScreens(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled, leads)
-    if (!isFieldSales) return baseFeatures
+    if (!isFieldSales) return withTeamWork(baseFeatures, departmentId, isUser, routePerms.isMasterDisabled)
     let hasFieldTracking = false
     const mapped = baseFeatures.map((feature) => {
       if (feature.slug !== FIELD_TRACKING_SLUG) return feature

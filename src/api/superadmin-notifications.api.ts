@@ -32,6 +32,8 @@ export type NotificationKind =
   | 'lead-time'
   | 'lead-back'
   | 'lead-given'
+  | 'work-time'
+  | 'work-given'
 
 export type NotificationAudience = 'ALL' | 'DEPARTMENT' | 'CUSTOMER' | 'USER'
 

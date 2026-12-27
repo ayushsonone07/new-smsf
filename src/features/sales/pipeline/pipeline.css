@@ -280,6 +280,7 @@
 }
 @media (max-width: 640px) {
   .sp { padding: 4px 0 16px; --sp-ctl: 38px; }
+  .main-content > .sp { padding-inline: 10px; }
   /* One line that moves sideways with a finger. */
   .sp-filters { display: flex; align-items: center; gap: 6px; width: 100%; overflow-x: auto; scrollbar-width: none; }
   .sp .sp-filters select { flex: 1 0 124px; width: 124px; max-width: none; }
