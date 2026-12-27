@@ -17,6 +17,7 @@ import {
   Receipt,
   ContactRound,
   Trophy,
+  Timer,
   Sparkles,
   FileText,
   MessagesSquare,
@@ -60,6 +61,7 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   // Sales pages
   'all leads': Target,
   'team performance': Trophy,
+  'work in time': Timer,
   'ai audit': Sparkles,
   reports: FileText,
   calls: PhoneCall,

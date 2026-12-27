@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchFollowUps, type FollowUpPerson } from '../../../api/sales-reports.api'
+import { atSalesStart } from '../../../api/sales-start.api'
 
 /** Today's follow-ups by person. `enabled` is false for people outside sales. */
 export function useFollowUps(enabled = true) {
   return useQuery({
     queryKey: ['sales-reports', 'follow-ups'],
-    queryFn: fetchFollowUps,
+    queryFn: () => atSalesStart('followUps', fetchFollowUps),
     enabled,
     retry: false,
     // Another person, or a checked call, can move a lead while the page is open.

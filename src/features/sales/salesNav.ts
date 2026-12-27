@@ -17,6 +17,7 @@ const ACCOUNT = 'My account'
 /** Pages every sales department has. The admin can still turn one off with a route of the same name. */
 const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'team-performance', label: 'Team performance', icon: 'perf', group: TEAM },
+  { slug: 'work-in-time', label: 'Work in time', icon: 'clock', group: TEAM },
   { slug: 'ai-audit', label: 'AI audit', icon: 'bot', group: TEAM },
   { slug: 'sales-reports', label: 'Reports', icon: 'book', group: TEAM },
   { slug: 'sales-dashboard', label: 'Sales Dashboard', icon: 'bar', group: TEAM },
@@ -37,10 +38,11 @@ const AGENT_SCREENS: SalesScreen[] = [
   { slug: 'customer-payments', label: 'Customer Payments', icon: 'creditCard', group: WORK },
   { slug: 'sales-summary', label: 'Sales Summary', icon: 'trend', group: ACCOUNT },
   { slug: 'ai-audit', label: 'My audit', icon: 'bot', group: ACCOUNT },
+  { slug: 'work-in-time', label: 'Work in time', icon: 'clock', group: ACCOUNT },
   { slug: 'my-target', label: 'Target', icon: 'trend', group: ACCOUNT },
 ]
 
-export const SALES_SCREENS = ['team-performance', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
+export const SALES_SCREENS = ['team-performance', 'work-in-time', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
 
 /** Older pages whose numbers are now on the sales pages. Their address still works. */
 const REPLACED = ['analytics', 'sales-analytics', 'member-performance']

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchLateLeads, type LateLead } from '../../../api/lead-time.api'
+import { assignLeadToUser } from '../../../api/leads.api'
 import { fetchFollowUps, fetchPipelineLeads } from '../../../api/sales-reports.api'
 import { FollowUpsPage } from './FollowUpsPage'
 
@@ -9,6 +10,10 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../components/StatusNames', () => ({ withStatusNames: (page: unknown) => page }))
 vi.mock('../../../api/my-leads.api', async (original) => ({ ...(await original<object>()), fetchMyLeads: vi.fn().mockResolvedValue({ myPhone: '9000077999' }) }))
 vi.mock('../../../api/lead-time.api', () => ({ fetchLateLeads: vi.fn() }))
+vi.mock('../../../api/leads.api', async (original) => ({ ...(await original<object>()), assignLeadToUser: vi.fn().mockResolvedValue({}) }))
+vi.mock('../../../api/org.api', () => ({
+  fetchMyTeam: vi.fn().mockResolvedValue({ scope: 'TEAM', mayAssign: true, people: [{ email: 'Lata@example.com', name: 'Lata' }, { email: 'jay@example.com', name: 'Jay' }, { email: 'asha@example.com', name: 'Asha' }] }),
+}))
 vi.mock('../../../api/sales-reports.api', async (original) => ({
   ...(await original<object>()), fetchFollowUps: vi.fn(), fetchPipelineLeads: vi.fn(),
 }))
@@ -25,7 +30,7 @@ const show = () => render(<QueryClientProvider client={new QueryClient()}><Follo
 beforeEach(() => {
   vi.clearAllMocks()
   window.history.replaceState(null, '', '/')
-  vi.mocked(fetchLateLeads).mockResolvedValue({ on: false, total: 0, rows: [] })
+  vi.mocked(fetchLateLeads).mockResolvedValue({ on: false, total: 0, rows: [], back: [] })
   vi.mocked(fetchPipelineLeads).mockResolvedValue({ leads: [lead], total: 1, page: 0, size: 25 })
 })
 
@@ -60,7 +65,7 @@ it('opens from the bell with the leads that were not worked on in time, and who 
     agentEmail: 'jay@example.com', agent: 'Jay', office: 'Delhi', told: ['Lata (Team leader)'],
   }
   vi.mocked(fetchFollowUps).mockResolvedValue({ scope: 'TEAM', people: [asha, ravi], done: [] })
-  vi.mocked(fetchLateLeads).mockResolvedValue({ on: true, total: 1, rows: [late] })
+  vi.mocked(fetchLateLeads).mockResolvedValue({ on: true, total: 1, rows: [late], back: [] })
   show()
   const row = (await screen.findByText('Asha Salon')).closest('tr')!
   expect(row).toHaveTextContent('First call')
@@ -68,4 +73,24 @@ it('opens from the bell with the leads that were not worked on in time, and who 
   expect(screen.getByRole('tab', { name: 'Not done in time (1)' })).toHaveAttribute('aria-selected', 'true')
   fireEvent.change(screen.getByLabelText('Person'), { target: { value: asha.email } })
   expect(await screen.findByText('No lead matches')).toBeInTheDocument()
+})
+
+it('lets a leader give a lead that came back to someone else', async () => {
+  window.history.replaceState(null, '', '/sales-user/follow-ups?show=back')
+  const back: LateLead = {
+    leadId: 'l8', business: 'Asha Salon', contact: '9000000008', status: 'PENDING', rule: 'NEW_LEAD', dueAt: '2026-12-27T10:00:00', agentEmail: 'jay@example.com',
+    agent: 'Jay', told: [], holderEmail: 'lata@example.com', holder: 'Lata', backAt: '2026-12-27T14:00:00',
+  }
+  vi.mocked(fetchFollowUps).mockResolvedValue({ scope: 'TEAM', people: [asha, ravi], done: [] })
+  vi.mocked(fetchLateLeads).mockResolvedValue({ on: true, total: 0, rows: [], back: [back] })
+  show()
+  const choice = await screen.findByLabelText('Give Asha Salon to')
+  expect(choice.closest('tr')).toHaveTextContent('Did not make the first call')
+  expect(within(choice).queryByText('Lata')).toBeNull()
+  expect(within(choice).getByText('Jay (had it before)')).toBeInTheDocument()
+  fireEvent.change(choice, { target: { value: asha.email } })
+  vi.mocked(fetchLateLeads).mockResolvedValue({ on: true, total: 0, rows: [], back: [] })
+  fireEvent.click(screen.getByRole('button', { name: 'Give' }))
+  expect(await screen.findByText('No lead has come back')).toBeInTheDocument()
+  expect(assignLeadToUser).toHaveBeenCalledWith('l8', asha.email)
 })

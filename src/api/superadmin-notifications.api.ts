@@ -30,6 +30,8 @@ export type NotificationKind =
   | 'call-initiated'
   | 'ticket-sla-breach'
   | 'lead-time'
+  | 'lead-back'
+  | 'lead-given'
 
 export type NotificationAudience = 'ALL' | 'DEPARTMENT' | 'CUSTOMER' | 'USER'
 

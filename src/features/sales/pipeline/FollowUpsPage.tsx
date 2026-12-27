@@ -11,11 +11,14 @@ import { withStatusNames } from '../components/StatusNames'
 import { UpdateLeadStatusModal } from '../components/UpdateLeadStatusModal'
 import { formatDue, leadTitle } from '../utils/myLeads'
 import { FollowUpMeter } from './FollowUps'
-import { LateLeadTable } from './LateLeadTable'
+import { CameBackTable, LateLeadTable } from './LateLeadTable'
 import { Card, Choice, KpiTile, Page, Pager, SearchBox, StatusBadge, Table, Tabs, Waiting, type Col } from './parts'
 import { followUpTotals, useFollowUps } from './useFollowUps'
 
-type Tab = 'DUE_TODAY' | 'FROM_BEFORE' | 'LATER' | 'DONE' | 'NOT_IN_TIME'
+type Tab = 'DUE_TODAY' | 'FROM_BEFORE' | 'LATER' | 'DONE' | 'NOT_IN_TIME' | 'CAME_BACK'
+
+/** The bell opens the page with ?show=late or ?show=back. */
+const FROM_BELL: Record<string, Tab> = { late: 'NOT_IN_TIME', back: 'CAME_BACK' }
 
 const EMPTY: Record<Tab, string> = {
   DUE_TODAY: 'No follow-up is left for today',
@@ -23,6 +26,7 @@ const EMPTY: Record<Tab, string> = {
   LATER: 'No follow-up is planned for a later day',
   DONE: 'No follow-up has a result yet today',
   NOT_IN_TIME: 'Every lead is worked on in time',
+  CAME_BACK: 'No lead has come back',
 }
 
 const toMyLead = (lead: PipelineLead | (LateLead & { late: boolean })): MyLead => ({
@@ -38,8 +42,7 @@ const lead = (row: { name?: string | null; business?: string | null; contact?: s
 /** Whom to follow up today, and what is done: the own ones, and for a manager those of each person. */
 export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
   const client = useQueryClient()
-  // The bell opens the page with ?show=late.
-  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get('show') === 'late' ? 'NOT_IN_TIME' : 'DUE_TODAY'))
+  const [tab, setTab] = useState<Tab>(() => FROM_BELL[new URLSearchParams(window.location.search).get('show') ?? ''] ?? 'DUE_TODAY')
   const [agent, setAgent] = useState('')
   const [typed, setTyped] = useState('')
   const [search, setSearch] = useState('')
@@ -57,11 +60,12 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
     queryKey: ['my-leads', 'list', 'TODAY', '', 0], queryFn: () => fetchMyLeads({ view: 'TODAY', search: '', page: 0 }), enabled: own,
   })
   const inTime = useQuery({ queryKey: ['lead-time', 'late'], queryFn: fetchLateLeads, retry: false, refetchInterval: 60_000 })
-  const list = { view: tab === 'DONE' || tab === 'NOT_IN_TIME' ? 'DUE_TODAY' as const : tab, search, agent, page, size: 25 }
+  const paged = tab === 'DUE_TODAY' || tab === 'FROM_BEFORE' || tab === 'LATER'
+  const list = { view: paged ? tab : 'DUE_TODAY' as const, search, agent, page, size: 25 }
   const leads = useQuery({
     queryKey: ['sales-reports', 'leads', list],
     queryFn: () => fetchPipelineLeads(list),
-    enabled: tab !== 'DONE' && tab !== 'NOT_IN_TIME',
+    enabled: paged,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   })
@@ -77,10 +81,11 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
     && (!search || [row.name, row.business, row.contact].some((text) => text?.toLowerCase().includes(search.toLowerCase())))
   const done = (today.data?.done ?? []).filter(matches)
   const notInTime = (inTime.data?.rows ?? []).filter(matches)
+  const cameBack = (inTime.data?.back ?? []).filter(matches)
   const known = new Set(people.map((row) => row.email.toLowerCase()))
   const choices = new Map([
     ...people.map((row) => [row.email, row.name] as const),
-    ...(inTime.data?.rows ?? []).filter((row) => !known.has(row.agentEmail.toLowerCase())).map((row) => [row.agentEmail, row.agent] as const),
+    ...[...(inTime.data?.rows ?? []), ...(inTime.data?.back ?? [])].filter((row) => !known.has(row.agentEmail.toLowerCase())).map((row) => [row.agentEmail, row.agent] as const),
   ])
 
   const show = (next: Tab) => { setTab(next); setPage(0) }
@@ -141,6 +146,7 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
         tabs={[
           { value: 'DUE_TODAY', label: 'Today' }, { value: 'FROM_BEFORE', label: 'Late from before' }, { value: 'DONE', label: 'Done today' }, { value: 'LATER', label: 'Later' },
           ...(inTime.data?.on || tab === 'NOT_IN_TIME' ? [{ value: 'NOT_IN_TIME' as const, label: `Not done in time${inTime.data?.total ? ` (${fmt(inTime.data.total)})` : ''}` }] : []),
+          ...(inTime.data?.back.length || tab === 'CAME_BACK' ? [{ value: 'CAME_BACK' as const, label: `Came back (${fmt(inTime.data?.back.length ?? 0)})` }] : []),
         ]} />
       <Card>
         <div className="sp-tools">
@@ -156,6 +162,10 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
               {inTime.data.total > inTime.data.rows.length && <p className="sp-pager">The {fmt(inTime.data.rows.length)} longest waiting of {fmt(inTime.data.total)} are shown.</p>}
             </>
           ) : <Waiting error={inTime.error} onRetry={() => void inTime.refetch()} />)
+          : tab === 'CAME_BACK' ? (inTime.data
+            ? <CameBackTable rows={cameBack} myPhone={mine?.myPhone} onOpen={(row) => setOpen(toMyLead({ ...row, late: true }))} onGiven={again}
+              empty={search || agent ? 'No lead matches' : EMPTY.CAME_BACK} />
+            : <Waiting error={inTime.error} onRetry={() => void inTime.refetch()} />)
           : !leads.data ? <Waiting error={leads.error} onRetry={() => void leads.refetch()} /> : (
             <>
               <Table key={tab} rows={leads.data.leads} cols={leadCols} rowKey={(row) => row.leadId} pageSize={100}

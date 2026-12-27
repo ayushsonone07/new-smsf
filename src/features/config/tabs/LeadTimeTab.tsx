@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, X } from 'lucide-react'
-import { fetchLeadTime, saveLeadTime, type LeadTimeConfig, type LeadTimeLimit, type LeadTimeRule } from '../../../api/lead-time.api'
+import { fetchLeadTime, LEAD_BACK, saveLeadTime, type LeadTimeConfig, type LeadTimeLimit, type LeadTimeRule } from '../../../api/lead-time.api'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
 /** Hours are only another way to write minutes. */
@@ -23,6 +23,7 @@ const CHOICES: Array<{ id: Choice; label: string }> = [
 ]
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const OWNER = 'AGENT'
+const BACK = { code: LEAD_BACK, name: 'Lead goes back' }
 
 const PRIMARY = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
 const PLAIN = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50'
@@ -30,7 +31,7 @@ const INPUT = 'rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs tex
 const CHECK = 'flex cursor-pointer items-center gap-2 text-xs text-slate-700'
 const BLOCK = 'space-y-3 border-b border-slate-100 p-4'
 
-function LimitCell({ name, limit, onChange }: { name: string; limit?: LeadTimeLimit; onChange: (limit: { amount: number; unit: LeadTimeLimit['unit'] } | null) => void }) {
+function LimitCell({ name, off = 'Not told', limit, onChange }: { name: string; off?: string; limit?: LeadTimeLimit; onChange: (limit: { amount: number; unit: LeadTimeLimit['unit'] } | null) => void }) {
   const [inHours, setInHours] = useState(limit?.unit === 'MINUTES' && limit.amount >= 60 && limit.amount % 30 === 0)
   const choice: Choice = !limit ? 'OFF' : limit.unit === 'MINUTES' && inHours ? 'HOURS' : limit.unit
   const choose = (next: Choice) => {
@@ -48,8 +49,8 @@ function LimitCell({ name, limit, onChange }: { name: string; limit?: LeadTimeLi
           onChange={(event) => onChange({ unit: limit.unit, amount: Math.round(Number(event.target.value) * (choice === 'HOURS' ? 60 : 1)) })}
         />
       )}
-      <select aria-label={`${name}: told after`} className={`${INPUT} min-w-28 flex-1`} value={choice} onChange={(event) => choose(event.target.value as Choice)}>
-        {CHOICES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+      <select aria-label={`${name}: when`} className={`${INPUT} min-w-28 flex-1`} value={choice} onChange={(event) => choose(event.target.value as Choice)}>
+        {CHOICES.map(({ id, label }) => <option key={id} value={id}>{id === 'OFF' ? off : label}</option>)}
       </select>
     </span>
   )
@@ -104,15 +105,13 @@ function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: No
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {form.levels.map((level) => (
-              <tr key={level.code}>
-                <th scope="row" className="px-4 py-2 font-semibold text-slate-800">
-                  {level.code === OWNER ? 'Who has the lead' : level.name}
-                </th>
+            {[...form.levels.map((level) => ({ ...level, name: level.code === OWNER ? 'Who has the lead' : level.name })), BACK].map((level) => (
+              <tr key={level.code} className={level.code === LEAD_BACK ? 'bg-slate-50' : undefined}>
+                <th scope="row" className="px-4 py-2 font-semibold text-slate-800">{level.name}</th>
                 {RULES.map((rule) => (
                   <td key={rule.id} className="px-2 py-2">
                     <LimitCell
-                      name={`${rule.name}, ${level.code === OWNER ? 'who has the lead' : level.name}`}
+                      name={`${rule.name}, ${level.name}`} off={level.code === LEAD_BACK ? 'Never' : undefined}
                       limit={form.limits.find((row) => row.rule === rule.id && row.level === level.code)}
                       onChange={(limit) => setLimit(rule.id, level.code, limit)}
                     />
@@ -172,7 +171,8 @@ export function LeadTimeTab({ onNotify }: { onNotify: Notify }) {
     <section className="max-w-6xl rounded-2xl border border-slate-200 bg-white shadow-sm">
       <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
         When a lead waits too long, the person who has it is told first, then each leader above. Only office time counts.
-        If nobody is at the highest level, the department head is told.
+        If nobody is at the highest level, the department head is told. A lead that goes back is moved to the next leader above,
+        and the same limits start again for them. The highest leader keeps it.
       </p>
       {data ? <LeadTimeForm saved={data} onNotify={onNotify} />
         : error ? (

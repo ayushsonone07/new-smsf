@@ -12,7 +12,7 @@ describe('sales menu', () => {
     expect(slugs(false)).not.toContain('my-target')
     expect(slugs(true)).not.toContain('lead-agents')
     expect(slugs(false)).not.toContain('sales-analytics')
-    expect(slugs(true)).toEqual(['follow-ups', 'airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'my-target'])
+    expect(slugs(true)).toEqual(['follow-ups', 'airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'work-in-time', 'my-target'])
   })
 
   it('leaves out a page the admin turned off', () => {
