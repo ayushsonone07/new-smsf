@@ -523,6 +523,13 @@ const adminAirtelServiceRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminAirtelCallSettingRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/airtel-service/call-setting',
+  component: AdminAirtelServicePage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const airtelServiceAliasRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/airtel-service',
@@ -1269,6 +1276,7 @@ const routeTree = rootRoute.addChildren([
     adminHelpSupportPriorityRoute,
     adminHelpSupportSettingsRoute,
     adminAirtelServiceRoute,
+    adminAirtelCallSettingRoute,
     airtelServiceAliasRoute,
     adminVoiceCampaignRoute,
     adminCloudObdSettingsRoute,

@@ -63,12 +63,41 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
     void departments.refetch()
   }
 
-  const filteredDepts = (departments.data ?? []).filter((d) =>
+  const deptList = departments.data ?? []
+  const filteredDepts = deptList.filter((d) =>
     d.toLowerCase().includes(searchTerm.toLowerCase().replace(/\s+/g, '_')),
   )
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
+      {/* Analytics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Departments</span>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{deptList.length}</div>
+          <span className="text-[11px] text-slate-500">Configured policies</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Showing</span>
+          <div className="mt-1 text-2xl font-bold text-blue-600">{filteredDepts.length}</div>
+          <span className="text-[11px] text-slate-500">Matching search</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Completion Mail ON</span>
+          <div className="mt-1 text-2xl font-bold text-emerald-600">
+            {deptList.filter((d) => completionConfigs[d]).length}
+          </div>
+          <span className="text-[11px] text-slate-500">Auto-notify active</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Completion Mail OFF</span>
+          <div className="mt-1 text-2xl font-bold text-amber-600">
+            {deptList.filter((d) => !completionConfigs[d]).length}
+          </div>
+          <span className="text-[11px] text-slate-500">Notifications paused</span>
+        </div>
+      </div>
+
       {/* Header */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

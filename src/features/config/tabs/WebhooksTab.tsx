@@ -19,6 +19,7 @@ import {
   saveCloudshopeConfigs,
   type WebhookConfig,
 } from '../../../api/config.api'
+import { TablePagination } from '../../../components/ui/TablePagination'
 import { LoadFailed } from './TabState'
 
 interface WebhooksTabProps {
@@ -43,6 +44,8 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
   const [voiceCallbackUrl, setVoiceCallbackUrl] = useState('')
   const [voiceConfigMap, setVoiceConfigMap] = useState<Record<string, string>>({})
   const [savingCallback, setSavingCallback] = useState(false)
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(8)
 
   // Modal
   const [modalOpen, setModalOpen] = useState(false)
@@ -223,8 +226,9 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
           </button>
         </div>
       ) : (
+        <>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {webhooks.map((hook, idx) => (
+          {webhooks.slice(Math.min(page, Math.max(0, Math.ceil(webhooks.length / pageSize) - 1)) * pageSize, (Math.min(page, Math.max(0, Math.ceil(webhooks.length / pageSize) - 1)) + 1) * pageSize).map((hook, idx) => (
             <div
               key={hook.id || idx}
               className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
@@ -304,6 +308,17 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
             </div>
           ))}
         </div>
+        {webhooks.length > pageSize && (
+          <TablePagination
+            page={Math.min(page, Math.max(0, Math.ceil(webhooks.length / pageSize) - 1))}
+            pageSize={pageSize}
+            totalResults={webhooks.length}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
+            pageSizeOptions={[8, 16, 30]}
+          />
+        )}
+        </>
       )}
 
       {/* Add / Edit Modal */}

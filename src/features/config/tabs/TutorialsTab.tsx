@@ -18,6 +18,7 @@ import {
 } from '../../../api/config.api'
 import { departmentName, useDepartmentTypes, withSaved } from '../../../api/department-types.api'
 import { LoadFailed } from './TabState'
+import { TablePagination } from '../../../components/ui/TablePagination'
 
 interface TutorialsTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -51,6 +52,8 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
 
   // Video preview modal
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(9)
 
   const loadTutorials = async () => {
     setLoading(true)
@@ -214,8 +217,9 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredTutorials.map((tut, idx) => (
+        <>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {filteredTutorials.slice(Math.min(page, Math.max(0, Math.ceil(filteredTutorials.length / pageSize) - 1)) * pageSize, (Math.min(page, Math.max(0, Math.ceil(filteredTutorials.length / pageSize) - 1)) + 1) * pageSize).map((tut, idx) => (
             <div
               key={tut.id || idx}
               className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
@@ -291,6 +295,17 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
             </div>
           ))}
         </div>
+        {filteredTutorials.length > pageSize && (
+          <TablePagination
+            page={Math.min(page, Math.max(0, Math.ceil(filteredTutorials.length / pageSize) - 1))}
+            pageSize={pageSize}
+            totalResults={filteredTutorials.length}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
+            pageSizeOptions={[9, 18, 30]}
+          />
+        )}
+        </>
       )}
 
       {/* Add Tutorial Modal */}

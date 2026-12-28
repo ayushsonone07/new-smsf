@@ -14,6 +14,7 @@ import { splitList } from '../utils/leadImport'
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
 import { OldSheetModal } from './OldSheetModal'
+import { TablePagination } from '../../../components/ui/TablePagination'
 
 const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
 const TD = 'px-4 py-3 text-xs text-slate-700'
@@ -147,7 +148,12 @@ function AgentForm({ agent, onClose }: { agent: LeadAgent; onClose: () => void }
 
 function RecentImports() {
   const { data } = useQuery({ queryKey: ['lead-import', 'history'], queryFn: fetchLeadImports })
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(10)
   if (!data?.length) return null
+  const totalPages = Math.max(1, Math.ceil(data.length / pageSize))
+  const safePage = Math.min(page, totalPages - 1)
+  const pagedImports = data.slice(safePage * pageSize, (safePage + 1) * pageSize)
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <h2 className="border-b border-slate-100 p-4 text-sm font-bold text-slate-900">Recent imports</h2>
@@ -161,7 +167,7 @@ function RecentImports() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {data.map((item) => (
+            {pagedImports.map((item) => (
               <tr key={item.id}>
                 <td className={`${TD} max-w-[220px] truncate`} title={item.fileName ?? ''}>{item.fileName || '—'}</td>
                 <td className={TD}>{KIND[item.kind]}</td>
@@ -175,6 +181,16 @@ function RecentImports() {
           </tbody>
         </table>
       </div>
+      {data.length > pageSize && (
+        <TablePagination
+          page={safePage}
+          pageSize={pageSize}
+          totalResults={data.length}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
+          pageSizeOptions={[10, 20, 50]}
+        />
+      )}
     </section>
   )
 }
@@ -183,12 +199,17 @@ function RecentImports() {
 export function LeadAgentsView() {
   const { data, isLoading, error } = useQuery({ queryKey: ['lead-import', 'agents'], queryFn: fetchLeadAgents })
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(10)
   const [editing, setEditing] = useState<LeadAgent | null>(null)
   const [oldSheet, setOldSheet] = useState(false)
   const term = search.trim().toLowerCase()
   const agents = (data ?? []).filter((agent) =>
     [agent.name, agent.email, ...agent.cities, ...agent.leadGroups].some((text) => text?.toLowerCase().includes(term)),
   )
+  const totalPages = Math.max(1, Math.ceil(agents.length / pageSize))
+  const safePage = Math.min(page, totalPages - 1)
+  const pagedAgents = agents.slice(safePage * pageSize, (safePage + 1) * pageSize)
   const active = data?.filter((agent) => agent.autoAssign).length ?? 0
 
   return (
@@ -213,7 +234,10 @@ export function LeadAgentsView() {
             aria-label="Search agents"
             placeholder="Search name, city or group"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(0)
+            }}
             className="w-64 max-w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
           />
         </div>
@@ -232,7 +256,7 @@ export function LeadAgentsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {agents.map((agent) => (
+                {pagedAgents.map((agent) => (
                   <tr key={agent.email}>
                     <td className={TD}>
                       <span className="block font-semibold text-slate-900">{agent.name || agent.email}</span>
@@ -267,6 +291,19 @@ export function LeadAgentsView() {
               </tbody>
             </table>
           </div>
+        )}
+        {agents.length > 0 && (
+          <TablePagination
+            page={safePage}
+            pageSize={pageSize}
+            totalResults={agents.length}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(0)
+            }}
+            pageSizeOptions={[10, 20, 50, 100]}
+          />
         )}
       </section>
       <RecentImports />

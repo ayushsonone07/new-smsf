@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Loader2, Plus, Trash2, Undo2 } from 'lucide-react'
 import { fetchCrmLists, saveCrmList, type CrmListKind, type CrmListOption } from '../../../api/crm-lists.api'
-import { fetchPlanAmounts } from '../../../api/plan.api'
+import { fetchPlans } from '../../../api/plan.api'
+import { getSession } from '../../../app/auth/session'
 import { CRM_LISTS_KEY } from '../../sales/utils/crmLists'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
@@ -157,18 +158,57 @@ function ListForm({ kind, saved, onNotify }: { kind: CrmListKind; saved: CrmList
 }
 
 function Packages() {
-  const { data, error } = useQuery({ queryKey: ['plan-amounts'], queryFn: fetchPlanAmounts })
+  const session = getSession()
+  const username = session?.user?.email || session?.user?.username || ''
+  const { data, error } = useQuery({
+    queryKey: ['admin-plans-packages', username],
+    queryFn: () => fetchPlans({ username, page: 0, size: 100 }),
+    enabled: Boolean(username),
+  })
+  const plans = data?.data ?? []
+
   return (
     <>
-      {!data ? <p role={error ? 'alert' : undefined} className="p-4 text-xs text-slate-500">{error ? error.message : 'Loading...'}</p> : (
+      {!data ? (
+        <p role={error ? 'alert' : undefined} className="p-4 text-xs text-slate-500">
+          {error ? (error instanceof Error ? error.message : 'Unable to load plans.') : 'Loading...'}
+        </p>
+      ) : plans.length === 0 ? (
+        <p className="p-4 text-xs text-slate-500">No plans found in Plan Management.</p>
+      ) : (
         <ul className="divide-y divide-slate-100">
-          {data.map((plan) => {
-            const price = plan.finalPrice || plan.amount
+          {plans.map((plan) => {
+            const price = plan.finalPrice ?? plan.amount
+            const duration = plan.durationMonths
             return (
-              <li key={plan.planTypeId} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                <span className="min-w-40 flex-1 text-slate-800">{plan.planName}</span>
-                <span className="w-28 text-xs text-slate-600">{price ? `₹${price.toLocaleString('en-IN')}` : 'No price set'}</span>
-                <span className="w-20 text-xs text-slate-500">{plan.enabled ? 'On' : 'Off'}</span>
+              <li key={plan.planTypeId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <div className="min-w-48 flex-1">
+                  <div className="font-semibold text-slate-900">{plan.planName}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    {price !== null && price !== undefined ? (
+                      <span className="font-medium text-slate-700">₹{price.toLocaleString('en-IN')}</span>
+                    ) : (
+                      <span className="italic text-slate-400">No base price</span>
+                    )}
+                    {duration ? (
+                      <span className="inline-flex items-center rounded-md border border-purple-200 bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">
+                        {duration} {duration === 1 ? 'month' : 'months'}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                    plan.enabled
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${plan.enabled ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                  />
+                  {plan.enabled ? 'Active' : 'Deactivated'}
+                </span>
               </li>
             )
           })}
@@ -188,7 +228,40 @@ export function CrmListsTab({ onNotify }: { onNotify: Notify }) {
   })
   const shown = SECTIONS.find((item) => item.id === section)!
   return (
-    <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full space-y-4">
+      {data && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lead Types</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.LEAD_TYPE.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.LEAD_TYPE.filter((i) => i.active).length} active
+            </span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lead Funnels</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.FUNNEL.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.FUNNEL.filter((i) => i.active).length} active
+            </span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lead Groups</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.LEAD_GROUP.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.LEAD_GROUP.filter((i) => i.active).length} active
+            </span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Categories</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.CATEGORY.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.CATEGORY.filter((i) => i.active).length} active
+            </span>
+          </div>
+        </div>
+      )}
+    <section className="w-full rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="CRM lists">
         {SECTIONS.map(({ id, label }) => (
           <button
@@ -210,5 +283,6 @@ export function CrmListsTab({ onNotify }: { onNotify: Notify }) {
             </p>
           ) : <p className="p-4 text-xs text-slate-500">Loading...</p>}
     </section>
+    </div>
   )
 }

@@ -304,7 +304,7 @@ export function PaymentGatewaysTab({ onNotify, group = 'payments' }: PaymentGate
   const changes = data.changes.filter((change) => keyGroup(change.gateway) === group)
   const { title, icon: Icon, column } = GROUP[group]
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <div className={`${card} flex items-start gap-3 p-5`}>
         <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-700">
           <Icon className="h-5 w-5" />

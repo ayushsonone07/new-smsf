@@ -63,7 +63,7 @@ function ScoreCard({ row, rank, onOpen }: { row: Row; rank: number; onOpen: () =
     <section className="sp-card sp-score">
       <div className="sp-score__head">
         <span className="sp-avatar" aria-hidden="true">{initials(row.name)}</span>
-        <div><h2>{row.name}</h2><small>{row.score.total == null ? 'No score yet' : rank === 1 ? 'Best in the team' : `Rank ${rank}`}{row.office && ` · ${row.office}`}</small></div>
+        <div><h2 title={row.name}>{row.name}</h2><small>{row.score.total == null ? 'No score yet' : rank === 1 ? 'Best in the team' : `Rank ${rank}`}{row.office && ` · ${row.office}`}</small></div>
         {row.score.total != null && <Ring value={row.score.total} />}
       </div>
       <ul>
