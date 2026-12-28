@@ -331,8 +331,8 @@ export function AllDepartmentsAnalytics({
                     <stop offset="100%" stopColor="#6366f1" stopOpacity="0.01" />
                   </linearGradient>
                   <linearGradient id="adaDelayGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
+                    <stop offset="0%" stopColor="var(--color-emerald-500)" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="var(--color-emerald-500)" stopOpacity="0.01" />
                   </linearGradient>
                 </defs>
 
@@ -365,7 +365,7 @@ export function AllDepartmentsAnalytics({
                 <path
                   d={smoothPath(wpPoints.map((p) => ({ x: p.x, y: p.yDelay })))}
                   fill="none"
-                  stroke="#10b981"
+                  stroke="var(--color-emerald-500)"
                   strokeWidth="2.2"
                 />
 
@@ -392,7 +392,7 @@ export function AllDepartmentsAnalytics({
                       cy={activePoint.yDelay}
                       r="4"
                       fill="#ffffff"
-                      stroke="#10b981"
+                      stroke="var(--color-emerald-500)"
                       strokeWidth="2"
                     />
                   </g>
@@ -512,7 +512,7 @@ export function AllDepartmentsAnalytics({
               <polygon
                 points={radarData.avgPoly}
                 fill="rgba(16, 185, 129, 0.16)"
-                stroke="#10b981"
+                stroke="var(--color-emerald-500)"
                 strokeWidth="1.8"
               />
               <polygon
@@ -587,8 +587,8 @@ export function AllDepartmentsAnalytics({
             <svg viewBox="0 0 320 110" className="ada-activity-svg">
               <defs>
                 <linearGradient id="adaActGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.02" />
+                  <stop offset="0%" stopColor="var(--color-blue-500)" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="var(--color-blue-500)" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
               <path
@@ -598,7 +598,7 @@ export function AllDepartmentsAnalytics({
               <path
                 d={activityStats.linePath}
                 fill="none"
-                stroke="#3b82f6"
+                stroke="var(--color-blue-500)"
                 strokeWidth="2"
               />
             </svg>

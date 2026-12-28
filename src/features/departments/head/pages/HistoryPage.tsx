@@ -304,8 +304,8 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
             fontSize: 14,
             cursor: 'pointer',
             border: 'none',
-            background: activeView === 'task-history' ? '#2563eb' : '#e3e9f2',
-            color: activeView === 'task-history' ? '#ffffff' : '#4a5a6f',
+            background: activeView === 'task-history' ? 'var(--color-blue-600)' : 'var(--color-slate-200)',
+            color: activeView === 'task-history' ? '#ffffff' : 'var(--color-slate-600)',
             transition: 'all 0.15s ease',
           }}
         >
@@ -324,8 +324,8 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
             fontSize: 14,
             cursor: 'pointer',
             border: 'none',
-            background: activeView === 'status-history' ? '#2563eb' : '#e3e9f2',
-            color: activeView === 'status-history' ? '#ffffff' : '#4a5a6f',
+            background: activeView === 'status-history' ? 'var(--color-blue-600)' : 'var(--color-slate-200)',
+            color: activeView === 'status-history' ? '#ffffff' : 'var(--color-slate-600)',
             transition: 'all 0.15s ease',
           }}
         >
@@ -358,9 +358,9 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                     fontSize: 13,
                     fontWeight: 500,
                     border: '1px solid',
-                    borderColor: statusFilter === tab.key ? '#2563eb' : '#e3e9f2',
-                    background: statusFilter === tab.key ? '#2563eb' : '#ffffff',
-                    color: statusFilter === tab.key ? '#ffffff' : '#4a5a6f',
+                    borderColor: statusFilter === tab.key ? 'var(--color-blue-600)' : 'var(--color-slate-200)',
+                    background: statusFilter === tab.key ? 'var(--color-blue-600)' : '#ffffff',
+                    color: statusFilter === tab.key ? '#ffffff' : 'var(--color-slate-600)',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                     whiteSpace: 'nowrap',
@@ -438,7 +438,7 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
               >
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                   <thead>
-                    <tr style={{ background: '#f5f8fc', borderBottom: '1px solid #e3e9f2', textAlign: 'left', color: '#5f6f84' }}>
+                    <tr style={{ background: 'var(--color-slate-50)', borderBottom: '1px solid var(--color-slate-200)', textAlign: 'left', color: 'var(--color-slate-500)' }}>
                       {isCustomerVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Customer</th>}
                       {isAssignedToVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Assigned To</th>}
                       {isServiceVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Service</th>}
@@ -453,7 +453,7 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                   <tbody>
                     {historyItems.length === 0 ? (
                       <tr>
-                        <td colSpan={visibleColumnsCount} style={{ padding: 32, textAlign: 'center', color: '#8a99ae' }}>
+                        <td colSpan={visibleColumnsCount} style={{ padding: 32, textAlign: 'center', color: 'var(--color-slate-400)' }}>
                           No task history records found
                         </td>
                       </tr>
@@ -485,27 +485,27 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                           <tr
                             key={item.id ?? index}
                             style={{
-                              borderBottom: '1px solid #eff3f8',
+                              borderBottom: '1px solid var(--color-slate-100)',
                               transition: 'background 0.15s',
                             }}
                           >
                             {isCustomerVisible && (
-                              <td style={{ padding: '10px 12px', fontWeight: 600, color: '#1b2738' }}>
+                              <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--color-slate-800)' }}>
                                 {item.customerName || '—'}
                               </td>
                             )}
                             {isAssignedToVisible && (
-                              <td style={{ padding: '10px 12px', color: '#4a5a6f' }}>
+                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
                                 {item.assignedTo || item.username || item.departmentUserFilter || '—'}
                               </td>
                             )}
                             {isServiceVisible && (
-                              <td style={{ padding: '10px 12px', color: '#4a5a6f' }}>
+                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
                                 {item.departmentServiceName || item.serviceType || 'ONBOARDING CUSTOMER'}
                               </td>
                             )}
                             {isPhaseVisible && (
-                              <td style={{ padding: '10px 12px', color: '#4a5a6f' }}>
+                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
                                 {item.phaseName || 'Default'}
                               </td>
                             )}
@@ -518,8 +518,8 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                                   borderRadius: '9999px',
                                   fontSize: '11px',
                                   fontWeight: 600,
-                                  background: serviceStatus === 'ACTIVE' || serviceStatus === 'REASSIGNED' ? '#3b82f6' : serviceStatus === 'COMPLETED' ? '#0e7490' : '#e3e9f2',
-                                  color: serviceStatus === 'ACTIVE' || serviceStatus === 'REASSIGNED' || serviceStatus === 'COMPLETED' ? '#ffffff' : '#4a5a6f',
+                                  background: serviceStatus === 'ACTIVE' || serviceStatus === 'REASSIGNED' ? 'var(--color-blue-500)' : serviceStatus === 'COMPLETED' ? '#0e7490' : 'var(--color-slate-200)',
+                                  color: serviceStatus === 'ACTIVE' || serviceStatus === 'REASSIGNED' || serviceStatus === 'COMPLETED' ? '#ffffff' : 'var(--color-slate-600)',
                                   textTransform: 'uppercase'
                                 }}>
                                   {serviceStatus}
@@ -536,9 +536,9 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                                   borderRadius: '9999px',
                                   fontSize: '12px',
                                   fontWeight: 600,
-                                  border: `1px solid ${isPendingStatus ? '#a3c4fb' : isCompletedStatus ? '#6fc0d1' : '#cfd9e6'}`,
-                                  background: isPendingStatus ? '#dbe7fd' : isCompletedStatus ? '#e6f4f7' : '#eff3f8',
-                                  color: isPendingStatus ? '#3b82f6' : isCompletedStatus ? '#0e7490' : '#4a5a6f',
+                                  border: `1px solid ${isPendingStatus ? '#a3c4fb' : isCompletedStatus ? '#6fc0d1' : 'var(--color-slate-300)'}`,
+                                  background: isPendingStatus ? '#dbe7fd' : isCompletedStatus ? '#e6f4f7' : 'var(--color-slate-100)',
+                                  color: isPendingStatus ? 'var(--color-blue-500)' : isCompletedStatus ? '#0e7490' : 'var(--color-slate-600)',
                                   textTransform: 'capitalize'
                                 }}>
                                   {isPendingStatus && (
@@ -559,20 +559,20 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                               </td>
                             )}
                             {isTimelineVisible && (
-                              <td style={{ padding: '10px 12px', color: '#5f6f84', fontSize: '12px' }}>
+                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-500)', fontSize: '12px' }}>
                                 {assignedDateStr && <div>Assigned {assignedDateStr}</div>}
                                 {endedDateStr && <div style={{ color: '#0e7490', marginTop: 2 }}>Ended {endedDateStr}</div>}
                                 {!assignedDateStr && !endedDateStr && '—'}
                               </td>
                             )}
                             {isRemarksVisible && (
-                              <td style={{ padding: '10px 12px', color: '#5f6f84' }}>
+                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-500)' }}>
                                 {item.remarks || 'Assigned manually'}
                               </td>
                             )}
                             {isRecordVisible && (
                               <td style={{ padding: '10px 12px' }}>
-                                <a href="#" style={{ color: '#3b82f6', display: 'inline-flex', alignItems: 'center' }} onClick={(e) => e.preventDefault()}>
+                                <a href="#" style={{ color: 'var(--color-blue-500)', display: 'inline-flex', alignItems: 'center' }} onClick={(e) => e.preventDefault()}>
                                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                                     <polyline points="15 3 21 3 21 9"></polyline>
@@ -599,16 +599,16 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                     style={{
                       padding: '6px 12px',
                       borderRadius: 6,
-                      border: '1px solid #cfd9e6',
-                      background: page === 0 ? '#eff3f8' : '#fff',
-                      color: page === 0 ? '#8a99ae' : '#3d4b5f',
+                      border: '1px solid var(--color-slate-300)',
+                      background: page === 0 ? 'var(--color-slate-100)' : '#fff',
+                      color: page === 0 ? 'var(--color-slate-400)' : 'var(--color-slate-700)',
                       cursor: page === 0 ? 'not-allowed' : 'pointer',
                       fontSize: 12,
                     }}
                   >
                     Previous
                   </button>
-                  <span style={{ padding: '6px 10px', fontSize: 13, color: '#5f6f84' }}>
+                  <span style={{ padding: '6px 10px', fontSize: 13, color: 'var(--color-slate-500)' }}>
                     Page {page + 1}
                   </span>
                   <button
@@ -618,9 +618,9 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                     style={{
                       padding: '6px 12px',
                       borderRadius: 6,
-                      border: '1px solid #cfd9e6',
-                      background: (page + 1) * pageSize >= totalElements ? '#eff3f8' : '#fff',
-                      color: (page + 1) * pageSize >= totalElements ? '#8a99ae' : '#3d4b5f',
+                      border: '1px solid var(--color-slate-300)',
+                      background: (page + 1) * pageSize >= totalElements ? 'var(--color-slate-100)' : '#fff',
+                      color: (page + 1) * pageSize >= totalElements ? 'var(--color-slate-400)' : 'var(--color-slate-700)',
                       cursor: (page + 1) * pageSize >= totalElements ? 'not-allowed' : 'pointer',
                       fontSize: 12,
                     }}
@@ -664,7 +664,7 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
               >
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                   <thead>
-                    <tr style={{ background: '#f5f8fc', borderBottom: '1px solid #e3e9f2', textAlign: 'left', color: '#5f6f84' }}>
+                    <tr style={{ background: 'var(--color-slate-50)', borderBottom: '1px solid var(--color-slate-200)', textAlign: 'left', color: 'var(--color-slate-500)' }}>
                       <th style={{ padding: '10px 12px', fontWeight: 600 }}>#</th>
                       {isCustomerVisible && <th style={{ padding: '10px 12px', fontWeight: 600 }}>Customer / Lead</th>}
                       {isOldStatusVisible && <th style={{ padding: '10px 12px', fontWeight: 600 }}>Old Status</th>}
@@ -676,7 +676,7 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                   <tbody>
                     {statusHistoryItems.length === 0 ? (
                       <tr>
-                        <td colSpan={visibleStatusColumnsCount} style={{ padding: 32, textAlign: 'center', color: '#8a99ae' }}>
+                        <td colSpan={visibleStatusColumnsCount} style={{ padding: 32, textAlign: 'center', color: 'var(--color-slate-400)' }}>
                           No status history logs found
                         </td>
                       </tr>
@@ -685,13 +685,13 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                         <tr
                           key={item.id ?? idx}
                           style={{
-                            borderBottom: '1px solid #eff3f8',
+                            borderBottom: '1px solid var(--color-slate-100)',
                             transition: 'background 0.15s',
                           }}
                         >
-                          <td style={{ padding: '10px 12px', color: '#8a99ae' }}>{page * pageSize + idx + 1}</td>
+                          <td style={{ padding: '10px 12px', color: 'var(--color-slate-400)' }}>{page * pageSize + idx + 1}</td>
                           {isCustomerVisible && (
-                            <td style={{ padding: '10px 12px', fontWeight: 600, color: '#1b2738' }}>
+                            <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--color-slate-800)' }}>
                               {item.customerName || item.leadName || `ID: ${item.customerId || item.leadId || '—'}`}
                             </td>
                           )}
@@ -710,12 +710,12 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                             </td>
                           )}
                           {isUpdatedByVisible && (
-                            <td style={{ padding: '10px 12px', color: '#4a5a6f' }}>
+                            <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
                               {item.updatedBy || 'System'}
                             </td>
                           )}
                           {isDateTimeVisible && (
-                            <td style={{ padding: '10px 12px', color: '#5f6f84' }}>
+                            <td style={{ padding: '10px 12px', color: 'var(--color-slate-500)' }}>
                               {item.createdAt
                                 ? new Date(item.createdAt).toLocaleString('en-IN', {
                                     day: 'numeric',

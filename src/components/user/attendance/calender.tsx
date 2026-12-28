@@ -104,7 +104,7 @@ export const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
                 status === 'off' && "bg-[#f8f9fa] text-gray-400",
                 status === 'default' && "text-gray-600 bg-transparent hover:bg-slate-50",
                 // Today Override
-                isToday && "border-2 border-[#2563eb] text-gray-900 font-bold"
+                isToday && "border-2 border-blue-600 text-gray-900 font-bold"
               )}
             >
               {day}
@@ -124,7 +124,7 @@ export const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
           <span className="text-[11px] text-gray-500">Absent</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-[14px] h-[14px] rounded-[4px] border-2 border-[#2563eb] bg-transparent" />
+          <div className="w-[14px] h-[14px] rounded-[4px] border-2 border-blue-600 bg-transparent" />
           <span className="text-[11px] text-gray-500">Today</span>
         </div>
       </div>

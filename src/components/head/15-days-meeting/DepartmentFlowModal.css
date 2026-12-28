@@ -16,11 +16,11 @@
   max-height: min(72vh, 560px);
   overflow-x: hidden;
   overflow-y: auto;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 28px 80px rgb(15 27 45 / 28%);
-  scrollbar-color: #8a99ae #eff3f8;
+  scrollbar-color: var(--color-slate-400) var(--color-slate-100);
   scrollbar-width: thin;
 }
 
@@ -31,17 +31,17 @@
 .department-flow__modal::-webkit-scrollbar-track {
   margin-block: 12px;
   border-radius: 999px;
-  background: #eff3f8;
+  background: var(--color-slate-100);
 }
 
 .department-flow__modal::-webkit-scrollbar-thumb {
-  border: 2px solid #eff3f8;
+  border: 2px solid var(--color-slate-100);
   border-radius: 999px;
-  background: #8a99ae;
+  background: var(--color-slate-400);
 }
 
 .department-flow__modal::-webkit-scrollbar-thumb:hover {
-  background: #5f6f84;
+  background: var(--color-slate-500);
 }
 
 .department-flow__header {
@@ -51,7 +51,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 28px 32px 22px;
-  border-bottom: 1px solid #eff3f8;
+  border-bottom: 1px solid var(--color-slate-100);
 }
 
 .department-flow__title-row,
@@ -63,20 +63,20 @@
 
 .department-flow__title-row {
   gap: 12px;
-  color: #2563eb;
+  color: var(--color-blue-600);
 }
 
 .department-flow__title-row > svg {
   flex: 0 0 auto;
   padding: 4px;
   border-radius: 9px;
-  background: #eaf1fe;
+  background: var(--color-blue-50);
   box-sizing: content-box;
 }
 
 .department-flow__title-row h2 {
   margin: 0;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -86,7 +86,7 @@
   flex-wrap: wrap;
   gap: 10px;
   margin: 9px 0 0 44px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
   font-size: 15px;
 }
 
@@ -117,9 +117,9 @@
 }
 
 .department-flow__status--in-progress {
-  border-color: #bcd2fb;
-  color: #1d4ed8;
-  background: #eaf1fe;
+  border-color: var(--color-blue-200);
+  color: var(--color-blue-700);
+  background: var(--color-blue-50);
 }
 
 .department-flow__status--completed {
@@ -154,7 +154,7 @@
 
 .department-flow__section {
   overflow: hidden;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 2px 5px rgb(15 27 45 / 3%);
@@ -164,7 +164,7 @@
   margin: 0;
   padding: 15px 20px;
   border-bottom: 1px solid #e8edf4;
-  background: #f5f8fc;
+  background: var(--color-slate-50);
   color: #263244;
   font-size: 15px;
   font-weight: 700;
@@ -199,15 +199,15 @@
 .department-flow__message {
   margin: 0;
   padding: 30px 16px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
   text-align: center;
 }
 
 .department-flow__message--error {
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-red-200);
   border-radius: 12px;
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--color-red-50);
+  color: var(--color-red-700);
 }
 
 .department-flow__loading {
@@ -221,14 +221,14 @@
   height: 52px;
   border: 1px solid #edf1f6;
   border-radius: 11px;
-  background: linear-gradient(90deg, #f5f8fc 25%, #eef2f7 50%, #f5f8fc 75%);
+  background: linear-gradient(90deg, var(--color-slate-50) 25%, #eef2f7 50%, var(--color-slate-50) 75%);
   background-size: 200% 100%;
   animation: department-flow-shimmer 1.4s ease-in-out infinite;
 }
 
 .department-flow__skeleton--heading {
   height: 46px;
-  background-color: #eff3f8;
+  background-color: var(--color-slate-100);
 }
 
 .department-flow__skeleton--short {
@@ -245,13 +245,13 @@
   align-items: center;
   gap: 7px;
   padding: 38px 20px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
   font-size: 13px;
   text-align: center;
 }
 
 .department-flow__empty strong {
-  color: #3d4b5f;
+  color: var(--color-slate-700);
   font-size: 15px;
 }
 
@@ -262,8 +262,8 @@
   height: 48px;
   margin-bottom: 5px;
   border-radius: 14px;
-  background: #eaf1fe;
-  color: #2563eb;
+  background: var(--color-blue-50);
+  color: var(--color-blue-600);
 }
 
 .department-flow__footer {
@@ -271,13 +271,13 @@
   flex: 0 0 auto;
   justify-content: flex-end;
   padding: 16px 32px 24px;
-  border-top: 1px solid #eff3f8;
+  border-top: 1px solid var(--color-slate-100);
 }
 
 .department-flow__footer button {
   min-width: 102px;
   padding: 11px 20px;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   border-radius: 11px;
   background: white;
   color: #111;
@@ -289,11 +289,11 @@
 
 .department-flow__footer button:hover,
 .department-flow__close-icon:hover {
-  background: #f5f8fc;
+  background: var(--color-slate-50);
 }
 
 .department-flow__footer button:hover {
-  border-color: #cfd9e6;
+  border-color: var(--color-slate-300);
 }
 
 .department-flow__close-icon:focus-visible,

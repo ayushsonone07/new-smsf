@@ -233,7 +233,7 @@ export function OnboardingConfirmationPage() {
           >
             {/* MBG Logo */}
             <div className="onboarding-confirmation__brand">
-              <span>M<strong style={{ color: '#60a5fa', fontWeight: 700 }}>B</strong>G</span>
+              <span>M<strong style={{ color: 'var(--color-blue-400)', fontWeight: 700 }}>B</strong>G</span>
               <strong>MBG Card</strong>
             </div>
 

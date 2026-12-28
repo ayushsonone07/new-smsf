@@ -113,7 +113,7 @@ export const DailyAttendanceCard: React.FC<DailyAttendanceProps> = ({
         className={`w-full py-2.5 mb-3 text-white text-[14px] font-semibold rounded-[12px] transition-colors shadow-sm flex items-center justify-center gap-2 ${
           buttonDisabled
             ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
-            : 'bg-[#2563eb] hover:bg-[#1d4ed8] cursor-pointer'
+            : 'bg-blue-600 hover:bg-blue-700 cursor-pointer'
         }`}
       >
         {isLoading && <Loader2 className="w-4 h-4 animate-spin text-white" />}

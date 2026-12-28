@@ -777,7 +777,7 @@ export function AssigneeDropdown({
               )
             })}
             {hasMore && (
-              <div style={{ textAlign: 'center', padding: '6px 0', fontSize: 11, color: '#8a99ae' }}>
+              <div style={{ textAlign: 'center', padding: '6px 0', fontSize: 11, color: 'var(--color-slate-400)' }}>
                 Scroll for more ({visibleAssignees.length} / {filteredAssignees.length})…
               </div>
             )}
@@ -1286,9 +1286,9 @@ function CustomerRow({
                   gap: '5px',
                   padding: '3px 9px',
                   borderRadius: '999px',
-                  border: '1px solid #f59e0b',
-                  background: '#fef3c7',
-                  color: '#92400e',
+                  border: '1px solid var(--color-amber-500)',
+                  background: 'var(--color-amber-100)',
+                  color: 'var(--color-amber-800)',
                   fontSize: '12px',
                   fontWeight: 700,
                   lineHeight: 1.2,
@@ -1352,7 +1352,7 @@ function CustomerRow({
                   padding: '2px 8px',
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#1e3a8a',
+                  color: 'var(--color-blue-900)',
                   cursor: 'pointer',
                 }}
               >
@@ -1543,9 +1543,9 @@ function CustomerRow({
                       gap: '5px',
                       padding: '3px 9px',
                       borderRadius: '8px',
-                      border: isDelivered ? '1px solid #a5d8e3' : '1px solid #cfd9e6',
-                      backgroundColor: isDelivered ? '#e6f4f7' : '#f5f8fc',
-                      color: isDelivered ? '#155e75' : '#4a5a6f',
+                      border: isDelivered ? '1px solid #a5d8e3' : '1px solid var(--color-slate-300)',
+                      backgroundColor: isDelivered ? '#e6f4f7' : 'var(--color-slate-50)',
+                      color: isDelivered ? '#155e75' : 'var(--color-slate-600)',
                       fontSize: '11.5px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1661,9 +1661,9 @@ function CustomerRow({
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#2563eb',
-                  background: '#eaf1fe',
-                  border: '1px solid #bcd2fb',
+                  color: 'var(--color-blue-600)',
+                  background: 'var(--color-blue-50)',
+                  border: '1px solid var(--color-blue-200)',
                   padding: '2px 7px',
                   borderRadius: '9999px',
                   cursor: 'pointer',
@@ -2007,7 +2007,7 @@ function CustomerRow({
                 style={{
                   position: 'relative',
                   padding: '6px 8px',
-                  backgroundColor: '#f5f8fc',
+                  backgroundColor: 'var(--color-slate-50)',
                   borderRadius: '6px',
                   minHeight: '32px',
                 }}
@@ -2040,7 +2040,7 @@ function CustomerRow({
                   alignItems: 'center',
                   gap: '4px',
                   fontSize: '11px',
-                  color: '#8a99ae',
+                  color: 'var(--color-slate-400)',
                   background: 'none',
                   border: 'none',
                   cursor: 'pointer',

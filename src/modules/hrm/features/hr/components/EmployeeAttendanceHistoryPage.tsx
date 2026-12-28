@@ -194,7 +194,7 @@ function EmployeeHeader({ data }: { data: EmployeeAttendanceMonthlyResponse }) {
   const initials = getInitials(employee.name);
   return (
     <section className="flex items-center gap-3">
-      <div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[#1d4ed8] text-base font-bold text-white shadow">
+      <div className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-blue-700 text-base font-bold text-white shadow">
         {initials}
       </div>
       <div className="min-w-0">

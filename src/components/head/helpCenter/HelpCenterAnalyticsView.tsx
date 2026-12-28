@@ -748,7 +748,7 @@ export function HelpCenterAnalyticsView({
                 Total tickets
               </span>
               <span>
-                <span className="hca-legend-dot" style={{ background: '#10b981' }} />
+                <span className="hca-legend-dot" style={{ background: 'var(--color-emerald-500)' }} />
                 Resolved or closed
               </span>
             </div>
@@ -765,8 +765,8 @@ export function HelpCenterAnalyticsView({
                     <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.01" />
                   </linearGradient>
                   <linearGradient id="hcaSolvedGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
+                    <stop offset="0%" stopColor="var(--color-emerald-500)" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="var(--color-emerald-500)" stopOpacity="0.01" />
                   </linearGradient>
                 </defs>
 
@@ -799,7 +799,7 @@ export function HelpCenterAnalyticsView({
                   <path
                     d={wpSolvedLine}
                     fill="none"
-                    stroke="#10b981"
+                    stroke="var(--color-emerald-500)"
                     strokeWidth="2.4"
                     strokeLinecap="round"
                     className="hca-line-draw"
@@ -847,7 +847,7 @@ export function HelpCenterAnalyticsView({
                           cx={sp.x}
                           cy={sp.y}
                           r={isHovered ? 5.5 : 3.5}
-                          fill="#10b981"
+                          fill="var(--color-emerald-500)"
                           stroke="#ffffff"
                           strokeWidth="1.5"
                         />
@@ -945,7 +945,7 @@ export function HelpCenterAnalyticsView({
                   <polygon
                     points={radarRatePoly}
                     fill="rgba(16, 185, 129, 0.18)"
-                    stroke="#10b981"
+                    stroke="var(--color-emerald-500)"
                     strokeWidth="2"
                   />
                 </g>
@@ -957,7 +957,7 @@ export function HelpCenterAnalyticsView({
                   Workload (vs busiest)
                 </span>
                 <span>
-                  <span className="hca-legend-dot" style={{ background: '#10b981' }} />
+                  <span className="hca-legend-dot" style={{ background: 'var(--color-emerald-500)' }} />
                   Resolution rate
                 </span>
               </div>
@@ -1033,15 +1033,15 @@ export function HelpCenterAnalyticsView({
             </div>
             <div className="hca-legend-row">
               <span>
-                <span className="hca-legend-dot" style={{ background: '#2563eb' }} />
+                <span className="hca-legend-dot" style={{ background: 'var(--color-blue-600)' }} />
                 Open
               </span>
               <span>
-                <span className="hca-legend-dot" style={{ background: '#d97706' }} />
+                <span className="hca-legend-dot" style={{ background: 'var(--color-amber-600)' }} />
                 Waiting
               </span>
               <span>
-                <span className="hca-legend-dot" style={{ background: '#16a34a' }} />
+                <span className="hca-legend-dot" style={{ background: 'var(--color-green-600)' }} />
                 Resolved
               </span>
               <span>

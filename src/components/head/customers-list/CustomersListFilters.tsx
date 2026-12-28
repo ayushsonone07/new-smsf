@@ -442,7 +442,7 @@ function AssigneeFilterDropdown({
           cursor: 'pointer',
           fontSize: '13px',
           padding: '0 14px',
-          ...(isFiltered ? { color: '#2563eb', borderColor: '#3b82f6', background: '#eaf1fe' } : {}),
+          ...(isFiltered ? { color: 'var(--color-blue-600)', borderColor: 'var(--color-blue-500)', background: 'var(--color-blue-50)' } : {}),
         }}
         title="Filter by assigned user"
       >
@@ -488,7 +488,7 @@ function AssigneeFilterDropdown({
             width: '100%',
             maxWidth: 260,
             background: '#ffffff',
-            border: '1px solid #cfd9e6',
+            border: '1px solid var(--color-slate-300)',
             borderRadius: '10px',
             boxShadow: '0 8px 20px -4px rgba(15, 27, 45, 0.12), 0 3px 6px -2px rgba(15, 27, 45, 0.05)',
             padding: '5px',
@@ -510,8 +510,8 @@ function AssigneeFilterDropdown({
               padding: '6px 8px',
               border: 'none',
               borderRadius: '6px',
-              background: !isFiltered ? '#eaf1fe' : 'transparent',
-              color: !isFiltered ? '#1d4ed8' : '#3d4b5f',
+              background: !isFiltered ? 'var(--color-blue-50)' : 'transparent',
+              color: !isFiltered ? 'var(--color-blue-700)' : 'var(--color-slate-700)',
               fontWeight: !isFiltered ? 600 : 500,
               fontSize: '12px',
               cursor: 'pointer',
@@ -524,13 +524,13 @@ function AssigneeFilterDropdown({
 
           {assignees.length > 0 && (
             <>
-              <div style={{ height: 1, background: '#eff3f8', margin: '4px 0' }} />
+              <div style={{ height: 1, background: 'var(--color-slate-100)', margin: '4px 0' }} />
 
               <div
                 style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#8a99ae',
+                  color: 'var(--color-slate-400)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.04em',
                   padding: '3px 6px',
@@ -551,7 +551,7 @@ function AssigneeFilterDropdown({
                       padding: '4px 7px',
                       fontSize: '11.5px',
                       borderRadius: '5px',
-                      border: '1px solid #e3e9f2',
+                      border: '1px solid var(--color-slate-200)',
                       outline: 'none',
                     }}
                   />
@@ -560,7 +560,7 @@ function AssigneeFilterDropdown({
 
               <div style={{ maxHeight: 160, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {filteredAssignees.length === 0 ? (
-                  <div style={{ padding: '6px', fontSize: '11px', color: '#8a99ae', textAlign: 'center' }}>
+                  <div style={{ padding: '6px', fontSize: '11px', color: 'var(--color-slate-400)', textAlign: 'center' }}>
                     No users match "{search}"
                   </div>
                 ) : (
@@ -582,8 +582,8 @@ function AssigneeFilterDropdown({
                           padding: '4px 6px',
                           border: 'none',
                           borderRadius: '6px',
-                          background: isSelected ? '#eaf1fe' : 'transparent',
-                          color: isSelected ? '#1d4ed8' : '#1b2738',
+                          background: isSelected ? 'var(--color-blue-50)' : 'transparent',
+                          color: isSelected ? 'var(--color-blue-700)' : 'var(--color-slate-800)',
                           fontSize: '11.5px',
                           cursor: 'pointer',
                           textAlign: 'left',
@@ -596,8 +596,8 @@ function AssigneeFilterDropdown({
                             width: 20,
                             height: 20,
                             borderRadius: '50%',
-                            background: isSelected ? '#3b82f6' : '#e3e9f2',
-                            color: isSelected ? '#ffffff' : '#4a5a6f',
+                            background: isSelected ? 'var(--color-blue-500)' : 'var(--color-slate-200)',
+                            color: isSelected ? '#ffffff' : 'var(--color-slate-600)',
                             fontSize: '11px',
                             fontWeight: 700,
                             flexShrink: 0,
@@ -610,7 +610,7 @@ function AssigneeFilterDropdown({
                             {user.name.split(' (')[0] || user.name}
                           </div>
                           {user.name.includes('(') && (
-                            <div style={{ fontSize: '11px', color: '#5f6f84', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--color-slate-500)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {user.name.match(/\((.*?)\)/)?.[1] || user.id}
                             </div>
                           )}
@@ -623,14 +623,14 @@ function AssigneeFilterDropdown({
                               padding: '1px 6px',
                               borderRadius: '999px',
                               background: isSelected ? '#dbeafe' : '#eef2f7',
-                              color: isSelected ? '#1d4ed8' : '#475569',
+                              color: isSelected ? 'var(--color-blue-700)' : '#475569',
                               flexShrink: 0,
                             }}
                           >
                             {user.count}
                           </span>
                         )}
-                        {isSelected && <span style={{ color: '#1d4ed8', fontWeight: 700, fontSize: '11px' }}>✓</span>}
+                        {isSelected && <span style={{ color: 'var(--color-blue-700)', fontWeight: 700, fontSize: '11px' }}>✓</span>}
                       </button>
                     )
                   })
@@ -910,7 +910,7 @@ export function CustomersListFilters({
             </div>
           )}
           {activeFilterCount > 0 && (
-            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', paddingTop: 8, borderTop: '1px solid #eff3f8' }}>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', paddingTop: 8, borderTop: '1px solid var(--color-slate-100)' }}>
               <button
                 type="button"
                 style={{ background: 'none', border: 'none', color: '#4338ca', fontSize: '13px', fontWeight: 600, cursor: 'pointer', padding: '4px 8px' }}

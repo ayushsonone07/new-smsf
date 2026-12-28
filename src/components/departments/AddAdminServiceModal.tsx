@@ -139,7 +139,7 @@ export function AddAdminServiceModal({
                 display: 'block',
                 fontSize: 'max(0.875rem, 11px)',
                 fontWeight: 600,
-                color: '#1b2738',
+                color: 'var(--color-slate-800)',
                 marginBottom: '0.35rem',
               }}
             >
@@ -168,9 +168,9 @@ export function AddAdminServiceModal({
                 width: '100%',
                 padding: '0.625rem 0.75rem',
                 borderRadius: '8px',
-                border: '1px solid #cfd9e6',
+                border: '1px solid var(--color-slate-300)',
                 fontSize: 'max(0.875rem, 11px)',
-                color: '#0f1b2d',
+                color: 'var(--color-slate-900)',
                 backgroundColor: '#fff',
               }}
             />
@@ -179,7 +179,7 @@ export function AddAdminServiceModal({
                 display: 'block',
                 marginTop: '0.25rem',
                 fontSize: 'max(0.75rem, 11px)',
-                color: '#5f6f84',
+                color: 'var(--color-slate-500)',
               }}
             >
               Spaces automatically convert to underscores (e.g.{' '}
@@ -192,8 +192,8 @@ export function AddAdminServiceModal({
             style={{
               padding: '0.85rem',
               borderRadius: '10px',
-              backgroundColor: '#f5f8fc',
-              border: '1px solid #e3e9f2',
+              backgroundColor: 'var(--color-slate-50)',
+              border: '1px solid var(--color-slate-200)',
               display: 'flex',
               flexDirection: 'column',
               gap: '0.65rem',
@@ -212,7 +212,7 @@ export function AddAdminServiceModal({
                 style={{
                   fontSize: 'max(0.875rem, 11px)',
                   fontWeight: 600,
-                  color: '#1b2738',
+                  color: 'var(--color-slate-800)',
                 }}
               >
                 Department Type <span style={{ color: '#4338ca' }}>*</span>
@@ -230,11 +230,11 @@ export function AddAdminServiceModal({
                     borderRadius: '6px',
                     border:
                       deptMode === 'custom'
-                        ? '1px solid #2563eb'
-                        : '1px solid #cfd9e6',
+                        ? '1px solid var(--color-blue-600)'
+                        : '1px solid var(--color-slate-300)',
                     backgroundColor:
-                      deptMode === 'custom' ? '#eaf1fe' : '#ffffff',
-                    color: deptMode === 'custom' ? '#1d4ed8' : '#4a5a6f',
+                      deptMode === 'custom' ? 'var(--color-blue-50)' : '#ffffff',
+                    color: deptMode === 'custom' ? 'var(--color-blue-700)' : 'var(--color-slate-600)',
                     cursor: 'pointer',
                   }}
                 >
@@ -251,11 +251,11 @@ export function AddAdminServiceModal({
                     borderRadius: '6px',
                     border:
                       deptMode === 'existing'
-                        ? '1px solid #2563eb'
-                        : '1px solid #cfd9e6',
+                        ? '1px solid var(--color-blue-600)'
+                        : '1px solid var(--color-slate-300)',
                     backgroundColor:
-                      deptMode === 'existing' ? '#eaf1fe' : '#ffffff',
-                    color: deptMode === 'existing' ? '#1d4ed8' : '#4a5a6f',
+                      deptMode === 'existing' ? 'var(--color-blue-50)' : '#ffffff',
+                    color: deptMode === 'existing' ? 'var(--color-blue-700)' : 'var(--color-slate-600)',
                     cursor: 'pointer',
                   }}
                 >
@@ -277,9 +277,9 @@ export function AddAdminServiceModal({
                     width: '100%',
                     padding: '0.625rem 0.75rem',
                     borderRadius: '8px',
-                    border: '1px solid #cfd9e6',
+                    border: '1px solid var(--color-slate-300)',
                     fontSize: 'max(0.875rem, 11px)',
-                    color: '#0f1b2d',
+                    color: 'var(--color-slate-900)',
                     backgroundColor: '#fff',
                   }}
                 />
@@ -301,7 +301,7 @@ export function AddAdminServiceModal({
                       display: 'block',
                       marginTop: '0.3rem',
                       fontSize: 'max(0.75rem, 11px)',
-                      color: '#5f6f84',
+                      color: 'var(--color-slate-500)',
                     }}
                   >
                     Will be formatted as <code>NAME_DEPARTMENT</code>
@@ -333,8 +333,8 @@ export function AddAdminServiceModal({
               justifyContent: 'space-between',
               padding: '0.75rem 0.875rem',
               borderRadius: '8px',
-              backgroundColor: '#f5f8fc',
-              border: '1px solid #e3e9f2',
+              backgroundColor: 'var(--color-slate-50)',
+              border: '1px solid var(--color-slate-200)',
             }}
           >
             <div>
@@ -343,12 +343,12 @@ export function AddAdminServiceModal({
                   display: 'block',
                   fontSize: 'max(0.875rem, 11px)',
                   fontWeight: 600,
-                  color: '#1b2738',
+                  color: 'var(--color-slate-800)',
                 }}
               >
                 Service Active Status
               </span>
-              <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
+              <span style={{ fontSize: 'max(0.75rem, 11px)', color: 'var(--color-slate-500)' }}>
                 {isServiceActive
                   ? 'Service is active and available for department creation'
                   : 'Service is currently inactive'}
@@ -363,7 +363,7 @@ export function AddAdminServiceModal({
                 cursor: 'pointer',
                 fontWeight: 600,
                 fontSize: 'max(0.85rem, 11px)',
-                color: isServiceActive ? '#155e75' : '#5f6f84',
+                color: isServiceActive ? '#155e75' : 'var(--color-slate-500)',
               }}
             >
               <input
@@ -417,10 +417,10 @@ export function AddAdminServiceModal({
     return (
       <div className="add-admin-service-embedded">
         <div style={{ marginBottom: '1.25rem' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f1b2d', margin: '0 0 0.35rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: '0 0 0.35rem' }}>
             {isEdit ? 'Edit Service' : 'Step 1: Add New Service'}
           </h2>
-          <p style={{ fontSize: 'max(0.875rem, 11px)', color: '#5f6f84', margin: 0 }}>
+          <p style={{ fontSize: 'max(0.875rem, 11px)', color: 'var(--color-slate-500)', margin: 0 }}>
             {isEdit
               ? 'Update the service type, department type, or active status.'
               : 'Create a Service and link it to a Department Type before creating the Department Head login.'}

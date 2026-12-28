@@ -93,7 +93,7 @@ export function CustomerGenerateOfferView() {
 
       <div className="ai-head">
         <div className="ai-head-title-row">
-          <div className="ai-head-icon" style={{ background: '#dbe7fd', color: '#3b82f6' }}>
+          <div className="ai-head-icon" style={{ background: '#dbe7fd', color: 'var(--color-blue-500)' }}>
             <Gift size={18} />
           </div>
           <h1>Generate High-Converting Offers</h1>

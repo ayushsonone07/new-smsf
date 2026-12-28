@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
 }
 
 .ssd-header {
@@ -29,7 +29,7 @@
   align-items: flex-start;
   justify-content: space-between;
   padding: 18px 22px;
-  border-bottom: 1px solid #eff3f8;
+  border-bottom: 1px solid var(--color-slate-100);
   background: #ffffff;
 }
 
@@ -43,13 +43,13 @@
   margin: 0;
   font-size: 18px;
   font-weight: 700;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
 }
 
 .ssd-subtitle {
   margin: 0;
   font-size: 13px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
 }
 
 .ssd-close-icon-btn {
@@ -60,14 +60,14 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #5f6f84;
+  color: var(--color-slate-500);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .ssd-close-icon-btn:hover {
-  background: #eff3f8;
-  color: #0f1b2d;
+  background: var(--color-slate-100);
+  color: var(--color-slate-900);
 }
 
 .ssd-body {
@@ -84,8 +84,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #f5f8fc;
-  border: 1px solid #e3e9f2;
+  background: var(--color-slate-50);
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
 }
 
@@ -99,8 +99,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #d3e2fd;
-  color: #2563eb;
+  background: var(--color-blue-100);
+  color: var(--color-blue-600);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -110,13 +110,13 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
 }
 
 .ssd-subservice-label {
   margin: 0;
   font-size: 12px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
 }
 
 .ssd-badge {
@@ -139,15 +139,15 @@
 }
 
 .ssd-badge--in-progress {
-  background: #eaf1fe;
-  border-color: #bcd2fb;
-  color: #1d4ed8;
+  background: var(--color-blue-50);
+  border-color: var(--color-blue-200);
+  color: var(--color-blue-700);
 }
 
 .ssd-badge--ack {
-  background: #eaf1fe;
-  border-color: #bcd2fb;
-  color: #1d4ed8;
+  background: var(--color-blue-50);
+  border-color: var(--color-blue-200);
+  color: var(--color-blue-700);
 }
 
 .ssd-badge--completed {
@@ -166,13 +166,13 @@
 .ssd-section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #3d4b5f;
+  color: var(--color-slate-700);
   margin: 0;
 }
 
 .ssd-flow-box {
-  background: #f5f8fc;
-  border: 1px solid #e3e9f2;
+  background: var(--color-slate-50);
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
   padding: 12px;
   max-height: 250px;
@@ -188,7 +188,7 @@
   gap: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   background: #ffffff;
   transition: all 0.15s ease;
   user-select: none;
@@ -200,25 +200,25 @@
 }
 
 .ssd-step-item--next {
-  background: #eaf1fe;
-  border-color: #bcd2fb;
+  background: var(--color-blue-50);
+  border-color: var(--color-blue-200);
   cursor: pointer;
 }
 
 .ssd-step-item--next:hover {
-  background: #d3e2fd;
-  border-color: #9bbcf8;
+  background: var(--color-blue-100);
+  border-color: var(--color-blue-300);
 }
 
 .ssd-step-item--pending {
   background: #ffffff;
-  border-color: #e3e9f2;
+  border-color: var(--color-slate-200);
   cursor: pointer;
 }
 
 .ssd-step-item--pending:hover {
-  background: #f5f8fc;
-  border-color: #cfd9e6;
+  background: var(--color-slate-50);
+  border-color: var(--color-slate-300);
 }
 
 .ssd-step-indicator {
@@ -231,7 +231,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid #3b82f6;
+  border: 2px solid var(--color-blue-500);
   display: grid;
   place-items: center;
 }
@@ -240,20 +240,20 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #3b82f6;
+  background: var(--color-blue-500);
 }
 
 .ssd-circle-pending {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid #cfd9e6;
+  border: 2px solid var(--color-slate-300);
 }
 
 .ssd-step-name {
   font-size: 13.5px;
   font-weight: 500;
-  color: #1b2738;
+  color: var(--color-slate-800);
   flex: 1;
   min-width: 0;
 }
@@ -273,9 +273,9 @@
 }
 
 .ssd-pill--next {
-  background: #d3e2fd;
-  border-color: #bcd2fb;
-  color: #1d4ed8;
+  background: var(--color-blue-100);
+  border-color: var(--color-blue-200);
+  color: var(--color-blue-700);
 }
 
 .ssd-pill--completed {
@@ -290,9 +290,9 @@
   padding: 9px 12px;
   font-size: 13.5px;
   font-weight: 500;
-  color: #1b2738;
+  color: var(--color-slate-800);
   background: #ffffff;
-  border: 1px solid #cfd9e6;
+  border: 1px solid var(--color-slate-300);
   border-radius: 8px;
   outline: none;
   cursor: pointer;
@@ -300,18 +300,18 @@
 }
 
 .ssd-select:focus {
-  border-color: #3b82f6;
+  border-color: var(--color-blue-500);
 }
 
 .ssd-select:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  background: #f5f8fc;
+  background: var(--color-slate-50);
 }
 
 .ssd-hint {
   font-size: 12px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
   margin: 4px 0 0;
 }
 
@@ -321,9 +321,9 @@
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--color-blue-600);
   background: #ffffff;
-  border: 1px solid #bcd2fb;
+  border: 1px solid var(--color-blue-200);
   border-radius: 8px;
   cursor: pointer;
   display: flex;
@@ -334,8 +334,8 @@
 }
 
 .ssd-ack-btn:hover:not(:disabled) {
-  background: #eaf1fe;
-  border-color: #9bbcf8;
+  background: var(--color-blue-50);
+  border-color: var(--color-blue-300);
 }
 
 .ssd-ack-btn:disabled {
@@ -357,9 +357,9 @@
 }
 
 .ssd-status-msg--error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--color-red-50);
+  border: 1px solid var(--color-red-200);
+  color: var(--color-red-800);
 }
 
 /* Footer */
@@ -369,7 +369,7 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 22px;
-  border-top: 1px solid #eff3f8;
+  border-top: 1px solid var(--color-slate-100);
   background: #ffffff;
 }
 
@@ -377,9 +377,9 @@
   padding: 8px 16px;
   font-size: 13px;
   font-weight: 600;
-  color: #3d4b5f;
+  color: var(--color-slate-700);
   background: #ffffff;
-  border: 1px solid #cfd9e6;
+  border: 1px solid var(--color-slate-300);
   border-radius: 8px;
   cursor: pointer;
   display: inline-flex;
@@ -389,9 +389,9 @@
 }
 
 .ssd-btn-secondary:hover {
-  background: #f5f8fc;
-  border-color: #8a99ae;
-  color: #0f1b2d;
+  background: var(--color-slate-50);
+  border-color: var(--color-slate-400);
+  color: var(--color-slate-900);
 }
 
 /* Step Confirmation Dialog */
@@ -413,20 +413,20 @@
   width: 100%;
   max-width: 420px;
   padding: 22px;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
 }
 
 .ssd-confirm-title {
   margin: 0 0 6px;
   font-size: 16px;
   font-weight: 700;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
 }
 
 .ssd-confirm-desc {
   margin: 0 0 16px;
   font-size: 13.5px;
-  color: #4a5a6f;
+  color: var(--color-slate-600);
   line-height: 1.5;
 }
 
@@ -470,23 +470,23 @@
   font-size: 12px;
   font-weight: 600;
   border-radius: 8px;
-  border: 1px solid #e3e9f2;
-  background: #f5f8fc;
-  color: #5f6f84;
+  border: 1px solid var(--color-slate-200);
+  background: var(--color-slate-50);
+  color: var(--color-slate-500);
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
 }
 
 .ssd-tab-btn:hover {
-  background: #eff3f8;
-  color: #0f1b2d;
+  background: var(--color-slate-100);
+  color: var(--color-slate-900);
 }
 
 .ssd-tab-btn.active {
-  background: #2563eb;
+  background: var(--color-blue-600);
   color: #ffffff;
-  border-color: #2563eb;
+  border-color: var(--color-blue-600);
 }
 
 /* ── Precise Screenshot Parity (.ssd-dot, .ssd-flow-container, .ssd-readonly-box, .ssd-footer-stacked) ── */
@@ -500,7 +500,7 @@
 }
 
 .ssd-dot--blue {
-  background: #3b82f6;
+  background: var(--color-blue-500);
 }
 
 .ssd-dot--emerald {
@@ -508,12 +508,12 @@
 }
 
 .ssd-dot--amber {
-  background: #60a5fa;
+  background: var(--color-blue-400);
 }
 
 .ssd-flow-container {
   background: #ffffff;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   border-radius: 12px;
   padding: 14px 16px;
   display: flex;
@@ -526,7 +526,7 @@
   align-items: center;
   justify-content: space-between;
   padding-bottom: 10px;
-  border-bottom: 1px solid #eff3f8;
+  border-bottom: 1px solid var(--color-slate-100);
 }
 
 .ssd-flow-header-title {
@@ -535,7 +535,7 @@
   gap: 8px;
   font-size: 13px;
   font-weight: 700;
-  color: #1b2738;
+  color: var(--color-slate-800);
 }
 
 .ssd-flow-counts {
@@ -543,7 +543,7 @@
   align-items: center;
   gap: 12px;
   font-size: 11.5px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
 }
 
 .ssd-count-item {
@@ -573,19 +573,19 @@
 }
 
 .ssd-step-row--clickable:hover {
-  background-color: #f5f8fc;
+  background-color: var(--color-slate-50);
 }
 
 .ssd-step-num {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #eff3f8;
+  background: var(--color-slate-100);
   display: grid;
   place-items: center;
   font-size: 11px;
   font-weight: 600;
-  color: #4a5a6f;
+  color: var(--color-slate-600);
   flex-shrink: 0;
 }
 
@@ -606,12 +606,12 @@
 .ssd-step-title {
   font-size: 13px;
   font-weight: 600;
-  color: #1b2738;
+  color: var(--color-slate-800);
 }
 
 .ssd-step-date {
   font-size: 11px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
 }
 
 /* Read-Only Notice Box for Department Head */
@@ -620,14 +620,14 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  background: #eaf1fe;
-  border: 1px solid #bcd2fb;
+  background: var(--color-blue-50);
+  border: 1px solid var(--color-blue-200);
   border-radius: 12px;
   margin-top: 4px;
 }
 
 .ssd-readonly-icon {
-  color: #2563eb;
+  color: var(--color-blue-600);
   flex-shrink: 0;
   margin-top: 1px;
 }
@@ -636,13 +636,13 @@
   margin: 0;
   font-size: 12.5px;
   font-weight: 700;
-  color: #1d4ed8;
+  color: var(--color-blue-700);
 }
 
 .ssd-readonly-desc {
   margin: 2px 0 0;
   font-size: 11.5px;
-  color: #2563eb;
+  color: var(--color-blue-600);
   line-height: 1.45;
 }
 
@@ -652,7 +652,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px 22px;
-  border-top: 1px solid #eff3f8;
+  border-top: 1px solid var(--color-slate-100);
   background: #ffffff;
 }
 
@@ -661,9 +661,9 @@
   padding: 10px 16px;
   font-size: 13.5px;
   font-weight: 600;
-  color: #1b2738;
+  color: var(--color-slate-800);
   background: #ffffff;
-  border: 1px solid #cfd9e6;
+  border: 1px solid var(--color-slate-300);
   border-radius: 10px;
   cursor: pointer;
   display: flex;
@@ -674,8 +674,8 @@
 }
 
 .ssd-btn-stacked:hover {
-  background: #f5f8fc;
-  border-color: #8a99ae;
+  background: var(--color-slate-50);
+  border-color: var(--color-slate-400);
 }
 
 

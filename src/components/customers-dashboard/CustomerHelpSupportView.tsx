@@ -272,10 +272,10 @@ function DeptDonutChart({ data }: { data: { name: string; count: number; color: 
     return (
       <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-          <circle cx={center} cy={center} r={radius} stroke="#e3e9f2" strokeWidth={strokeWidth} fill="transparent" />
+          <circle cx={center} cy={center} r={radius} stroke="var(--color-slate-200)" strokeWidth={strokeWidth} fill="transparent" />
         </svg>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600 }}>No tickets</span>
+          <span style={{ fontSize: '11px', color: 'var(--color-slate-400)', fontWeight: 600 }}>No tickets</span>
         </div>
       </div>
     )
@@ -284,7 +284,7 @@ function DeptDonutChart({ data }: { data: { name: string; count: number; color: 
   return (
     <div style={{ position: 'relative', width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={center} cy={center} r={radius} stroke="#eff3f8" strokeWidth={strokeWidth} fill="transparent" />
+        <circle cx={center} cy={center} r={radius} stroke="var(--color-slate-100)" strokeWidth={strokeWidth} fill="transparent" />
         {data.map((item, idx) => {
           const sliceLength = (item.count / total) * circumference
           const strokeDashoffset = -accumulatedOffset
@@ -305,8 +305,8 @@ function DeptDonutChart({ data }: { data: { name: string; count: number; color: 
         })}
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-        <span style={{ fontSize: '20px', fontWeight: 800, color: '#0f1b2d', lineHeight: 1 }}>{total}</span>
-        <span style={{ fontSize: '11px', color: '#8a99ae', fontWeight: 600, marginTop: '2px' }}>Tickets</span>
+        <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--color-slate-900)', lineHeight: 1 }}>{total}</span>
+        <span style={{ fontSize: '11px', color: 'var(--color-slate-400)', fontWeight: 600, marginTop: '2px' }}>Tickets</span>
       </div>
     </div>
   )
@@ -923,28 +923,28 @@ export function CustomerHelpSupportView() {
   }, [ticketsList, ticketDetailsMap])
 
   return (
-    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f5f8fc', color: '#0f1b2d' }}>
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: 'var(--color-slate-50)', color: 'var(--color-slate-900)' }}>
       {/* Embedded CSS matching SMSF 1:1 */}
       <style>{`
         .kpi-card { transition: all .2s ease; }
         .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -12px rgba(30,64,175,.18); }
-        .chart-card { background: #fff; border-radius: 16px; border: 1px solid #e3e9f2; }
+        .chart-card { background: #fff; border-radius: 16px; border: 1px solid var(--color-slate-200); }
         .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
         .pill-medium { background: #dbe7fd; color: #1e4fa8; }
         .pill-high { background: #e0e3fb; color: #3730a3; }
-        .pill-low { background: #eff3f8; color: #4a5a6f; }
+        .pill-low { background: var(--color-slate-100); color: var(--color-slate-600); }
         .pill-resolved { background: #cfe9ef; color: #155e75; }
-        .pill-waiting { background: #eaf1fe; color: #1d4ed8; }
-        .pill-open { background: #d3e2fd; color: #1d4ed8; }
-        .pill-closed { background: #eff3f8; color: #4a5a6f; }
+        .pill-waiting { background: var(--color-blue-50); color: var(--color-blue-700); }
+        .pill-open { background: var(--color-blue-100); color: var(--color-blue-700); }
+        .pill-closed { background: var(--color-slate-100); color: var(--color-slate-600); }
         .pill-progress { background: #dbe7fd; color: #1e4fa8; }
         .dept-tag { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 3px 9px; border-radius: 6px; }
         .dept-ads { background: #eef0fd; color: #3730a3; }
         .dept-auto { background: #e6f4f7; color: #155e75; }
-        .dept-google { background: #eaf1fe; color: #1d4ed8; }
+        .dept-google { background: var(--color-blue-50); color: var(--color-blue-700); }
         .dept-website { background: #eef2ff; color: #4338ca; }
         .dept-billing { background: #eef4ff; color: #1e4fa8; }
-        .dept-general { background: #f5f8fc; color: #4a5a6f; }
+        .dept-general { background: var(--color-slate-50); color: var(--color-slate-600); }
         .ticket-view { max-height: 0; overflow: hidden; transition: max-height .35s cubic-bezier(0.4, 0, 0.2, 1); }
         .ticket-view.open { max-height: 500px; }
       `}</style>
@@ -980,7 +980,7 @@ export function CustomerHelpSupportView() {
           position: 'relative',
           overflow: 'hidden',
           borderRadius: '16px',
-          background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #1d4ed8 100%)',
+          background: 'linear-gradient(135deg, var(--color-blue-600) 0%, #4f46e5 50%, var(--color-blue-700) 100%)',
           padding: '24px 28px',
           boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.25)',
           color: '#ffffff',
@@ -1009,7 +1009,7 @@ export function CustomerHelpSupportView() {
                 fontSize: '11px',
                 fontWeight: 700,
                 letterSpacing: '0.1em',
-                color: '#d3e2fd',
+                color: 'var(--color-blue-100)',
                 background: 'rgba(255, 255, 255, 0.15)',
                 padding: '4px 10px',
                 borderRadius: '999px',
@@ -1020,7 +1020,7 @@ export function CustomerHelpSupportView() {
               MBG CARD
             </span>
             <h2 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 2px 0' }}>Help &amp; Support</h2>
-            <p style={{ fontSize: '13px', color: '#bcd2fb', margin: 0 }}>Raise tickets and manage your support requests.</p>
+            <p style={{ fontSize: '13px', color: 'var(--color-blue-200)', margin: 0 }}>Raise tickets and manage your support requests.</p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -1031,7 +1031,7 @@ export function CustomerHelpSupportView() {
               }}
               style={{
                 background: '#ffffff',
-                color: '#1d4ed8',
+                color: 'var(--color-blue-700)',
                 padding: '8px 16px',
                 borderRadius: '8px',
                 fontSize: '12px',
@@ -1105,10 +1105,10 @@ export function CustomerHelpSupportView() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
               <div>
-                <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>
+                <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: 'var(--color-slate-800)' }}>
                   Monthly Tickets
                 </h3>
-                <p style={{ margin: 0, fontSize: '11px', color: '#5f6f84' }}>{resetDateLabel}</p>
+                <p style={{ margin: 0, fontSize: '11px', color: 'var(--color-slate-500)' }}>{resetDateLabel}</p>
               </div>
               <CalendarCheck size={18} color="#8a99ae" />
             </div>
@@ -1118,7 +1118,7 @@ export function CustomerHelpSupportView() {
               <span style={{ fontSize: '36px', fontWeight: 800, color: zone.text, lineHeight: 1 }}>
                 {effectiveRemaining}
               </span>
-              <span style={{ fontSize: '14px', color: '#5f6f84', fontWeight: 500 }}>remaining</span>
+              <span style={{ fontSize: '14px', color: 'var(--color-slate-500)', fontWeight: 500 }}>remaining</span>
             </div>
 
             {/* 10 Segmented Slots */}
@@ -1131,7 +1131,7 @@ export function CustomerHelpSupportView() {
                     style={{
                       height: '32px',
                       borderRadius: '6px',
-                      background: isUsed ? '#e3e9f2' : zone.bg,
+                      background: isUsed ? 'var(--color-slate-200)' : zone.bg,
                       transition: 'all 0.3s ease',
                     }}
                     title={isUsed ? `Used ticket #${i + 1}` : `Available slot #${i + 1}`}
@@ -1142,29 +1142,29 @@ export function CustomerHelpSupportView() {
           </div>
 
           {/* Zones legend */}
-          <div style={{ paddingTop: '12px', borderTop: '1px solid #eff3f8', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ paddingTop: '12px', borderTop: '1px solid var(--color-slate-100)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#0e7490' }} />
-                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>10 → 7 remaining</span>
+                <span style={{ color: 'var(--color-slate-600)', fontWeight: 500 }}>10 → 7 remaining</span>
               </div>
-              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Safe</span>
+              <span style={{ color: 'var(--color-slate-400)', fontWeight: 600 }}>Safe</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#60a5fa' }} />
-                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>6 → 4 remaining</span>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--color-blue-400)' }} />
+                <span style={{ color: 'var(--color-slate-600)', fontWeight: 500 }}>6 → 4 remaining</span>
               </div>
-              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Low</span>
+              <span style={{ color: 'var(--color-slate-400)', fontWeight: 600 }}>Low</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#4338ca' }} />
-                <span style={{ color: '#4a5a6f', fontWeight: 500 }}>3 → 0 remaining</span>
+                <span style={{ color: 'var(--color-slate-600)', fontWeight: 500 }}>3 → 0 remaining</span>
               </div>
-              <span style={{ color: '#8a99ae', fontWeight: 600 }}>Critical</span>
+              <span style={{ color: 'var(--color-slate-400)', fontWeight: 600 }}>Critical</span>
             </div>
           </div>
         </div>
@@ -1172,69 +1172,69 @@ export function CustomerHelpSupportView() {
         {/* KPI Strip (6 Cards in 3x2 Grid) */}
         <div className="cdb-stat-row-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
           {/* Total */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid var(--color-slate-200)', padding: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-slate-100)', color: 'var(--color-slate-500)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Ticket size={14} />
               </div>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{totalCount}</div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-slate-900)' }}>{totalCount}</div>
           </div>
 
           {/* Open */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid var(--color-slate-200)', padding: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eaf1fe', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Open</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-blue-50)', color: 'var(--color-blue-500)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <CircleDot size={14} />
               </div>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{openCount}</div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-slate-900)' }}>{openCount}</div>
           </div>
 
           {/* In Progress */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid var(--color-slate-200)', padding: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>In Progress</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef4ff', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>In Progress</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef4ff', color: 'var(--color-blue-500)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <RefreshCw size={14} />
               </div>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{inProgressCount}</div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-slate-900)' }}>{inProgressCount}</div>
           </div>
 
           {/* Resolved */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid var(--color-slate-200)', padding: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Resolved</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Resolved</span>
               <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#e6f4f7', color: '#0e7490', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Check size={14} />
               </div>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{resolvedCount}</div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-slate-900)' }}>{resolvedCount}</div>
           </div>
 
           {/* Closed */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid var(--color-slate-200)', padding: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Closed</span>
-              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eff3f8', color: '#5f6f84', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Closed</span>
+              <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: 'var(--color-slate-100)', color: 'var(--color-slate-500)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Lock size={14} />
               </div>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{closedCount}</div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-slate-900)' }}>{closedCount}</div>
           </div>
 
           {/* Depts */}
-          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '16px' }}>
+          <div className="kpi-card" style={{ background: '#ffffff', borderRadius: '12px', border: '1px solid var(--color-slate-200)', padding: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#5f6f84', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Depts</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Depts</span>
               <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#eef2ff', color: '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Building2 size={14} />
               </div>
             </div>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: '#0f1b2d' }}>{distinctDeptsCount}</div>
+            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--color-slate-900)' }}>{distinctDeptsCount}</div>
           </div>
         </div>
       </div>
@@ -1243,8 +1243,8 @@ export function CustomerHelpSupportView() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: '20px', marginBottom: '24px' }}>
         {/* By Department Card */}
         <div className="chart-card" style={{ padding: '20px' }}>
-          <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>By Department</h3>
-          <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
+          <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: 'var(--color-slate-800)' }}>By Department</h3>
+          <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: 'var(--color-slate-500)' }}>
             Your {ticketsList.length} tickets across departments
           </p>
 
@@ -1253,15 +1253,15 @@ export function CustomerHelpSupportView() {
 
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '160px', overflowY: 'auto' }}>
               {departmentChartData.length === 0 ? (
-                <p style={{ fontSize: '12px', color: '#8a99ae', fontStyle: 'italic', margin: 0 }}>No department tickets to display</p>
+                <p style={{ fontSize: '12px', color: 'var(--color-slate-400)', fontStyle: 'italic', margin: 0 }}>No department tickets to display</p>
               ) : (
                 departmentChartData.map((item, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: item.color }} />
-                      <span style={{ color: '#4a5a6f', fontWeight: 600 }}>{item.name}</span>
+                      <span style={{ color: 'var(--color-slate-600)', fontWeight: 600 }}>{item.name}</span>
                     </div>
-                    <span style={{ fontWeight: 700, color: '#0f1b2d' }}>{item.count}</span>
+                    <span style={{ fontWeight: 700, color: 'var(--color-slate-900)' }}>{item.count}</span>
                   </div>
                 ))
               )}
@@ -1272,8 +1272,8 @@ export function CustomerHelpSupportView() {
         {/* Priority Mix Card */}
         <div className="chart-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
-            <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: '#1b2738' }}>Priority Mix</h3>
-            <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: '#5f6f84' }}>
+            <h3 style={{ margin: '0 0 2px 0', fontSize: '14px', fontWeight: 700, color: 'var(--color-slate-800)' }}>Priority Mix</h3>
+            <p style={{ margin: '0 0 16px 0', fontSize: '11px', color: 'var(--color-slate-500)' }}>
               From your {ticketsList.length} tickets
             </p>
 
@@ -1285,11 +1285,11 @@ export function CustomerHelpSupportView() {
                     <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#4338ca' }} />
                     High / Critical
                   </span>
-                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                  <span style={{ color: 'var(--color-slate-500)', fontWeight: 500 }}>
                     {priorityCounts.high} {priorityCounts.high === 1 ? 'ticket' : 'tickets'} ({priorityCounts.highPct}%)
                   </span>
                 </div>
-                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                <div style={{ height: '8px', borderRadius: '999px', background: 'var(--color-slate-100)', overflow: 'hidden' }}>
                   <div
                     style={{
                       height: '100%',
@@ -1305,20 +1305,20 @@ export function CustomerHelpSupportView() {
               {/* Medium */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: 600, color: '#3b82f6', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#3b82f6' }} />
+                  <span style={{ fontWeight: 600, color: 'var(--color-blue-500)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--color-blue-500)' }} />
                     Medium
                   </span>
-                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                  <span style={{ color: 'var(--color-slate-500)', fontWeight: 500 }}>
                     {priorityCounts.medium} {priorityCounts.medium === 1 ? 'ticket' : 'tickets'} ({priorityCounts.mediumPct}%)
                   </span>
                 </div>
-                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                <div style={{ height: '8px', borderRadius: '999px', background: 'var(--color-slate-100)', overflow: 'hidden' }}>
                   <div
                     style={{
                       height: '100%',
                       borderRadius: '999px',
-                      background: 'linear-gradient(to right, #7fb2fb, #60a5fa)',
+                      background: 'linear-gradient(to right, #7fb2fb, var(--color-blue-400))',
                       width: `${priorityCounts.mediumPct}%`,
                       transition: 'width 0.4s ease',
                     }}
@@ -1329,20 +1329,20 @@ export function CustomerHelpSupportView() {
               {/* Low */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '6px' }}>
-                  <span style={{ fontWeight: 600, color: '#5f6f84', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#8a99ae' }} />
+                  <span style={{ fontWeight: 600, color: 'var(--color-slate-500)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--color-slate-400)' }} />
                     Low
                   </span>
-                  <span style={{ color: '#5f6f84', fontWeight: 500 }}>
+                  <span style={{ color: 'var(--color-slate-500)', fontWeight: 500 }}>
                     {priorityCounts.low} {priorityCounts.low === 1 ? 'ticket' : 'tickets'} ({priorityCounts.lowPct}%)
                   </span>
                 </div>
-                <div style={{ height: '8px', borderRadius: '999px', background: '#eff3f8', overflow: 'hidden' }}>
+                <div style={{ height: '8px', borderRadius: '999px', background: 'var(--color-slate-100)', overflow: 'hidden' }}>
                   <div
                     style={{
                       height: '100%',
                       borderRadius: '999px',
-                      background: 'linear-gradient(to right, #cfd9e6, #8a99ae)',
+                      background: 'linear-gradient(to right, var(--color-slate-300), var(--color-slate-400))',
                       width: `${priorityCounts.lowPct}%`,
                       transition: 'width 0.4s ease',
                     }}
@@ -1378,7 +1378,7 @@ export function CustomerHelpSupportView() {
                 height: '36px',
                 borderRadius: '10px',
                 background: '#dbe7fd',
-                color: '#3b82f6',
+                color: 'var(--color-blue-500)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1389,7 +1389,7 @@ export function CustomerHelpSupportView() {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '13px', fontWeight: 700, color: '#1e3a8a' }}>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-blue-900)' }}>
                   Active Support Ticket in Progress
                 </span>
                 <span
@@ -1397,7 +1397,7 @@ export function CustomerHelpSupportView() {
                     fontFamily: 'var(--font-mono)',
                     fontWeight: 700,
                     fontSize: '11px',
-                    color: '#0f1b2d',
+                    color: 'var(--color-slate-900)',
                     background: '#ffffff',
                     padding: '2px 8px',
                     borderRadius: '6px',
@@ -1421,7 +1421,7 @@ export function CustomerHelpSupportView() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: '#3b82f6',
+                background: 'var(--color-blue-500)',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: '8px',
@@ -1439,7 +1439,7 @@ export function CustomerHelpSupportView() {
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#1e3a8a',
+                color: 'var(--color-blue-900)',
                 cursor: 'pointer',
                 padding: '4px',
                 display: 'flex',
@@ -1459,7 +1459,7 @@ export function CustomerHelpSupportView() {
         <div
           style={{
             padding: '18px 20px',
-            borderBottom: '1px solid #eff3f8',
+            borderBottom: '1px solid var(--color-slate-100)',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
@@ -1468,8 +1468,8 @@ export function CustomerHelpSupportView() {
           }}
         >
           <div>
-            <h3 style={{ margin: '0 0 2px 0', fontSize: '15px', fontWeight: 700, color: '#0f1b2d' }}>My tickets</h3>
-            <p style={{ margin: 0, fontSize: '11px', color: '#5f6f84' }}>
+            <h3 style={{ margin: '0 0 2px 0', fontSize: '15px', fontWeight: 700, color: 'var(--color-slate-900)' }}>My tickets</h3>
+            <p style={{ margin: 0, fontSize: '11px', color: 'var(--color-slate-500)' }}>
               {totalRecords > 0 ? `${totalRecords} tickets · ` : ''}
               {currentMonthName} {currentYear}
             </p>
@@ -1478,7 +1478,7 @@ export function CustomerHelpSupportView() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {/* Search Input */}
             <div style={{ position: 'relative', width: '220px' }}>
-              <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: '#8a99ae' }} />
+              <Search size={14} style={{ position: 'absolute', left: '10px', top: '10px', color: 'var(--color-slate-400)' }} />
               <input
                 type="text"
                 placeholder="Search tickets..."
@@ -1491,8 +1491,8 @@ export function CustomerHelpSupportView() {
                   width: '100%',
                   padding: '7px 10px 7px 32px',
                   borderRadius: '8px',
-                  border: '1px solid #cfd9e6',
-                  background: '#f5f8fc',
+                  border: '1px solid var(--color-slate-300)',
+                  background: 'var(--color-slate-50)',
                   fontSize: '12px',
                   boxSizing: 'border-box',
                 }}
@@ -1509,10 +1509,10 @@ export function CustomerHelpSupportView() {
               style={{
                 padding: '7px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cfd9e6',
+                border: '1px solid var(--color-slate-300)',
                 background: '#ffffff',
                 fontSize: '12px',
-                color: '#3d4b5f',
+                color: 'var(--color-slate-700)',
               }}
             >
               <option value="">All Statuses</option>
@@ -1544,10 +1544,10 @@ export function CustomerHelpSupportView() {
               style={{
                 padding: '7px 12px',
                 borderRadius: '8px',
-                border: '1px solid #cfd9e6',
+                border: '1px solid var(--color-slate-300)',
                 background: '#ffffff',
                 fontSize: '12px',
-                color: '#3d4b5f',
+                color: 'var(--color-slate-700)',
               }}
             >
               <option value="">All Priorities</option>
@@ -1566,10 +1566,10 @@ export function CustomerHelpSupportView() {
               style={{
                 padding: '7px 10px',
                 borderRadius: '8px',
-                border: '1px solid #cfd9e6',
-                background: '#f5f8fc',
+                border: '1px solid var(--color-slate-300)',
+                background: 'var(--color-slate-50)',
                 cursor: 'pointer',
-                color: '#4a5a6f',
+                color: 'var(--color-slate-600)',
               }}
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
@@ -1579,14 +1579,14 @@ export function CustomerHelpSupportView() {
 
         {/* Tickets Cards List */}
         {loading ? (
-          <div style={{ padding: '48px 0', textAlign: 'center', color: '#5f6f84' }}>
+          <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-slate-500)' }}>
             <Loader2 size={28} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
             <span>Loading tickets...</span>
           </div>
         ) : ticketsList.length === 0 ? (
-          <div style={{ padding: '48px 0', textAlign: 'center', color: '#8a99ae' }}>
+          <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-slate-400)' }}>
             <Ticket size={36} style={{ margin: '0 auto 10px', display: 'block' }} />
-            <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', color: '#1b2738' }}>No tickets found</h4>
+            <h4 style={{ margin: '0 0 4px 0', fontSize: '15px', color: 'var(--color-slate-800)' }}>No tickets found</h4>
             <p style={{ margin: 0, fontSize: '13px' }}>
               {statusFilter || priorityFilter || search ? 'No tickets match your filters' : 'Create a new ticket to get started'}
             </p>
@@ -1602,7 +1602,7 @@ export function CustomerHelpSupportView() {
               const timeAgo = formatTimeAgo(detail?.updatedAt || detail?.createdAt)
 
               return (
-                <div key={ticket.ticketNumber} style={{ borderBottom: '1px solid #eff3f8' }}>
+                <div key={ticket.ticketNumber} style={{ borderBottom: '1px solid var(--color-slate-100)' }}>
                   {/* Ticket Front Row */}
                   <div
                     style={{
@@ -1634,7 +1634,7 @@ export function CustomerHelpSupportView() {
                     {/* Title and tags */}
                     <div style={{ flex: 1, minWidth: '220px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '14px', fontWeight: 700, color: '#0f1b2d' }}>
+                        <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
                           {ticket.subject || '(no subject)'}
                         </span>
                         <span className={deptMeta.tagClass}>{rawDept}</span>
@@ -1642,7 +1642,7 @@ export function CustomerHelpSupportView() {
                         <StatusPill status={detail?.status || ticket.status} />
                       </div>
 
-                      <div style={{ fontSize: '11px', color: '#8a99ae', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--color-slate-400)', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span>{ticket.ticketNumber}</span>
                         {timeAgo && (
                           <>
@@ -1663,9 +1663,9 @@ export function CustomerHelpSupportView() {
                           gap: '6px',
                           padding: '6px 12px',
                           borderRadius: '8px',
-                          border: '1px solid #cfd9e6',
-                          background: '#f5f8fc',
-                          color: '#3d4b5f',
+                          border: '1px solid var(--color-slate-300)',
+                          background: 'var(--color-slate-50)',
+                          color: 'var(--color-slate-700)',
                           fontSize: '12px',
                           fontWeight: 600,
                           cursor: 'pointer',
@@ -1689,9 +1689,9 @@ export function CustomerHelpSupportView() {
                           gap: '6px',
                           padding: '6px 12px',
                           borderRadius: '8px',
-                          border: '1px solid #cfd9e6',
-                          background: '#f5f8fc',
-                          color: '#3d4b5f',
+                          border: '1px solid var(--color-slate-300)',
+                          background: 'var(--color-slate-50)',
+                          color: 'var(--color-slate-700)',
                           fontSize: '12px',
                           fontWeight: 600,
                           cursor: 'pointer',
@@ -1706,9 +1706,9 @@ export function CustomerHelpSupportView() {
                         style={{
                           padding: '7px',
                           borderRadius: '8px',
-                          border: '1px solid #e3e9f2',
+                          border: '1px solid var(--color-slate-200)',
                           background: '#ffffff',
-                          color: copiedTicketId === ticket.ticketNumber ? '#0e7490' : '#8a99ae',
+                          color: copiedTicketId === ticket.ticketNumber ? '#0e7490' : 'var(--color-slate-400)',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -1721,15 +1721,15 @@ export function CustomerHelpSupportView() {
                   </div>
 
                   {/* Collapsible Expanded Details (Image 1) */}
-                  <div className={`ticket-view ${isExpanded ? 'open' : ''}`} style={{ background: '#f5f8fc', borderTop: '1px solid #eff3f8' }}>
+                  <div className={`ticket-view ${isExpanded ? 'open' : ''}`} style={{ background: 'var(--color-slate-50)', borderTop: '1px solid var(--color-slate-100)' }}>
                     <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       {/* Description Box */}
                       <div>
-                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
                           DESCRIPTION
                         </span>
-                        <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #cfd9e6', padding: '12px 14px' }}>
-                          <p style={{ margin: 0, fontSize: '13px', color: '#3d4b5f', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                        <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid var(--color-slate-300)', padding: '12px 14px' }}>
+                          <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-slate-700)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
                             {detail?.description || 'Only for Help Center Testing'}
                           </p>
                         </div>
@@ -1737,7 +1737,7 @@ export function CustomerHelpSupportView() {
 
                       {/* Business name + attachments (customer form, V26) */}
                       {detail?.businessName && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#3d4b5f' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-slate-700)' }}>
                           <Building2 size={13} color="#5f6f84" />
                           <span style={{ fontWeight: 700 }}>Business:</span> {detail.businessName}
                         </div>
@@ -1748,43 +1748,43 @@ export function CustomerHelpSupportView() {
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
                         {/* Raised by */}
                         <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                             RAISED BY
                           </span>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f1b2d' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
                             {detail?.userDto?.name || customerName}
                           </div>
-                          <div style={{ fontSize: '11px', color: '#5f6f84' }}>
+                          <div style={{ fontSize: '11px', color: 'var(--color-slate-500)' }}>
                             {detail?.userDto?.email || customerEmail}
                           </div>
                         </div>
 
                         {/* Assigned to */}
                         <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                             ASSIGNED TO
                           </span>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f1b2d' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
                             {detail?.assignedToName || detail?.assignedTo || 'Unassigned'}
                           </div>
                         </div>
 
                         {/* Full Ticket ID */}
                         <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                             FULL TICKET ID
                           </span>
                           <div
                             style={{
                               display: 'inline-block',
                               background: '#ffffff',
-                              border: '1px solid #cfd9e6',
+                              border: '1px solid var(--color-slate-300)',
                               borderRadius: '6px',
                               padding: '4px 10px',
                               fontFamily: 'var(--font-mono)',
                               fontSize: '12px',
                               fontWeight: 700,
-                              color: '#3d4b5f',
+                              color: 'var(--color-slate-700)',
                             }}
                           >
                             {ticket.ticketNumber}
@@ -1793,17 +1793,17 @@ export function CustomerHelpSupportView() {
 
                         {/* Created */}
                         <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                             CREATED
                           </span>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#4a5a6f' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-600)' }}>
                             {formatDate(detail?.createdAt)}
                           </div>
                         </div>
 
                         {/* Resolved */}
                         <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                             RESOLVED
                           </span>
                           <div style={{ fontSize: '12px', fontWeight: 700, color: '#0e7490' }}>
@@ -1813,10 +1813,10 @@ export function CustomerHelpSupportView() {
 
                         {/* Last Updated */}
                         <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: '#8a99ae', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                             LAST UPDATED
                           </span>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: '#4a5a6f' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-600)' }}>
                             {formatDate(detail?.updatedAt)}
                           </div>
                         </div>
@@ -1829,8 +1829,8 @@ export function CustomerHelpSupportView() {
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div style={{ padding: '14px 20px', borderTop: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '12px', color: '#5f6f84' }}>
+              <div style={{ padding: '14px 20px', borderTop: '1px solid var(--color-slate-100)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontSize: '12px', color: 'var(--color-slate-500)' }}>
                   Showing page {page + 1} of {totalPages}
                 </span>
 
@@ -1841,7 +1841,7 @@ export function CustomerHelpSupportView() {
                     style={{
                       padding: '5px 10px',
                       borderRadius: '6px',
-                      border: '1px solid #cfd9e6',
+                      border: '1px solid var(--color-slate-300)',
                       background: '#ffffff',
                       cursor: page === 0 ? 'not-allowed' : 'pointer',
                       opacity: page === 0 ? 0.5 : 1,
@@ -1856,7 +1856,7 @@ export function CustomerHelpSupportView() {
                     style={{
                       padding: '5px 10px',
                       borderRadius: '6px',
-                      border: '1px solid #cfd9e6',
+                      border: '1px solid var(--color-slate-300)',
                       background: '#ffffff',
                       cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer',
                       opacity: page >= totalPages - 1 ? 0.5 : 1,
@@ -1900,20 +1900,20 @@ export function CustomerHelpSupportView() {
               flexDirection: 'column',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
               overflow: 'hidden',
-              border: '1px solid #e3e9f2',
+              border: '1px solid var(--color-slate-200)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--color-slate-100)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div
                   style={{
                     width: '40px',
                     height: '40px',
                     borderRadius: '10px',
-                    background: '#eaf1fe',
-                    color: '#2563eb',
+                    background: 'var(--color-blue-50)',
+                    color: 'var(--color-blue-600)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1922,8 +1922,8 @@ export function CustomerHelpSupportView() {
                   <History size={20} />
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Ticket History</h3>
-                  <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#5f6f84', fontFamily: 'var(--font-mono)' }}>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--color-slate-900)' }}>Ticket History</h3>
+                  <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--color-slate-500)', fontFamily: 'var(--font-mono)' }}>
                     {historyModalTicket.ticketNumber}
                   </p>
                 </div>
@@ -1939,7 +1939,7 @@ export function CustomerHelpSupportView() {
                 />
                 <button
                   onClick={() => setHistoryModalTicket(null)}
-                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae', padding: '4px' }}
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--color-slate-400)', padding: '4px' }}
                 >
                   <X size={20} />
                 </button>
@@ -1958,12 +1958,12 @@ export function CustomerHelpSupportView() {
               aria-busy={historyRefreshing}
             >
               {historyLoading ? (
-                <div style={{ padding: '48px 0', textAlign: 'center', color: '#5f6f84' }}>
+                <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-slate-500)' }}>
                   <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
                   <span>Loading timeline...</span>
                 </div>
               ) : historyEntries.length === 0 ? (
-                <div style={{ padding: '40px 0', textAlign: 'center', color: '#8a99ae' }}>
+                <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--color-slate-400)' }}>
                   <History size={32} style={{ margin: '0 auto 8px', display: 'block' }} />
                   <p style={{ margin: 0, fontSize: '13px' }}>No status changes recorded yet.</p>
                 </div>
@@ -1977,7 +1977,7 @@ export function CustomerHelpSupportView() {
                       top: '12px',
                       bottom: '12px',
                       width: '2px',
-                      background: '#e3e9f2',
+                      background: 'var(--color-slate-200)',
                     }}
                   />
 
@@ -2022,10 +2022,10 @@ export function CustomerHelpSupportView() {
                           </div>
 
                           {/* Entry card */}
-                          <div style={{ background: '#f5f8fc', borderRadius: '12px', border: '1px solid #e3e9f2', padding: '14px 16px' }}>
+                          <div style={{ background: 'var(--color-slate-50)', borderRadius: '12px', border: '1px solid var(--color-slate-200)', padding: '14px 16px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                               <StatusPill status={entry.status} />
-                              <span style={{ fontSize: '11px', color: '#8a99ae' }}>
+                              <span style={{ fontSize: '11px', color: 'var(--color-slate-400)' }}>
                                 {new Date(entry.updatedAt).toLocaleString(undefined, {
                                   month: '2-digit',
                                   day: '2-digit',
@@ -2037,12 +2037,12 @@ export function CustomerHelpSupportView() {
                             </div>
 
                             {entry.previousStatus && (
-                              <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#4a5a6f' }}>
+                              <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: 'var(--color-slate-600)' }}>
                                 Status changed from{' '}
-                                <strong style={{ color: '#0f1b2d', textTransform: 'uppercase' }}>
+                                <strong style={{ color: 'var(--color-slate-900)', textTransform: 'uppercase' }}>
                                   {entry.previousStatus.replace(/_/g, ' ')}
                                 </strong>{' '}
-                                <span style={{ color: '#8a99ae' }}>→</span>{' '}
+                                <span style={{ color: 'var(--color-slate-400)' }}>→</span>{' '}
                                 <strong style={{ color: nodeColor, textTransform: 'uppercase' }}>
                                   {entry.status.replace(/_/g, ' ')}
                                 </strong>
@@ -2054,10 +2054,10 @@ export function CustomerHelpSupportView() {
                                 style={{
                                   background: '#ffffff',
                                   borderRadius: '8px',
-                                  border: '1px solid #cfd9e6',
+                                  border: '1px solid var(--color-slate-300)',
                                   padding: '10px 12px',
                                   fontSize: '13px',
-                                  color: '#3d4b5f',
+                                  color: 'var(--color-slate-700)',
                                   marginBottom: '10px',
                                 }}
                               >
@@ -2065,12 +2065,12 @@ export function CustomerHelpSupportView() {
                               </div>
                             )}
 
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#5f6f84', paddingTop: '6px', borderTop: '1px solid #e3e9f2' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-slate-500)', paddingTop: '6px', borderTop: '1px solid var(--color-slate-200)' }}>
                               <span>
-                                <UserCircle2 size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px', color: '#3b82f6' }} />
-                                Updated by <strong style={{ color: '#1b2738' }}>{entry.updatedBy || 'System'}</strong>
+                                <UserCircle2 size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px', color: 'var(--color-blue-500)' }} />
+                                Updated by <strong style={{ color: 'var(--color-slate-800)' }}>{entry.updatedBy || 'System'}</strong>
                               </span>
-                              {entry.assignedTo && <span style={{ fontFamily: 'var(--font-mono)', color: '#8a99ae' }}>{entry.assignedTo}</span>}
+                              {entry.assignedTo && <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-slate-400)' }}>{entry.assignedTo}</span>}
                             </div>
                           </div>
                         </div>
@@ -2082,17 +2082,17 @@ export function CustomerHelpSupportView() {
             </div>
 
             {/* Footer */}
-            <div style={{ padding: '14px 24px', borderTop: '1px solid #eff3f8', background: '#f5f8fc', display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ padding: '14px 24px', borderTop: '1px solid var(--color-slate-100)', background: 'var(--color-slate-50)', display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 onClick={() => setHistoryModalTicket(null)}
                 style={{
                   padding: '8px 20px',
                   borderRadius: '8px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                   background: '#ffffff',
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#3d4b5f',
+                  color: 'var(--color-slate-700)',
                   cursor: 'pointer',
                 }}
               >
@@ -2135,16 +2135,16 @@ export function CustomerHelpSupportView() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ padding: '16px 24px', borderBottom: '1px solid #eff3f8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-slate-100)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>Create New Ticket</h3>
-                <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#5f6f84' }}>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--color-slate-900)' }}>Create New Ticket</h3>
+                <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--color-slate-500)' }}>
                   Fill in the details to raise a support request
                 </p>
               </div>
               <button
                 onClick={() => setCreateOpen(false)}
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae' }}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--color-slate-400)' }}
               >
                 <X size={20} />
               </button>
@@ -2162,7 +2162,7 @@ export function CustomerHelpSupportView() {
             >
               {/* ── LEFT COLUMN: FORM INPUTS ── */}
               <div style={{ background: '#f8fafc', padding: '12px 18px', borderRight: '1px solid #e2e8f0', overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1d4ed8' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-blue-700)' }}>
                   Ticket details
                 </div>
 
@@ -2208,7 +2208,7 @@ export function CustomerHelpSupportView() {
 
               {/* Subject */}
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-700)', marginBottom: '6px' }}>
                   Subject <span style={{ color: '#4338ca' }}>*</span>
                 </label>
                 <input
@@ -2221,7 +2221,7 @@ export function CustomerHelpSupportView() {
                     width: '100%',
                     padding: '9px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #cfd9e6',
+                    border: '1px solid var(--color-slate-300)',
                     fontSize: '13px',
                     boxSizing: 'border-box',
                   }}
@@ -2231,8 +2231,8 @@ export function CustomerHelpSupportView() {
               {/* Phone Number & Business Name side-by-side */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-                    Phone number <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(optional)</span>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-700)', marginBottom: '6px' }}>
+                    Phone number <span style={{ fontSize: '11px', color: 'var(--color-slate-500)', fontWeight: 400 }}>(optional)</span>
                   </label>
                   <input
                     type="tel"
@@ -2243,7 +2243,7 @@ export function CustomerHelpSupportView() {
                       width: '100%',
                       padding: '9px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #cfd9e6',
+                      border: '1px solid var(--color-slate-300)',
                       fontSize: '13px',
                       boxSizing: 'border-box',
                     }}
@@ -2252,11 +2252,11 @@ export function CustomerHelpSupportView() {
 
                 {/* Business Name — auto-fetched from your email / phone */}
                 <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-700)', marginBottom: '6px' }}>
                     <Building2 size={14} color="#5f6f84" />
                     Business name
                     {businessLookupState === 'loading' && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--color-slate-500)', fontWeight: 400 }}>
                         <Loader2 size={12} className="animate-spin" />
                       </span>
                     )}
@@ -2276,7 +2276,7 @@ export function CustomerHelpSupportView() {
                         width: '100%',
                         padding: '9px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #cfd9e6',
+                        border: '1px solid var(--color-slate-300)',
                         fontSize: '13px',
                         background: '#ffffff',
                         boxSizing: 'border-box',
@@ -2303,10 +2303,10 @@ export function CustomerHelpSupportView() {
                         width: '100%',
                         padding: '9px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #cfd9e6',
+                        border: '1px solid var(--color-slate-300)',
                         fontSize: '13px',
                         boxSizing: 'border-box',
-                        background: businessLookupState === 'found' ? '#f5f8fc' : '#ffffff',
+                        background: businessLookupState === 'found' ? 'var(--color-slate-50)' : '#ffffff',
                       }}
                     />
                   )}
@@ -2316,7 +2316,7 @@ export function CustomerHelpSupportView() {
               {/* Department & Priority */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
                 <div ref={deptDropdownRef} style={{ position: 'relative' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-700)', marginBottom: '6px' }}>
                     Department <span style={{ color: '#4338ca' }}>*</span>
                   </label>
                   <button
@@ -2329,7 +2329,7 @@ export function CustomerHelpSupportView() {
                       width: '100%',
                       padding: '8px 12px',
                       borderRadius: '8px',
-                      border: deptDropdownOpen ? '1px solid #2563eb' : '1px solid #cfd9e6',
+                      border: deptDropdownOpen ? '1px solid var(--color-blue-600)' : '1px solid var(--color-slate-300)',
                       fontSize: '13px',
                       background: '#ffffff',
                       color: selectedDeptId ? '#0f172a' : '#64748b',
@@ -2429,7 +2429,7 @@ export function CustomerHelpSupportView() {
                                   borderRadius: '6px',
                                   border: 'none',
                                   background: isSelected ? '#eff6ff' : 'transparent',
-                                  color: isSelected ? '#1d4ed8' : '#334155',
+                                  color: isSelected ? 'var(--color-blue-700)' : '#334155',
                                   fontSize: '12.5px',
                                   fontWeight: isSelected ? 600 : 500,
                                   display: 'flex',
@@ -2460,7 +2460,7 @@ export function CustomerHelpSupportView() {
                 </div>
 
                 <div ref={priorityDropdownRef} style={{ position: 'relative' }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-700)', marginBottom: '6px' }}>
                     Priority <span style={{ color: '#4338ca' }}>*</span>
                   </label>
                   {(() => {
@@ -2491,7 +2491,7 @@ export function CustomerHelpSupportView() {
                             width: '100%',
                             padding: '8px 12px',
                             borderRadius: '8px',
-                            border: priorityDropdownOpen ? '1px solid #2563eb' : '1px solid #cfd9e6',
+                            border: priorityDropdownOpen ? '1px solid var(--color-blue-600)' : '1px solid var(--color-slate-300)',
                             fontSize: '13px',
                             background: '#ffffff',
                             color: '#0f172a',
@@ -2584,7 +2584,7 @@ export function CustomerHelpSupportView() {
                                         borderRadius: '6px',
                                         border: 'none',
                                         background: isSelected ? '#eff6ff' : 'transparent',
-                                        color: isSelected ? '#1d4ed8' : '#334155',
+                                        color: isSelected ? 'var(--color-blue-700)' : '#334155',
                                         fontSize: '12.5px',
                                         fontWeight: isSelected ? 600 : 500,
                                         display: 'flex',
@@ -2614,7 +2614,7 @@ export function CustomerHelpSupportView() {
 
               {/* Description */}
               <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-700)', marginBottom: '6px' }}>
                   Description <span style={{ color: '#4338ca' }}>*</span>
                 </label>
                 <textarea
@@ -2627,7 +2627,7 @@ export function CustomerHelpSupportView() {
                     width: '100%',
                     padding: '10px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #cfd9e6',
+                    border: '1px solid var(--color-slate-300)',
                     fontSize: '13px',
                     boxSizing: 'border-box',
                     resize: 'none',
@@ -2640,8 +2640,8 @@ export function CustomerHelpSupportView() {
 
               {/* Attachments (optional) */}
               <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#3d4b5f', marginBottom: '6px' }}>
-                  Attachments <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 400 }}>(Optional)</span>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--color-slate-700)', marginBottom: '6px' }}>
+                  Attachments <span style={{ fontSize: '11px', color: 'var(--color-slate-500)', fontWeight: 400 }}>(Optional)</span>
                 </label>
 
                 <input
@@ -2661,9 +2661,9 @@ export function CustomerHelpSupportView() {
                     width: '100%',
                     padding: '14px',
                     borderRadius: '10px',
-                    border: '1.5px dashed #cfd9e6',
-                    background: '#f5f8fc',
-                    color: '#4a5a6f',
+                    border: '1.5px dashed var(--color-slate-300)',
+                    background: 'var(--color-slate-50)',
+                    color: 'var(--color-slate-600)',
                     fontSize: '12px',
                     fontWeight: 600,
                     cursor: attachments.length >= TICKET_ATTACHMENT_LIMITS.maxFiles ? 'not-allowed' : 'pointer',
@@ -2676,7 +2676,7 @@ export function CustomerHelpSupportView() {
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <Paperclip size={14} /> Add images, videos or documents
                   </span>
-                  <span style={{ fontSize: '11px', fontWeight: 400, color: '#8a99ae' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 400, color: 'var(--color-slate-400)' }}>
                     Up to {TICKET_ATTACHMENT_LIMITS.maxFiles} files · images & documents max 10 MB · videos max 50 MB
                   </span>
                 </button>
@@ -2698,20 +2698,20 @@ export function CustomerHelpSupportView() {
                             gap: '8px',
                             padding: '7px 10px',
                             borderRadius: '8px',
-                            border: '1px solid #e3e9f2',
+                            border: '1px solid var(--color-slate-200)',
                             background: '#ffffff',
                           }}
                         >
                           <Icon size={14} color="#5f6f84" style={{ flexShrink: 0 }} />
-                          <span style={{ flex: 1, fontSize: '12px', color: '#0f1b2d', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ flex: 1, fontSize: '12px', color: 'var(--color-slate-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {f.name}
                           </span>
-                          <span style={{ fontSize: '11px', color: '#8a99ae', flexShrink: 0 }}>{formatFileSize(f.size)}</span>
+                          <span style={{ fontSize: '11px', color: 'var(--color-slate-400)', flexShrink: 0 }}>{formatFileSize(f.size)}</span>
                           <button
                             type="button"
                             onClick={() => removeAttachment(i)}
                             aria-label={`Remove ${f.name}`}
-                            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae', padding: '2px', display: 'flex' }}
+                            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--color-slate-400)', padding: '2px', display: 'flex' }}
                           >
                             <X size={14} />
                           </button>
@@ -2730,7 +2730,7 @@ export function CustomerHelpSupportView() {
                   gap: '8px',
                   marginBottom: '20px',
                   fontSize: '12px',
-                  color: '#3d4b5f',
+                  color: 'var(--color-slate-700)',
                   cursor: 'pointer',
                 }}
               >
@@ -2746,7 +2746,7 @@ export function CustomerHelpSupportView() {
                 <span>
                   I agree to the{' '}
                   {TERMS_URL ? (
-                    <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', fontWeight: 600 }}>
+                    <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-blue-600)', fontWeight: 600 }}>
                       Terms &amp; Conditions
                     </a>
                   ) : (
@@ -2768,11 +2768,11 @@ export function CustomerHelpSupportView() {
                   style={{
                     padding: '8px 16px',
                     borderRadius: '8px',
-                    border: '1px solid #cfd9e6',
+                    border: '1px solid var(--color-slate-300)',
                     background: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 600,
-                    color: '#4a5a6f',
+                    color: 'var(--color-slate-600)',
                     cursor: 'pointer',
                   }}
                 >
@@ -2793,7 +2793,7 @@ export function CustomerHelpSupportView() {
                     padding: '8px 20px',
                     borderRadius: '8px',
                     border: 'none',
-                    background: '#2563eb',
+                    background: 'var(--color-blue-600)',
                     color: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 700,
@@ -2814,7 +2814,7 @@ export function CustomerHelpSupportView() {
 
               {/* ── RIGHT COLUMN: LIVE TICKET PREVIEW + LOCATION ACCESS ── */}
               <div style={{ background: '#f4f7fc', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', minHeight: 0 }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#1d4ed8' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-blue-700)' }}>
                   Ticket preview
                 </div>
 
@@ -2829,7 +2829,7 @@ export function CustomerHelpSupportView() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
                     <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>New ticket</span>
-                    <span style={{ fontSize: '11px', color: '#2563eb', fontWeight: 700 }}>Draft</span>
+                    <span style={{ fontSize: '11px', color: 'var(--color-blue-600)', fontWeight: 700 }}>Draft</span>
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
@@ -2849,8 +2849,8 @@ export function CustomerHelpSupportView() {
                       style={{
                         padding: '3px 10px',
                         borderRadius: '999px',
-                        background: '#fef3c7',
-                        color: '#92400e',
+                        background: 'var(--color-amber-100)',
+                        color: 'var(--color-amber-800)',
                         fontSize: '11px',
                         fontWeight: 600,
                       }}
@@ -2888,7 +2888,7 @@ export function CustomerHelpSupportView() {
                     <span style={{ color: '#0f172a', fontWeight: 500 }}>{newPhone.trim() || '—'}</span>
 
                     <span style={{ color: '#64748b' }}>Location</span>
-                    <span style={{ color: locationCoords ? '#15803d' : '#dc2626', fontWeight: 600, wordBreak: 'break-word' }}>
+                    <span style={{ color: locationCoords ? 'var(--color-green-700)' : 'var(--color-red-600)', fontWeight: 600, wordBreak: 'break-word' }}>
                       {locationCoords
                         ? locationAddress || `${locationCoords.latitude.toFixed(4)}, ${locationCoords.longitude.toFixed(4)}`
                         : 'Required'}
@@ -2899,12 +2899,12 @@ export function CustomerHelpSupportView() {
                 {/* Mandatory Location Access Card (Right Side) */}
                 <div
                   style={{
-                    background: locationCoords ? '#f0fdf4' : locationPermissionBlocked ? '#fef2f2' : '#ffffff',
+                    background: locationCoords ? 'var(--color-green-50)' : locationPermissionBlocked ? 'var(--color-red-50)' : '#ffffff',
                     borderRadius: '14px',
                     border: locationCoords
-                      ? '1px solid #bbf7d0'
+                      ? '1px solid var(--color-green-200)'
                       : locationPermissionBlocked
-                        ? '1px solid #fecaca'
+                        ? '1px solid var(--color-red-200)'
                         : '1px solid #dbe4f0',
                     padding: '14px 16px',
                     boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
@@ -2924,9 +2924,9 @@ export function CustomerHelpSupportView() {
                       style={{
                         padding: '5px 11px',
                         borderRadius: '8px',
-                        border: `1px solid ${locationCoords ? '#86efac' : locationPermissionBlocked ? '#dc2626' : '#2563eb'}`,
-                        background: locationCoords ? '#ffffff' : locationPermissionBlocked ? '#dc2626' : '#2563eb',
-                        color: locationCoords ? '#15803d' : '#ffffff',
+                        border: `1px solid ${locationCoords ? 'var(--color-green-300)' : locationPermissionBlocked ? 'var(--color-red-600)' : 'var(--color-blue-600)'}`,
+                        background: locationCoords ? '#ffffff' : locationPermissionBlocked ? 'var(--color-red-600)' : 'var(--color-blue-600)',
+                        color: locationCoords ? 'var(--color-green-700)' : '#ffffff',
                         fontSize: '11px',
                         fontWeight: 600,
                         cursor: locationStatus === 'requesting' ? 'not-allowed' : 'pointer',
@@ -2942,7 +2942,7 @@ export function CustomerHelpSupportView() {
                             : 'Allow Location'}
                     </button>
                   </div>
-                  <div style={{ fontSize: '11px', color: locationCoords ? '#15803d' : '#64748b', lineHeight: 1.45, wordBreak: 'break-word' }}>
+                  <div style={{ fontSize: '11px', color: locationCoords ? 'var(--color-green-700)' : '#64748b', lineHeight: 1.45, wordBreak: 'break-word' }}>
                     {locationStatus === 'requesting'
                       ? 'Detecting your current location...'
                       : locationCoords
@@ -2952,7 +2952,7 @@ export function CustomerHelpSupportView() {
                           : 'Location permission is required to submit a ticket.'}
                   </div>
                   {locationError && (
-                    <div style={{ marginTop: '6px', fontSize: '11px', color: '#dc2626', fontWeight: 500 }}>
+                    <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--color-red-600)', fontWeight: 500 }}>
                       {locationError}
                     </div>
                   )}
@@ -2963,13 +2963,13 @@ export function CustomerHelpSupportView() {
                         padding: '8px 10px',
                         borderRadius: '8px',
                         background: '#ffffff',
-                        border: '1px solid #fecaca',
+                        border: '1px solid var(--color-red-200)',
                         fontSize: '11px',
                         color: '#475569',
                         lineHeight: 1.5,
                       }}
                     >
-                      <div style={{ fontWeight: 700, color: '#991b1b', marginBottom: '3px' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--color-red-800)', marginBottom: '3px' }}>
                         How to unblock location:
                       </div>
                       <div>1. Click the <strong>Lock / Site Settings</strong> icon at the left of the address bar.</div>
@@ -3026,7 +3026,7 @@ export function CustomerHelpSupportView() {
                 border: 'none',
                 background: 'transparent',
                 cursor: 'pointer',
-                color: '#8a99ae',
+                color: 'var(--color-slate-400)',
                 padding: '4px',
                 borderRadius: '6px',
                 display: 'flex',
@@ -3044,7 +3044,7 @@ export function CustomerHelpSupportView() {
                 borderRadius: '50%',
                 background: '#eef4ff',
                 border: '2px solid #c7dbfd',
-                color: '#3b82f6',
+                color: 'var(--color-blue-500)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -3056,10 +3056,10 @@ export function CustomerHelpSupportView() {
             </div>
 
             {/* Title & Subtitle */}
-            <h3 style={{ fontSize: '19px', fontWeight: 800, color: '#0f1b2d', margin: '0 0 6px 0' }}>
+            <h3 style={{ fontSize: '19px', fontWeight: 800, color: 'var(--color-slate-900)', margin: '0 0 6px 0' }}>
               Active Ticket Already Exists
             </h3>
-            <p style={{ fontSize: '12px', color: '#5f6f84', margin: '0 0 20px 0' }}>
+            <p style={{ fontSize: '12px', color: 'var(--color-slate-500)', margin: '0 0 20px 0' }}>
               Only one active support ticket can be processed at a time
             </p>
 
@@ -3080,13 +3080,13 @@ export function CustomerHelpSupportView() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Ticket size={16} color="#3b82f6" />
-                <span style={{ fontSize: '12px', fontWeight: 600, color: '#5f6f84' }}>Active Ticket:</span>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-500)' }}>Active Ticket:</span>
                 <span
                   style={{
                     fontFamily: 'var(--font-mono)',
                     fontWeight: 800,
                     fontSize: '13px',
-                    color: '#0f1b2d',
+                    color: 'var(--color-slate-900)',
                     background: '#ffffff',
                     padding: '3px 9px',
                     borderRadius: '6px',
@@ -3098,14 +3098,14 @@ export function CustomerHelpSupportView() {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 600, color: '#5f6f84' }}>Status:</span>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-slate-500)' }}>Status:</span>
                 <StatusPill status={existingActiveTicket.status} />
               </div>
             </div>
 
             {/* User-friendly message */}
-            <p style={{ fontSize: '13px', lineHeight: '1.6', color: '#4a5a6f', margin: '0 0 26px 0', textAlign: 'center' }}>
-              You already have ticket <strong style={{ color: '#0f1b2d' }}>#{existingActiveTicket.ticketNumber}</strong> open with status <strong style={{ color: '#0f1b2d' }}>{existingActiveTicket.status}</strong>.
+            <p style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--color-slate-600)', margin: '0 0 26px 0', textAlign: 'center' }}>
+              You already have ticket <strong style={{ color: 'var(--color-slate-900)' }}>#{existingActiveTicket.ticketNumber}</strong> open with status <strong style={{ color: 'var(--color-slate-900)' }}>{existingActiveTicket.status}</strong>.
               Our support team is actively assisting you. Please wait for this ticket to be <strong>resolved</strong> or <strong>closed</strong> before creating a new one.
             </p>
 
@@ -3118,7 +3118,7 @@ export function CustomerHelpSupportView() {
                   padding: '10px 22px',
                   borderRadius: '10px',
                   border: 'none',
-                  background: '#2563eb',
+                  background: 'var(--color-blue-600)',
                   color: '#ffffff',
                   fontSize: '13px',
                   fontWeight: 700,
@@ -3138,9 +3138,9 @@ export function CustomerHelpSupportView() {
                 style={{
                   padding: '10px 18px',
                   borderRadius: '10px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                   background: '#ffffff',
-                  color: '#4a5a6f',
+                  color: 'var(--color-slate-600)',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -3199,11 +3199,11 @@ export function CustomerHelpSupportView() {
               <CheckCircle size={32} />
             </div>
 
-            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f1b2d', margin: '0 0 6px 0' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--color-slate-900)', margin: '0 0 6px 0' }}>
               Ticket Created Successfully!
             </h3>
-            <p style={{ fontSize: '13px', color: '#5f6f84', margin: '0 0 16px 0' }}>
-              Your ticket <strong style={{ color: '#0f1b2d' }}>#{successTicketId}</strong> has been assigned to our support team.
+            <p style={{ fontSize: '13px', color: 'var(--color-slate-500)', margin: '0 0 16px 0' }}>
+              Your ticket <strong style={{ color: 'var(--color-slate-900)' }}>#{successTicketId}</strong> has been assigned to our support team.
             </p>
 
             <button
@@ -3212,7 +3212,7 @@ export function CustomerHelpSupportView() {
                 padding: '9px 24px',
                 borderRadius: '8px',
                 border: 'none',
-                background: '#0f1b2d',
+                background: 'var(--color-slate-900)',
                 color: '#ffffff',
                 fontSize: '13px',
                 fontWeight: 700,
