@@ -10,15 +10,22 @@ export interface CrmListOption {
   active: boolean
   /** A lead has it. */
   used: boolean
+  /** How many leads have it. Missing on a server that cannot delete yet. */
+  leads?: number
+  /** How many agents get the leads of this group. */
+  agents?: number
 }
+
+/** `moveTo`: the name its leads and agents get when it is deleted. */
+export type CrmListChange = Pick<CrmListOption, 'id' | 'name' | 'active'> & { delete?: boolean; moveTo?: string }
 
 export type CrmLists = Record<CrmListKind, CrmListOption[]>
 
 export const fetchCrmLists = async () => (await authedApiRequest<{ data: CrmLists }>('/api/crm-lists')).data
 
-/** One whole list in the wanted order. A new name is written on the leads too. Super admin only. */
-export const saveCrmList = async (kind: CrmListKind, rows: Array<Pick<CrmListOption, 'id' | 'name' | 'active'>>) =>
+/** One whole list in the wanted order. A new name is written on the leads too. One in use is deleted only with `moveTo`. Super admin only. */
+export const saveCrmList = async (kind: CrmListKind, rows: CrmListChange[]) =>
   (await authedApiRequest<{ data: CrmLists }>(`/api/crm-lists/${kind}`, {
     method: 'PUT',
-    body: JSON.stringify(rows.map(({ id, name, active }) => ({ id, name, active }))),
+    body: JSON.stringify(rows),
   })).data

@@ -1,0 +1,82 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { fetchCrmLists, saveCrmList, type CrmLists } from '../../../api/crm-lists.api'
+import { CRM_LISTS_KEY } from '../../sales/utils/crmLists'
+import { CrmListsTab } from './CrmListsTab'
+
+vi.mock('../../../api/crm-lists.api')
+vi.mock('../../../api/plan.api', () => ({ fetchPlanAmounts: vi.fn(async () => []) }))
+vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a> }))
+
+const option = (id: number, name: string, leads = 0, agents = 0) => ({ id, name, active: true, used: leads > 0, leads, agents })
+const lists = (types: CrmLists['LEAD_TYPE']): CrmLists => ({ LEAD_TYPE: types, FUNNEL: [], LEAD_GROUP: [option(9, '999', 0, 2), option(8, '199')], CATEGORY: [] })
+
+const open = async (tab = 'Lead types', old?: CrmLists) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } })
+  if (old) client.setQueryData(CRM_LISTS_KEY, old)
+  render(<QueryClientProvider client={client}><CrmListsTab onNotify={vi.fn()} /></QueryClientProvider>)
+  fireEvent.click(screen.getByRole('tab', { name: tab }))
+  await screen.findAllByRole('button', { name: 'Save' })
+}
+const save = (name: string) => fireEvent.submit(screen.getAllByRole('button', { name })[0].closest('form')!)
+
+beforeEach(() => {
+  vi.mocked(fetchCrmLists).mockResolvedValue(lists([option(1, 'Meta', 5), option(2, '1 press'), option(3, 'Direct', 12)]))
+  vi.mocked(saveCrmList).mockResolvedValue(lists([option(1, 'Meta', 17)]))
+})
+afterEach(() => { cleanup(); vi.clearAllMocks() })
+
+it('deletes an unused name with Save, and shows what is left', async () => {
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 1 press' }))
+  expect(screen.getByText('Deleted when you save')).toBeTruthy()
+  expect(saveCrmList).not.toHaveBeenCalled()
+  save('Save and delete 1')
+  await waitFor(() => expect(saveCrmList).toHaveBeenCalled())
+  expect(vi.mocked(saveCrmList).mock.calls[0][1]).toEqual([
+    { id: 1, name: 'Meta', active: true }, { id: 2, name: '1 press', active: true, delete: true, moveTo: undefined }, { id: 3, name: 'Direct', active: true },
+  ])
+  await waitFor(() => expect(screen.queryByText('1 press')).toBeNull())
+})
+
+it('asks where the leads go before one in use is deleted', async () => {
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Direct' }))
+  const target = screen.getByLabelText(/Move 12 leads to/) as HTMLSelectElement
+  expect(target.required).toBe(true)
+  expect([...target.options].map((item) => item.text)).toEqual(['Choose', 'Meta', '1 press'])
+  fireEvent.change(target, { target: { value: '1' } })
+  save('Save and delete 1')
+  await waitFor(() => expect(saveCrmList).toHaveBeenCalled())
+  expect(vi.mocked(saveCrmList).mock.calls[0][1][2]).toEqual({ id: 3, name: 'Direct', active: true, delete: true, moveTo: 'Meta' })
+})
+
+it('asks again when the chosen name is deleted too', async () => {
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Direct' }))
+  fireEvent.change(screen.getByLabelText(/Move 12 leads to/), { target: { value: '2' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 1 press' }))
+  expect((screen.getByLabelText(/Move 12 leads to/) as HTMLSelectElement).value).toBe('')
+})
+
+it('keeps a name when the delete is taken back', async () => {
+  await open()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Direct' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Keep Direct' }))
+  save('Save')
+  await waitFor(() => expect(saveCrmList).toHaveBeenCalled())
+  expect(vi.mocked(saveCrmList).mock.calls[0][1][2]).toEqual({ id: 3, name: 'Direct', active: true })
+})
+
+it('counts a group that only agents have as in use', async () => {
+  await open('Lead groups')
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 999' }))
+  expect(screen.getByLabelText(/Move 2 agents to/)).toBeTruthy()
+})
+
+it('shows what the database has now, not an older list', async () => {
+  await open('Lead types', lists([option(7, 'Old type')]))
+  expect(screen.queryByDisplayValue('Old type')).toBeNull()
+  expect(screen.getByDisplayValue('Meta')).toBeTruthy()
+})
