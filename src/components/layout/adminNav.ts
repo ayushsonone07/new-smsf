@@ -22,6 +22,7 @@ import {
   Banknote,
   PhoneCall,
   Settings,
+  Sliders,
   Route,
   ClipboardList,
   type LucideIcon,
@@ -70,6 +71,7 @@ export type NavPath =
   | '/admin/team-structure'
   | '/admin/salary-management'
   | '/admin/airtel-service'
+  | '/admin/airtel-service/call-setting'
   | '/admin/config'
   | '/admin/fetch-rc'
   | '/admin/coupons'
@@ -197,6 +199,10 @@ export const NAV_ITEMS: NavItem[] = [
     icon: PhoneCall,
     roles: ['ADMIN'],
     isActive: (pathname) => pathname.startsWith('/admin/airtel-service'),
+    children: [
+      { to: '/admin/airtel-service', label: 'Airtel Calls', icon: PhoneCall },
+      { to: '/admin/airtel-service/call-setting', label: 'Call Setting', icon: Sliders },
+    ],
   },
   {
     to: '/admin/audit-logs',
