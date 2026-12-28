@@ -18,6 +18,7 @@ import {
   updateTemplate,
   type TemplateDTO,
 } from '../../../api/config.api'
+import { LoadFailed } from './TabState'
 import { TablePagination } from '../../../components/ui/TablePagination'
 
 interface TemplatesTabProps {

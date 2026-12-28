@@ -16,6 +16,8 @@ import {
   deleteTutorial,
   type TutorialDTO,
 } from '../../../api/config.api'
+import { departmentName, useDepartmentTypes, withSaved } from '../../../api/department-types.api'
+import { LoadFailed } from './TabState'
 import { TablePagination } from '../../../components/ui/TablePagination'
 
 interface TutorialsTabProps {
