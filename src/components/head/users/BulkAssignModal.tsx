@@ -530,7 +530,7 @@ export function BulkAssignModal({
     <Modal
       open={open}
       onClose={handleClose}
-      size="md"
+      size="lg"
       closeOnEscape={!transferMutation.isPending}
       showCloseButton={!transferMutation.isPending}
       title={
@@ -726,9 +726,9 @@ export function BulkAssignModal({
             ) : (
               <>
                 {/* Source & Destination Transfer Grid */}
-                <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-start">
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start">
                   {/* From User */}
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold text-slate-700">
                         Transfer From <span className="text-rose-500">*</span>
@@ -768,7 +768,7 @@ export function BulkAssignModal({
                   </div>
 
                   {/* To User */}
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold text-slate-700">
                         Transfer To <span className="text-rose-500">*</span>
@@ -977,7 +977,7 @@ export function BulkAssignModal({
                             <button
                               type="button"
                               onClick={() => setShowConfirm(false)}
-                              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                              className="flex-1 whitespace-nowrap rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 transition-colors"
                             >
                               Cancel
                             </button>
@@ -985,12 +985,12 @@ export function BulkAssignModal({
                               type="button"
                               onClick={handleTransfer}
                               disabled={!canSubmit}
-                              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 transition-colors disabled:opacity-50"
+                              className="flex-[1.5] whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-amber-700 transition-colors disabled:opacity-50"
                             >
                               {transferMutation.isPending ? (
-                                <LoaderCircle className="h-4 w-4 animate-spin" />
+                                <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" />
                               ) : (
-                                <UsersRound className="h-4 w-4" />
+                                <UsersRound className="h-4 w-4 shrink-0" />
                               )}
                               <span>Yes, Transfer Now</span>
                             </button>
