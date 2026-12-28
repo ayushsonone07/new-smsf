@@ -482,7 +482,7 @@ export function FetchRoutesColumnsPage() {
         breadcrumb={
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <img src="/mbg-card-logo.svg" alt="MBG Card" style={{ width: '34px', height: '26px', objectFit: 'contain' }} />
-            <span style={{ fontSize: '14px', color: '#5f6f84' }}>Admin Portal</span>
+            <span style={{ fontSize: '14px', color: 'var(--color-slate-500)' }}>Admin Portal</span>
           </div>
         }
         title=""
@@ -498,8 +498,8 @@ export function FetchRoutesColumnsPage() {
               disabled={routesQuery.isFetching || columnsQuery.isFetching}
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #e3e9f2',
-                color: '#3d4b5f',
+                border: '1px solid var(--color-slate-200)',
+                color: 'var(--color-slate-700)',
                 fontSize: '13px',
                 fontWeight: 500,
                 borderRadius: '8px',
@@ -531,8 +531,8 @@ export function FetchRoutesColumnsPage() {
               onClick={() => setShowCreateColumnModal(true)}
               style={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #e3e9f2',
-                color: '#3d4b5f',
+                border: '1px solid var(--color-slate-200)',
+                color: 'var(--color-slate-700)',
                 fontSize: '13px',
                 fontWeight: 500,
                 borderRadius: '8px',
@@ -583,24 +583,24 @@ export function FetchRoutesColumnsPage() {
               style={{
                 fontSize: '11px',
                 fontWeight: 700,
-                color: '#5f6f84',
+                color: 'var(--color-slate-500)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
               }}
             >
               SELECT DEPARTMENT TO FILTER
             </div>
-            <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0f1b2d', margin: '4px 0 2px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-slate-900)', margin: '4px 0 2px' }}>
               Department permissions
             </h2>
-            <p style={{ fontSize: '13px', color: '#5f6f84', margin: 0 }}>
+            <p style={{ fontSize: '13px', color: 'var(--color-slate-500)', margin: 0 }}>
               Select a department to view its mapped routes and permissions.
             </p>
           </div>
 
           {/* Top Right: Department Dropdown with scrollbar */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <label style={{ fontSize: '14px', fontWeight: 600, color: '#1b2738' }}>Department:</label>
+            <label style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-slate-800)' }}>Department:</label>
             <ScrollableSelect
               value={selectedDept}
               onChange={handleSelectDepartment}
@@ -636,9 +636,9 @@ export function FetchRoutesColumnsPage() {
               borderRadius: '24px',
               fontSize: '13px',
               fontWeight: selectedDept === 'ALL' ? 600 : 500,
-              backgroundColor: selectedDept === 'ALL' ? '#3b82f6' : '#ffffff',
-              color: selectedDept === 'ALL' ? '#ffffff' : '#4a5a6f',
-              border: selectedDept === 'ALL' ? '1px solid #2563eb' : '1px solid #e3e9f2',
+              backgroundColor: selectedDept === 'ALL' ? 'var(--color-blue-500)' : '#ffffff',
+              color: selectedDept === 'ALL' ? '#ffffff' : 'var(--color-slate-600)',
+              border: selectedDept === 'ALL' ? '1px solid var(--color-blue-600)' : '1px solid var(--color-slate-200)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               boxShadow: selectedDept === 'ALL' ? '0 1px 3px rgba(37,99,235,0.25)' : 'none',
@@ -664,16 +664,16 @@ export function FetchRoutesColumnsPage() {
                   borderRadius: '24px',
                   fontSize: '13px',
                   fontWeight: isSelected ? 600 : 500,
-                  backgroundColor: isSelected ? '#3b82f6' : '#ffffff',
-                  color: isSelected ? '#ffffff' : '#4a5a6f',
-                  border: isSelected ? '1px solid #2563eb' : '1px solid #e3e9f2',
+                  backgroundColor: isSelected ? 'var(--color-blue-500)' : '#ffffff',
+                  color: isSelected ? '#ffffff' : 'var(--color-slate-600)',
+                  border: isSelected ? '1px solid var(--color-blue-600)' : '1px solid var(--color-slate-200)',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   boxShadow: isSelected ? '0 1px 3px rgba(37,99,235,0.25)' : 'none',
                   transition: 'all 0.15s ease',
                 }}
               >
-                <span style={{ color: isSelected ? '#ffffff' : '#8a99ae', fontSize: '11px' }}>■</span>
+                <span style={{ color: isSelected ? '#ffffff' : 'var(--color-slate-400)', fontSize: '11px' }}>■</span>
                 <span>{d.replace(/_DEPARTMENT$/, '')}</span>
               </button>
             )
@@ -685,7 +685,7 @@ export function FetchRoutesColumnsPage() {
       <div
         style={{
           backgroundColor: '#ffffff',
-          border: '1px solid #e3e9f2',
+          border: '1px solid var(--color-slate-200)',
           borderRadius: '12px',
           padding: '16px 20px',
           marginBottom: '1rem',
@@ -700,7 +700,7 @@ export function FetchRoutesColumnsPage() {
             width: '42px',
             height: '42px',
             borderRadius: '8px',
-            backgroundColor: '#eaf1fe',
+            backgroundColor: 'var(--color-blue-50)',
             color: '#4f46e5',
             display: 'flex',
             alignItems: 'center',
@@ -711,10 +711,10 @@ export function FetchRoutesColumnsPage() {
           📑
         </div>
         <div>
-          <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f1b2d', textTransform: 'uppercase' }}>
+          <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--color-slate-900)', textTransform: 'uppercase' }}>
             {selectedDept === 'ALL' ? 'ALL DEPARTMENTS' : selectedDept}
           </div>
-          <div style={{ fontSize: '13px', color: '#5f6f84' }}>
+          <div style={{ fontSize: '13px', color: 'var(--color-slate-500)' }}>
             Active filter: {selectedDept === 'ALL' ? 'All departments' : selectedDept}
           </div>
         </div>
@@ -739,8 +739,8 @@ export function FetchRoutesColumnsPage() {
               onClick={() => setActiveTab('routes')}
               style={{
                 border: activeTab === 'routes' ? '1px solid #c7d2fe' : '1px solid transparent',
-                background: activeTab === 'routes' ? '#ffffff' : '#f5f8fc',
-                color: activeTab === 'routes' ? '#4f46e5' : '#5f6f84',
+                background: activeTab === 'routes' ? '#ffffff' : 'var(--color-slate-50)',
+                color: activeTab === 'routes' ? '#4f46e5' : 'var(--color-slate-500)',
                 fontWeight: activeTab === 'routes' ? 600 : 500,
                 padding: '8px 18px',
                 borderRadius: '8px',
@@ -756,8 +756,8 @@ export function FetchRoutesColumnsPage() {
               onClick={() => setActiveTab('columns')}
               style={{
                 border: activeTab === 'columns' ? '1px solid #c7d2fe' : '1px solid transparent',
-                background: activeTab === 'columns' ? '#ffffff' : '#f5f8fc',
-                color: activeTab === 'columns' ? '#4f46e5' : '#5f6f84',
+                background: activeTab === 'columns' ? '#ffffff' : 'var(--color-slate-50)',
+                color: activeTab === 'columns' ? '#4f46e5' : 'var(--color-slate-500)',
                 fontWeight: activeTab === 'columns' ? 600 : 500,
                 padding: '8px 18px',
                 borderRadius: '8px',
@@ -780,9 +780,9 @@ export function FetchRoutesColumnsPage() {
                   padding: '8px 12px',
                   fontSize: '13px',
                   borderRadius: '8px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                   backgroundColor: '#ffffff',
-                  color: '#0f1b2d',
+                  color: 'var(--color-slate-900)',
                   maxWidth: '220px',
                   cursor: 'pointer',
                 }}
@@ -806,7 +806,7 @@ export function FetchRoutesColumnsPage() {
                   left: '12px',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  color: '#8a99ae',
+                  color: 'var(--color-slate-400)',
                   fontSize: '13px',
                   pointerEvents: 'none',
                 }}
@@ -823,9 +823,9 @@ export function FetchRoutesColumnsPage() {
                   padding: '8px 12px 8px 34px',
                   fontSize: '13px',
                   borderRadius: '8px',
-                  border: '1px solid #e3e9f2',
+                  border: '1px solid var(--color-slate-200)',
                   backgroundColor: '#ffffff',
-                  color: '#0f1b2d',
+                  color: 'var(--color-slate-900)',
                 }}
               />
             </div>
@@ -892,17 +892,17 @@ export function FetchRoutesColumnsPage() {
                 return (
                   <tr key={route.routeId} className={ui.enableHead || ui.enableUser ? '' : 'is-disabled-row'}>
                     {/* SN */}
-                    <td style={{ fontSize: '14px', color: '#3d4b5f', fontWeight: 500 }}>
+                    <td style={{ fontSize: '14px', color: 'var(--color-slate-700)', fontWeight: 500 }}>
                       {index + 1}
                     </td>
 
                     {/* ITEM (STORE ID, NAME, ROUTES) */}
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f1b2d' }}>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
                           {formatItemName(route.routeName)}
                         </div>
-                        <div style={{ fontSize: '11px', color: '#8a99ae' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--color-slate-400)' }}>
                           Store ID: {storeSnippet}
                         </div>
                         <div style={{ display: 'flex', gap: '4px', margin: '2px 0' }}>
@@ -912,9 +912,9 @@ export function FetchRoutesColumnsPage() {
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',
-                              backgroundColor: '#eaf1fe',
-                              color: '#2563eb',
-                              border: '1px solid #bcd2fb',
+                              backgroundColor: 'var(--color-blue-50)',
+                              color: 'var(--color-blue-600)',
+                              border: '1px solid var(--color-blue-200)',
                             }}
                           >
                             HEAD
@@ -961,9 +961,9 @@ export function FetchRoutesColumnsPage() {
                             style={{
                               fontSize: '11px',
                               fontWeight: 700,
-                              color: '#1d4ed8',
-                              backgroundColor: '#d3e2fd',
-                              border: '1px solid #bcd2fb',
+                              color: 'var(--color-blue-700)',
+                              backgroundColor: 'var(--color-blue-100)',
+                              border: '1px solid var(--color-blue-200)',
                               padding: '1px 6px',
                               borderRadius: '4px',
                               display: 'inline-block',
@@ -1041,9 +1041,9 @@ export function FetchRoutesColumnsPage() {
                             width: '28px',
                             height: '28px',
                             borderRadius: '6px',
-                            border: '1px solid #e3e9f2',
+                            border: '1px solid var(--color-slate-200)',
                             backgroundColor: '#ffffff',
-                            color: '#5f6f84',
+                            color: 'var(--color-slate-500)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1065,9 +1065,9 @@ export function FetchRoutesColumnsPage() {
                             width: '28px',
                             height: '28px',
                             borderRadius: '6px',
-                            border: '1px solid #e3e9f2',
+                            border: '1px solid var(--color-slate-200)',
                             backgroundColor: '#ffffff',
-                            color: '#5f6f84',
+                            color: 'var(--color-slate-500)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1121,17 +1121,17 @@ export function FetchRoutesColumnsPage() {
                 return (
                   <tr key={col.columnId} className={ui.enableHead || ui.enableUser ? '' : 'is-disabled-row'}>
                     {/* SN */}
-                    <td style={{ fontSize: '14px', color: '#3d4b5f', fontWeight: 500 }}>
+                    <td style={{ fontSize: '14px', color: 'var(--color-slate-700)', fontWeight: 500 }}>
                       {index + 1}
                     </td>
 
                     {/* ITEM (STORE ID, NAME, COLUMNS) */}
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f1b2d' }}>
+                        <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
                           {formatItemName(col.columnName)}
                         </div>
-                        <div style={{ fontSize: '11px', color: '#8a99ae' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--color-slate-400)' }}>
                           Store ID: {storeSnippet}
                         </div>
                         {col.routesType && (
@@ -1142,9 +1142,9 @@ export function FetchRoutesColumnsPage() {
                                 fontWeight: 600,
                                 padding: '1px 6px',
                                 borderRadius: '4px',
-                                backgroundColor: '#eaf1fe',
-                                color: '#2563eb',
-                                border: '1px solid #bcd2fb',
+                                backgroundColor: 'var(--color-blue-50)',
+                                color: 'var(--color-blue-600)',
+                                border: '1px solid var(--color-blue-200)',
                               }}
                             >
                               Route: {col.routeName || `${col.routesType.slice(0, 8)}...`}
@@ -1158,9 +1158,9 @@ export function FetchRoutesColumnsPage() {
                               fontWeight: 700,
                               padding: '1px 6px',
                               borderRadius: '4px',
-                              backgroundColor: '#eaf1fe',
-                              color: '#2563eb',
-                              border: '1px solid #bcd2fb',
+                              backgroundColor: 'var(--color-blue-50)',
+                              color: 'var(--color-blue-600)',
+                              border: '1px solid var(--color-blue-200)',
                             }}
                           >
                             HEAD
@@ -1272,9 +1272,9 @@ export function FetchRoutesColumnsPage() {
                             width: '28px',
                             height: '28px',
                             borderRadius: '6px',
-                            border: '1px solid #e3e9f2',
+                            border: '1px solid var(--color-slate-200)',
                             backgroundColor: '#ffffff',
-                            color: '#5f6f84',
+                            color: 'var(--color-slate-500)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -1296,9 +1296,9 @@ export function FetchRoutesColumnsPage() {
                             width: '28px',
                             height: '28px',
                             borderRadius: '6px',
-                            border: '1px solid #e3e9f2',
+                            border: '1px solid var(--color-slate-200)',
                             backgroundColor: '#ffffff',
-                            color: '#5f6f84',
+                            color: 'var(--color-slate-500)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',

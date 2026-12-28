@@ -91,10 +91,10 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
                 width: '100%',
                 padding: '8px 12px',
                 borderRadius: 8,
-                border: '1px solid #cfd9e6',
+                border: '1px solid var(--color-slate-300)',
                 fontSize: 13,
                 background: '#fff',
-                color: '#1b2738',
+                color: 'var(--color-slate-800)',
               }}
             >
               <option value="">All Department Users</option>
@@ -155,7 +155,7 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
             >
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: '#f5f8fc', borderBottom: '1px solid #e3e9f2', textAlign: 'left', color: '#5f6f84' }}>
+                  <tr style={{ background: 'var(--color-slate-50)', borderBottom: '1px solid var(--color-slate-200)', textAlign: 'left', color: 'var(--color-slate-500)' }}>
                     <th style={{ padding: '10px 12px', fontWeight: 600 }}>Member</th>
                     <th style={{ padding: '10px 12px', fontWeight: 600 }}>Role</th>
                     <th style={{ padding: '10px 12px', fontWeight: 600, textAlign: 'center' }}>Total</th>
@@ -170,7 +170,7 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
                 <tbody>
                   {members.length === 0 ? (
                     <tr>
-                      <td colSpan={9} style={{ padding: 32, textAlign: 'center', color: '#8a99ae' }}>
+                      <td colSpan={9} style={{ padding: 32, textAlign: 'center', color: 'var(--color-slate-400)' }}>
                         No user analytics found for the selected period
                       </td>
                     </tr>
@@ -179,15 +179,15 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
                       <tr
                         key={m.userId ?? idx}
                         style={{
-                          borderBottom: '1px solid #eff3f8',
+                          borderBottom: '1px solid var(--color-slate-100)',
                           transition: 'background 0.15s',
                         }}
                       >
                         <td style={{ padding: '12px 12px' }}>
-                          <div style={{ fontWeight: 600, color: '#1b2738' }}>{m.name || m.email}</div>
-                          <div style={{ fontSize: 12, color: '#5f6f84' }}>{m.email}</div>
+                          <div style={{ fontWeight: 600, color: 'var(--color-slate-800)' }}>{m.name || m.email}</div>
+                          <div style={{ fontSize: 12, color: 'var(--color-slate-500)' }}>{m.email}</div>
                         </td>
-                        <td style={{ padding: '12px 12px', color: '#5f6f84' }}>
+                        <td style={{ padding: '12px 12px', color: 'var(--color-slate-500)' }}>
                           {m.role || 'MEMBER'}
                         </td>
                         <td style={{ padding: '12px 12px', textAlign: 'center', fontWeight: 600 }}>
@@ -196,10 +196,10 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
                         <td style={{ padding: '12px 12px', textAlign: 'center', color: '#0e7490', fontWeight: 600 }}>
                           {m.completed ?? 0}
                         </td>
-                        <td style={{ padding: '12px 12px', textAlign: 'center', color: '#2563eb' }}>
+                        <td style={{ padding: '12px 12px', textAlign: 'center', color: 'var(--color-blue-600)' }}>
                           {m.assigned ?? 0}
                         </td>
-                        <td style={{ padding: '12px 12px', textAlign: 'center', color: '#3b82f6' }}>
+                        <td style={{ padding: '12px 12px', textAlign: 'center', color: 'var(--color-blue-500)' }}>
                           {m.pendingCustomers ?? 0}
                         </td>
                         <td style={{ padding: '12px 12px', textAlign: 'center', color: '#4338ca' }}>
@@ -235,16 +235,16 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
                   style={{
                     padding: '6px 12px',
                     borderRadius: 6,
-                    border: '1px solid #cfd9e6',
-                    background: page === 0 ? '#eff3f8' : '#fff',
-                    color: page === 0 ? '#8a99ae' : '#3d4b5f',
+                    border: '1px solid var(--color-slate-300)',
+                    background: page === 0 ? 'var(--color-slate-100)' : '#fff',
+                    color: page === 0 ? 'var(--color-slate-400)' : 'var(--color-slate-700)',
                     cursor: page === 0 ? 'not-allowed' : 'pointer',
                     fontSize: 12,
                   }}
                 >
                   Previous
                 </button>
-                <span style={{ padding: '6px 10px', fontSize: 13, color: '#5f6f84' }}>
+                <span style={{ padding: '6px 10px', fontSize: 13, color: 'var(--color-slate-500)' }}>
                   Page {page + 1}
                 </span>
                 <button
@@ -254,9 +254,9 @@ export function AnalyticsPage(_props?: { feature?: FeaturePermission }) {
                   style={{
                     padding: '6px 12px',
                     borderRadius: 6,
-                    border: '1px solid #cfd9e6',
-                    background: (page + 1) * pageSize >= totalMembers ? '#eff3f8' : '#fff',
-                    color: (page + 1) * pageSize >= totalMembers ? '#8a99ae' : '#3d4b5f',
+                    border: '1px solid var(--color-slate-300)',
+                    background: (page + 1) * pageSize >= totalMembers ? 'var(--color-slate-100)' : '#fff',
+                    color: (page + 1) * pageSize >= totalMembers ? 'var(--color-slate-400)' : 'var(--color-slate-700)',
                     cursor: (page + 1) * pageSize >= totalMembers ? 'not-allowed' : 'pointer',
                     fontSize: 12,
                   }}

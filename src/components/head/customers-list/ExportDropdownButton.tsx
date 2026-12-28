@@ -151,7 +151,7 @@ export function ExportDropdownButton({
                 border: 0,
                 borderRadius: 8,
                 background: 'transparent',
-                color: '#0f1b2d',
+                color: 'var(--color-slate-900)',
                 fontFamily: 'inherit',
                 textAlign: 'left',
                 cursor: 'pointer',
@@ -163,10 +163,10 @@ export function ExportDropdownButton({
                 event.currentTarget.style.background = 'transparent'
               }}
             >
-              <FormatIcon size={15} style={{ color: '#2563eb', flexShrink: 0 }} aria-hidden="true" />
+              <FormatIcon size={15} style={{ color: 'var(--color-blue-600)', flexShrink: 0 }} aria-hidden="true" />
               <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
                 <span style={{ fontSize: 13, fontWeight: 700 }}>{label}</span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: '#5f6f84' }}>{hint}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-slate-500)' }}>{hint}</span>
               </span>
             </button>
           ))}

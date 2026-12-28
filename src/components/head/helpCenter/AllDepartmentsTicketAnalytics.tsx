@@ -399,7 +399,7 @@ export function AllDepartmentsTicketAnalytics({
                 Total tickets
               </span>
               <span>
-                <span className="hca-legend-dot" style={{ background: '#10b981' }} />
+                <span className="hca-legend-dot" style={{ background: 'var(--color-emerald-500)' }} />
                 Resolved
               </span>
               <span>
@@ -417,8 +417,8 @@ export function AllDepartmentsTicketAnalytics({
                   <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.01" />
                 </linearGradient>
                 <linearGradient id="hcaAllResGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.26" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="var(--color-emerald-500)" stopOpacity="0.26" />
+                  <stop offset="100%" stopColor="var(--color-emerald-500)" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
 
@@ -440,7 +440,7 @@ export function AllDepartmentsTicketAnalytics({
                 <path d={wpTotalLine} fill="none" stroke="#4f46e5" strokeWidth="2.4" strokeLinecap="round" className="hca-line-draw" />
               )}
               {wpResolvedLine && (
-                <path d={wpResolvedLine} fill="none" stroke="#10b981" strokeWidth="2.4" strokeLinecap="round" className="hca-line-draw" />
+                <path d={wpResolvedLine} fill="none" stroke="var(--color-emerald-500)" strokeWidth="2.4" strokeLinecap="round" className="hca-line-draw" />
               )}
               {wpClosedLine && (
                 <path d={wpClosedLine} fill="none" stroke="#64748b" strokeWidth="2.2" strokeLinecap="round" className="hca-line-draw" />
@@ -473,7 +473,7 @@ export function AllDepartmentsTicketAnalytics({
                     <rect x={pt.x - 22} y={wpPad.top} width="44" height={wpPlotH + 22} fill="transparent" />
                     <circle cx={pt.x} cy={pt.y} r={isHov ? 5.5 : 3.5} fill="#ffffff" stroke="#4f46e5" strokeWidth="2.2" />
                     {rp && (
-                      <circle cx={rp.x} cy={rp.y} r={isHov ? 5 : 3} fill="#ffffff" stroke="#10b981" strokeWidth="2" />
+                      <circle cx={rp.x} cy={rp.y} r={isHov ? 5 : 3} fill="#ffffff" stroke="var(--color-emerald-500)" strokeWidth="2" />
                     )}
                     <text
                       x={pt.x}
@@ -562,7 +562,7 @@ export function AllDepartmentsTicketAnalytics({
 
               <g className="hca-radar-pop">
                 <polygon points={radarSharePoly} fill="url(#hcaAllRadarGrad)" stroke="#4f46e5" strokeWidth="2" />
-                <polygon points={radarResPoly} fill="rgba(16, 185, 129, 0.25)" stroke="#10b981" strokeWidth="2" />
+                <polygon points={radarResPoly} fill="rgba(16, 185, 129, 0.25)" stroke="var(--color-emerald-500)" strokeWidth="2" />
                 <polygon points={radarClosedPoly} fill="rgba(100, 116, 139, 0.2)" stroke="#64748b" strokeWidth="1.8" />
               </g>
             </svg>
@@ -573,7 +573,7 @@ export function AllDepartmentsTicketAnalytics({
                 Share (vs busiest dept)
               </span>
               <span>
-                <span className="hca-legend-dot" style={{ background: '#10b981' }} />
+                <span className="hca-legend-dot" style={{ background: 'var(--color-emerald-500)' }} />
                 Resolved rate
               </span>
               <span>
@@ -653,12 +653,12 @@ export function AllDepartmentsTicketAnalytics({
               <p className="hca-card-sub">Bar length is relative to the busiest department</p>
             </div>
             <div className="hca-legend-row">
-              <span><span className="hca-legend-dot" style={{ background: '#2563eb' }} />Open</span>
-              <span><span className="hca-legend-dot" style={{ background: '#8b5cf6' }} />In progress</span>
-              <span><span className="hca-legend-dot" style={{ background: '#f59e0b' }} />Waiting</span>
-              <span><span className="hca-legend-dot" style={{ background: '#16a34a' }} />Resolved</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-blue-600)' }} />Open</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-violet-500)' }} />In progress</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-amber-500)' }} />Waiting</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-green-600)' }} />Resolved</span>
               <span><span className="hca-legend-dot" style={{ background: '#64748b' }} />Closed</span>
-              <span><span className="hca-legend-dot" style={{ background: '#dc2626' }} />Escalated</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-red-600)' }} />Escalated</span>
             </div>
           </div>
 
@@ -800,9 +800,9 @@ export function AllDepartmentsTicketAnalytics({
               <p className="hca-card-sub">By department</p>
             </div>
             <div className="hca-legend-row">
-              <span><span className="hca-legend-dot" style={{ background: '#2563eb' }} />Open</span>
-              <span><span className="hca-legend-dot" style={{ background: '#d97706' }} />Other active</span>
-              <span><span className="hca-legend-dot" style={{ background: '#16a34a' }} />Resolved</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-blue-600)' }} />Open</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-amber-600)' }} />Other active</span>
+              <span><span className="hca-legend-dot" style={{ background: 'var(--color-green-600)' }} />Resolved</span>
               <span><span className="hca-legend-dot" style={{ background: '#64748b' }} />Closed</span>
             </div>
           </div>
@@ -908,12 +908,12 @@ export function AllDepartmentsTicketAnalytics({
             <p className="hca-card-sub">Status split is each department&apos;s own tickets · click a department to inspect</p>
           </div>
           <div className="hca-legend-row">
-            <span><span className="hca-legend-dot" style={{ background: '#2563eb' }} />Open</span>
-            <span><span className="hca-legend-dot" style={{ background: '#8b5cf6' }} />In progress</span>
-            <span><span className="hca-legend-dot" style={{ background: '#f59e0b' }} />Waiting</span>
-            <span><span className="hca-legend-dot" style={{ background: '#16a34a' }} />Resolved</span>
+            <span><span className="hca-legend-dot" style={{ background: 'var(--color-blue-600)' }} />Open</span>
+            <span><span className="hca-legend-dot" style={{ background: 'var(--color-violet-500)' }} />In progress</span>
+            <span><span className="hca-legend-dot" style={{ background: 'var(--color-amber-500)' }} />Waiting</span>
+            <span><span className="hca-legend-dot" style={{ background: 'var(--color-green-600)' }} />Resolved</span>
             <span><span className="hca-legend-dot" style={{ background: '#64748b' }} />Closed</span>
-            <span><span className="hca-legend-dot" style={{ background: '#dc2626' }} />Escalated</span>
+            <span><span className="hca-legend-dot" style={{ background: 'var(--color-red-600)' }} />Escalated</span>
           </div>
         </div>
 

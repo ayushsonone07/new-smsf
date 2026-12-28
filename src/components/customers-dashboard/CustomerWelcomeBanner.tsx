@@ -15,7 +15,7 @@ export function CustomerWelcomeBanner({ profile }: CustomerWelcomeBannerProps) {
 
   return (
     <section
-      className="flex flex-col gap-5 rounded-xl bg-[#1d4ed8] px-6 py-5 text-white [outline:4px_solid_#c7d7fe] min-[701px]:flex-row min-[701px]:items-center min-[701px]:justify-between"
+      className="flex flex-col gap-5 rounded-xl bg-blue-700 px-6 py-5 text-white [outline:4px_solid_#c7d7fe] min-[701px]:flex-row min-[701px]:items-center min-[701px]:justify-between"
       aria-label="Your plan"
     >
       <div className="flex min-w-0 flex-col items-start gap-3 text-left">

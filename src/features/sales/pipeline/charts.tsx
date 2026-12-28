@@ -183,7 +183,7 @@ export function Funnels({ groups, limit = 4 }: { groups: Group[]; limit?: number
               return (
                 <div key={step.id} className="sp-funnel__step">
                   <span>{step.label}</span>
-                  <span className="sp-funnel__bar" style={{ width: `${share(count, group.came)}%`, background: count ? step.color : '#E3E9F2' }} />
+                  <span className="sp-funnel__bar" style={{ width: `${share(count, group.came)}%`, background: count ? step.color : 'var(--color-slate-200)' }} />
                   <b>{fmt(count)}</b>
                   <em>{before ? `${Math.round(share(count, before))}%` : ''}</em>
                 </div>
@@ -226,7 +226,7 @@ export function Donut({ parts, unit }: { parts: Array<{ label: string; value: nu
             </circle>
           )
         })}
-        <text x={70} y={72} textAnchor="middle" style={{ fontSize: 22, fontWeight: 650 }} fill="#0F1B2D">{fmt(total)}</text>
+        <text x={70} y={72} textAnchor="middle" style={{ fontSize: 22, fontWeight: 650 }} fill="var(--color-slate-900)">{fmt(total)}</text>
         <text x={70} y={88} textAnchor="middle" style={{ fontSize: 11 }} fill="#55657A">{unit}</text>
       </svg>
       <ul>

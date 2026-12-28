@@ -850,7 +850,7 @@ body.hrm-active {
 }
 
 .mbg-login-reference .mbg-reference-input:focus {
-  border-color: #f97316;
+  border-color: var(--color-orange-500);
   box-shadow: 0 0 0 3px rgb(249 115 22 / 12%);
 }
 

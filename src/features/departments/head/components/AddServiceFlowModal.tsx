@@ -195,7 +195,7 @@ export function AddServiceFlowModal({
         <div
           style={{
             padding: '20px 24px',
-            borderBottom: '1px solid #e3e9f2',
+            borderBottom: '1px solid var(--color-slate-200)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -205,17 +205,17 @@ export function AddServiceFlowModal({
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#0f1b2d' }}>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--color-slate-900)' }}>
               + Add Service Flow
             </h3>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#5f6f84' }}>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--color-slate-500)' }}>
               Creates the service and its workflow steps (POST manage → PUT flow).
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', fontSize: 20, color: '#8a99ae', cursor: 'pointer' }}
+            style={{ background: 'none', border: 'none', fontSize: 20, color: 'var(--color-slate-400)', cursor: 'pointer' }}
           >
             ✕
           </button>
@@ -239,7 +239,7 @@ export function AddServiceFlowModal({
             )}
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#1b2738', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-slate-800)', marginBottom: 6 }}>
                 Service Name *
               </label>
               <input
@@ -248,20 +248,20 @@ export function AddServiceFlowModal({
                 onChange={(e) => setServiceName(e.target.value)}
                 placeholder="e.g. Google Business Setup"
                 required
-                style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid #cfd9e6', fontSize: 14 }}
+                style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--color-slate-300)', fontSize: 14 }}
               />
             </div>
 
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 180 }}>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#1b2738', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-slate-800)', marginBottom: 6 }}>
                   Department *
                 </label>
                 {isSuperAdmin ? (
                   <select
                     value={deptType}
                     onChange={(e) => setDeptType(e.target.value)}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cfd9e6', fontSize: 14 }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--color-slate-300)', fontSize: 14 }}
                   >
                     {(departmentTypes.length > 0 ? departmentTypes : [defaultDepartmentType])
                       .filter((d) => d !== 'ALL')
@@ -276,12 +276,12 @@ export function AddServiceFlowModal({
                     type="text"
                     value={defaultDepartmentType}
                     disabled
-                    style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid #e3e9f2', background: '#f5f8fc', fontSize: 14, color: '#4a5a6f' }}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--color-slate-200)', background: 'var(--color-slate-50)', fontSize: 14, color: 'var(--color-slate-600)' }}
                   />
                 )}
               </div>
               <div style={{ width: 140 }}>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#1b2738', marginBottom: 6 }}>
+                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-slate-800)', marginBottom: 6 }}>
                   Timeline (days)
                 </label>
                 <input
@@ -290,13 +290,13 @@ export function AddServiceFlowModal({
                   max={365}
                   value={timelineDays}
                   onChange={(e) => setTimelineDays(parseInt(e.target.value, 10) || 1)}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid #cfd9e6', fontSize: 14 }}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--color-slate-300)', fontSize: 14 }}
                 />
               </div>
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#1b2738', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-slate-800)', marginBottom: 6 }}>
                 Remarks
               </label>
               <input
@@ -304,12 +304,12 @@ export function AddServiceFlowModal({
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 placeholder="Optional note"
-                style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid #cfd9e6', fontSize: 14 }}
+                style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--color-slate-300)', fontSize: 14 }}
               />
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#1b2738', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--color-slate-800)', marginBottom: 6 }}>
                 Workflow Steps (in order)
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -324,18 +324,18 @@ export function AddServiceFlowModal({
                     }
                   }}
                   placeholder="Enter step name"
-                  style={{ flex: 1, padding: '10px 14px', borderRadius: 8, border: '1px solid #cfd9e6', fontSize: 14 }}
+                  style={{ flex: 1, padding: '10px 14px', borderRadius: 8, border: '1px solid var(--color-slate-300)', fontSize: 14 }}
                 />
                 <button
                   type="button"
                   onClick={handleAddStep}
-                  style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ padding: '10px 16px', borderRadius: 8, border: 'none', background: 'var(--color-blue-600)', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
                 >
                   Add
                 </button>
               </div>
               {steps.length === 0 ? (
-                <p style={{ fontSize: 12, color: '#8a99ae', fontStyle: 'italic', marginTop: 8 }}>
+                <p style={{ fontSize: 12, color: 'var(--color-slate-400)', fontStyle: 'italic', marginTop: 8 }}>
                   No steps yet. Service will be created; you can add steps later via Edit sequence.
                 </p>
               ) : (
@@ -343,14 +343,14 @@ export function AddServiceFlowModal({
                   {steps.map((s, idx) => (
                     <div
                       key={`${s}-${idx}`}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 8, background: '#f5f8fc', border: '1px solid #e3e9f2', fontSize: 13 }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 8, background: 'var(--color-slate-50)', border: '1px solid var(--color-slate-200)', fontSize: 13 }}
                     >
-                      <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#2563eb', color: '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--color-blue-600)', color: '#fff', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                         {idx + 1}
                       </span>
-                      <span style={{ flex: 1, fontWeight: 500, color: '#3d4b5f' }}>{s}</span>
-                      <button type="button" onClick={() => handleMove(idx, 'up')} disabled={idx === 0} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#5f6f84' }} title="Move up">↑</button>
-                      <button type="button" onClick={() => handleMove(idx, 'down')} disabled={idx === steps.length - 1} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#5f6f84' }} title="Move down">↓</button>
+                      <span style={{ flex: 1, fontWeight: 500, color: 'var(--color-slate-700)' }}>{s}</span>
+                      <button type="button" onClick={() => handleMove(idx, 'up')} disabled={idx === 0} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-slate-500)' }} title="Move up">↑</button>
+                      <button type="button" onClick={() => handleMove(idx, 'down')} disabled={idx === steps.length - 1} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-slate-500)' }} title="Move down">↓</button>
                       <button type="button" onClick={() => handleRemoveStep(idx)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#4338ca' }} title="Remove">✕</button>
                     </div>
                   ))}
@@ -359,12 +359,12 @@ export function AddServiceFlowModal({
             </div>
           </div>
 
-          <div style={{ padding: '16px 24px', background: '#f5f8fc', borderTop: '1px solid #e3e9f2', display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+          <div style={{ padding: '16px 24px', background: 'var(--color-slate-50)', borderTop: '1px solid var(--color-slate-200)', display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
             <button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #cfd9e6', background: '#fff', fontWeight: 600, cursor: 'pointer' }}
+              style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid var(--color-slate-300)', background: '#fff', fontWeight: 600, cursor: 'pointer' }}
             >
               Cancel
             </button>

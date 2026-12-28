@@ -56,7 +56,7 @@
 .admin-sidebar-v2 .brand span {
   font-size: 11px;
   font-weight: 600;
-  color: #1e40af;
+  color: var(--color-blue-800);
   text-transform: uppercase;
   letter-spacing: 0.15px;
   line-height: 1.2;
@@ -76,17 +76,17 @@
   margin-left: auto;
   padding: 0;
   flex-shrink: 0;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   border-radius: 8px;
   background: transparent;
-  color: #5f6f84;
+  color: var(--color-slate-500);
   font-size: 13px;
   cursor: pointer;
 }
 
 .admin-sidebar-v2 .sidebar-close:hover {
-  background: #eff3f8;
-  color: #0f1b2d;
+  background: var(--color-slate-100);
+  color: var(--color-slate-900);
 }
 
 /* Navigation label */
@@ -182,13 +182,13 @@
 /* Hover state */
 .admin-sidebar-v2 .nav-item:not(.active):hover {
   background: #f3f6fc;
-  color: #1e40af;
+  color: var(--color-blue-800);
 }
 
 /* Active item */
 .admin-sidebar-v2 .nav-item.active {
   background: #e9eeff;
-  color: #1e40af;
+  color: var(--color-blue-800);
   font-weight: 600;
   border-radius: 7px;
   box-shadow: none !important;
@@ -216,7 +216,7 @@
   box-sizing: border-box;
   border-radius: 999px;
 
-  background: #3b82f6;
+  background: var(--color-blue-500);
   color: #14213a;
 
   font-size: 11px;
@@ -259,7 +259,7 @@
   min-height: 29px;
   padding: 0 8px;
   border-radius: 6px;
-  color: #5f6f84;
+  color: var(--color-slate-500);
   font-size: 11px;
   font-weight: 600;
   text-decoration: none;
@@ -268,12 +268,12 @@
 
 .admin-sidebar-v2 .nav-subitem:hover {
   background: #f3f6fc;
-  color: #1e40af;
+  color: var(--color-blue-800);
 }
 
 .admin-sidebar-v2 .nav-subitem.active {
   background: #eef3ff;
-  color: #1e40af;
+  color: var(--color-blue-800);
 }
 
 .admin-sidebar-v2 .nav-nested-group {
@@ -296,7 +296,7 @@
 
 /* Keyboard accessibility */
 .admin-sidebar-v2 .nav-item:focus-visible {
-  outline: 2px solid #1e40af;
+  outline: 2px solid var(--color-blue-800);
   outline-offset: -2px;
 }
 
@@ -311,7 +311,7 @@
   padding: 6px;
   border-radius: 8px;
   border: 1px solid #edf0f5;
-  background: #f5f8fc;
+  background: var(--color-slate-50);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -378,7 +378,7 @@
     margin-left: auto;
     flex-shrink: 0;
     cursor: pointer;
-    border: 1px solid #e3e9f2;
+    border: 1px solid var(--color-slate-200);
     border-radius: 6px;
     background: transparent;
   }

@@ -138,13 +138,13 @@ function statusClass(status?: string) {
   const s = (status || '').toUpperCase()
   if (s.includes('ANSWER') || s.includes('COMPLETE') || s.includes('CONNECTED')) return 'bg-[#e6f4f7] text-[#155e75]'
   if (s.includes('MISS') || s.includes('NO_ANSWER') || s.includes('FAIL') || s.includes('BUSY')) return 'bg-[#eef0fd] text-[#3730a3]'
-  return 'bg-[#dbe7fd] text-[#1e3a8a]'
+  return 'bg-[#dbe7fd] text-blue-900'
 }
 
 const INPUT =
-  'h-10 rounded-[10px] border border-[#e3e9f2] bg-white px-3 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-[#2563eb] focus:outline-none focus:ring-[3px] focus:ring-[#2563eb]/15'
+  'h-10 rounded-[10px] border border-slate-200 bg-white px-3 text-[13px] text-slate-700 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-[3px] focus:ring-blue-600/15'
 const BTN =
-  'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e9f2] bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60'
+  'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60'
 
 export function HelpCenterCallsView({
   departmentType,
@@ -290,7 +290,7 @@ export function HelpCenterCallsView({
       label: callChannel === 'OBD' ? 'Total OBD calls' : 'Total ticket calls',
       value: total,
       icon: PhoneCall,
-      tone: 'bg-[#eaf1fe] text-[#2563eb]',
+      tone: 'bg-blue-50 text-blue-600',
     },
     { label: 'Answered (this page)', value: answeredCount, icon: PhoneIncoming, tone: 'bg-[#e6f4f7] text-[#155e75]' },
     { label: 'Missed / failed (this page)', value: missedCount, icon: PhoneMissed, tone: 'bg-[#eef0fd] text-[#3730a3]' },
@@ -303,7 +303,7 @@ export function HelpCenterCallsView({
         {statCards.map((card) => {
           const Icon = card.icon
           return (
-            <div key={card.label} className="flex items-center gap-3.5 rounded-2xl border border-[#e3e9f2] bg-white p-4">
+            <div key={card.label} className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4">
               <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
                 <Icon className="h-5 w-5" />
               </span>
@@ -319,12 +319,12 @@ export function HelpCenterCallsView({
       </div>
 
       {/* ── Calls panel ── */}
-      <div className="overflow-hidden rounded-2xl border border-[#e3e9f2] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#e3e9f2] px-4 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 px-4 py-3.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-base font-bold text-slate-900">Calls View</h2>
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 text-xs font-semibold text-[#2563eb]">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#c7d6fb] bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-600">
               <Hash className="h-3.5 w-3.5" /> Help Center Only
             </span>
             <span className="text-[13px] text-slate-500">
@@ -332,7 +332,7 @@ export function HelpCenterCallsView({
             </span>
           </div>
 
-          <div className="inline-flex rounded-xl border border-[#e3e9f2] bg-[#f8fafc] p-1">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-[#f8fafc] p-1">
             <button
               type="button"
               onClick={() => {
@@ -341,7 +341,7 @@ export function HelpCenterCallsView({
               }}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 callChannel === 'CLICK_TO_CALL'
-                  ? 'bg-[#2563eb] text-white shadow-sm'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -355,7 +355,7 @@ export function HelpCenterCallsView({
               }}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 callChannel === 'OBD'
-                  ? 'bg-[#2563eb] text-white shadow-sm'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -365,7 +365,7 @@ export function HelpCenterCallsView({
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[#e3e9f2] px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 px-4 py-3.5">
           <select
             value={status}
             onChange={(e) => {
@@ -461,7 +461,7 @@ export function HelpCenterCallsView({
         <div className="overflow-x-auto">
           {activeQuery.isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-              <Loader2 className="mb-2 h-8 w-8 animate-spin text-[#2563eb]" />
+              <Loader2 className="mb-2 h-8 w-8 animate-spin text-blue-600" />
               <p className="text-sm font-medium">
                 {callChannel === 'OBD' ? 'Fetching Help Center OBD history…' : 'Fetching call records…'}
               </p>
@@ -478,7 +478,7 @@ export function HelpCenterCallsView({
             ) : (
               <table className="w-full border-collapse text-left text-[13px]">
                 <thead>
-                  <tr className="border-b border-[#e3e9f2] bg-[#f8fafc] text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <tr className="border-b border-slate-200 bg-[#f8fafc] text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <th className="px-4 py-3">When</th>
                     <th className="px-3.5 py-3">Customer</th>
                     <th className="px-3.5 py-3">Ticket &amp; Purpose</th>
@@ -507,7 +507,7 @@ export function HelpCenterCallsView({
                               setPage(0)
                             }}
                             title="Filter by this ticket"
-                            className="whitespace-nowrap rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 font-mono text-xs font-semibold text-[#2563eb] hover:bg-[#dbe6ff]"
+                            className="whitespace-nowrap rounded-md border border-[#c7d6fb] bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold text-blue-600 hover:bg-[#dbe6ff]"
                           >
                             {o.ticketNumber}
                           </button>
@@ -575,7 +575,7 @@ export function HelpCenterCallsView({
                         </div>
                         <span
                           className={`mt-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            outbound ? 'bg-[#e8f0fe] text-[#1550ad]' : 'bg-[#d3e2fd] text-[#2563eb]'
+                            outbound ? 'bg-[#e8f0fe] text-[#1550ad]' : 'bg-blue-100 text-blue-600'
                           }`}
                         >
                           <DirIcon className="h-3.5 w-3.5" />
@@ -595,7 +595,7 @@ export function HelpCenterCallsView({
                           title="Filter by this customer"
                           className="group text-left"
                         >
-                          <span className="block max-w-[200px] truncate font-semibold text-slate-800 group-hover:text-[#2563eb]">
+                          <span className="block max-w-[200px] truncate font-semibold text-slate-800 group-hover:text-blue-600">
                             {c.destinationName || c.customerName || 'Customer'}
                           </span>
                           <span className="mt-0.5 block font-mono text-xs text-slate-500">{c.destinationNumber || ''}</span>
@@ -609,7 +609,7 @@ export function HelpCenterCallsView({
                             type="button"
                             onClick={() => setTicketInput(c.ticketNumber || '')}
                             title="Filter by this ticket"
-                            className="mt-1.5 whitespace-nowrap rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-0.5 font-mono text-xs font-semibold text-[#2563eb] transition-colors hover:bg-[#dbe6ff]"
+                            className="mt-1.5 whitespace-nowrap rounded-md border border-[#c7d6fb] bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold text-blue-600 transition-colors hover:bg-[#dbe6ff]"
                           >
                             {c.ticketNumber}
                           </button>
@@ -645,7 +645,7 @@ export function HelpCenterCallsView({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e3e9f2] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3">
           <span className="text-[13px] text-slate-500">
             {total} call{total === 1 ? '' : 's'} · {isDepartmentHead ? 'Department scope' : 'Your calls only'}
             {totalPages > 1 ? ` · Page ${page + 1} of ${totalPages}` : ''}

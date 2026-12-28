@@ -701,8 +701,8 @@ export function AdminOverview({
                     <stop offset="100%" stopColor="#6366f1" stopOpacity="0.01" />
                   </linearGradient>
                   <linearGradient id="ovLateGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0.01" />
+                    <stop offset="0%" stopColor="var(--color-emerald-500)" stopOpacity="0.24" />
+                    <stop offset="100%" stopColor="var(--color-emerald-500)" stopOpacity="0.01" />
                   </linearGradient>
                 </defs>
                 {(logScale ? ['1', '10', '100', '1k', '10k'] : ['0', '25%', '50%', '75%', '100%']).map((lbl, i) => {
@@ -725,12 +725,12 @@ export function AdminOverview({
                   fill="url(#ovLateGrad)"
                 />
                 <path d={smoothLine(cvlPoints.map((p) => ({ x: p.x, y: p.yCust })))} fill="none" stroke="#6366f1" strokeWidth="2.2" />
-                <path d={smoothLine(cvlPoints.map((p) => ({ x: p.x, y: p.yLate })))} fill="none" stroke="#10b981" strokeWidth="2.2" />
+                <path d={smoothLine(cvlPoints.map((p) => ({ x: p.x, y: p.yLate })))} fill="none" stroke="var(--color-emerald-500)" strokeWidth="2.2" />
                 {cvlActive && (
                   <g>
                     <line x1={cvlActive.x} y1="16" x2={cvlActive.x} y2="160" stroke="#cbd5e1" strokeDasharray="3 3" />
                     <circle cx={cvlActive.x} cy={cvlActive.yCust} r="4" fill="#fff" stroke="#6366f1" strokeWidth="2" />
-                    <circle cx={cvlActive.x} cy={cvlActive.yLate} r="4" fill="#fff" stroke="#10b981" strokeWidth="2" />
+                    <circle cx={cvlActive.x} cy={cvlActive.yLate} r="4" fill="#fff" stroke="var(--color-emerald-500)" strokeWidth="2" />
                   </g>
                 )}
                 {cvlPoints.map((pt, i) => (
@@ -787,15 +787,15 @@ export function AdminOverview({
             <svg viewBox="0 0 300 96" className="ov-act-svg">
               <defs>
                 <linearGradient id="ovRedGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ef4444" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#ef4444" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="var(--color-red-500)" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="var(--color-red-500)" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
               <path
                 d={`${smoothLine(lateCurvePts)} L ${lateCurvePts[lateCurvePts.length - 1].x} 86 L ${lateCurvePts[0].x} 86 Z`}
                 fill="url(#ovRedGrad)"
               />
-              <path d={smoothLine(lateCurvePts)} fill="none" stroke="#ef4444" strokeWidth="2" />
+              <path d={smoothLine(lateCurvePts)} fill="none" stroke="var(--color-red-500)" strokeWidth="2" />
             </svg>
           )}
         </DashCard>
@@ -872,10 +872,10 @@ export function AdminOverview({
                     </g>
                   )
                 })}
-                <polygon points={radarGeom.donePoly} fill="rgba(16, 185, 129, 0.16)" stroke="#10b981" strokeWidth="1.8" />
-                <polygon points={radarGeom.latePoly} fill="rgba(249, 115, 22, 0.28)" stroke="#ef4444" strokeWidth="2" />
+                <polygon points={radarGeom.donePoly} fill="rgba(16, 185, 129, 0.16)" stroke="var(--color-emerald-500)" strokeWidth="1.8" />
+                <polygon points={radarGeom.latePoly} fill="rgba(249, 115, 22, 0.28)" stroke="var(--color-red-500)" strokeWidth="2" />
                 {radarGeom.lateCoords.map((pt, idx) => (
-                  <circle key={idx} cx={pt.x} cy={pt.y} r="3" fill="#fff" stroke="#ef4444" strokeWidth="1.8" />
+                  <circle key={idx} cx={pt.x} cy={pt.y} r="3" fill="#fff" stroke="var(--color-red-500)" strokeWidth="1.8" />
                 ))}
               </svg>
               <div className="ov-radar-legend">

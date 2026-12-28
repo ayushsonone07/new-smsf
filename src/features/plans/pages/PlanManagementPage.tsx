@@ -689,7 +689,7 @@ export function PlanManagementPage() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: '#8a99ae',
+                    color: 'var(--color-slate-400)',
                   }}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -764,7 +764,7 @@ export function PlanManagementPage() {
               disabled={loading}
             >
               <RotateCw
-                style={{ width: '15px', height: '15px', color: '#4a5a6f' }}
+                style={{ width: '15px', height: '15px', color: 'var(--color-slate-600)' }}
                 className={loading ? 'animate-spin' : ''}
               />
             </button>
@@ -992,7 +992,7 @@ export function PlanManagementPage() {
         </div>
 
         {/* Pagination */}
-        <div style={{ paddingTop: '0.5rem', borderTop: '1px solid #eff3f8', flexShrink: 0 }}>
+        <div style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--color-slate-100)', flexShrink: 0 }}>
           <TablePagination
             page={page}
             pageSize={pageSize}

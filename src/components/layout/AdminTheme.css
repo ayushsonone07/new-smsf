@@ -6,17 +6,17 @@
    =============================================================== */
 
 .app-shell {
-  --a-blue: #2563eb;
-  --a-blue-dark: #1e40af;
-  --a-blue-soft: #eaf1fe;
+  --a-blue: var(--color-blue-600);
+  --a-blue-dark: var(--color-blue-800);
+  --a-blue-soft: var(--color-blue-50);
   --a-blue-hover: #f1f5ff;
-  --a-yellow: #60a5fa;
-  --a-bg: #f5f8fc;
-  --a-border: #e3e9f2;
-  --a-text: #0f1b2d;
-  --a-text-2: #1b2738;
-  --a-muted: #4a5a6f;
-  --a-faint: #5f6f84;
+  --a-yellow: var(--color-blue-400);
+  --a-bg: var(--color-slate-50);
+  --a-border: var(--color-slate-200);
+  --a-text: var(--color-slate-900);
+  --a-text-2: var(--color-slate-800);
+  --a-muted: var(--color-slate-600);
+  --a-faint: var(--color-slate-500);
   --a-danger: #4338ca;
 
   background: var(--a-bg);
@@ -107,7 +107,7 @@
 .app-shell .sidebar-footer--clickable:hover,
 .app-shell .sidebar-footer:hover {
   background: #e9eef7;
-  border-color: #cfd9e6;
+  border-color: var(--color-slate-300);
 }
 
 .app-shell .sidebar-footer:focus-visible {

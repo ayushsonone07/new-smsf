@@ -70,12 +70,12 @@ function SleighSvg() {
       <path d="M14 52 H92" stroke="#f4c95d" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M16 46 Q16 22 34 24 Q46 26 44 46Z" fill="#a8743a" />
       <path d="M30 24 q4 -6 8 0" stroke="#7a4e22" fill="none" strokeWidth="2.5" />
-      <circle cx="26" cy="34" r="3" fill="#ef4444" />
-      <circle cx="36" cy="38" r="3" fill="#22c55e" />
-      <rect x="56" y="30" width="22" height="20" rx="8" fill="#e11d48" />
+      <circle cx="26" cy="34" r="3" fill="var(--color-red-500)" />
+      <circle cx="36" cy="38" r="3" fill="var(--color-green-500)" />
+      <rect x="56" y="30" width="22" height="20" rx="8" fill="var(--color-rose-600)" />
       <circle cx="68" cy="24" r="8" fill="#f6c9a5" />
       <path d="M60 27 Q68 40 76 27 Q68 31 60 27Z" fill="#fff" />
-      <path d="M60 22 Q62 8 74 10 Q80 12 77 22Z" fill="#e11d48" />
+      <path d="M60 22 Q62 8 74 10 Q80 12 77 22Z" fill="var(--color-rose-600)" />
       <rect x="59" y="20" width="18" height="4" rx="2" fill="#fff" />
       <circle cx="77" cy="10" r="3.5" fill="#fff" />
       <circle cx="65" cy="24" r="1.2" fill="#1f2937" />
@@ -90,7 +90,7 @@ function SleighSvg() {
       <path d="M158 52 L170 38" stroke="#9a6a38" strokeWidth="9" strokeLinecap="round" />
       <circle cx="176" cy="34" r="8" fill="#9a6a38" />
       <ellipse cx="184" cy="37" rx="5" ry="4" fill="#b98550" />
-      <circle cx="188" cy="36" r="3.2" fill="#ef4444" />
+      <circle cx="188" cy="36" r="3.2" fill="var(--color-red-500)" />
       <circle cx="178" cy="32" r="1.4" fill="#1f2937" />
       <path d="M172 27 L168 14 M168 14 L162 10 M168 14 L172 8 M178 26 L184 14 M184 14 L190 12 M184 14 L184 8" stroke="#7a4e22" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       <circle cx="116" cy="54" r="4" fill="#fff" />

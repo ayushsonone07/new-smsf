@@ -46,8 +46,8 @@ button.call-player span { flex: none; white-space: nowrap; }
 .call-report__improve { display: grid; gap: 6px; }
 .call-report__improve li { padding: 8px 10px; border: 1px solid var(--dash-line); border-left: 3px solid var(--dash-late); border-radius: 8px; overflow-wrap: anywhere; }
 .call-report .is-box { padding: 10px 12px; border-radius: 8px; }
-.call-report .is-box.is-good { background: #f0fdf4; }
-.call-report .is-box.is-bad { background: #fef2f2; }
+.call-report .is-box.is-good { background: var(--color-green-50); }
+.call-report .is-box.is-bad { background: var(--color-red-50); }
 .call-report__improve b { font-weight: 600; }
 .call-report__improve span { display: block; color: var(--dash-done); }
 .call-report__checks li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--dash-line); }

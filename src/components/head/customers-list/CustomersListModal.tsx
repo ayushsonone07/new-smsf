@@ -1687,7 +1687,7 @@ export function CustomersListModal({
                               style={{
                                 background:
                                   isSelected && dotColor === '#2563eb'
-                                    ? '#9bbcf8'
+                                    ? 'var(--color-blue-300)'
                                     : dotColor,
                               }}
                             />
@@ -1939,7 +1939,7 @@ export function CustomersListModal({
                   style={{
                     padding: '14px 16px',
                     borderRadius: '12px',
-                    border: '1.5px solid #bcd2fb',
+                    border: '1.5px solid var(--color-blue-200)',
                     backgroundColor: '#f8faff',
                   }}
                 >
@@ -1953,11 +1953,11 @@ export function CustomersListModal({
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <Icon name="link" size={15} />
-                      <span style={{ fontSize: '13px', fontWeight: 700, color: '#1e3a8a' }}>
+                      <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-blue-900)' }}>
                         Founder's Businesses ({allBusinesses.length})
                       </span>
                     </div>
-                    <span style={{ fontSize: '11px', color: '#5f6f84', fontWeight: 500 }}>
+                    <span style={{ fontSize: '11px', color: 'var(--color-slate-500)', fontWeight: 500 }}>
                       Same owner / phone
                     </span>
                   </div>
@@ -1974,8 +1974,8 @@ export function CustomersListModal({
                             justifyContent: 'space-between',
                             padding: '10px 12px',
                             borderRadius: '8px',
-                            backgroundColor: isCurrent ? '#eaf1fe' : '#ffffff',
-                            border: isCurrent ? '1.5px solid #60a5fa' : '1px solid #e3e9f2',
+                            backgroundColor: isCurrent ? 'var(--color-blue-50)' : '#ffffff',
+                            border: isCurrent ? '1.5px solid var(--color-blue-400)' : '1px solid var(--color-slate-200)',
                           }}
                         >
                           <div>
@@ -1983,7 +1983,7 @@ export function CustomersListModal({
                               style={{
                                 fontWeight: 600,
                                 fontSize: '13px',
-                                color: '#0f1b2d',
+                                color: 'var(--color-slate-900)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '6px',
@@ -1996,8 +1996,8 @@ export function CustomersListModal({
                                     fontSize: '11px',
                                     padding: '1px 5px',
                                     borderRadius: '4px',
-                                    backgroundColor: '#d3e2fd',
-                                    color: '#1e40af',
+                                    backgroundColor: 'var(--color-blue-100)',
+                                    color: 'var(--color-blue-800)',
                                     fontWeight: 700,
                                   }}
                                 >
@@ -2022,7 +2022,7 @@ export function CustomersListModal({
                             <div
                               style={{
                                 fontSize: '11.5px',
-                                color: '#5f6f84',
+                                color: 'var(--color-slate-500)',
                                 marginTop: '2px',
                               }}
                             >
@@ -2031,7 +2031,7 @@ export function CustomersListModal({
                                 style={{
                                   textTransform: 'capitalize',
                                   fontWeight: 600,
-                                  color: b.status === 'completed' ? '#0e7490' : '#3b82f6',
+                                  color: b.status === 'completed' ? '#0e7490' : 'var(--color-blue-500)',
                                 }}
                               >
                                 {b.status || 'pending'}
@@ -2046,7 +2046,7 @@ export function CustomersListModal({
                               style={{
                                 padding: '5px 12px',
                                 borderRadius: '6px',
-                                backgroundColor: '#2563eb',
+                                backgroundColor: 'var(--color-blue-600)',
                                 color: '#ffffff',
                                 fontSize: '12px',
                                 fontWeight: 600,
@@ -2057,7 +2057,7 @@ export function CustomersListModal({
                               Switch ↗
                             </button>
                           ) : (
-                            <span style={{ fontSize: '11.5px', color: '#2563eb', fontWeight: 600 }}>
+                            <span style={{ fontSize: '11.5px', color: 'var(--color-blue-600)', fontWeight: 600 }}>
                               Active
                             </span>
                           )}
@@ -3428,9 +3428,9 @@ export function CustomersListModal({
                               type="button"
                               className="cl-drawer__outline-btn"
                               style={{
-                                color: '#2563eb',
-                                borderColor: '#bcd2fb',
-                                backgroundColor: '#eaf1fe',
+                                color: 'var(--color-blue-600)',
+                                borderColor: 'var(--color-blue-200)',
+                                backgroundColor: 'var(--color-blue-50)',
                               }}
                               title="Open editable form for this business in new tab"
                               onClick={() => {

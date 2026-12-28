@@ -105,14 +105,14 @@ export function RequestFieldUpdateModal({
                 fontWeight: 700,
                 letterSpacing: '0.05em',
                 textTransform: 'uppercase',
-                color: '#d97706',
+                color: 'var(--color-amber-600)',
               }}
             >
               View-Only Profile
             </span>
             <h3
               id="request-update-modal-title"
-              style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}
+              style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 700, color: 'var(--color-slate-900)' }}
             >
               Request update: {target.fieldLabel}
             </h3>
@@ -173,7 +173,7 @@ export function RequestFieldUpdateModal({
                 borderRadius: '9px',
                 border: '1px solid #cbd5e1',
                 fontSize: '14px',
-                color: '#0f1b2d',
+                color: 'var(--color-slate-900)',
                 outline: 'none',
               }}
             />
@@ -194,7 +194,7 @@ export function RequestFieldUpdateModal({
                 borderRadius: '9px',
                 border: '1px solid #cbd5e1',
                 fontSize: '13px',
-                color: '#0f1b2d',
+                color: 'var(--color-slate-900)',
                 resize: 'vertical',
                 outline: 'none',
               }}
@@ -202,7 +202,7 @@ export function RequestFieldUpdateModal({
           </label>
 
           {error ? (
-            <div style={{ fontSize: '12px', fontWeight: 600, color: '#dc2626' }}>{error}</div>
+            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-red-600)' }}>{error}</div>
           ) : null}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>

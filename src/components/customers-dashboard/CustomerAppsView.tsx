@@ -137,11 +137,11 @@ export function CustomerAppsView() {
   }
 
   return (
-    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: '#f5f8fc' }}>
+    <div className="cdb-view" style={{ minHeight: 'calc(100dvh - 64px)', background: 'var(--color-slate-50)' }}>
       {/* Hero Section */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #0f1b2d 0%, #1e1b4b 100%)',
+          background: 'linear-gradient(135deg, var(--color-slate-900) 0%, #1e1b4b 100%)',
           borderRadius: '20px',
           padding: '36px 40px',
           color: '#ffffff',
@@ -181,7 +181,7 @@ export function CustomerAppsView() {
             Your growth toolkit,<br />all in one login.
           </h1>
 
-          <p style={{ fontSize: '14px', color: '#cfd9e6', lineHeight: 1.5, margin: '0 0 20px 0' }}>
+          <p style={{ fontSize: '14px', color: 'var(--color-slate-300)', lineHeight: 1.5, margin: '0 0 20px 0' }}>
             Every app included with your business subscription — open with a single click and access credentials easily.
           </p>
 
@@ -197,7 +197,7 @@ export function CustomerAppsView() {
                 padding: '10px 18px',
                 borderRadius: '10px',
                 background: '#ffffff',
-                color: '#0f1b2d',
+                color: 'var(--color-slate-900)',
                 fontSize: '13px',
                 fontWeight: 700,
                 textDecoration: 'none',
@@ -219,7 +219,7 @@ export function CustomerAppsView() {
               overflow: 'hidden',
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
               border: '2px solid rgba(255, 255, 255, 0.15)',
-              background: '#0a1322',
+              background: 'var(--color-slate-950)',
               position: 'relative',
             }}
           >
@@ -245,10 +245,10 @@ export function CustomerAppsView() {
 
       {/* Grid of Apps */}
       <div style={{ marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 700, color: '#0f1b2d', margin: '0 0 4px 0' }}>
+        <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--color-slate-900)', margin: '0 0 4px 0' }}>
           Available Applications
         </h2>
-        <p style={{ fontSize: '13px', color: '#5f6f84', margin: 0 }}>
+        <p style={{ fontSize: '13px', color: 'var(--color-slate-500)', margin: 0 }}>
           Direct access to specialized business softwares included in your account.
         </p>
       </div>
@@ -270,7 +270,7 @@ export function CustomerAppsView() {
               style={{
                 background: '#ffffff',
                 borderRadius: '14px',
-                border: '1px solid #e3e9f2',
+                border: '1px solid var(--color-slate-200)',
                 padding: '22px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -303,8 +303,8 @@ export function CustomerAppsView() {
                         borderRadius: '999px',
                         fontSize: '11px',
                         fontWeight: 600,
-                        background: '#eff3f8',
-                        color: '#4a5a6f',
+                        background: 'var(--color-slate-100)',
+                        color: 'var(--color-slate-600)',
                       }}
                     >
                       {app.category}
@@ -316,7 +316,7 @@ export function CustomerAppsView() {
                         fontSize: '11px',
                         fontWeight: 600,
                         background: app.status === 'active' ? '#e6f4f7' : '#eef4ff',
-                        color: app.status === 'active' ? '#0e7490' : '#3b82f6',
+                        color: app.status === 'active' ? '#0e7490' : 'var(--color-blue-500)',
                       }}
                     >
                       {app.statusLabel}
@@ -325,30 +325,30 @@ export function CustomerAppsView() {
                 </div>
 
                 {/* App Name & Description */}
-                <h3 style={{ margin: '0 0 4px 0', fontSize: '16px', fontWeight: 700, color: '#0f1b2d' }}>
+                <h3 style={{ margin: '0 0 4px 0', fontSize: '16px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
                   {app.name}
                 </h3>
-                <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#5f6f84', lineHeight: 1.45 }}>
+                <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--color-slate-500)', lineHeight: 1.45 }}>
                   {app.tagline}
                 </p>
 
                 {/* Credentials Snippet */}
                 <div
                   style={{
-                    background: '#f5f8fc',
+                    background: 'var(--color-slate-50)',
                     borderRadius: '8px',
-                    border: '1px solid #e3e9f2',
+                    border: '1px solid var(--color-slate-200)',
                     padding: '10px 12px',
                     marginBottom: '16px',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px', color: '#5f6f84' }}>Username / ID:</span>
+                    <span style={{ fontSize: '11px', color: 'var(--color-slate-500)' }}>Username / ID:</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f1b2d' }}>{userPhone}</span>
+                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-900)' }}>{userPhone}</span>
                       <button
                         onClick={() => handleCopy(userPhone, `${app.id}-user`)}
-                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedId === `${app.id}-user` ? '#0e7490' : '#8a99ae' }}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedId === `${app.id}-user` ? '#0e7490' : 'var(--color-slate-400)' }}
                       >
                         {copiedId === `${app.id}-user` ? <Check size={12} /> : <Copy size={12} />}
                       </button>
@@ -356,20 +356,20 @@ export function CustomerAppsView() {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '11px', color: '#5f6f84' }}>Password:</span>
+                    <span style={{ fontSize: '11px', color: 'var(--color-slate-500)' }}>Password:</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 600, color: '#0f1b2d', fontFamily: 'var(--font-mono)' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-900)', fontFamily: 'var(--font-mono)' }}>
                         {isRevealed ? userPasswordFallback : '••••••••'}
                       </span>
                       <button
                         onClick={() => togglePassword(app.id)}
-                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#8a99ae' }}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--color-slate-400)' }}
                       >
                         {isRevealed ? <EyeOff size={13} /> : <Eye size={13} />}
                       </button>
                       <button
                         onClick={() => handleCopy(userPasswordFallback, `${app.id}-pass`)}
-                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedId === `${app.id}-pass` ? '#0e7490' : '#8a99ae' }}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: copiedId === `${app.id}-pass` ? '#0e7490' : 'var(--color-slate-400)' }}
                       >
                         {copiedId === `${app.id}-pass` ? <Check size={12} /> : <Copy size={12} />}
                       </button>
@@ -392,7 +392,7 @@ export function CustomerAppsView() {
                     width: '100%',
                     padding: '9px 14px',
                     borderRadius: '8px',
-                    background: '#0f1b2d',
+                    background: 'var(--color-slate-900)',
                     color: '#ffffff',
                     fontSize: '13px',
                     fontWeight: 600,
@@ -409,8 +409,8 @@ export function CustomerAppsView() {
                     width: '100%',
                     padding: '9px 14px',
                     borderRadius: '8px',
-                    background: '#eff3f8',
-                    color: '#8a99ae',
+                    background: 'var(--color-slate-100)',
+                    color: 'var(--color-slate-400)',
                     border: 'none',
                     fontSize: '13px',
                     fontWeight: 600,
