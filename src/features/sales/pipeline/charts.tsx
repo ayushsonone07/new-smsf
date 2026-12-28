@@ -31,13 +31,15 @@ function TipBox({ tip, width }: { tip: Tip | null; width: number }) {
   return <div className="sp-tip" role="status" style={{ left, top: Math.max(0, tip.y - 12) }}>{tip.content}</div>
 }
 
+const NoLeads = () => <Empty title="No leads came in these dates">Choose longer dates, or add leads in All leads. The chart then fills by itself.</Empty>
+
 /** Lead types on the left, where those leads are now on the right. */
 export function FlowChart({ cells }: { cells: PipelineCell[] }) {
   const { ref, width } = useWidth()
   const [tip, setTip] = useState<Tip | null>(null)
   const types = groupBy(cells, 'type', []).filter((group) => group.came > 0)
   const total = add(cells).came
-  if (total === 0) return <Empty title="No leads came in these dates" />
+  if (total === 0) return <NoLeads />
 
   const cut = types.length > TYPE_COLORS.length + 1 ? TYPE_COLORS.length : types.length
   const names = types.slice(0, cut).map((type) => type.key)
@@ -125,7 +127,7 @@ export function FlowChart({ cells }: { cells: PipelineCell[] }) {
 /** The same numbers as the flow chart, for every lead type. */
 export function FlowTable({ cells }: { cells: PipelineCell[] }) {
   const rows = groupBy(cells, 'type', []).filter((group) => group.came > 0)
-  if (rows.length === 0) return <Empty title="No leads came in these dates" />
+  if (rows.length === 0) return <NoLeads />
   return (
     <div className="sp-scroll">
       <table>
@@ -161,7 +163,7 @@ const STEPS = [
 export function Funnels({ groups, limit = 4 }: { groups: Group[]; limit?: number }) {
   const [all, setAll] = useState(false)
   const rows = groups.filter((group) => group.came > 0)
-  if (rows.length === 0) return <Empty title="No leads came in these dates" />
+  if (rows.length === 0) return <NoLeads />
   const shown = all ? rows : rows.slice(0, limit)
   const rate = (group: Group) => share(group.won, group.came)
   const rates = shown.map(rate)
@@ -183,7 +185,7 @@ export function Funnels({ groups, limit = 4 }: { groups: Group[]; limit?: number
               return (
                 <div key={step.id} className="sp-funnel__step">
                   <span>{step.label}</span>
-                  <span className="sp-funnel__bar" style={{ width: `${share(count, group.came)}%`, background: count ? step.color : '#E3E9F2' }} />
+                  <span className="sp-funnel__bar" style={{ width: `${share(count, group.came)}%`, background: count ? step.color : 'var(--color-slate-200)' }} />
                   <b>{fmt(count)}</b>
                   <em>{before ? `${Math.round(share(count, before))}%` : ''}</em>
                 </div>
@@ -204,7 +206,7 @@ export function Funnels({ groups, limit = 4 }: { groups: Group[]; limit?: number
 
 export function Donut({ parts, unit }: { parts: Array<{ label: string; value: number; color: string }>; unit: string }) {
   const total = parts.reduce((sum, part) => sum + part.value, 0)
-  if (total === 0) return <Empty title="Nothing in these dates" />
+  if (total === 0) return <Empty title="Nothing in these dates">Waiting for data. Choose longer dates to see more.</Empty>
   const radius = 56
   const around = 2 * Math.PI * radius
   const shown = parts.filter((part) => part.value > 0)
@@ -226,7 +228,7 @@ export function Donut({ parts, unit }: { parts: Array<{ label: string; value: nu
             </circle>
           )
         })}
-        <text x={70} y={72} textAnchor="middle" style={{ fontSize: 22, fontWeight: 650 }} fill="#0F1B2D">{fmt(total)}</text>
+        <text x={70} y={72} textAnchor="middle" style={{ fontSize: 22, fontWeight: 650 }} fill="var(--color-slate-900)">{fmt(total)}</text>
         <text x={70} y={88} textAnchor="middle" style={{ fontSize: 11 }} fill="#55657A">{unit}</text>
       </svg>
       <ul>
@@ -267,7 +269,7 @@ export function DayBars({ points, value, format, color, byWeek, height = 230 }: 
   const { ref, width } = useWidth()
   const [tip, setTip] = useState<Tip | null>(null)
   const values = points.map((_, index) => value(index))
-  if (!values.some((count) => count > 0)) return <Empty title="Nothing in these dates" />
+  if (!values.some((count) => count > 0)) return <Empty title="Nothing in these dates">Waiting for data. Choose longer dates to see more.</Empty>
   const high = top(Math.max(...values))
   const left = 52
   const bottom = 24

@@ -9,7 +9,7 @@ export function LatestUpdatesCard({ updates }: LatestUpdatesCardProps) {
   function renderIcon(iconType: RecentUpdate['iconType']) {
     if (iconType === 'help') {
       return (
-        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eaf1ff] text-[#1d4ed8]">
+        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eaf1ff] text-blue-700">
           <Icon name="help" size={14} strokeWidth={2} />
         </span>
       )

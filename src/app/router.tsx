@@ -273,7 +273,7 @@ const hrmRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/hrm/$',
   component: () => (
-    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5f6f84' }}>Loading HRM...</div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-slate-500)' }}>Loading HRM...</div>}>
       <HrmEmbed />
     </Suspense>
   ),

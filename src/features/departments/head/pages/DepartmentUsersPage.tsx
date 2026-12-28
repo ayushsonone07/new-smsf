@@ -1083,7 +1083,7 @@ export function DepartmentUsersPage() {
               />
             )}
           />
-          <div className="p-4 border-t border-[#e3e9f2] bg-[#fafcff]/60">
+          <div className="p-4 border-t border-slate-200 bg-[#fafcff]/60">
             <TablePagination
               page={page}
               pageSize={pageSize}

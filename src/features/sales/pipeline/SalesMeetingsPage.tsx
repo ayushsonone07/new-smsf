@@ -99,7 +99,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
         {!data ? <Waiting error={error} onRetry={() => void refetch()} /> : (
           <Table key={tab} rows={rows} cols={cols} rowKey={(row) => `${row.leadId}-${row.at}`} empty={
             search ? 'No meeting matches this search' : tab === 'done' ? 'No meeting was held in these dates' : tab === 'next' ? 'No meeting is planned' : 'Every meeting has a result'
-          } />
+          } hint={search || tab === 'waiting' ? undefined : 'Set a lead to Meeting and choose the time. It then comes here.'} />
         )}
         {total > listed && (
           <p className="sp-pager">Only {tab === 'done' ? 'the last' : 'the first'} {fmt(listed)} of {fmt(total)} are listed. {tab === 'done' ? 'Choose shorter dates' : 'Choose one person'} for the others.</p>
@@ -108,7 +108,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
       {team && team.scope !== 'OWN' && (
         <div className="sp-grid" style={{ marginTop: 12 }}>
           <Card title="By person" note="Done and audited in this period; the others as of now.">
-            <Table rows={people} cols={PEOPLE} rowKey={(row) => row.email} first="meetings" empty="Nobody has a meeting in these dates" />
+            <Table rows={people} cols={PEOPLE} rowKey={(row) => row.email} first="meetings" empty="Nobody has a meeting in these dates" hint="Set a lead to Meeting and choose the time." />
           </Card>
         </div>
       )}

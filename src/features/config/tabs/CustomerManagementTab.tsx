@@ -14,6 +14,8 @@ import {
   getServiceDataTemplate,
   saveServiceDataTemplate,
 } from '../../../api/config.api'
+import { departmentName, useDepartmentTypes, withSaved } from '../../../api/department-types.api'
+import { LoadFailed } from './TabState'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 
 interface CustomerManagementTabProps {
@@ -31,19 +33,8 @@ interface ServiceRow {
   services: ServiceItem[]
 }
 
-const KNOWN_DEPARTMENTS = [
-  'COMMON_INFO',
-  'ONBOARDING_DEPARTMENT',
-  'WEBSITE_DEPARTMENT',
-  'GOOGLE_DEPARTMENT',
-  'SOCIAL_MEDIA_META_DEPARTMENT',
-  'SEO_DEPARTMENT',
-  'GRAPHIC_DESIGN_DEPARTMENT',
-  'ADVERTISEMENT_DEPARTMENT',
-  'AUTOWEBSION_DEPARTMENT',
-  'BILLING_DEPARTMENT',
-  'CUSTOMER_CARE_DEPARTMENT',
-]
+/** Not a department: the details that every customer has. */
+const COMMON = 'COMMON_INFO'
 
 export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) {
   // Onboarding Toggle
@@ -53,6 +44,8 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
   // Service Rows
   const [serviceRows, setServiceRows] = useState<ServiceRow[]>([])
   const [loadingData, setLoadingData] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const { data: departments } = useDepartmentTypes()
   const [savingServices, setSavingServices] = useState(false)
   // Last rows loaded from the server, used to warn before a refresh discards unsaved edits.
   const loadedRowsRef = useRef('')
@@ -64,6 +57,7 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
         getOnboardingStatus(),
         getServiceDataTemplate(),
       ])
+      setFailed(false)
       setOnboardingEnabled(status)
 
       // Parse template data into rows
@@ -100,7 +94,7 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
           ? [
               {
                 id: 'row-1',
-                departmentType: 'COMMON_INFO',
+                departmentType: COMMON,
                 services: [{ id: 'srv-1', name: '' }],
               },
             ]
@@ -108,6 +102,7 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
       loadedRowsRef.current = JSON.stringify(nextRows)
       setServiceRows(nextRows)
     } catch {
+      setFailed(true)
       onNotify('Failed to load customer configuration data', 'error')
     } finally {
       setLoadingData(false)
@@ -235,6 +230,9 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
     }
   }
 
+  // Saving an empty form after a failed load would wipe the saved services.
+  if (failed && !loadingData) return <LoadFailed what="The customer settings" onRetry={() => void loadData()} />
+
   return (
     <div className="w-full space-y-6">
       {/* Auto-Assignment Toggle Card */}
@@ -254,7 +252,7 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
         <button
           type="button"
           onClick={handleToggleOnboarding}
-          disabled={togglingStatus}
+          disabled={togglingStatus || loadingData}
           className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs shadow-sm transition-all ${
             onboardingEnabled
               ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
@@ -268,7 +266,7 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
           ) : (
             <AlertCircle className="w-4 h-4" />
           )}
-          <span>{onboardingEnabled ? 'Assignment Active' : 'Assignment Paused'}</span>
+          <span>{loadingData ? 'Loading...' : onboardingEnabled ? 'Assignment Active' : 'Assignment Paused'}</span>
         </button>
       </div>
 
@@ -325,11 +323,7 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
                         className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                       >
                         <option value="">Select department...</option>
-                        {KNOWN_DEPARTMENTS.map((d) => (
-                          <option key={d} value={d}>
-                            {d.replace(/_/g, ' ')}
-                          </option>
-                        ))}
+                        {withSaved([COMMON, ...(departments ?? [])], row.departmentType).map((d) => <option key={d} value={d}>{departmentName(d)}</option>)}
                       </select>
                     </div>
 

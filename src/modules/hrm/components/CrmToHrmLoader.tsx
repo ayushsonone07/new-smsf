@@ -257,7 +257,7 @@ export const CrmToHrmLoader: React.FC<CrmToHrmLoaderProps> = ({
               {error ? (
                 <AlertCircle className="status-icon error" />
               ) : isSuccess ? (
-                <ShieldCheck className="status-icon" style={{ color: "#4ade80" }} />
+                <ShieldCheck className="status-icon" style={{ color: "var(--color-green-400)" }} />
               ) : (
                 <Loader2 className="status-icon animate-spin" />
               )}
@@ -291,7 +291,7 @@ export const CrmToHrmLoader: React.FC<CrmToHrmLoaderProps> = ({
             <div className="progress">
               <div
                 className="progress-bar"
-                style={isSuccess ? { width: "100%", left: "0%", background: "#4ade80" } : undefined}
+                style={isSuccess ? { width: "100%", left: "0%", background: "var(--color-green-400)" } : undefined}
               ></div>
             </div>
           )}

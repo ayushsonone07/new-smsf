@@ -353,7 +353,7 @@ export function ConfigPage() {
         {activeTab === 'hrm-smtp' && <HrmSmtpTab onNotify={showNotification} />}
         {activeTab === 'templates' && <TemplatesTab onNotify={showNotification} />}
         {activeTab === 'whatsapp' && <WhatsAppTab onNotify={showNotification} />}
-        {activeTab === 'face-recognition' && <FaceRecognitionTab onNotify={showNotification} />}
+        {activeTab === 'face-recognition' && <FaceRecognitionTab />}
         {activeTab === 'customer-management' && <CustomerManagementTab onNotify={showNotification} />}
         {activeTab === 'department-management' && <DepartmentManagementTab onNotify={showNotification} />}
         {activeTab === 'tutorials' && <TutorialsTab onNotify={showNotification} />}

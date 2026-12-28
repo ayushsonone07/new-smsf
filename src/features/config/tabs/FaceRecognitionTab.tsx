@@ -106,6 +106,8 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
   const safePage = Math.min(page, Math.max(0, Math.ceil(filteredRecords.length / pageSize) - 1))
   const pagedRecords = filteredRecords.slice(safePage * pageSize, (safePage + 1) * pageSize)
 
+/** The server has no face service yet, so there is nothing to count or list and no link that would work. */
+export function FaceRecognitionTab() {
   return (
     <div className="space-y-6">
       {/* Metrics Row */}

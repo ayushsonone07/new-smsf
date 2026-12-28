@@ -433,8 +433,8 @@ export function AdminServiceListCard({
             marginBottom: '1rem',
             padding: '1rem 1.25rem',
             borderRadius: '12px',
-            background: 'linear-gradient(135deg, #eaf1fe 0%, #f5f8fc 100%)',
-            border: '1px solid #bcd2fb',
+            background: 'linear-gradient(135deg, var(--color-blue-50) 0%, var(--color-slate-50) 100%)',
+            border: '1px solid var(--color-blue-200)',
           }}
         >
           <div
@@ -445,7 +445,7 @@ export function AdminServiceListCard({
               padding: '0.65rem 0.85rem',
               borderRadius: '10px',
               backgroundColor: '#ffffff',
-              border: '1px solid #9bbcf8',
+              border: '1px solid var(--color-blue-300)',
               boxShadow: '0 1px 2px rgba(15, 27, 45, 0.04)',
             }}
           >
@@ -454,7 +454,7 @@ export function AdminServiceListCard({
                 width: '34px',
                 height: '34px',
                 borderRadius: '50%',
-                backgroundColor: '#2563eb',
+                backgroundColor: 'var(--color-blue-600)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
@@ -471,12 +471,12 @@ export function AdminServiceListCard({
                 style={{
                   fontSize: 'max(0.85rem, 11px)',
                   fontWeight: 700,
-                  color: '#1e3a8a',
+                  color: 'var(--color-blue-900)',
                 }}
               >
                 Step 1: Create New Service
               </div>
-              <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#4a5a6f' }}>
+              <div style={{ fontSize: 'max(0.75rem, 11px)', color: 'var(--color-slate-600)' }}>
                 Add your Service & Department Type in Service List below.
               </div>
             </div>
@@ -498,7 +498,7 @@ export function AdminServiceListCard({
               padding: '0.65rem 0.85rem',
               borderRadius: '10px',
               backgroundColor: '#ffffff',
-              border: '1px solid #cfd9e6',
+              border: '1px solid var(--color-slate-300)',
               boxShadow: '0 1px 2px rgba(15, 27, 45, 0.04)',
             }}
           >
@@ -529,7 +529,7 @@ export function AdminServiceListCard({
               >
                 Step 2: Create Department Login
               </div>
-              <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#4a5a6f' }}>
+              <div style={{ fontSize: 'max(0.75rem, 11px)', color: 'var(--color-slate-600)' }}>
                 Opens automatically after Step 1 (with Head role selected).
               </div>
             </div>
@@ -644,7 +644,7 @@ export function AdminServiceListCard({
                   onClick={handleExportCsv}
                   title="Export CSV"
                 >
-                  <Download style={{ width: '15px', height: '15px', color: '#5f6f84' }} />
+                  <Download style={{ width: '15px', height: '15px', color: 'var(--color-slate-500)' }} />
                   <span>Export</span>
                 </button>
 
@@ -656,7 +656,7 @@ export function AdminServiceListCard({
                   disabled={servicesQuery.isFetching}
                 >
                   <RotateCw
-                    style={{ width: '15px', height: '15px', color: '#4a5a6f' }}
+                    style={{ width: '15px', height: '15px', color: 'var(--color-slate-600)' }}
                     className={servicesQuery.isFetching ? 'animate-spin' : ''}
                   />
                 </button>
@@ -771,7 +771,7 @@ export function AdminServiceListCard({
                       transform: 'translateY(-50%)',
                       width: '16px',
                       height: '16px',
-                      color: '#8a99ae',
+                      color: 'var(--color-slate-400)',
                       pointerEvents: 'none',
                     }}
                   />
@@ -784,10 +784,10 @@ export function AdminServiceListCard({
                       width: '100%',
                       padding: '0.55rem 0.85rem 0.55rem 2.25rem',
                       borderRadius: '10px',
-                      border: '1px solid #e3e9f2',
-                      backgroundColor: '#f5f8fc',
+                      border: '1px solid var(--color-slate-200)',
+                      backgroundColor: 'var(--color-slate-50)',
                       fontSize: 'max(0.85rem, 11px)',
-                      color: '#0f1b2d',
+                      color: 'var(--color-slate-900)',
                       outline: 'none',
                       transition: 'all 0.2s ease',
                     }}
@@ -797,8 +797,8 @@ export function AdminServiceListCard({
                       e.currentTarget.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.12)'
                     }}
                     onBlur={(e) => {
-                      e.currentTarget.style.backgroundColor = '#f5f8fc'
-                      e.currentTarget.style.borderColor = '#e3e9f2'
+                      e.currentTarget.style.backgroundColor = 'var(--color-slate-50)'
+                      e.currentTarget.style.borderColor = 'var(--color-slate-200)'
                       e.currentTarget.style.boxShadow = 'none'
                     }}
                   />
@@ -807,16 +807,16 @@ export function AdminServiceListCard({
                 <span
                   style={{
                     fontSize: 'max(0.8125rem, 11px)',
-                    color: '#5f6f84',
-                    backgroundColor: '#eff3f8',
+                    color: 'var(--color-slate-500)',
+                    backgroundColor: 'var(--color-slate-100)',
                     padding: '0.35rem 0.75rem',
                     borderRadius: '20px',
                     fontWeight: 500,
-                    border: '1px solid #e3e9f2',
+                    border: '1px solid var(--color-slate-200)',
                   }}
                 >
-                  Showing <strong style={{ color: '#0f1b2d' }}>{filteredServices.length}</strong> of{' '}
-                  <strong style={{ color: '#0f1b2d' }}>{services.length}</strong> services
+                  Showing <strong style={{ color: 'var(--color-slate-900)' }}>{filteredServices.length}</strong> of{' '}
+                  <strong style={{ color: 'var(--color-slate-900)' }}>{services.length}</strong> services
                 </span>
               </div>
             )}
@@ -832,7 +832,7 @@ export function AdminServiceListCard({
                 style={{
                   padding: '2rem',
                   textAlign: 'center',
-                  color: '#5f6f84',
+                  color: 'var(--color-slate-500)',
                 }}
               >
                 Loading services...
@@ -875,7 +875,7 @@ export function AdminServiceListCard({
                           style={{
                             textAlign: 'center',
                             padding: '2.5rem 1rem',
-                            color: 'var(--services-muted, #5f6f84)',
+                            color: 'var(--services-muted, var(--color-slate-500))',
                           }}
                         >
                           {search
@@ -888,7 +888,7 @@ export function AdminServiceListCard({
                         <tr
                           key={service.id}
                           style={{
-                            borderBottom: '1px solid #eff3f8',
+                            borderBottom: '1px solid var(--color-slate-100)',
                             transition: 'background-color 0.15s ease',
                           }}
                           onMouseEnter={(e) => {
@@ -898,7 +898,7 @@ export function AdminServiceListCard({
                             e.currentTarget.style.backgroundColor = 'transparent'
                           }}
                         >
-                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: 'var(--services-muted, #5f6f84)', fontWeight: 600 }}>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: 'var(--services-muted, var(--color-slate-500))', fontWeight: 600 }}>
                             {index + 1}
                           </td>
                           <td style={{ padding: '0.85rem 1rem' }}>
@@ -907,15 +907,15 @@ export function AdminServiceListCard({
                                 <span className="service-admin-metric-icon" aria-hidden="true"><Layers3 /></span>
                               )}
                               <div>
-                                <div style={{ fontWeight: 700, color: 'var(--services-ink, #0f1b2d)', fontSize: 'max(0.875rem, 11px)', letterSpacing: '-0.01em' }}>
+                                <div style={{ fontWeight: 700, color: 'var(--services-ink, var(--color-slate-900))', fontSize: 'max(0.875rem, 11px)', letterSpacing: '-0.01em' }}>
                                   {service.serviceType.replace(/_/g, ' ')}
                                 </div>
                                 <div style={{ marginTop: '2px' }}>
                                   <span
                                     style={{
                                       fontSize: 'max(0.6875rem, 11px)',
-                                      color: 'var(--services-muted, #5f6f84)',
-                                      background: 'var(--services-tint, #eff3f8)',
+                                      color: 'var(--services-muted, var(--color-slate-500))',
+                                      background: 'var(--services-tint, var(--color-slate-100))',
                                       padding: '1px 6px',
                                       borderRadius: '4px',
                                       fontFamily: 'var(--font-mono)',
@@ -934,9 +934,9 @@ export function AdminServiceListCard({
                                 display: 'inline-block',
                                 padding: '0.25rem 0.65rem',
                                 borderRadius: '6px',
-                                background: 'var(--services-tint, #f5f8fc)',
-                                color: 'var(--services-ink, #3d4b5f)',
-                                border: '1px solid #e3e9f2',
+                                background: 'var(--services-tint, var(--color-slate-50))',
+                                color: 'var(--services-ink, var(--color-slate-700))',
+                                border: '1px solid var(--color-slate-200)',
                                 fontSize: 'max(0.75rem, 11px)',
                                 fontWeight: 600,
                                 letterSpacing: '0.02em',
@@ -972,7 +972,7 @@ export function AdminServiceListCard({
                               {service.isServiceActive ? 'Active' : 'Inactive'}
                             </span>
                           </td>
-                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: 'var(--services-muted, #4a5a6f)' }}>
+                          <td style={{ padding: '0.85rem 1rem', fontSize: 'max(0.8125rem, 11px)', color: 'var(--services-muted, var(--color-slate-600))' }}>
                             {service.createdAt
                               ? new Date(service.createdAt).toLocaleDateString()
                               : '—'}
@@ -1002,9 +1002,9 @@ export function AdminServiceListCard({
                                     padding: '0.25rem 0.6rem',
                                     fontSize: 'max(0.75rem, 11px)',
                                     fontWeight: 600,
-                                    color: '#1d4ed8',
-                                    backgroundColor: '#eaf1fe',
-                                    border: '1px solid #bcd2fb',
+                                    color: 'var(--color-blue-700)',
+                                    backgroundColor: 'var(--color-blue-50)',
+                                    border: '1px solid var(--color-blue-200)',
                                     borderRadius: '6px',
                                     cursor: 'pointer',
                                     transition: 'all 0.15s ease',
@@ -1026,9 +1026,9 @@ export function AdminServiceListCard({
                                   width: '32px',
                                   height: '32px',
                                   borderRadius: '8px',
-                                  border: '1px solid #e3e9f2',
+                                  border: '1px solid var(--color-slate-200)',
                                   backgroundColor: 'var(--services-surface, #ffffff)',
-                                  color: 'var(--services-muted, #4a5a6f)',
+                                  color: 'var(--services-muted, var(--color-slate-600))',
                                   cursor: 'pointer',
                                   boxShadow: '0 1px 2px rgba(15, 27, 45, 0.04)',
                                   transition: 'all 0.18s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -1042,8 +1042,8 @@ export function AdminServiceListCard({
                                 }}
                                 onMouseLeave={(e) => {
                                   e.currentTarget.style.backgroundColor = 'var(--services-surface, #ffffff)'
-                                  e.currentTarget.style.borderColor = '#e3e9f2'
-                                  e.currentTarget.style.color = 'var(--services-muted, #4a5a6f)'
+                                  e.currentTarget.style.borderColor = 'var(--color-slate-200)'
+                                  e.currentTarget.style.color = 'var(--services-muted, var(--color-slate-600))'
                                   e.currentTarget.style.transform = 'translateY(0)'
                                   e.currentTarget.style.boxShadow = '0 1px 2px rgba(15, 27, 45, 0.04)'
                                 }}
@@ -1064,9 +1064,9 @@ export function AdminServiceListCard({
                                   width: '32px',
                                   height: '32px',
                                   borderRadius: '8px',
-                                  border: '1px solid #e3e9f2',
+                                  border: '1px solid var(--color-slate-200)',
                                   backgroundColor: 'var(--services-surface, #ffffff)',
-                                  color: 'var(--services-muted, #5f6f84)',
+                                  color: 'var(--services-muted, var(--color-slate-500))',
                                   cursor: deletingId === service.id ? 'not-allowed' : 'pointer',
                                   opacity: deletingId === service.id ? 0.5 : 1,
                                   boxShadow: '0 1px 2px rgba(15, 27, 45, 0.04)',
@@ -1083,8 +1083,8 @@ export function AdminServiceListCard({
                                 onMouseLeave={(e) => {
                                   if (deletingId === service.id) return
                                   e.currentTarget.style.backgroundColor = 'var(--services-surface, #ffffff)'
-                                  e.currentTarget.style.borderColor = '#e3e9f2'
-                                  e.currentTarget.style.color = 'var(--services-muted, #5f6f84)'
+                                  e.currentTarget.style.borderColor = 'var(--color-slate-200)'
+                                  e.currentTarget.style.color = 'var(--services-muted, var(--color-slate-500))'
                                   e.currentTarget.style.transform = 'translateY(0)'
                                   e.currentTarget.style.boxShadow = '0 1px 2px rgba(15, 27, 45, 0.04)'
                                 }}
@@ -1127,7 +1127,7 @@ export function AdminServiceListCard({
                   maxWidth: '420px',
                   padding: '0.55rem 0.85rem',
                   borderRadius: '8px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                   fontSize: 'max(0.875rem, 11px)',
                 }}
               />
@@ -1138,7 +1138,7 @@ export function AdminServiceListCard({
                 style={{
                   padding: '2rem',
                   textAlign: 'center',
-                  color: '#5f6f84',
+                  color: 'var(--color-slate-500)',
                 }}
               >
                 Loading plans...
@@ -1177,7 +1177,7 @@ export function AdminServiceListCard({
                           style={{
                             textAlign: 'center',
                             padding: '2rem',
-                            color: '#5f6f84',
+                            color: 'var(--color-slate-500)',
                           }}
                         >
                           {planSearch
@@ -1205,7 +1205,7 @@ export function AdminServiceListCard({
                                 <div
                                   style={{
                                     fontSize: 'max(0.75rem, 11px)',
-                                    color: '#5f6f84',
+                                    color: 'var(--color-slate-500)',
                                   }}
                                 >
                                   {plan.amount != null &&
@@ -1252,7 +1252,7 @@ export function AdminServiceListCard({
                                     <span
                                       style={{
                                         fontSize: 'max(0.7rem, 11px)',
-                                        color: '#8a99ae',
+                                        color: 'var(--color-slate-400)',
                                         alignSelf: 'center',
                                       }}
                                     >
@@ -1294,7 +1294,7 @@ export function AdminServiceListCard({
                                     }
                                     style={{
                                       fontSize: 'max(0.75rem, 11px)',
-                                      color: '#2563eb',
+                                      color: 'var(--color-blue-600)',
                                       background: 'none',
                                       border: 'none',
                                       cursor: 'pointer',
@@ -1320,9 +1320,9 @@ export function AdminServiceListCard({
                                   fontSize: 'max(0.75rem, 11px)',
                                   fontWeight: 600,
                                   borderRadius: '6px',
-                                  backgroundColor: '#d3e2fd',
-                                  color: '#1d4ed8',
-                                  border: '1px solid #9bbcf8',
+                                  backgroundColor: 'var(--color-blue-100)',
+                                  color: 'var(--color-blue-700)',
+                                  border: '1px solid var(--color-blue-300)',
                                   cursor: 'pointer',
                                 }}
                               >
@@ -1362,9 +1362,9 @@ export function AdminServiceListCard({
                                     width: '32px',
                                     height: '32px',
                                     borderRadius: '8px',
-                                    border: '1px solid #e3e9f2',
+                                    border: '1px solid var(--color-slate-200)',
                                     backgroundColor: '#ffffff',
-                                    color: '#4a5a6f',
+                                    color: 'var(--color-slate-600)',
                                     cursor: 'pointer',
                                     transition: 'all 0.18s ease',
                                   }}
@@ -1375,8 +1375,8 @@ export function AdminServiceListCard({
                                   }}
                                   onMouseLeave={(e) => {
                                     e.currentTarget.style.backgroundColor = '#ffffff'
-                                    e.currentTarget.style.borderColor = '#e3e9f2'
-                                    e.currentTarget.style.color = '#4a5a6f'
+                                    e.currentTarget.style.borderColor = 'var(--color-slate-200)'
+                                    e.currentTarget.style.color = 'var(--color-slate-600)'
                                   }}
                                 >
                                   <Pencil style={{ width: '14px', height: '14px' }} />
@@ -1396,21 +1396,21 @@ export function AdminServiceListCard({
                                     width: '32px',
                                     height: '32px',
                                     borderRadius: '8px',
-                                    border: '1px solid #e3e9f2',
+                                    border: '1px solid var(--color-slate-200)',
                                     backgroundColor: '#ffffff',
-                                    color: '#4a5a6f',
+                                    color: 'var(--color-slate-600)',
                                     cursor: 'pointer',
                                     transition: 'all 0.18s ease',
                                   }}
                                   onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#eff3f8'
-                                    e.currentTarget.style.borderColor = '#cfd9e6'
-                                    e.currentTarget.style.color = '#0f1b2d'
+                                    e.currentTarget.style.backgroundColor = 'var(--color-slate-100)'
+                                    e.currentTarget.style.borderColor = 'var(--color-slate-300)'
+                                    e.currentTarget.style.color = 'var(--color-slate-900)'
                                   }}
                                   onMouseLeave={(e) => {
                                     e.currentTarget.style.backgroundColor = '#ffffff'
-                                    e.currentTarget.style.borderColor = '#e3e9f2'
-                                    e.currentTarget.style.color = '#4a5a6f'
+                                    e.currentTarget.style.borderColor = 'var(--color-slate-200)'
+                                    e.currentTarget.style.color = 'var(--color-slate-600)'
                                   }}
                                 >
                                   {plan.enabled !== false ? (
@@ -1430,9 +1430,9 @@ export function AdminServiceListCard({
                                     width: '32px',
                                     height: '32px',
                                     borderRadius: '8px',
-                                    border: '1px solid #e3e9f2',
+                                    border: '1px solid var(--color-slate-200)',
                                     backgroundColor: '#ffffff',
-                                    color: '#5f6f84',
+                                    color: 'var(--color-slate-500)',
                                     cursor: 'pointer',
                                     transition: 'all 0.18s ease',
                                   }}
@@ -1443,8 +1443,8 @@ export function AdminServiceListCard({
                                   }}
                                   onMouseLeave={(e) => {
                                     e.currentTarget.style.backgroundColor = '#ffffff'
-                                    e.currentTarget.style.borderColor = '#e3e9f2'
-                                    e.currentTarget.style.color = '#5f6f84'
+                                    e.currentTarget.style.borderColor = 'var(--color-slate-200)'
+                                    e.currentTarget.style.color = 'var(--color-slate-500)'
                                   }}
                                 >
                                   <Trash2 style={{ width: '14px', height: '14px' }} />
@@ -1467,7 +1467,7 @@ export function AdminServiceListCard({
                       marginTop: '1rem',
                     }}
                   >
-                    <span style={{ fontSize: 'max(0.8rem, 11px)', color: '#5f6f84' }}>
+                    <span style={{ fontSize: 'max(0.8rem, 11px)', color: 'var(--color-slate-500)' }}>
                       Page {planPage + 1} of {plansQuery.data.totalPage} (
                       {plansQuery.data.totalElements} plans)
                     </span>
@@ -1495,7 +1495,7 @@ export function AdminServiceListCard({
                         style={{
                           padding: '0.35rem 0.5rem',
                           borderRadius: '6px',
-                          border: '1px solid #cfd9e6',
+                          border: '1px solid var(--color-slate-300)',
                         }}
                       >
                         <option value={10}>10 / page</option>
@@ -1564,7 +1564,7 @@ export function AdminServiceListCard({
                 marginTop: '0.25rem',
                 padding: '0.55rem 0.75rem',
                 borderRadius: '8px',
-                border: '1px solid #cfd9e6',
+                border: '1px solid var(--color-slate-300)',
               }}
             />
           </label>
@@ -1591,7 +1591,7 @@ export function AdminServiceListCard({
                   marginTop: '0.25rem',
                   padding: '0.5rem',
                   borderRadius: '6px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                 }}
               />
             </label>
@@ -1613,7 +1613,7 @@ export function AdminServiceListCard({
                   marginTop: '0.25rem',
                   padding: '0.5rem',
                   borderRadius: '6px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                 }}
               />
             </label>
@@ -1633,7 +1633,7 @@ export function AdminServiceListCard({
                   marginTop: '0.25rem',
                   padding: '0.5rem',
                   borderRadius: '6px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                 }}
               />
             </label>
@@ -1658,7 +1658,7 @@ export function AdminServiceListCard({
                   flex: 1,
                   padding: '0.55rem 0.75rem',
                   borderRadius: '8px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                 }}
               >
                 <option value="">Select department type</option>
@@ -1759,7 +1759,7 @@ export function AdminServiceListCard({
                   flex: 1,
                   padding: '0.55rem 0.75rem',
                   borderRadius: '8px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                 }}
               />
               <Button
@@ -1896,7 +1896,7 @@ export function AdminServiceListCard({
                 style={{
                   padding: '1.5rem',
                   textAlign: 'center',
-                  color: '#5f6f84',
+                  color: 'var(--color-slate-500)',
                 }}
               >
                 No services associated with this plan yet.
@@ -1920,12 +1920,12 @@ export function AdminServiceListCard({
                       alignItems: 'center',
                       padding: '0.65rem 0.85rem',
                       borderRadius: '8px',
-                      border: '1px solid #e3e9f2',
+                      border: '1px solid var(--color-slate-200)',
                     }}
                   >
                     <div>
                       <strong>{srv.departmentServiceName}</strong>
-                      <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
+                      <div style={{ fontSize: 'max(0.75rem, 11px)', color: 'var(--color-slate-500)' }}>
                         {srv.departmentType || 'No department'}
                       </div>
                     </div>
@@ -1984,9 +1984,9 @@ export function AdminServiceListCard({
                         padding: '0.6rem 0.85rem',
                         borderRadius: '8px',
                         border: checked
-                          ? '1px solid #2563eb'
-                          : '1px solid #e3e9f2',
-                        backgroundColor: checked ? '#eaf1fe' : '#fff',
+                          ? '1px solid var(--color-blue-600)'
+                          : '1px solid var(--color-slate-200)',
+                        backgroundColor: checked ? 'var(--color-blue-50)' : '#fff',
                         cursor: 'pointer',
                       }}
                     >
@@ -2005,7 +2005,7 @@ export function AdminServiceListCard({
                       />
                       <div>
                         <strong>{srv.departmentServiceName}</strong>
-                        <div style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
+                        <div style={{ fontSize: 'max(0.75rem, 11px)', color: 'var(--color-slate-500)' }}>
                           Department: {srv.departmentType || 'None'}
                         </div>
                       </div>
@@ -2077,7 +2077,7 @@ export function AdminServiceListCard({
           style={{
             display: 'flex',
             gap: '8px',
-            borderBottom: '1px solid #e3e9f2',
+            borderBottom: '1px solid var(--color-slate-200)',
             marginBottom: '1.25rem',
             paddingBottom: '0.75rem',
           }}
@@ -2092,8 +2092,8 @@ export function AdminServiceListCard({
               fontSize: 'max(0.875rem, 11px)',
               border: 'none',
               cursor: 'pointer',
-              backgroundColor: timelineTab === 'set' ? '#2563eb' : '#eff3f8',
-              color: timelineTab === 'set' ? '#ffffff' : '#4a5a6f',
+              backgroundColor: timelineTab === 'set' ? 'var(--color-blue-600)' : 'var(--color-slate-100)',
+              color: timelineTab === 'set' ? '#ffffff' : 'var(--color-slate-600)',
               transition: 'all 0.15s ease',
             }}
           >
@@ -2110,8 +2110,8 @@ export function AdminServiceListCard({
               border: 'none',
               cursor: 'pointer',
               backgroundColor:
-                timelineTab === 'pending' ? '#2563eb' : '#eff3f8',
-              color: timelineTab === 'pending' ? '#ffffff' : '#4a5a6f',
+                timelineTab === 'pending' ? 'var(--color-blue-600)' : 'var(--color-slate-100)',
+              color: timelineTab === 'pending' ? '#ffffff' : 'var(--color-slate-600)',
               transition: 'all 0.15s ease',
               display: 'inline-flex',
               alignItems: 'center',
@@ -2124,7 +2124,7 @@ export function AdminServiceListCard({
                 style={{
                   background:
                     timelineTab === 'pending' ? '#ffffff' : '#4338ca',
-                  color: timelineTab === 'pending' ? '#2563eb' : '#ffffff',
+                  color: timelineTab === 'pending' ? 'var(--color-blue-600)' : '#ffffff',
                   fontSize: '11px',
                   fontWeight: 700,
                   padding: '1px 6px',
@@ -2164,12 +2164,12 @@ export function AdminServiceListCard({
           <div style={refreshingStyle(adminFlowsQuery)}>
             <div
               style={{
-                backgroundColor: '#eaf1fe',
-                border: '1px solid #bcd2fb',
+                backgroundColor: 'var(--color-blue-50)',
+                border: '1px solid var(--color-blue-200)',
                 borderRadius: '8px',
                 padding: '0.75rem 1rem',
                 fontSize: 'max(0.8125rem, 11px)',
-                color: '#1d4ed8',
+                color: 'var(--color-blue-700)',
                 marginBottom: '1rem',
                 lineHeight: 1.5,
               }}
@@ -2200,7 +2200,7 @@ export function AdminServiceListCard({
                   style={{
                     fontSize: 'max(0.85rem, 11px)',
                     fontWeight: 600,
-                    color: '#3d4b5f',
+                    color: 'var(--color-slate-700)',
                   }}
                 >
                   Department:
@@ -2211,7 +2211,7 @@ export function AdminServiceListCard({
                   style={{
                     padding: '0.45rem 0.75rem',
                     borderRadius: '6px',
-                    border: '1px solid #cfd9e6',
+                    border: '1px solid var(--color-slate-300)',
                     fontSize: 'max(0.875rem, 11px)',
                     background: '#fff',
                   }}
@@ -2235,7 +2235,7 @@ export function AdminServiceListCard({
                   maxWidth: '320px',
                   padding: '0.45rem 0.75rem',
                   borderRadius: '6px',
-                  border: '1px solid #cfd9e6',
+                  border: '1px solid var(--color-slate-300)',
                   fontSize: 'max(0.875rem, 11px)',
                 }}
               />
@@ -2247,7 +2247,7 @@ export function AdminServiceListCard({
                 style={{
                   padding: '2rem',
                   textAlign: 'center',
-                  color: '#5f6f84',
+                  color: 'var(--color-slate-500)',
                 }}
               >
                 Loading department services and timelines...
@@ -2281,7 +2281,7 @@ export function AdminServiceListCard({
                     style={{
                       padding: '2rem',
                       textAlign: 'center',
-                      color: '#5f6f84',
+                      color: 'var(--color-slate-500)',
                     }}
                   >
                     No services found for the selected department.
@@ -2335,8 +2335,8 @@ export function AdminServiceListCard({
                                     gap: '4px',
                                     padding: '2px 8px',
                                     borderRadius: '6px',
-                                    backgroundColor: '#d3e2fd',
-                                    color: '#1d4ed8',
+                                    backgroundColor: 'var(--color-blue-100)',
+                                    color: 'var(--color-blue-700)',
                                     fontWeight: 600,
                                     fontSize: 'max(0.8125rem, 11px)',
                                   }}
@@ -2347,7 +2347,7 @@ export function AdminServiceListCard({
                               ) : (
                                 <span
                                   style={{
-                                    color: '#8a99ae',
+                                    color: 'var(--color-slate-400)',
                                     fontSize: 'max(0.8125rem, 11px)',
                                   }}
                                 >
@@ -2382,7 +2382,7 @@ export function AdminServiceListCard({
                                   {status}
                                 </span>
                               ) : (
-                                <span style={{ color: '#8a99ae' }}>—</span>
+                                <span style={{ color: 'var(--color-slate-400)' }}>—</span>
                               )}
                             </td>
                             <td>
@@ -2404,7 +2404,7 @@ export function AdminServiceListCard({
                                   width: '85px',
                                   padding: '0.35rem 0.5rem',
                                   borderRadius: '6px',
-                                  border: '1px solid #cfd9e6',
+                                  border: '1px solid var(--color-slate-300)',
                                   fontSize: 'max(0.875rem, 11px)',
                                   textAlign: 'center',
                                 }}
@@ -2453,7 +2453,7 @@ export function AdminServiceListCard({
                 style={{
                   padding: '2rem',
                   textAlign: 'center',
-                  color: '#5f6f84',
+                  color: 'var(--color-slate-500)',
                 }}
               >
                 No pending timeline requests. All timeline update requests have

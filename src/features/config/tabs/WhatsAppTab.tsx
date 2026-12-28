@@ -8,6 +8,7 @@ import {
   testWhatsAppMetaTemplate,
   type WhatsAppMetaTemplateItem,
 } from '../../../api/config.api'
+import { LoadFailed } from './TabState'
 
 interface WhatsAppTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -42,10 +43,12 @@ interface FlowRow {
 export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
   const [rows, setRows] = useState<FlowRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const [metaTemplates, setMetaTemplates] = useState<WhatsAppMetaTemplateItem[]>([])
   const [loadingMeta, setLoadingMeta] = useState(true)
+  const [failedMeta, setFailedMeta] = useState(false)
   const [savingMeta, setSavingMeta] = useState(false)
   const [testPhone, setTestPhone] = useState('')
   const [testTemplateKey, setTestTemplateKey] = useState('REGISTRATION')
@@ -55,11 +58,13 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
     setLoadingMeta(true)
     try {
       const items = await getWhatsAppMetaTemplates()
+      setFailedMeta(false)
       setMetaTemplates(items)
       if (items.length > 0 && !items.some((i) => i.key === testTemplateKey)) {
         setTestTemplateKey(items[0].key)
       }
     } catch {
+      setFailedMeta(true)
       onNotify('Failed to load WhatsApp Meta templates', 'error')
     } finally {
       setLoadingMeta(false)
@@ -70,6 +75,7 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
     setLoading(true)
     try {
       const data = await getWhatsAppConfigs()
+      setFailed(false)
       const initialRows: FlowRow[] = []
 
       FLOW_OPTIONS.forEach((opt, idx) => {
@@ -91,6 +97,7 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
         setRows(initialRows)
       }
     } catch {
+      setFailed(true)
       onNotify('Failed to load WhatsApp configurations', 'error')
     } finally {
       setLoading(false)
@@ -257,6 +264,8 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
         <div className="p-6 space-y-5">
           {loadingMeta ? (
             <div className="py-6 text-center text-sm text-slate-500">Loading Meta templates...</div>
+          ) : failedMeta ? (
+            <LoadFailed what="The WhatsApp templates" onRetry={() => void loadMetaTemplates()} />
           ) : (
             <form onSubmit={handleSaveMetaTemplates} className="space-y-4">
               <div className="space-y-2.5">
@@ -412,6 +421,8 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
             <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
             <p className="text-sm text-slate-600 font-medium">Loading WhatsApp flows...</p>
           </div>
+        ) : failed ? (
+          <LoadFailed what="The WhatsApp flows" onRetry={() => void loadFlows()} />
         ) : (
           <form onSubmit={handleSave} className="space-y-4">
             <div className="space-y-3">

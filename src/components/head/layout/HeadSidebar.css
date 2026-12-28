@@ -10,7 +10,7 @@
 
   --head-sidebar-bg: #ffffff;
   --head-sidebar-text: #34445f;
-  --head-sidebar-blue: #1e40af;
+  --head-sidebar-blue: var(--color-blue-800);
   --head-sidebar-active: #e9eeff;
   --head-sidebar-hover: #f3f6fc;
   --head-sidebar-border: #e5eaf2;
@@ -140,7 +140,7 @@
   margin-left: auto;
   padding: 0;
 
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   border-radius: 7px;
 
   background: #ffffff;
@@ -472,7 +472,7 @@
   margin-left: auto;
   padding: 0 6px;
   border-radius: 99px;
-  background: #dc2626;
+  background: var(--color-red-600);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
@@ -555,7 +555,7 @@
   flex-shrink: 0;
 
   border-radius: 5px;
-  background: #e3e9f2;
+  background: var(--color-slate-200);
 }
 
 .head-sidebar-v2 .hnav__skeleton-label {
@@ -563,7 +563,7 @@
   height: 10px;
 
   border-radius: 5px;
-  background: #e3e9f2;
+  background: var(--color-slate-200);
 }
 
 .head-sidebar-v2 .hnav__error {
@@ -574,7 +574,7 @@
   padding: 12px;
 
   font-size: 12px;
-  color: #dc2626;
+  color: var(--color-red-600);
 }
 
 .head-sidebar-v2 .hnav__error button {

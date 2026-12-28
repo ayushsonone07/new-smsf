@@ -11,7 +11,7 @@
   border: 1px solid #d5e0ed;
   border-radius: 999px;
   background: #fff;
-  color: #1d4ed8;
+  color: var(--color-blue-700);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;

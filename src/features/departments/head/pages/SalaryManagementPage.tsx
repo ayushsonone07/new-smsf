@@ -23,6 +23,7 @@ import { getSession } from '../../../../app/auth/session'
 import type { FeaturePermission } from '../../../permissions/types/permission.types'
 import { isUserGoogle } from '../utils/routeUtils'
 import { ApiError } from '../../../../api/client'
+import { departmentName, useDepartmentTypes, withSaved } from '../../../../api/department-types.api'
 import { DateRangePicker } from '../../../../components/head/customers-list/CustomersListFilters'
 import {
   fetchSalaryHead,
@@ -32,17 +33,6 @@ import {
   type UserSalaryResponse,
   type UserSalaryUpdateRequest,
 } from '../../../../api/salary.api'
-
-const DEPARTMENT_OPTIONS = [
-  { value: 'ONBOARDING_DEPARTMENT', label: 'Onboarding Department' },
-  { value: 'GOOGLE_DEPARTMENT', label: 'Google Department' },
-  { value: 'WEBSITE_DEPARTMENT', label: 'Website Department' },
-  { value: 'SEO_DEPARTMENT', label: 'SEO Department' },
-  { value: 'SOCIAL_MEDIA_META_DEPARTMENT', label: 'Social Media / Meta' },
-  { value: 'GRAPHIC_DESIGN_DEPARTMENT', label: 'Graphic Design' },
-  { value: 'FINANCE_DEPARTMENT', label: 'Finance Department' },
-  { value: 'CUSTOMER_CARE_DEPARTMENT', label: 'Customer Care' },
-]
 
 const EMPTY_SALARIES: UserSalaryResponse[] = []
 
@@ -98,9 +88,7 @@ const toApiDate = (date?: Date) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-const departmentLabel = (departmentType: string) =>
-  DEPARTMENT_OPTIONS.find((department) => department.value === departmentType)?.label ??
-  departmentType.replace(/_DEPARTMENT$/i, '').replace(/_/g, ' ')
+const departmentLabel = (departmentType: string) => departmentName(departmentType.replace(/_DEPARTMENT$/i, ''))
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -117,10 +105,9 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
   const userDepartment = isUserGoogle(user?.departmentType)
     ? 'GOOGLE_DEPARTMENT'
     : user?.departmentType?.trim() || null
-  const [selectedDept, setSelectedDept] = useState(
-    userDepartment ?? 'ONBOARDING_DEPARTMENT',
-  )
-  const departmentType = isAdmin ? selectedDept : userDepartment
+  const [selectedDept, setSelectedDept] = useState(userDepartment ?? '')
+  const { data: departments, isError: noDepartments } = useDepartmentTypes(isAdmin)
+  const departmentType = isAdmin ? selectedDept || departments?.[0] || null : userDepartment
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('')
@@ -194,7 +181,9 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
   const teamSalaries = salaryData?.team ?? EMPTY_SALARIES
   const loading = Boolean(departmentType) && salaryPending
   const error = !departmentType
-    ? 'Your account is not linked to a department.'
+    ? !isAdmin ? 'Your account is not linked to a department.'
+      : noDepartments ? 'The departments could not be loaded. Reload the page.'
+        : departments ? 'No department has people yet. Add them in Department first.' : null
     : salaryHasError
       ? salaryError instanceof Error
         ? salaryError.message
@@ -317,16 +306,14 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
           {isAdmin && (
             <select
               aria-label="Select department"
-              value={selectedDept}
+              value={departmentType ?? ''}
               onChange={(e) => {
                 setSelectedDept(e.target.value)
                 setPage(0)
               }}
               className="h-12 min-w-44 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
             >
-              {DEPARTMENT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
+              {withSaved(departments, departmentType).map((type) => <option key={type} value={type}>{departmentName(type)}</option>)}
             </select>
           )}
           <button
@@ -466,7 +453,7 @@ export function SalaryManagementPage({ feature: _feature }: Props = {}) {
             aria-busy={salaryQuery.isFetching}
           >
             <table className="w-full min-w-[1120px] border-collapse text-sm">
-              <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 shadow-[0_1px_0_#e3e9f2]">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 shadow-[0_1px_0_var(--color-slate-200)]">
                 <tr>
                   <SalaryHeading icon={<UserRound size={14} />} label="User" />
                   <SalaryHeading icon={<BriefcaseBusiness size={14} />} label="Role" />

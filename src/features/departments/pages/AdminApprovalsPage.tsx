@@ -135,11 +135,11 @@ export function AdminApprovalsPage() {
             style={{
               padding: '3rem 1.5rem',
               textAlign: 'center',
-              color: '#5f6f84',
+              color: 'var(--color-slate-500)',
             }}
           >
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✓</div>
-            <strong style={{ display: 'block', fontSize: '1rem', color: '#1b2738' }}>
+            <strong style={{ display: 'block', fontSize: '1rem', color: 'var(--color-slate-800)' }}>
               No Pending Requests
             </strong>
             <span style={{ fontSize: 'max(0.875rem, 11px)' }}>

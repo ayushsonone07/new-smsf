@@ -344,7 +344,7 @@ export function FeaturePermissionsPage() {
                     backgroundColor: '#eef4ff',
                     border: '1px solid #c7dbfd',
                     borderRadius: '8px',
-                    color: '#1e3a8a',
+                    color: 'var(--color-blue-900)',
                     fontSize: 'max(0.85rem, 11px)',
                     textAlign: 'left',
                     marginTop: '0.75rem',
@@ -364,15 +364,15 @@ export function FeaturePermissionsPage() {
                     ⚠️ You cannot delete this route
                   </div>
                   This route still has <strong>{columnsByRoute.get(deletingRoute.routeId)?.length} column(s)</strong> attached to it:{' '}
-                  <span style={{ fontWeight: 600, color: '#1e3a8a' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--color-blue-900)' }}>
                     [{(columnsByRoute.get(deletingRoute.routeId) ?? []).map((c) => c.columnName).join(', ')}]
                   </span>.
-                  <div style={{ marginTop: '0.4rem', color: '#1e3a8a', fontWeight: 500 }}>
+                  <div style={{ marginTop: '0.4rem', color: 'var(--color-blue-900)', fontWeight: 500 }}>
                     First you have to delete or remove the columns before this route can be deleted.
                   </div>
                 </div>
               ) : (
-                <span style={{ fontSize: 'max(0.8rem, 11px)', color: '#5f6f84', display: 'block' }}>
+                <span style={{ fontSize: 'max(0.8rem, 11px)', color: 'var(--color-slate-500)', display: 'block' }}>
                   This will remove the route from navigation and permissions.
                 </span>
               )}
@@ -413,7 +413,7 @@ export function FeaturePermissionsPage() {
             <>
               Are you sure you want to delete column <strong>"{deletingColumn.columnName}"</strong>?
               <br />
-              <span style={{ fontSize: 'max(0.8rem, 11px)', color: '#5f6f84', marginTop: '0.5rem', display: 'block' }}>
+              <span style={{ fontSize: 'max(0.8rem, 11px)', color: 'var(--color-slate-500)', marginTop: '0.5rem', display: 'block' }}>
                 This will permanently delete this column and its permission mappings.
               </span>
             </>

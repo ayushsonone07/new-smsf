@@ -6,33 +6,36 @@ import {
   testHrmSmtpEmail,
   type HrmSmtpConfig,
 } from '../../../api/config.api'
+import { LoadFailed } from './TabState'
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 
 interface HrmSmtpTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
 }
 
-const DEFAULT_HRM_SMTP: HrmSmtpConfig = {
-  host: 'smtp.gmail.com',
-  port: 587,
+const EMPTY_HRM_SMTP: HrmSmtpConfig = {
+  host: '',
+  port: 0,
   username: '',
   password: '',
   fromEmail: '',
-  fromName: 'HRM System',
+  fromName: '',
   authEnabled: true,
   starttlsEnabled: true,
   active: true,
 }
 
 export function HrmSmtpTab({ onNotify }: HrmSmtpTabProps) {
-  const [formData, setFormData] = useState<HrmSmtpConfig>(DEFAULT_HRM_SMTP)
+  const [formData, setFormData] = useState<HrmSmtpConfig>(EMPTY_HRM_SMTP)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [stored, setStored] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   // Bumped by the refresh button to re-run the config load below.
   const [reloadKey, setReloadKey] = useState(0)
   // Last config loaded from the server, used to warn before a refresh discards unsaved edits.
-  const loadedConfigRef = useRef(JSON.stringify(DEFAULT_HRM_SMTP))
+  const loadedConfigRef = useRef(JSON.stringify(EMPTY_HRM_SMTP))
 
   // Test modal/input
   const [testEmail, setTestEmail] = useState('')
@@ -42,12 +45,17 @@ export function HrmSmtpTab({ onNotify }: HrmSmtpTabProps) {
     let cancelled = false
     getHrmSmtpConfig().then((cfg: HrmSmtpConfig | null) => {
       if (!cancelled) {
-        // Re-sync the form with the server (falls back to defaults when nothing is saved).
-        const next = { ...DEFAULT_HRM_SMTP, ...(cfg ?? {}) }
+        // Re-sync the form with the server; it stays empty when nothing is saved.
+        const next = { ...EMPTY_HRM_SMTP, ...(cfg ?? {}) }
+        setFailed(false)
+        setStored(Boolean(cfg?.host))
         loadedConfigRef.current = JSON.stringify(next)
         setFormData(next)
       }
-      setLoading(false)
+    }).catch(() => {
+      if (!cancelled) setFailed(true)
+    }).finally(() => {
+      if (!cancelled) setLoading(false)
     })
     return () => {
       cancelled = true
@@ -71,6 +79,7 @@ export function HrmSmtpTab({ onNotify }: HrmSmtpTabProps) {
     try {
       await saveHrmSmtpConfig(formData)
       loadedConfigRef.current = JSON.stringify(formData)
+      setStored(true)
       onNotify('HRM SMTP settings saved successfully', 'success')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save HRM SMTP configuration'
@@ -107,6 +116,8 @@ export function HrmSmtpTab({ onNotify }: HrmSmtpTabProps) {
     )
   }
 
+  if (failed) return <LoadFailed what="The HRM mail settings" onRetry={handleRefresh} />
+
   return (
     <div className="w-full space-y-6">
       {/* Header */}
@@ -134,6 +145,12 @@ export function HrmSmtpTab({ onNotify }: HrmSmtpTabProps) {
         </div>
       </div>
 
+      {!stored && (
+        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+          No mail settings are saved for HRM yet. Fill in the form, save it, then send a test mail.
+        </p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Main form */}
         <div className="md:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -156,7 +173,8 @@ export function HrmSmtpTab({ onNotify }: HrmSmtpTabProps) {
                   type="number"
                   required
                   placeholder="587"
-                  value={formData.port}
+                  min={1}
+                  value={formData.port || ''}
                   onChange={(e) => setFormData({ ...formData, port: Number(e.target.value) })}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 />

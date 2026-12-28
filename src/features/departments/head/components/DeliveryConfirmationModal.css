@@ -16,7 +16,7 @@
 
 .delivery-conf-header {
   padding: 1.25rem 1.5rem 0.75rem;
-  border-bottom: 1px solid #eff3f8;
+  border-bottom: 1px solid var(--color-slate-100);
 }
 
 .delivery-conf-header-title {
@@ -28,7 +28,7 @@
 .delivery-conf-header-title h2 {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
   margin: 0;
   letter-spacing: -0.01em;
 }
@@ -36,7 +36,7 @@
 .delivery-conf-header-sub {
   margin: 0.35rem 0 0;
   font-size: max(0.85rem, 11px);
-  color: #5f6f84;
+  color: var(--color-slate-500);
 }
 
 .delivery-conf-readonly-alert {
@@ -45,10 +45,10 @@
   gap: 0.6rem;
   margin: 0.75rem 1.5rem 0;
   padding: 0.65rem 0.9rem;
-  background: #eaf1fe;
-  border: 1px solid #bcd2fb;
+  background: var(--color-blue-50);
+  border: 1px solid var(--color-blue-200);
   border-radius: 8px;
-  color: #1e40af;
+  color: var(--color-blue-800);
   font-size: max(0.82rem, 11px);
 }
 
@@ -58,10 +58,10 @@
   gap: 0.6rem;
   margin: 0.75rem 1.5rem 0;
   padding: 0.65rem 0.9rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--color-red-50);
+  border: 1px solid var(--color-red-200);
   border-radius: 8px;
-  color: #b91c1c;
+  color: var(--color-red-700);
   font-size: max(0.82rem, 11px);
 }
 
@@ -86,16 +86,16 @@
   gap: 0.5rem;
   font-size: max(0.85rem, 11px);
   font-weight: 600;
-  color: #3d4b5f;
+  color: var(--color-slate-700);
 }
 
 .delivery-conf-input {
   height: 42px;
   padding: 0 0.85rem;
-  border: 1px solid #cfd9e6;
+  border: 1px solid var(--color-slate-300);
   border-radius: 10px;
   font-size: max(0.88rem, 11px);
-  color: #0f1b2d;
+  color: var(--color-slate-900);
   background: #ffffff;
   outline: none;
   transition: all 0.15s ease-in-out;
@@ -107,10 +107,10 @@
 }
 
 .delivery-conf-input:disabled {
-  background: #f5f8fc;
-  color: #5f6f84;
+  background: var(--color-slate-50);
+  color: var(--color-slate-500);
   cursor: not-allowed;
-  border-color: #e3e9f2;
+  border-color: var(--color-slate-200);
 }
 
 /* Positive Review QR Card */
@@ -130,7 +130,7 @@
   gap: 0.5rem;
   font-size: max(0.88rem, 11px);
   font-weight: 700;
-  color: #1e3a8a;
+  color: var(--color-blue-900);
 }
 
 .delivery-conf-qr-grid {
@@ -148,12 +148,12 @@
 .delivery-conf-sublabel {
   font-size: max(0.76rem, 11px);
   font-weight: 600;
-  color: #5f6f84;
+  color: var(--color-slate-500);
 }
 
 .delivery-conf-hint {
   font-size: max(0.72rem, 11px);
-  color: #8a99ae;
+  color: var(--color-slate-400);
   margin-top: 0.15rem;
 }
 
@@ -164,16 +164,16 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.9rem 1.5rem;
-  border-top: 1px solid #eff3f8;
+  border-top: 1px solid var(--color-slate-100);
   background: #ffffff;
 }
 
 .delivery-conf-btn-cancel {
   height: 38px;
   padding: 0 1.25rem;
-  border: 1px solid #cfd9e6;
+  border: 1px solid var(--color-slate-300);
   background: #ffffff;
-  color: #3d4b5f;
+  color: var(--color-slate-700);
   border-radius: 8px;
   font-size: max(0.86rem, 11px);
   font-weight: 600;
@@ -182,8 +182,8 @@
 }
 
 .delivery-conf-btn-cancel:hover:not(:disabled) {
-  background: #f5f8fc;
-  border-color: #8a99ae;
+  background: var(--color-slate-50);
+  border-color: var(--color-slate-400);
 }
 
 .delivery-conf-btn-submit {

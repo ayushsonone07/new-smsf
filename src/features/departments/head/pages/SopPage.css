@@ -61,7 +61,7 @@
 }
 
 .sop-page__search.head-search:focus-within {
-  border-color: #9bbcf8;
+  border-color: var(--color-blue-300);
   box-shadow: 0 0 0 3px rgb(29 78 216 / 10%);
 }
 
@@ -114,8 +114,8 @@
 }
 
 .sop-card--editing {
-  border-color: #9bbcf8;
-  box-shadow: 0 0 0 1px #9bbcf8, 0 4px 12px rgb(29 78 224 / 10%);
+  border-color: var(--color-blue-300);
+  box-shadow: 0 0 0 1px var(--color-blue-300), 0 4px 12px rgb(29 78 224 / 10%);
 }
 
 .sop-card__header {
@@ -184,8 +184,8 @@
 }
 
 .sop-card__save-btn:hover {
-  background: #1e40af;
-  border-color: #1e40af;
+  background: var(--color-blue-800);
+  border-color: var(--color-blue-800);
 }
 
 /* --- SOP Steps (Normal) --------------------------------------- */
@@ -333,8 +333,8 @@
 }
 
 .sop-step-edit__action-btn--danger:hover:not(:disabled) {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--color-red-50);
+  color: var(--color-red-600);
 }
 
 .sop-step-edit__icon--up {
@@ -373,7 +373,7 @@
 }
 
 .sop-card__add-step-select:focus {
-  border-color: #9bbcf8;
+  border-color: var(--color-blue-300);
   box-shadow: 0 0 0 3px rgb(29 78 224 / 10%);
 }
 
@@ -395,7 +395,7 @@
 }
 
 .sop-card__add-step-btn:hover {
-  background: #60a5fa;
+  background: var(--color-blue-400);
 }
 
 .sop-card__add-step-btn:focus-visible {

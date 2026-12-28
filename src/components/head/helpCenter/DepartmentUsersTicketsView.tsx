@@ -25,7 +25,7 @@ const AVATAR_TONES = [
   'bg-[#e7f0ff] text-[#3e75d5]',
   'bg-[#eef0fd] text-[#4338ca]',
   'bg-[#e6f4f7] text-[#0e7490]',
-  'bg-[#dbe7fd] text-[#3b82f6]',
+  'bg-[#dbe7fd] text-blue-500',
 ]
 
 const MEMBERS_PER_PAGE = 10

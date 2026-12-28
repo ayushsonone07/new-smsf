@@ -35,24 +35,8 @@ import {
   type PlanTypeEntity,
   type PlanTypeRequest,
 } from '../../../api/plan.api'
+import { departmentName, useDepartmentTypes } from '../../../api/department-types.api'
 import { fetchDepartmentServices, type DepartmentServiceEntity } from '../../../api/manage-services.api'
-
-// Pre-defined known departments for quick selection
-const KNOWN_DEPARTMENTS = [
-  'GOOGLE_DEPARTMENT',
-  'WEBSITE_DEPARTMENT',
-  'AUTOMATION_DEPARTMENT',
-  'AUTOWEBSION_DEPARTMENT',
-  'SUPPORT_DEPARTMENT',
-  'SEO_DEPARTMENT',
-  'SALES_DEPARTMENT',
-  'FIELD_SALES_DEPARTMENT',
-  'BILLING_DEPARTMENT',
-  'ONBOARDING_DEPARTMENT',
-  'SMO_DEPARTMENT',
-  'CREATIVE_DEPARTMENT',
-  'ADVERTISEMENT_DEPARTMENT',
-]
 
 interface PlanFormData {
   name: string
@@ -207,6 +191,7 @@ export function PlanManagementPage() {
   const totalPlansCount = plans.length
   const activePlansCount = plans.filter((p) => p.enabled !== false).length
   const inactivePlansCount = plans.filter((p) => p.enabled === false).length
+  const { data: departments } = useDepartmentTypes()
   const allDepartmentsPresent = useMemo(() => {
     const set = new Set<string>()
     plans.forEach((p) => p.departmentTypes?.forEach((d) => set.add(d)))
@@ -689,7 +674,7 @@ export function PlanManagementPage() {
                     background: 'none',
                     border: 'none',
                     cursor: 'pointer',
-                    color: '#8a99ae',
+                    color: 'var(--color-slate-400)',
                   }}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -764,7 +749,7 @@ export function PlanManagementPage() {
               disabled={loading}
             >
               <RotateCw
-                style={{ width: '15px', height: '15px', color: '#4a5a6f' }}
+                style={{ width: '15px', height: '15px', color: 'var(--color-slate-600)' }}
                 className={loading ? 'animate-spin' : ''}
               />
             </button>
@@ -992,7 +977,7 @@ export function PlanManagementPage() {
         </div>
 
         {/* Pagination */}
-        <div style={{ paddingTop: '0.5rem', borderTop: '1px solid #eff3f8', flexShrink: 0 }}>
+        <div style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--color-slate-100)', flexShrink: 0 }}>
           <TablePagination
             page={page}
             pageSize={pageSize}
@@ -1111,11 +1096,7 @@ export function PlanManagementPage() {
                     className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 focus:border-purple-500 focus:outline-hidden"
                   >
                     <option value="">-- Select department to add --</option>
-                    {KNOWN_DEPARTMENTS.map((dept) => (
-                      <option key={dept} value={dept} disabled={formData.departmentTypes.includes(dept)}>
-                        {dept.replace(/_/g, ' ')}
-                      </option>
-                    ))}
+                    {departments?.map((dept) => <option key={dept} value={dept} disabled={formData.departmentTypes.includes(dept)}>{departmentName(dept)}</option>)}
                   </select>
                   <button
                     type="button"
@@ -1314,11 +1295,7 @@ export function PlanManagementPage() {
                     className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 focus:border-purple-500 focus:outline-hidden"
                   >
                     <option value="">-- Select department to add --</option>
-                    {KNOWN_DEPARTMENTS.map((dept) => (
-                      <option key={dept} value={dept} disabled={formData.departmentTypes.includes(dept)}>
-                        {dept.replace(/_/g, ' ')}
-                      </option>
-                    ))}
+                    {departments?.map((dept) => <option key={dept} value={dept} disabled={formData.departmentTypes.includes(dept)}>{departmentName(dept)}</option>)}
                   </select>
                   <button
                     type="button"

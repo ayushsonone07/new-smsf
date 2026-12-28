@@ -79,7 +79,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
         style={{
           fontSize: '11px',
           fontWeight: 800,
-          color: '#8a99ae',
+          color: 'var(--color-slate-400)',
           letterSpacing: '0.08em',
           textTransform: 'uppercase',
           display: 'flex',
@@ -122,7 +122,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
                 gap: '12px',
                 padding: '10px 14px',
                 borderRadius: '8px',
-                border: '1px solid #cfd9e6',
+                border: '1px solid var(--color-slate-300)',
                 background: '#ffffff',
                 minWidth: '240px',
                 maxWidth: '340px',
@@ -145,7 +145,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
                       height: '38px',
                       objectFit: 'cover',
                       borderRadius: '6px',
-                      border: '1px solid #e3e9f2',
+                      border: '1px solid var(--color-slate-200)',
                     }}
                     onError={(e) => {
                       ;(e.currentTarget as HTMLElement).style.display = 'none'
@@ -164,7 +164,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
                   style={{
                     fontSize: '12px',
                     fontWeight: 600,
-                    color: '#0f1b2d',
+                    color: 'var(--color-slate-900)',
                     textDecoration: 'none',
                     display: 'block',
                     overflow: 'hidden',
@@ -177,7 +177,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
                   {a.fileName || 'Attachment'}
                 </a>
                 {a.fileSize ? (
-                  <div style={{ fontSize: '11px', color: '#8a99ae', marginTop: '2px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--color-slate-400)', marginTop: '2px' }}>
                     {formatSize(a.fileSize)}
                   </div>
                 ) : null}
@@ -190,7 +190,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
                   rel="noopener noreferrer"
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none',
-                    background: '#f5f8fc', color: '#4a5a6f', border: '1px solid #e3e9f2',
+                    background: 'var(--color-slate-50)', color: 'var(--color-slate-600)', border: '1px solid var(--color-slate-200)',
                     borderRadius: '6px', padding: '6px 9px', fontSize: '11px', fontWeight: 700,
                   }}
                   title={`View ${a.fileName || 'file'} in a new tab`}
@@ -202,7 +202,7 @@ export function TicketAttachmentsView({ attachments }: { attachments?: TicketAtt
                   onClick={() => handleDownload(a.fileUrl, a.fileName)}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '4px', border: 'none',
-                    background: '#eaf1fe', color: '#2563eb', borderRadius: '6px', padding: '7px 9px',
+                    background: 'var(--color-blue-50)', color: 'var(--color-blue-600)', borderRadius: '6px', padding: '7px 9px',
                     fontSize: '11px', fontWeight: 700, cursor: 'pointer',
                   }}
                   title={`Download ${a.fileName || 'file'}`}

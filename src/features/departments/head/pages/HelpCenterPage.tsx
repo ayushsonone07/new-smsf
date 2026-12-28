@@ -204,7 +204,7 @@ export function HelpCenterPage() {
             <button
               type="button"
               onClick={() => loadTickets(true)}
-              className="shrink-0 rounded-[10px] bg-[#2563eb] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1e40af]"
+              className="shrink-0 rounded-[10px] bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
             >
               Retry
             </button>

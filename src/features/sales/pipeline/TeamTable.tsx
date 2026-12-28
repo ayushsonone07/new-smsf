@@ -31,7 +31,7 @@ export function TeamTable({ rows, onPerson }: { rows: PersonRow[]; onPerson: (em
   return (
     <Card title="Sales team performance" note="Click a name to see only that person's numbers on this page.">
       <div className="sp-tools"><SearchBox label="Search a person" value={search} onChange={setSearch} /></div>
-      <Table rows={shown} cols={cols} rowKey={(row) => row.email} first="came" empty="Nobody to show" />
+      <Table rows={shown} cols={cols} rowKey={(row) => row.email} first="came" empty="Nobody to show" hint={search ? undefined : 'Add people in Settings > Team structure.'} />
     </Card>
   )
 }

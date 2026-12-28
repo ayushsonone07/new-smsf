@@ -35,16 +35,8 @@ const VARIABLE_TAGS = [
   '{{date}}',
 ]
 
-const SAMPLE_PREVIEW_VARS: Record<string, string> = {
-  '{{customerName}}': 'Rahul Sharma',
-  '{{companyName}}': 'Acme Enterprises',
-  '{{serviceName}}': 'Google Business Profile Optimization',
-  '{{departmentName}}': 'Google Department',
-  '{{amount}}': '₹14,999',
-  '{{link}}': 'https://app.techmbgcard.com/portal',
-  '{{phone}}': '+91 98765 43210',
-  '{{date}}': new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-}
+/** "{{customerName}}" is shown as "customer name": the real value is only known when the mail is sent. */
+const tagName = (tag: string) => tag.replace(/[{}]/g, '').replace(/([A-Z])/g, ' $1').toLowerCase()
 
 const EMPTY_TEMPLATE: TemplateDTO = {
   templateName: '',
@@ -56,6 +48,7 @@ const EMPTY_TEMPLATE: TemplateDTO = {
 export function TemplatesTab({ onNotify }: TemplatesTabProps) {
   const [templates, setTemplates] = useState<TemplateDTO[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterType, setFilterType] = useState('ALL')
 
@@ -72,8 +65,10 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
     setLoading(true)
     try {
       const data = await getTemplates()
+      setFailed(false)
       setTemplates(data)
     } catch {
+      setFailed(true)
       onNotify('Failed to load templates', 'error')
     } finally {
       setLoading(false)
@@ -161,10 +156,10 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
   // (security audit, lock 7). Styles are inline because the iframe has no Tailwind.
   const renderPreviewContent = (body: string) => {
     let text = body
-    Object.entries(SAMPLE_PREVIEW_VARS).forEach(([tag, val]) => {
+    VARIABLE_TAGS.forEach((tag) => {
       text = text.replaceAll(
         tag,
-        `<strong style="color:#2563eb;background:#eaf1fe;padding:0 4px;border-radius:4px">${val}</strong>`,
+        `<strong style="color:#2563eb;background:#eaf1fe;padding:0 4px;border-radius:4px">${tagName(tag)}</strong>`,
       )
     })
     return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font:12px/1.6 ui-sans-serif,system-ui,sans-serif;color:#3d4b5f;white-space:pre-wrap;word-break:break-word}</style></head><body>${text}</body></html>`
@@ -235,6 +230,8 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
           <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-slate-600 font-medium">Loading templates...</p>
         </div>
+      ) : failed ? (
+        <LoadFailed what="The templates" onRetry={() => void loadTemplates()} />
       ) : filteredTemplates.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-slate-200">
           <FileText className="w-10 h-10 text-slate-300 mx-auto mb-2" />
@@ -494,7 +491,7 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
               </div>
 
               <p className="text-[11px] text-slate-400 italic">
-                * Highlighted variables are sample substituted values to demonstrate runtime rendering.
+                The highlighted words are filled in for each customer when the message is sent.
               </p>
             </div>
 
