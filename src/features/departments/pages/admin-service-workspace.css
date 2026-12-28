@@ -8,7 +8,7 @@
   --services-accent-hover: #4338ca;
   --services-accent-text: #3730a3;
   --services-accent-soft: #ebeaff;
-  --services-success-text: #166534;
+  --services-success-text: var(--color-green-800);
   --services-success-soft: #e7f6ed;
   --services-shadow: 0 14px 34px -24px rgb(15 27 61 / 36%);
   width: 100%;
@@ -33,7 +33,7 @@
   --services-accent-hover: #6366f1;
   --services-accent-text: #c7d2fe;
   --services-accent-soft: #302c58;
-  --services-success-text: #86efac;
+  --services-success-text: var(--color-green-300);
   --services-success-soft: #1b3c33;
   --services-shadow: 0 14px 34px -24px rgb(0 0 0 / 65%);
   color-scheme: dark;
@@ -194,9 +194,9 @@ button.service-admin-metric[aria-pressed='true'] {
 }
 
 .admin-service-workspace .sop-feedback-alert.is-err {
-  border-color: #fecdd3;
-  background: #fff1f2;
-  color: #9f1239;
+  border-color: var(--color-rose-200);
+  background: var(--color-rose-50);
+  color: var(--color-rose-800);
 }
 
 .admin-service-workspace .sop-approvals-pill-btn:hover {

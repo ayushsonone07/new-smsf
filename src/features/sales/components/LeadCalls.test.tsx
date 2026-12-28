@@ -1,12 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { getLeadCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
+import { fetchCallRecording, getLeadCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import type { MyLead } from '../../../api/my-leads.api'
 import { LeadCallButton, LeadCalls } from './LeadCalls'
 
 vi.mock('../../../api/airtel.api', () => ({
   getLeadCalls: vi.fn(),
+  getCallAnalysis: vi.fn().mockResolvedValue({ status: 'DONE', score: 72, summary: 'Asked for the price', goodPoints: ['Greeted'], notDone: ['No next date'] }),
+  requestCallAnalysis: vi.fn(),
+  fetchCallRecording: vi.fn(),
   initiateAirtelClickToCall: vi.fn(),
   useAirtelCallCooldown: vi.fn(),
 }))
@@ -55,14 +58,20 @@ it('lists every call both ways and names a missed one', async () => {
   show(<LeadCalls leadId="l1" contact="+91 90000 00001" />)
   const rows = await screen.findAllByRole('listitem')
   expect(rows.map((row) => row.textContent)).toEqual([
-    expect.stringMatching(/Outbound.*Connected.*3 min 20 s.*72.*Recording.*Report.*Ravi/),
-    expect.stringMatching(/Inbound.*Missed call/),
+    expect.stringMatching(/Outbound.*Ravi.*Connected.*3 min 20 s.*72.*AI analysis/),
+    expect.stringMatching(/Inbound.*Missed call.*No recording/),
     expect.stringMatching(/Outbound.*Not answered/),
     expect.stringMatching(/Inbound.*Connected.*5 s/),
-    expect.stringMatching(/Outbound.*Connected.*14 s.*No score yet.*Report/),
+    expect.stringMatching(/Outbound.*Connected.*14 s.*No score yet.*AI analysis/),
   ])
   expect(within(rows[1]).queryByRole('button')).toBeNull()
+  // The newest checked call is open without a click.
+  expect(await screen.findByText('Asked for the price')).toBeInTheDocument()
   expect(getLeadCalls).toHaveBeenCalledWith('l1', 10)
+  vi.mocked(fetchCallRecording).mockRejectedValue(new Error('Airtel has not given this recording yet.'))
+  fireEvent.click(within(rows[0]).getByRole('button', { name: 'Play recording' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Airtel has not given this recording yet.')
+  expect(fetchCallRecording).toHaveBeenCalledWith(1, 'l1')
   fireEvent.click(screen.getByRole('button', { name: /Show more \(8 older\)/ }))
   expect(getLeadCalls).toHaveBeenCalledWith('l1', 20)
 })

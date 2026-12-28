@@ -25,6 +25,7 @@ import {
   Route,
   ClipboardList,
   type LucideIcon,
+  Network,
 } from 'lucide-react'
 
 export type NavPath =
@@ -63,8 +64,10 @@ export type NavPath =
   | '/admin/sales-summary'
   | '/admin/sales-audit'
   | '/admin/team-performance'
+  | '/admin/team-work'
   | '/admin/sales-dashboard'
   | '/admin/lead-agents'
+  | '/admin/team-structure'
   | '/admin/salary-management'
   | '/admin/airtel-service'
   | '/admin/config'
@@ -109,10 +112,12 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) =>
       pathname === '/admin' ||
       pathname.startsWith('/admin/departments') ||
-      pathname === '/admin/create-department',
+      pathname === '/admin/create-department' ||
+      pathname === '/admin/team-work',
     children: [
       { to: '/admin', label: 'All Department', icon: Building2 },
       { to: '/admin/create-department', label: 'Create Department', icon: Building2 },
+      { to: '/admin/team-work', label: 'Team work', icon: ClipboardList },
       { to: '/admin/department-performance', label: 'Department Performance', icon: BarChart3 },
     ],
   },
@@ -166,7 +171,7 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) =>
       pathname.startsWith('/manage-leads') ||
       pathname.startsWith('/leads') ||
-      ['/manage-customers-payment', '/admin/team-performance', '/admin/sales-', '/admin/lead-agents'].some((path) => pathname.startsWith(path)) ||
+      ['/manage-customers-payment', '/admin/team-performance', '/admin/sales-', '/admin/lead-agents', '/admin/team-structure'].some((path) => pathname.startsWith(path)) ||
       pathname.startsWith('/admin/payments'),
     children: [
       { to: '/manage-leads', label: 'All leads', icon: Target },
@@ -176,6 +181,7 @@ export const NAV_ITEMS: NavItem[] = [
       { to: '/admin/sales-audit', label: 'Sales Audit', icon: ClipboardList },
       { to: '/manage-customers-payment', label: 'Customer Payments', icon: Banknote },
       { to: '/admin/lead-agents', label: 'Lead Agents', icon: UsersRound },
+      { to: '/admin/team-structure', label: 'Team structure', icon: Network },
     ],
   },
   {

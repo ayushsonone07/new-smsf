@@ -12,7 +12,7 @@ interface CustomerHelpCenterCardProps {
 }
 
 const inputClass =
-  'min-h-11 w-full rounded-xl border border-[#e3e8f0] bg-white px-3.5 py-2.5 text-[14px] text-[#111c33] outline-none placeholder:text-[#56627a] focus:border-[#1d4ed8]'
+  'min-h-11 w-full rounded-xl border border-[#e3e8f0] bg-white px-3.5 py-2.5 text-[14px] text-[#111c33] outline-none placeholder:text-[#56627a] focus:border-blue-700'
 
 export function CustomerHelpCenterCard({
   tickets,
@@ -74,7 +74,7 @@ export function CustomerHelpCenterCard({
       {!isFormOpen ? (
         <button
           type="button"
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1d4ed8] px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1e40af]"
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-blue-800"
           onClick={() => {
             setIsFormOpen(true)
             setErrorMsg('')
@@ -148,7 +148,7 @@ export function CustomerHelpCenterCard({
             </button>
             <button
               type="submit"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#1d4ed8] px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1e40af] disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-4 py-2.5 text-[14px] font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60"
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Submitting...' : 'Submit ticket'}

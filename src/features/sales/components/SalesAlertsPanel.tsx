@@ -24,7 +24,7 @@ const NEW_RULE: AlertRule = {
 }
 const PEOPLE = [
   { key: 'toAgent', label: 'Agent' },
-  { key: 'toManager', label: 'Manager' },
+  { key: 'toManager', label: 'Manager and team leader' },
   { key: 'toCityHead', label: 'City head' },
 ] as const
 

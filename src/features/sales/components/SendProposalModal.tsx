@@ -47,7 +47,7 @@ function Sent({ lead, result, name, contact, onClose }: { lead: ProposalLead; re
         <b>{money(payment.amount ?? 0)}</b>
       </div>
       <p className={`pay-note${mailProblem ? ' is-bad' : ''}`} role={mailProblem ? 'alert' : undefined}>
-        {mailProblem || `The mail with the payment link went to ${payment.mailedTo}. The payment shows on the lead by itself.`}
+        {mailProblem || `The mail with the link went to ${payment.mailedTo}. The lead shows when the customer opens the page and pays.`}
       </p>
       <PaymentLinkRow payment={payment} contact={contact} name={name} />
       <div className="sp-row">
@@ -65,7 +65,7 @@ export function SendProposalModal({ lead, onClose, onSent }: {
   onSent: (result: SentProposal, customer: Pick<ProposalPayload, 'ownerName' | 'businessName' | 'customerEmail'>) => void
 }) {
   const queryClient = useQueryClient()
-  const { data: packages = [], isLoading } = useQuery({ queryKey: ['proposal', 'packages'], queryFn: fetchSalesPackages, select: packageChoices, staleTime: 300_000 })
+  const { data: packages = [], isLoading, isError: noPackages } = useQuery({ queryKey: ['proposal', 'packages'], queryFn: fetchSalesPackages, select: packageChoices, staleTime: 300_000 })
   const { data: plans = [] } = useQuery({ queryKey: ['proposal', 'plans'], queryFn: fetchPlanAmounts, select: planChoices, staleTime: 300_000 })
   const [chosen, setChosen] = useState('')
   const [askedPrice, setAskedPrice] = useState('')
@@ -75,6 +75,9 @@ export function SendProposalModal({ lead, onClose, onSent }: {
   const [businessName, setBusinessName] = useState(known(lead.businessName))
   const [email, setEmail] = useState(EMAIL.test(known(lead.email)) ? known(lead.email) : '')
   const [phone, setPhone] = useState((lead.contact ?? '').replace(/\D/g, '').slice(-10))
+
+  const [registerPlan, setRegisterPlan] = useState('')
+  const [city, setCity] = useState<ProposalPayload['onboardingCity']>('Jabalpur')
 
   const plan = [...packages, ...plans].find((item) => item.id === chosen)
   const price = plan?.priceIsMinimum && Number(askedPrice) > plan.price ? Number(askedPrice) : plan?.price ?? 0
@@ -86,7 +89,10 @@ export function SendProposalModal({ lead, onClose, onSent }: {
     discountValue: type === 'PERCENT' || type === 'AMOUNT' ? Number(value) || undefined : undefined,
     couponCode: type === 'COUPON' ? value.trim() : undefined,
   } : null
-  const payload = offer && { offer, ownerName: ownerName.trim(), businessName: businessName.trim(), customerEmail: email.trim(), customerPhone: phone }
+  const payload: ProposalPayload | null = offer && {
+    offer, ownerName: ownerName.trim(), businessName: businessName.trim(), customerEmail: email.trim(), customerPhone: phone,
+    registerPlanId: (plan?.packageKey && registerPlan) || undefined, onboardingCity: city,
+  }
   const settled = useSettled(JSON.stringify(payload))
   const preview = useQuery({
     queryKey: ['proposal', 'preview', lead.leadId, settled],
@@ -138,6 +144,7 @@ export function SendProposalModal({ lead, onClose, onSent }: {
                 </optgroup>
               ))}
             </select>
+            {noPackages && <small role="alert" className="is-late">The proposal plans could not be loaded. Close this window and open it again.</small>}
           </label>
           {plan?.priceIsMinimum && (
             <label>
@@ -174,13 +181,31 @@ export function SendProposalModal({ lead, onClose, onSent }: {
             <label>Email<input type="email" value={email} maxLength={100} onChange={(event) => setEmail(event.target.value)} /></label>
             <label>Mobile number<input type="tel" value={phone} maxLength={10} onChange={(event) => setPhone(event.target.value.replace(/\D/g, ''))} /></label>
           </div>
+          <div className="prop-two">
+            <label>
+              Onboarding city
+              <select value={city} onChange={(event) => setCity(event.target.value as typeof city)}>
+                <option>Jabalpur</option>
+                <option>Delhi</option>
+              </select>
+            </label>
+            {plan?.packageKey && (
+              <label>
+                After payment, register with
+                <select value={registerPlan} onChange={(event) => setRegisterPlan(event.target.value)}>
+                  <option value="">I will enter the sale myself</option>
+                  {plans.map((item) => <option key={item.id} value={item.dynamicPlanId}>{item.name}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
           {(send.error || preview.error) && <p role="alert" className="pay-note is-bad">{(send.error ?? preview.error)!.message}</p>}
           <div className="sp-row">
             <button type="submit" className="sp-btn is-primary" disabled={Boolean(missing) || !checked || send.isPending}>
               {send.isPending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
               {send.isPending ? 'Sending...' : 'Send proposal mail'}
             </button>
-            <span className="pay-note">{missing || 'The payment link is made and added to the mail. It works for 24 hours.'}</span>
+            <span className="pay-note">{missing || 'The customer gets a page with the plan, their details and the payment. It works for 24 hours.'}</span>
           </div>
         </form>
         <div className="prop-mail">

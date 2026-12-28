@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CreditCard, History, Loader2, PhoneCall, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CreditCard, History, Loader2, PhoneCall, ShieldCheck, Video } from 'lucide-react'
 import { ACTIVE_API_BASE_URL } from '../../../config/api.config'
 import {
   askGatewayChange,
@@ -13,18 +13,27 @@ import {
   type GatewayField,
   type GatewaySettings,
 } from '../../../api/payment-gateways.api'
-import { callbackAddress, changedValues, isCallService, returnsToServer } from '../paymentGateways'
+import { callbackAddress, changedValues, keyGroup, returnsToServer, ZOHO_REGIONS, type KeyGroup } from '../paymentGateways'
+import { ZohoMeetingSetup } from './ZohoMeetingSetup'
+import { formatApiDate } from '../../../utils/displayDate'
 
 interface PaymentGatewaysTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
-  /** The keys for the call recordings instead of the payment gateways. */
-  calls?: boolean
+  group?: KeyGroup
 }
 
-/** What each of the call services does. */
+const GROUP = {
+  payments: { title: 'Payment gateways', icon: CreditCard, column: 'Gateway' },
+  calls: { title: 'Call recording and score', icon: PhoneCall, column: 'Service' },
+  meetings: { title: 'Zoho Meeting', icon: Video, column: 'Service' },
+}
+
+/** What each of the other services does. */
 const ABOUT: Partial<Record<GatewaySettings['id'], string>> = {
   BACKBLAZE: 'Keeps the recordings of all calls in your private bucket.',
   GROQ: 'Writes down every connected call, gives it a score and says what to improve. The recordings are sent to Groq for this.',
+  OPENAI: 'Scores the meetings and says what to improve. The transcripts are sent to OpenAI for this. The other AI texts in the CRM use it too.',
+  ZOHO_MEETING: 'Sales people make their meetings from the lead. Each meeting is saved with its lead, so meetings never get mixed up.',
 }
 
 const KEY = ['payment-gateways', 'settings']
@@ -51,10 +60,11 @@ const ANSWER_TONE: Record<GatewayCheck['answer'], string> = {
 }
 
 function Status({ gateway }: { gateway: GatewaySettings }) {
+  const group = keyGroup(gateway.id)
   const [text, tone] = !gateway.ready
-    ? ['Not set up', 'bg-rose-50 text-rose-700 border-rose-200']
-    : isCallService(gateway.id)
-      ? ['On', 'bg-emerald-50 text-emerald-700 border-emerald-200']
+    ? [group === 'meetings' ? 'Not connected' : 'Not set up', 'bg-rose-50 text-rose-700 border-rose-200']
+    : group !== 'payments'
+      ? [group === 'meetings' ? 'Connected' : 'On', 'bg-emerald-50 text-emerald-700 border-emerald-200']
     : gateway.test
       ? ['Test mode', 'bg-amber-50 text-amber-800 border-amber-200']
       : ['Live', 'bg-emerald-50 text-emerald-700 border-emerald-200']
@@ -73,6 +83,13 @@ function FieldInput({ gateway, field, value, onChange }: {
       <select id={id} className={input} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="LIVE">Live</option>
         <option value="TEST">Test</option>
+      </select>
+    )
+  }
+  if (gateway.id === 'ZOHO_MEETING' && field.name === 'region') {
+    return (
+      <select id={id} className={input} value={value} onChange={(event) => onChange(event.target.value)}>
+        {ZOHO_REGIONS.map(([region, label]) => <option key={region} value={region}>{label}</option>)}
       </select>
     )
   }
@@ -141,6 +158,8 @@ function GatewayCard({ gateway, canSave, onNotify }: {
   canSave: boolean
   onNotify: PaymentGatewaysTabProps['onNotify']
 }) {
+  const group = keyGroup(gateway.id)
+  const fields = gateway.fields.filter((field) => field.kind !== 'CONNECTION')
   const [editing, setEditing] = useState(false)
   const [values, setValues] = useState<Record<string, string>>({})
   const [sent, setSent] = useState<GatewayCodeSent | null>(null)
@@ -175,14 +194,14 @@ function GatewayCard({ gateway, canSave, onNotify }: {
         <div className="flex items-center gap-2.5">
           <h3 className="text-base font-semibold text-slate-900">{gateway.name}</h3>
           <Status gateway={gateway} />
-          <span className="text-xs text-slate-500">{gateway.savedHere ? 'Keys saved here' : isCallService(gateway.id) ? 'Nothing saved here' : 'Keys from the server settings'}</span>
+          <span className="text-xs text-slate-500">{gateway.savedHere ? 'Keys saved here' : group !== 'payments' ? 'Nothing saved here' : 'Keys from the server settings'}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={secondary} disabled={check.isPending} onClick={() => check.mutate()}>
             {check.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Check keys
           </button>
           {!editing && !sent && (
-            <button type="button" className={secondary} disabled={!canSave} onClick={() => open()}>Change</button>
+            <button type="button" className={secondary} disabled={!canSave} onClick={() => open(group === 'meetings' ? { region: fields.find((field) => field.name === 'region')?.value || 'in' } : {})}>Change</button>
           )}
         </div>
       </div>
@@ -220,7 +239,7 @@ function GatewayCard({ gateway, canSave, onNotify }: {
       ) : editing ? (
         <form className="space-y-4" onSubmit={submit}>
           <div className="grid gap-4 md:grid-cols-2">
-            {gateway.fields.map((field) => (
+            {fields.map((field) => (
               <div key={field.name} className={field.kind === 'URL' ? 'md:col-span-2' : undefined}>
                 <label htmlFor={`${gateway.id}-${field.name}`} className="mb-1 block text-xs font-medium text-slate-700">
                   {field.label}{!field.required && ' (optional)'}
@@ -234,7 +253,8 @@ function GatewayCard({ gateway, canSave, onNotify }: {
               </div>
             ))}
           </div>
-          {!isCallService(gateway.id) && <p className="text-xs text-slate-500">
+          {group === 'meetings' && gateway.ready && <p className="text-xs text-slate-500">With another client ID or region you have to connect Zoho again.</p>}
+          {group === 'payments' && <p className="text-xs text-slate-500">
             Payments that are open right now were made with the old keys. Change keys when nobody is paying.
           </p>}
           {ask.error && <p role="alert" className="text-xs font-medium text-rose-700">{ask.error.message}</p>}
@@ -245,21 +265,21 @@ function GatewayCard({ gateway, canSave, onNotify }: {
             <button type="button" className={secondary} onClick={close}>Cancel</button>
             {gateway.savedHere && (
               <button type="button" className={secondary} disabled={ask.isPending} onClick={() => ask.mutate(true)}>
-                Go back to the server keys
+                {group === 'meetings' ? 'Remove the saved keys' : 'Go back to the server keys'}
               </button>
             )}
           </div>
         </form>
       ) : (
         <dl className="grid gap-x-6 gap-y-3 text-sm md:grid-cols-2">
-          {gateway.fields.map((field) => (
+          {fields.map((field) => (
             <div key={field.name} className={field.kind === 'URL' ? 'md:col-span-2' : undefined}>
               <dt className="text-xs text-slate-500">{field.label}</dt>
               <dd className="break-all font-medium text-slate-900">
                 {!field.set
                   ? <span className="font-normal text-slate-400">{field.required ? 'Not set' : 'Not set (optional)'}</span>
                   : field.kind === 'MODE' ? (field.value === 'TEST' ? 'Test' : 'Live')
-                    : field.value || field.hint || 'Set'}
+                    : ZOHO_REGIONS.find(([region]) => field.name === 'region' && region === field.value)?.[1] || field.value || field.hint || 'Set'}
               </dd>
             </div>
           ))}
@@ -269,7 +289,7 @@ function GatewayCard({ gateway, canSave, onNotify }: {
   )
 }
 
-export function PaymentGatewaysTab({ onNotify, calls = false }: PaymentGatewaysTabProps) {
+export function PaymentGatewaysTab({ onNotify, group = 'payments' }: PaymentGatewaysTabProps) {
   const { data, error, refetch } = useQuery({ queryKey: KEY, queryFn: fetchGatewaySettings })
   if (error) {
     return (
@@ -280,16 +300,17 @@ export function PaymentGatewaysTab({ onNotify, calls = false }: PaymentGatewaysT
     )
   }
   if (!data) return <div className={`${card} p-6 text-sm text-slate-500`}>Loading...</div>
-  const gateways = data.gateways.filter((gateway) => isCallService(gateway.id) === calls)
-  const changes = data.changes.filter((change) => isCallService(change.gateway) === calls)
+  const gateways = data.gateways.filter((gateway) => keyGroup(gateway.id) === group)
+  const changes = data.changes.filter((change) => keyGroup(change.gateway) === group)
+  const { title, icon: Icon, column } = GROUP[group]
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
+    <div className="w-full space-y-4">
       <div className={`${card} flex items-start gap-3 p-5`}>
         <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-          {calls ? <PhoneCall className="h-5 w-5" /> : <CreditCard className="h-5 w-5" />}
+          <Icon className="h-5 w-5" />
         </span>
         <div className="space-y-1">
-          <h2 className="text-base font-semibold text-slate-900">{calls ? 'Call recording and score' : 'Payment gateways'}</h2>
+          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
           <p className="flex items-start gap-1.5 text-xs text-slate-600">
             <ShieldCheck className="h-4 w-4 flex-none text-emerald-600" />
             Every change needs a code that is emailed to {data.ownerEmail}. Secrets are stored encrypted and never shown again.
@@ -306,6 +327,7 @@ export function PaymentGatewaysTab({ onNotify, calls = false }: PaymentGatewaysT
       {gateways.map((gateway) => (
         <GatewayCard key={gateway.id} gateway={gateway} canSave={data.canSave} onNotify={onNotify} />
       ))}
+      {group === 'meetings' && gateways.map((zoho) => <ZohoMeetingSetup key={zoho.id} zoho={zoho} onNotify={onNotify} />)}
 
       <section className={`${card} p-5`}>
         <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -317,7 +339,7 @@ export function PaymentGatewaysTab({ onNotify, calls = false }: PaymentGatewaysT
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-slate-500">
-                <tr>{['When', calls ? 'Service' : 'Gateway', 'What', 'Fields', 'Who'].map((title) => (
+                <tr>{['When', column, 'What', 'Fields', 'Who'].map((title) => (
                   <th key={title} scope="col" className="border-b border-slate-200 py-2 pr-4 font-medium">{title}</th>
                 ))}</tr>
               </thead>
@@ -325,7 +347,7 @@ export function PaymentGatewaysTab({ onNotify, calls = false }: PaymentGatewaysT
                 {changes.map((change, index) => (
                   <tr key={index} className="border-b border-slate-100 last:border-0">
                     <td className="whitespace-nowrap py-2 pr-4">
-                      {new Date(change.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                      {formatApiDate(change.at, true)}
                     </td>
                     <td className="py-2 pr-4">{data.gateways.find((gateway) => gateway.id === change.gateway)?.name}</td>
                     <td className={`whitespace-nowrap py-2 pr-4 ${change.action === 'WRONG_CODE' ? 'font-medium text-rose-700' : ''}`}>

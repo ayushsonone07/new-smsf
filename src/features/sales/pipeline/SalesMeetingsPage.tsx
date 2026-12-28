@@ -8,6 +8,7 @@ import { add, type PersonRow, personRows } from '../utils/pipeline'
 import { AuditDialog } from '../components/AuditDialog'
 import { LeadCallAudits } from '../components/LeadCallAudits'
 import { LeadCallButton } from '../components/LeadCalls'
+import { LeadMeetings } from '../components/LeadMeetings'
 import { withStatusNames } from '../components/StatusNames'
 import { useAuditPoints, useSalesPages, usePipeline } from './data'
 import { Filters } from './Filters'
@@ -29,6 +30,9 @@ const PEOPLE: Array<Col<Row>> = [
 
 /** Only web addresses open; the link is typed by hand. */
 const webLink = (link?: string | null) => (link && /^https?:\/\//i.test(link.trim()) ? link.trim() : null)
+
+/** Its host must open a Zoho meeting with the Start button of the lead; the link is the customer's. */
+const isZoho = (link?: string | null) => /^https:\/\/meet(ing)?\.zoho\./i.test(link?.trim() ?? '')
 
 /** Meetings held, coming up, and the ones nobody has written a result for. */
 export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
@@ -66,8 +70,10 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
       key: 'do', label: 'Actions',
       cell: (row) => (
         <div className="sp-row">
-          {tab === 'next' && webLink(row.link) && <a className="sp-btn" href={webLink(row.link)!} target="_blank" rel="noopener noreferrer">Join</a>}
-          <button type="button" className="sp-btn" onClick={() => setOpen(row)}>Transcript and audit</button>
+          {tab === 'next' && team?.scope === 'OWN' && isZoho(row.link)
+            ? <button type="button" className="sp-btn is-primary" onClick={() => setOpen(row)}>Start</button>
+            : tab === 'next' && webLink(row.link) && <a className="sp-btn" href={webLink(row.link)!} target="_blank" rel="noopener noreferrer">Join</a>}
+          <button type="button" className="sp-btn" onClick={() => setOpen(row)}>Recording and audit</button>
         </div>
       ),
     },
@@ -77,7 +83,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
 
   return (
     <Page filters={team && team.scope !== 'OWN' && <Filters people data={team} filter={filter} onChange={setFilter} />} loading={isFetching && Boolean(data)}
-      actions={<><RangePicker value={range} />{!isHead && <button type="button" className="sp-btn is-primary" onClick={() => go('manage-leads')}>Plan a meeting</button>}</>}>
+      actions={<><RangePicker value={range} /><button type="button" className="sp-btn" onClick={() => go('follow-ups')}>Today's follow-ups</button>{!isHead && <button type="button" className="sp-btn is-primary" onClick={() => go('manage-leads')}>Plan a meeting</button>}</>}>
       <div className="sp-kpis" style={{ ['--n' as string]: 6 }}>
         <KpiTile icon={<CalendarDays size={19} />} tone="blue" label="All meetings" value={fmt(data && data.doneTotal + data.comingUpTotal + data.waitingTotal)} note="Done, planned and open" />
         <KpiTile icon={<CalendarCheck size={19} />} tone="blue" label="Meetings done" value={fmt(data?.doneTotal)} note="In this period" onClick={() => setTab('done')} />
@@ -93,7 +99,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
         {!data ? <Waiting error={error} onRetry={() => void refetch()} /> : (
           <Table key={tab} rows={rows} cols={cols} rowKey={(row) => `${row.leadId}-${row.at}`} empty={
             search ? 'No meeting matches this search' : tab === 'done' ? 'No meeting was held in these dates' : tab === 'next' ? 'No meeting is planned' : 'Every meeting has a result'
-          } />
+          } hint={search || tab === 'waiting' ? undefined : 'Set a lead to Meeting and choose the time. It then comes here.'} />
         )}
         {total > listed && (
           <p className="sp-pager">Only {tab === 'done' ? 'the last' : 'the first'} {fmt(listed)} of {fmt(total)} are listed. {tab === 'done' ? 'Choose shorter dates' : 'Choose one person'} for the others.</p>
@@ -102,7 +108,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
       {team && team.scope !== 'OWN' && (
         <div className="sp-grid" style={{ marginTop: 12 }}>
           <Card title="By person" note="Done and audited in this period; the others as of now.">
-            <Table rows={people} cols={PEOPLE} rowKey={(row) => row.email} first="meetings" empty="Nobody has a meeting in these dates" />
+            <Table rows={people} cols={PEOPLE} rowKey={(row) => row.email} first="meetings" empty="Nobody has a meeting in these dates" hint="Set a lead to Meeting and choose the time." />
           </Card>
         </div>
       )}
@@ -110,6 +116,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
         <AuditDialog title={meetingName(open)} subtitle={[open.agent, open.at && formatDue(open.at)].filter(Boolean).join(' · ')} onClose={() => setOpen(null)}>
           {open.contact && <LeadCallButton lead={{ ownerName: open.name, businessName: open.business, contact: open.contact }} />}
           {open.remark && <p className="whitespace-pre-line break-words text-sm text-slate-700">{open.remark}</p>}
+          <div className="sp" style={{ padding: 0 }}><LeadMeetings leadId={open.leadId} contact={open.contact} name={open.name} closed={open.result === 'DONE'} /></div>
           <LeadCallAudits leadId={open.leadId} />
         </AuditDialog>
       )}

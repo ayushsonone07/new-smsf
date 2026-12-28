@@ -46,6 +46,6 @@ export function whatsAppLink(contact: string | null | undefined, name: string | 
   if (phone.length !== 10 || !payment.link) return null
   const amount = `₹${(payment.amount ?? 0).toLocaleString('en-IN')}`
   const plan = payment.plan?.replace(PRICE, '')
-  const text = `Hello${name ? ` ${name}` : ''},\n\n${plan ? `Your MBG Card plan: ${plan}\n` : ''}Amount to pay: ${amount} (GST included)\n\nPay here: ${payment.link}`
+  const text = `Hello${name ? ` ${name}` : ''},\n\n${plan ? `Your MBG Card plan: ${plan}\n` : ''}Amount to pay: ${amount} (GST included)\n\nSee what you get, check your details and pay here: ${payment.link}`
   return `https://wa.me/91${phone}?text=${encodeURIComponent(text)}`
 }

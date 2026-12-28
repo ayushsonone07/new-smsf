@@ -21,7 +21,7 @@ export const SalesSetupPage = withStatusNames(function SalesSetupPage() {
     <Page>
       {!data ? <Card><Waiting error={error} onRetry={() => void refetch()} /></Card>
         : data.scope !== 'ALL' ? <Card><Empty title="Only the department head or an admin can change this" /></Card>
-          : <WideOnly what="These settings are"><div className="space-y-4"><SalesTeamPanel seesSalary={data.seesSalary} cities={data.cities} /><SalesAlertsPanel /></div></WideOnly>}
+          : <WideOnly what="These settings are"><div className="space-y-4"><SalesTeamPanel seesSalary={data.seesSalary} /><SalesAlertsPanel /></div></WideOnly>}
     </Page>
   )
 })

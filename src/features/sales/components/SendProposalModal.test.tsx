@@ -21,7 +21,7 @@ const show = (node: React.ReactNode) =>
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(fetchSalesPackages).mockResolvedValue([{ key: 'MONTHLY', label: 'Monthly Plan (₹6,900)' }] as never)
-  vi.mocked(fetchPlanAmounts).mockResolvedValue([])
+  vi.mocked(fetchPlanAmounts).mockResolvedValue([{ planTypeId: 'P', planName: 'Gold', amount: 1000, enabled: true }] as never)
   vi.mocked(previewProposal).mockResolvedValue({ html: '<p>Mail</p>', price: 6900, discount: 690, amount: 6210 })
 })
 
@@ -35,11 +35,14 @@ it('sends the plan and the discount, then offers the link for WhatsApp', async (
   fireEvent.change(screen.getByLabelText('Plan'), { target: { value: 'package:MONTHLY' } })
   fireEvent.change(screen.getByLabelText('Discount'), { target: { value: 'PERCENT' } })
   fireEvent.change(screen.getByLabelText('How many percent'), { target: { value: '10' } })
+  fireEvent.change(screen.getByLabelText('After payment, register with'), { target: { value: 'P' } })
+  fireEvent.change(screen.getByLabelText('Onboarding city'), { target: { value: 'Delhi' } })
   expect(screen.getByText('₹6,210')).toBeInTheDocument()
   await waitFor(() => expect(send).toBeEnabled(), { timeout: 2000 })
   fireEvent.click(send)
   expect(await screen.findByText('Proposal sent')).toBeInTheDocument()
   expect(sendProposal).toHaveBeenCalledWith('L1', expect.objectContaining({
+    registerPlanId: 'P', onboardingCity: 'Delhi',
     customerEmail: 'asha@example.com', customerPhone: '9000000001',
     offer: expect.objectContaining({ packageKey: 'MONTHLY', discountType: 'PERCENT', discountValue: 10 }),
   }))
@@ -79,6 +82,18 @@ it('shows a payment that is done, without the link', async () => {
   expect(await screen.findByText('Payment done')).toBeInTheDocument()
   expect(screen.getByText(/pay_1/)).toBeInTheDocument()
   expect(screen.queryByRole('link')).toBeNull()
+})
+
+it('shows what the customer did on the page', async () => {
+  const customer = { ownerName: 'Asha Rao', businessName: 'Asha Salon', email: 'a@x.in', phone: '9000000001', gstin: '', address: '12 Ring Road', city: 'Surat', state: 'Gujarat', pinCode: '395002' }
+  vi.mocked(fetchLeadPayment).mockResolvedValue({ status: 'OPEN', amount: 6210, link, progress: { openedAt: Date.parse('2026-12-23T10:00:00Z'), customer } })
+  const { unmount } = show(<LeadPaymentCard leadId="L1" contact="9000000001" />)
+  expect(await screen.findByText(/Customer opened the page on 23 Dec/)).toHaveTextContent('Details filled in')
+  expect(screen.getByText('12 Ring Road, Surat, Gujarat, 395002')).toBeInTheDocument()
+  unmount()
+  vi.mocked(fetchLeadPayment).mockResolvedValue({ status: 'PAID', amount: 6210, progress: { customer, registration: 'BY_HAND' } })
+  show(<LeadPaymentCard leadId="L1" contact="9000000001" />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('enter the sale')
 })
 
 it('reads prices and works out a discount', () => {

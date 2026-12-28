@@ -12,7 +12,16 @@ describe('sales menu', () => {
     expect(slugs(false)).not.toContain('my-target')
     expect(slugs(true)).not.toContain('lead-agents')
     expect(slugs(false)).not.toContain('sales-analytics')
-    expect(slugs(true)).toEqual(['airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'my-target'])
+    expect(slugs(true)).toEqual(['follow-ups', 'airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'work-in-time', 'my-target'])
+  })
+
+  it('gives a leader the pages about the team as well', () => {
+    const features = withSalesScreens([], '1', true, () => false, true)
+    const menu = salesMenu(features.map(({ slug, name }) => item(slug, name)), true, true)
+    expect(menu.slice(0, 4).map(({ key, group }) => [key, group])).toEqual([
+      ['team-performance', 'Team and reports'], ['work-in-time', 'Team and reports'], ['sales-reports', 'Team and reports'], ['follow-ups', 'Daily work'],
+    ])
+    expect(menu.map(({ key }) => key)).not.toContain('sales-setup')
   })
 
   it('leaves out a page the admin turned off', () => {
@@ -25,5 +34,11 @@ describe('sales menu', () => {
       ['dashboard', 'dashboard', undefined], ['manage-leads', 'All leads', undefined], ['sales-reports', 'sales-reports', 'Team and reports'],
       ['history', 'history', 'Daily work'], ['users', 'Sales team', 'Manage'],
     ])
+  })
+
+  it('gives My team only to a leader who adds people', () => {
+    const of = (adds: boolean) => withSalesScreens([], '1', true, () => false, true, adds).map(({ slug }) => slug)
+    expect(of(true)).toContain('team-structure')
+    expect(of(false)).not.toContain('team-structure')
   })
 })

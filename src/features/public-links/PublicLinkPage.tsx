@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 /** Card layout of the pages a customer opens from a link; same look as the payment result pages. */
 export function PublicLinkPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-[#f5f8fc] flex items-center justify-center p-3 font-sans">
+    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-3 font-sans">
       <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
         <img src="/mbg-card-logo.svg" alt="MBG Card" className="h-8 mx-auto" />
         <h1 className="text-lg font-bold text-slate-900 text-center">{title}</h1>

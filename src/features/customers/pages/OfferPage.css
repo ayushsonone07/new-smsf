@@ -1,0 +1,61 @@
+/* The customer's page of a proposal, on top of NewRegisterPage.css. */
+.of-main { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.of-hint { margin: 2px 0 0; color: var(--nr-muted); font-size: 13px; }
+.of-call {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #d5e0ed;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-blue-700);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.of-call svg { width: 16px; height: 16px; }
+.nr-package .of-included-title { margin: 12px 0 0; }
+.nr-package .of-safe { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; color: var(--nr-on-navy-muted); font-size: 12px; }
+.of-safe svg { width: 14px; height: 14px; }
+.of-brochure { display: block; width: 100%; height: 640px; margin-top: 10px; border: 1px solid var(--nr-line); border-radius: 10px; background: #fff; }
+
+.of-result { display: grid; gap: 12px; max-width: 560px; margin: 24px auto 0; }
+.of-result .nr-card { padding: 20px; }
+.of-result h2 { font-size: 20px; }
+.of-result p { margin: 6px 0 0; color: var(--nr-muted); }
+.of-result-icon { display: grid; width: 44px; height: 44px; margin-bottom: 10px; place-items: center; border-radius: 50%; background: #e4f6ec; color: var(--nr-ok); }
+.of-result-icon.is-waiting { background: #fff4d6; color: #8a5a00; }
+.of-result .nr-review { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--nr-line); }
+.of-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.of-actions .of-call { min-height: 42px; }
+.of-actions button { font-family: inherit; cursor: pointer; }
+
+/* The proforma exists only on paper and in the PDF. */
+.of-proforma { display: none; }
+
+@media (max-width: 699px) {
+  .nr-topbar .of-call { min-height: 36px; padding: 0 10px; font-size: 12px; }
+  .nr-topbar .of-call .of-call-name { display: none; }
+}
+
+@media print {
+  @page { margin: 14mm; }
+  .of > :not(.of-proforma) { display: none; }
+  .nr.of { min-height: 0; background: #fff; }
+  .of-proforma { display: block; color: #000; font-size: 12px; }
+  .of-proforma header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid #0f1d45; }
+  .of-proforma header img { height: 40px; }
+  .of-proforma h1 { margin: 0; font-size: 20px; text-align: right; }
+  .of-proforma header p { margin: 2px 0 0; text-align: right; }
+  .of-proforma .of-to { margin: 16px 0; line-height: 1.6; }
+  .of-proforma table { width: 100%; border-collapse: collapse; }
+  .of-proforma th, .of-proforma td { padding: 8px; border: 1px solid #ccd3e2; text-align: left; vertical-align: top; }
+  .of-proforma td:last-child, .of-proforma th:last-child { width: 130px; text-align: right; white-space: nowrap; }
+  .of-proforma td ul { margin: 6px 0 0; padding-left: 16px; list-style: disc; }
+  .of-proforma tfoot tr:last-child { font-size: 14px; font-weight: 700; }
+  .of-proforma footer { margin-top: 16px; line-height: 1.6; }
+}

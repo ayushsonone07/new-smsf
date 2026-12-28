@@ -26,6 +26,8 @@ interface TransferLeadModalProps {
   leads: LeadInfo[]
   assignableUsers: AssignableUser[]
   onTransferred: () => void
+  /** A team leader gives leads to sales people only. */
+  salesOnly?: boolean
 }
 
 export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
@@ -34,6 +36,7 @@ export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
   leads,
   assignableUsers,
   onTransferred,
+  salesOnly = false,
 }) => {
   const [assignmentType, setAssignmentType] = useState<'sales' | 'telesales'>('sales')
   const [selectedUserEmail, setSelectedUserEmail] = useState<string>('')
@@ -179,7 +182,7 @@ export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
           </div>
 
           {/* Role / Assignment Type selector (only for single lead or when applicable) */}
-          {!isBulk && (
+          {!isBulk && !salesOnly && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                 Target Role / Department
@@ -266,7 +269,7 @@ export const TransferLeadModal: React.FC<TransferLeadModalProps> = ({
                         </span>
                         <div className="truncate">
                           <p className="font-semibold text-slate-900 truncate">{u.username}</p>
-                          <p className="text-[11px] text-slate-400 truncate">{u.email}</p>
+                          <p className="text-[11px] text-slate-400 truncate">{[u.place, u.email].filter(Boolean).join(' · ')}</p>
                         </div>
                       </div>
 

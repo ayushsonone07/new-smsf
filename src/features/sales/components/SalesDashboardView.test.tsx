@@ -5,6 +5,7 @@ import {
   fetchPendingLeads, fetchReportSetup, fetchSalesReport, fetchSalesTeam, saveTeamMember,
   type SalesReport, type TeamMember, type TeamRow,
 } from '../../../api/sales-reports.api'
+import { fetchOrg, type OrgLevel } from '../../../api/org.api'
 import { SalesDashboardView } from './SalesDashboardView'
 
 vi.mock('../../../api/sales-reports.api', () => ({
@@ -15,16 +16,20 @@ vi.mock('../../../api/sales-reports.api', () => ({
   saveTeamMember: vi.fn(),
 }))
 
+vi.mock('../../../api/org.api', () => ({ ORG_KEY: ['org'], fetchOrg: vi.fn() }))
+
+const AGENT: OrgLevel = { code: 'AGENT', name: 'Team member', order: 2, sees: 'OWN', mayAssign: false, mayAdd: false, active: true }
+const MANAGER: OrgLevel = { code: 'MANAGER', name: 'Manager', order: 1, sees: 'TEAM', mayAssign: true, mayAdd: false, active: true }
 const stages = { PENDING: 6, CONNECTED: 0, FOLLOW_UP: 0, MEETING_SCHEDULED_AT: 0, NOT_CONNECTED: 0, NOT_INTERESTED: 0, DONE: 2 }
 const row = (name: string, more: Partial<TeamRow>): TeamRow => ({
-  email: `${name}@x`.toLowerCase(), name, active: true, role: 'AGENT', leads: 8, won: 2, stages, sales: 2, priced: 2,
+  email: `${name}@x`.toLowerCase(), name, active: true, role: AGENT, leads: 8, won: 2, stages, sales: 2, priced: 2,
   revenue: 40000, target: 100000, salary: 20000, untouched: 0, late: 1, ...more,
 })
 const report: SalesReport = {
   summary: { totalLeads: 100, totalRevenue: 500000, leads: 8, won: 2, sales: 2, priced: 2, revenue: 40000, target: 100000, untouched: 3, late: 1 },
   stages,
   aging: [{ status: 'PENDING', fresh: 3, waiting: 0, late: 3 }],
-  team: [row('Mina', { role: 'MANAGER' }), row('Amit', {})],
+  team: [row('Mina', { role: MANAGER }), row('Amit', {})],
   byType: [{ name: 'Paid Webinar', leads: 8, won: 2, priced: 2, revenue: 40000 }],
   byCity: [{ name: 'Indore', leads: 8, won: 2, priced: 2, revenue: 40000 }],
   byGroup: [], byAgent: [], byTypeAndAgent: [], byGroupAndAgent: [],
@@ -33,7 +38,7 @@ const report: SalesReport = {
   withoutPackage: 0,
 }
 const member = (name: string, more: Partial<TeamMember>): TeamMember => ({
-  email: `${name}@x`.toLowerCase(), name, department: 'SALES_DEPARTMENT', head: false, role: 'AGENT', ...more,
+  email: `${name}@x`.toLowerCase(), name, department: 'SALES_DEPARTMENT', head: false, role: AGENT, ...more,
 })
 
 const open = async (section?: string) => {
@@ -49,7 +54,8 @@ beforeEach(() => {
   })
   vi.mocked(fetchSalesReport).mockResolvedValue(report)
   vi.mocked(fetchPendingLeads).mockResolvedValue({ leads: [], total: 0, page: 0, size: 50 })
-  vi.mocked(fetchSalesTeam).mockResolvedValue([member('Mina', { role: 'MANAGER' }), member('Amit', { salary: 20000 })])
+  vi.mocked(fetchSalesTeam).mockResolvedValue([member('Mina', { role: MANAGER }), member('Amit', { salary: 20000 })])
+  vi.mocked(fetchOrg).mockResolvedValue({ admin: true, levels: [MANAGER, AGENT], offices: [{ id: 1, name: 'Delhi', active: true }], people: [] })
   vi.mocked(saveTeamMember).mockResolvedValue(member('Amit', {}))
 })
 
@@ -82,10 +88,12 @@ it('saves who an agent reports to, with the target', async () => {
   await open('Team setup')
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Amit' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Amit' }))
+  await dialog.findByRole('option', { name: 'Delhi' })
+  fireEvent.change(dialog.getByLabelText('Office'), { target: { value: 'Delhi' } })
   fireEvent.change(dialog.getByLabelText('Reports to'), { target: { value: 'mina@x' } })
   fireEvent.change(dialog.getByLabelText('Target per month (₹)'), { target: { value: '150000' } })
   fireEvent.click(dialog.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(saveTeamMember).toHaveBeenCalledWith('amit@x', {
-    city: null, role: 'AGENT', reportsTo: 'mina@x', target: 150000, salary: 20000,
+    city: 'Delhi', role: 'AGENT', reportsTo: 'mina@x', target: 150000, salary: 20000,
   }))
 })

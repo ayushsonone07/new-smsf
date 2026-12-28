@@ -10,7 +10,7 @@
 
   --head-sidebar-bg: #ffffff;
   --head-sidebar-text: #34445f;
-  --head-sidebar-blue: #1e40af;
+  --head-sidebar-blue: var(--color-blue-800);
   --head-sidebar-active: #e9eeff;
   --head-sidebar-hover: #f3f6fc;
   --head-sidebar-border: #e5eaf2;
@@ -140,7 +140,7 @@
   margin-left: auto;
   padding: 0;
 
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   border-radius: 7px;
 
   background: #ffffff;
@@ -466,6 +466,22 @@
   padding: 0;
 }
 
+.head-sidebar-v2 .hnav__badge {
+  flex: none;
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--color-red-600);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.head-sidebar-v2.is-collapsed .hnav__item { position: relative; }
+.head-sidebar-v2.is-collapsed .hnav__badge { position: absolute; top: 1px; right: 4px; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+
 .head-sidebar-v2.is-collapsed .hnav__label {
   flex: 0 0 0;
   max-width: 0;
@@ -539,7 +555,7 @@
   flex-shrink: 0;
 
   border-radius: 5px;
-  background: #e3e9f2;
+  background: var(--color-slate-200);
 }
 
 .head-sidebar-v2 .hnav__skeleton-label {
@@ -547,7 +563,7 @@
   height: 10px;
 
   border-radius: 5px;
-  background: #e3e9f2;
+  background: var(--color-slate-200);
 }
 
 .head-sidebar-v2 .hnav__error {
@@ -558,7 +574,7 @@
   padding: 12px;
 
   font-size: 12px;
-  color: #dc2626;
+  color: var(--color-red-600);
 }
 
 .head-sidebar-v2 .hnav__error button {

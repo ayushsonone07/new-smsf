@@ -61,12 +61,12 @@ export function ConfirmationPreviewCard({
   }[state]
 
   return (
-    <div className="w-full max-w-[430px] rounded-[22px] bg-white p-7 shadow-[0_20px_50px_rgba(37,99,235,0.12)] border border-[#e3e9f2] flex flex-col items-center text-center gap-3 animate-in fade-in zoom-in-95 duration-200">
+    <div className="w-full max-w-[430px] rounded-[22px] bg-white p-7 shadow-[0_20px_50px_rgba(37,99,235,0.12)] border border-slate-200 flex flex-col items-center text-center gap-3 animate-in fade-in zoom-in-95 duration-200">
       {/* Brand logo */}
       <div className="flex items-center gap-2 mb-1">
-        <span className="w-8 h-8 rounded-[9px] bg-[#2563eb] grid place-items-center shadow-[inset_0_-3px_0_#60a5fa]">
+        <span className="w-8 h-8 rounded-[9px] bg-blue-600 grid place-items-center shadow-[inset_0_-3px_0_var(--color-blue-400)]">
           <span className="font-bold text-[11px] text-white">
-            M<span className="text-[#60a5fa]">B</span>G
+            M<span className="text-blue-400">B</span>G
           </span>
         </span>
         <strong className="font-semibold text-slate-800 text-[15px]">MBG Card</strong>
@@ -79,7 +79,7 @@ export function ConfirmationPreviewCard({
       >
         {state === 'loading' || state === 'verifying' ? (
           <div
-            className="w-[34px] h-[34px] rounded-full border-[3px] border-[#c7d6ff] border-t-[#2563eb] animate-spin"
+            className="w-[34px] h-[34px] rounded-full border-[3px] border-[#c7d6ff] border-t-blue-600 animate-spin"
             style={{ animationDuration: '0.8s' }}
           />
         ) : state === 'success' ? (
@@ -116,7 +116,7 @@ export function ConfirmationPreviewCard({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-2 h-9 px-5 rounded-[11px] bg-[#2563eb] hover:bg-[#1e40af] text-white font-medium text-[13.5px] shadow-xs transition-colors"
+          className="mt-2 h-9 px-5 rounded-[11px] bg-blue-600 hover:bg-blue-800 text-white font-medium text-[13.5px] shadow-xs transition-colors"
         >
           Try again
         </button>
@@ -219,7 +219,7 @@ export function ConfirmationPreviewPage() {
 
       {/* Main Preview Container with Prototype Radial Gradient Background */}
       <div
-        className="min-h-[490px] rounded-3xl grid place-items-center p-7 border border-[#e3e9f2]"
+        className="min-h-[490px] rounded-3xl grid place-items-center p-7 border border-slate-200"
         style={{
           background:
             'radial-gradient(circle at 20% 0%, #e3ebff 0%, transparent 45%), radial-gradient(circle at 90% 100%, #c7dbfd 0%, transparent 40%), #f7f9fd',

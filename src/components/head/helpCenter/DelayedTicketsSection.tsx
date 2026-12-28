@@ -328,7 +328,7 @@ export function DelayedTicketsSection({
   const visibleRows = showAll ? filtered : filtered.slice(0, 6)
 
   return (
-    <div className="mt-5 rounded-2xl border border-[#e3e9f2] bg-white p-5 shadow-xs">
+    <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80">
@@ -428,7 +428,7 @@ export function DelayedTicketsSection({
                   >
                     <td className="px-3.5 py-2.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-[#2563eb]">{row.ticketNumber}</span>
+                        <span className="font-mono font-bold text-blue-600">{row.ticketNumber}</span>
                         {onViewTicket && <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />}
                       </div>
                       <p className="mt-0.5 max-w-[260px] truncate font-semibold text-slate-800">
@@ -479,7 +479,7 @@ export function DelayedTicketsSection({
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="text-xs font-semibold text-[#2563eb] hover:underline"
+                className="text-xs font-semibold text-blue-600 hover:underline"
               >
                 {showAll ? 'Show less' : `Show all ${filtered.length} delayed tickets`}
               </button>

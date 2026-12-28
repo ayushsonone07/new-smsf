@@ -2,7 +2,15 @@ import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { HeadNotification } from '../../features/departments/head/types/head.types'
 import type { SuperAdminNotification } from '../../api/superadmin-notifications.api'
+import { getSession } from '../../app/auth/session'
 import { fetchNotifications, fetchUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.api'
+
+/** Each role has the page at its own address, so the bell opens it below the one that is open now. */
+const page = (path: string) => `/${window.location.pathname.split('/')[1]}/${path}`
+const PAGES: Record<string, string> = {
+  'lead-time': 'follow-ups?show=late', 'lead-back': 'follow-ups?show=back', 'lead-given': 'manage-leads',
+  'work-time': 'team-work?show=late', 'work-given': 'team-work',
+}
 
 function toHeadNotification(item: SuperAdminNotification): HeadNotification {
   return {
@@ -10,7 +18,7 @@ function toHeadNotification(item: SuperAdminNotification): HeadNotification {
     text: item.title ? `${item.title} — ${item.message}` : item.message,
     timeLabel: formatTime(item.createdAt),
     unread: !item.read,
-    link: item.link,
+    link: item.kind && PAGES[item.kind] ? page(PAGES[item.kind]) : item.link,
     kind: item.kind,
   }
 }
@@ -23,19 +31,22 @@ function formatTime(iso: string): string {
 
 /**
  * Feeds the shared NotificationCenter with the notifications visible to the
- * signed-in user (role- and department-scoped). Super admins see everything.
+ * signed-in user (role- and department-scoped). Super admins see everything but
+ * what is meant for one other person.
  */
 export function useNotifications() {
   const queryClient = useQueryClient()
+  // The bell of a team member holds only what is meant for them.
+  const personal = getSession()?.user.role === 'USER'
   const latestQuery = useQuery({
     queryKey: ['notifications', 'latest'],
-    queryFn: () => fetchNotifications(10),
+    queryFn: () => fetchNotifications(10, personal),
     enabled: false,
     staleTime: 45_000,
   })
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['notifications', 'unread-count'],
-    queryFn: fetchUnreadNotificationCount,
+    queryFn: () => fetchUnreadNotificationCount(personal),
     refetchInterval: 45_000,
     staleTime: 45_000,
     refetchOnWindowFocus: false,

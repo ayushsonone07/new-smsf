@@ -387,7 +387,7 @@
   stroke-width: 14;
   stroke-linecap: butt;
 }
-.hd-donut__seg--done { stroke: #16a34a; }
+.hd-donut__seg--done { stroke: var(--color-green-600); }
 .hd-donut__seg--active { stroke: #4f46e5; }
 .hd-donut__seg--waiting { stroke: #cbd5e1; }
 .hd-donut__center {
@@ -437,7 +437,7 @@
   border-radius: 50%;
   display: inline-block;
 }
-.hd-dot.is-done { background: #16a34a; }
+.hd-dot.is-done { background: var(--color-green-600); }
 .hd-dot.is-active { background: #4f46e5; }
 .hd-dot.is-waiting { background: #94a3b8; }
 .hd-status-bars__val {
@@ -458,7 +458,7 @@
   height: 100%;
   border-radius: 999px;
 }
-.hd-status-bars__fill.is-done { background: #16a34a; }
+.hd-status-bars__fill.is-done { background: var(--color-green-600); }
 .hd-status-bars__fill.is-active { background: #4f46e5; }
 .hd-status-bars__fill.is-waiting { background: #94a3b8; }
 
@@ -502,7 +502,7 @@
   color: #ffffff;
   white-space: nowrap;
 }
-.hd-workload-bar__seg.is-done { background: #16a34a; }
+.hd-workload-bar__seg.is-done { background: var(--color-green-600); }
 .hd-workload-bar__seg.is-active { background: #4f46e5; }
 .hd-workload-bar__seg.is-waiting { background: #cbd5e1; color: #334155; }
 
@@ -536,7 +536,7 @@
 }
 .hd-gauge__fill {
   fill: none;
-  stroke: #16a34a;
+  stroke: var(--color-green-600);
   stroke-width: 14;
   stroke-linecap: round;
 }
@@ -592,8 +592,8 @@
   color: var(--dash-ink);
 }
 .hd-target-tile.is-target { background: #eff6ff; }
-.hd-target-tile.is-achieved { background: #ecfdf5; }
-.hd-target-tile.is-achieved b { color: #16a34a; }
+.hd-target-tile.is-achieved { background: var(--color-emerald-50); }
+.hd-target-tile.is-achieved b { color: var(--color-green-600); }
 .hd-target-tile.is-remaining { background: #f1f5f9; }
 
 .hd-target-progress__meta {
@@ -613,7 +613,7 @@
 .hd-target-progress__fill {
   height: 100%;
   border-radius: 999px;
-  background: #16a34a;
+  background: var(--color-green-600);
 }
 .hd-target-progress__ticks {
   display: flex;

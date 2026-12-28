@@ -23,6 +23,7 @@ import {
   testSmtpEmail,
   type SmtpConfigDTO,
 } from '../../../api/config.api'
+import { LoadFailed } from './TabState'
 
 interface SmtpSettingsTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -44,6 +45,7 @@ const EMPTY_FORM: SmtpConfigDTO = {
 export function SmtpSettingsTab({ onNotify }: SmtpSettingsTabProps) {
   const [configs, setConfigs] = useState<SmtpConfigDTO[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [editingConfig, setEditingConfig] = useState<SmtpConfigDTO | null>(null)
   const [formData, setFormData] = useState<SmtpConfigDTO>(EMPTY_FORM)
@@ -60,8 +62,10 @@ export function SmtpSettingsTab({ onNotify }: SmtpSettingsTabProps) {
     setLoading(true)
     try {
       const data = await getSmtpConfigs()
+      setFailed(false)
       setConfigs(data)
     } catch {
+      setFailed(true)
       onNotify('Failed to load SMTP configurations', 'error')
     } finally {
       setLoading(false)
@@ -190,6 +194,8 @@ export function SmtpSettingsTab({ onNotify }: SmtpSettingsTabProps) {
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-slate-600 font-medium">Loading SMTP configurations...</p>
         </div>
+      ) : failed ? (
+        <LoadFailed what="The mail settings" onRetry={() => void loadConfigs()} />
       ) : configs.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-slate-200">
           <div className="w-12 h-12 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
@@ -312,8 +318,8 @@ export function SmtpSettingsTab({ onNotify }: SmtpSettingsTabProps) {
             </div>
 
             <form onSubmit={handleSave} className="p-5 space-y-4">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     SMTP Host <span className="text-rose-500">*</span>
                   </label>

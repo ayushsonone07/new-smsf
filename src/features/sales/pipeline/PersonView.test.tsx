@@ -11,7 +11,7 @@ vi.mock('../../../api/sales-reports.api', async (importOriginal) => ({
 }))
 
 it('shows conversion and scores of one person, and the leads behind a number', async () => {
-  const views: Record<LeadView, number> = { ALL: 8, OPEN: 5, TODO: 0, NEW: 2, LATE: 1, TODAY: 0, FOLLOW_UP: 3, MEETING: 0, TALKING: 0, WON: 2, LOST: 1 }
+  const views: Record<LeadView, number> = { ALL: 8, OPEN: 5, TODO: 0, NEW: 2, LATE: 1, TODAY: 0, FOLLOW_UP: 3, MEETING: 0, TALKING: 0, WON: 2, LOST: 1, DUE_TODAY: 0, FROM_BEFORE: 0, LATER: 0 }
   vi.mocked(fetchPipelineLeads).mockResolvedValue({
     leads: [{ leadId: 'L1', business: 'Asha Salon', type: 'Meta', funnel: 'Dec', agentEmail: 'a@x', agent: 'Asha', status: 'DONE', days: 1, late: false, group: '999', received: 5000, callScore: 78 }],
     total: 8, page: 0, size: 10, numbers: { views, received: 5000, due: 0 },

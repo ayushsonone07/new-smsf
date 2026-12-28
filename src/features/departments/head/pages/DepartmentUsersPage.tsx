@@ -46,6 +46,9 @@ import {
 } from '../utils/userColumnMatch'
 import { resolveDeptFromPath } from '../utils/routeUtils'
 import { useQuery } from '@tanstack/react-query'
+import { ORG_KEY, fetchOrg } from '../../../../api/org.api'
+import { AddPersonDialog } from '../../../config/tabs/AddPersonDialog'
+import { RemovePeopleDialog } from '../../../config/tabs/RemovePeopleDialog'
 import {
   fetchUsersByDepartmentType,
   fetchAutowebEmployeeOffboardingCheck,
@@ -94,7 +97,13 @@ export function DepartmentUsersPage() {
   const columnFeatures = useColumnFeatures(departmentId, 'users', deptType)
   const canManageUsers = columnFeatures.canEdit('actions')
   const dynamicColumnsQuery = useDynamicColumns(deptType)
+  // Sales people get an office, a level and a leader at once, and their leads go to someone else before they leave.
+  const isSalesHead = canManageUsers && ['SALES_DEPARTMENT', 'FIELD_SALES_DEPARTMENT'].includes(deptType ?? '') && session?.user.role !== 'USER'
+  const { data: org } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg, enabled: isSalesHead, retry: false })
+  const salesOrg = isSalesHead ? org : undefined
   const isUser = session?.user.role === 'USER'
+  // The server lets only admins and heads add users.
+  const canAddUsers = canManageUsers && !isUser
 
   // Map the API columns onto the table's fixed columns: a fixed column is
   // hidden only when the API explicitly disables it for this department and
@@ -951,13 +960,15 @@ export function DepartmentUsersPage() {
                     <UsersRound className="mr-2 h-4 w-4 text-blue-600" />
                     Bulk Assign
                   </Button>
-                  <Button
-                    className="head-primary-button"
-                    onClick={() => setModal({ kind: 'create' })}
-                  >
-                    <Icon name="userPlus" size={16} />
-                    Add User
-                  </Button>
+                  {canAddUsers ? (
+                    <Button
+                      className="head-primary-button"
+                      onClick={() => setModal({ kind: 'create' })}
+                    >
+                      <Icon name="userPlus" size={16} />
+                      Add User
+                    </Button>
+                  ) : null}
                 </>
               ) : null}
             </div>
@@ -989,13 +1000,15 @@ export function DepartmentUsersPage() {
                 <UsersRound className="h-4 w-4" />
                 Bulk Assign
               </Button>
-              <Button
-                className="head-primary-button"
-                onClick={() => setModal({ kind: 'create' })}
-              >
-                <Icon name="userPlus" size={16} />
-                Add User
-              </Button>
+              {canAddUsers ? (
+                <Button
+                  className="head-primary-button"
+                  onClick={() => setModal({ kind: 'create' })}
+                >
+                  <Icon name="userPlus" size={16} />
+                  Add User
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>
@@ -1070,7 +1083,7 @@ export function DepartmentUsersPage() {
               />
             )}
           />
-          <div className="p-4 border-t border-[#e3e9f2] bg-[#fafcff]/60">
+          <div className="p-4 border-t border-slate-200 bg-[#fafcff]/60">
             <TablePagination
               page={page}
               pageSize={pageSize}
@@ -1087,7 +1100,33 @@ export function DepartmentUsersPage() {
         </div>
       </SectionCard>
 
-      {canManageUsers ? (
+      {salesOrg && modal.kind === 'create' ? (
+        <AddPersonDialog
+          org={salesOrg}
+          team={deptType || 'SALES_DEPARTMENT'}
+          onClose={closeModal}
+          onAdded={(name) => {
+            closeModal()
+            void departmentUsersQuery.refetch()
+            notify.success(`${name} added.`)
+          }}
+        />
+      ) : null}
+
+      {salesOrg && modal.kind === 'delete' ? (
+        <RemovePeopleDialog
+          org={salesOrg}
+          emails={[modal.user.email]}
+          onClose={closeModal}
+          onRemoved={() => {
+            closeModal()
+            void departmentUsersQuery.refetch()
+            notify.success('User removed.')
+          }}
+        />
+      ) : null}
+
+      {canManageUsers && !salesOrg ? (
         <UserFormModal
           open={modal.kind === 'create'}
           mode="create"
@@ -1129,7 +1168,7 @@ export function DepartmentUsersPage() {
         />
       ) : null}
 
-      {canManageUsers && modal.kind === 'delete' ? (
+      {canManageUsers && !salesOrg && modal.kind === 'delete' ? (
         <ConfirmDialog
           open
           title="Remove user?"

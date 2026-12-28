@@ -141,7 +141,7 @@ export function CustomerMetaAdsScriptView() {
 
       <div className="ai-head">
         <div className="ai-head-title-row">
-          <div className="ai-head-icon" style={{ background: '#d3e2fd', color: '#2563eb' }}>
+          <div className="ai-head-icon" style={{ background: 'var(--color-blue-100)', color: 'var(--color-blue-600)' }}>
             <Megaphone size={18} />
           </div>
           <h1>Meta &amp; Reel Ad Script Generator</h1>

@@ -61,7 +61,7 @@ export const toServerTime = (input: string) => (input.length === 16 ? `${input}:
 const DAY = 86_400_000
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 
-/** "Today, 4:30 pm", "Tomorrow, 11:00 am", "21 Dec, 4:30 pm" */
+/** "Today, 4:30 pm", "Tomorrow, 11:00 am", "21 Dec, 4:30 pm", with the year when it is another one */
 export function formatDue(iso: string, now = new Date()): string {
   const date = new Date(iso)
   const time = date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
@@ -70,7 +70,9 @@ export function formatDue(iso: string, now = new Date()): string {
     days === 0 ? 'Today'
       : days === 1 ? 'Tomorrow'
         : days === -1 ? 'Yesterday'
-          : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+          : date.toLocaleDateString('en-IN', {
+            day: 'numeric', month: 'short', ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
+          })
   return `${day}, ${time}`
 }
 

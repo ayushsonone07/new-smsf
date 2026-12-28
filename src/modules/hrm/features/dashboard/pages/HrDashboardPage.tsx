@@ -2020,7 +2020,7 @@ function DailyIntakeChart({ data }: { data: { date: string; count: number }[] })
           <BarChart data={chartData} margin={{ top: 8, right: 6, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="intakeBarGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2563eb" stopOpacity={0.95} />
+                <stop offset="0%" stopColor="var(--color-blue-600)" stopOpacity={0.95} />
                 <stop offset="100%" stopColor="#6366f1" stopOpacity={0.75} />
               </linearGradient>
             </defs>
@@ -2061,8 +2061,8 @@ function DailyIntakeChart({ data }: { data: { date: string; count: number }[] })
           <AreaChart data={chartData} margin={{ top: 8, right: 6, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="intakeTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2563eb" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
+                <stop offset="0%" stopColor="var(--color-blue-600)" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="var(--color-blue-600)" stopOpacity={0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
@@ -2098,7 +2098,7 @@ function DailyIntakeChart({ data }: { data: { date: string; count: number }[] })
             <Area
               type="monotone"
               dataKey="cumulative"
-              stroke="#2563eb"
+              stroke="var(--color-blue-600)"
               strokeWidth={2.5}
               fill="url(#intakeTrendGrad)"
             />

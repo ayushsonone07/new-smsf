@@ -30,6 +30,11 @@ describe('leads Buy Plan API', () => {
     ])
   })
 
+  it('gives an error, not a built-in price list, when the server does not answer', async () => {
+    stubFetch({ success: false, message: 'down' }, 500)
+    await expect(fetchSalesPackages()).rejects.toThrow()
+  })
+
   it('sends amount in INR rupees (not paise) to /api/leads/buy-plan', async () => {
     setSession({
       token: 'header.payload.signature',

@@ -20,7 +20,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--head-muted);
-  background: #f5f8fc;
+  background: var(--color-slate-50);
   border-bottom: 1px solid var(--head-border);
   white-space: nowrap;
 }
@@ -33,7 +33,7 @@
 
 .meeting-list__td {
   padding: 5px 10px;
-  border-bottom: 1px solid #eff3f8;
+  border-bottom: 1px solid var(--color-slate-100);
   vertical-align: middle;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .meeting-list__dept-pill-button:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--color-blue-600);
   outline-offset: 2px;
 }
 
@@ -231,7 +231,7 @@
   .meeting-list__td::before {
     content: attr(data-label);
     padding-top: 2px;
-    color: #5f6f84;
+    color: var(--color-slate-500);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.09em;

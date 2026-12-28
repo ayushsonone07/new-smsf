@@ -125,6 +125,9 @@ const CustomerLoginPage = lazy(() =>
 const RegisterBusinessPage = lazy(() =>
   import('../features/customers/pages/RegisterBusinessPage').then((module) => ({ default: module.RegisterBusinessPage })),
 )
+const OfferPage = lazy(() =>
+  import('../features/customers/pages/OfferPage').then((module) => ({ default: module.OfferPage })),
+)
 const NewRegisterPage = lazy(() =>
   import('../features/customers/pages/NewRegisterPage').then((module) => ({ default: module.NewRegisterPage })),
 )
@@ -270,7 +273,7 @@ const hrmRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/hrm/$',
   component: () => (
-    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5f6f84' }}>Loading HRM...</div>}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-slate-500)' }}>Loading HRM...</div>}>
       <HrmEmbed />
     </Suspense>
   ),
@@ -292,6 +295,13 @@ const newRegisterRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/new-register',
   component: NewRegisterPage,
+})
+
+/** Public: the plan of a proposal, the customer's details and the payment. */
+const offerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/offer/$token',
+  component: OfferPage,
 })
 
 const salesProposalRoute = createRoute({
@@ -818,6 +828,20 @@ const adminTeamPerformanceRoute = createRoute(salesPage('/admin/team-performance
 const adminSalesDashboardRoute = createRoute(salesPage('/admin/sales-dashboard', 'SalesNumbersPage'))
 const adminLeadAgentsRoute = createRoute(salesPage('/admin/lead-agents', 'LeadAgentsPage'))
 
+const adminTeamStructureRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/team-structure',
+  component: lazy(async () => ({ default: (await import('../features/config/TeamStructurePage')).TeamStructurePage })),
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminTeamWorkRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/team-work',
+  component: lazy(async () => ({ default: (await import('../features/team-work/TeamWorkPage')).TeamWorkPage })),
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const adminBulkEmailRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/bulk-email',
@@ -1182,6 +1206,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   registerBusinessRoute,
   newRegisterRoute,
+  offerRoute,
   salesProposalRoute,
   paymentSuccessRoute,
   paymentFailureRoute,
@@ -1271,6 +1296,8 @@ const routeTree = rootRoute.addChildren([
   adminTeamPerformanceRoute,
   adminSalesDashboardRoute,
   adminLeadAgentsRoute,
+  adminTeamStructureRoute,
+    adminTeamWorkRoute,
     adminBulkEmailRoute,
     salesSummaryAliasRoute,
     adminPlansRoute,

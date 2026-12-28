@@ -79,18 +79,16 @@ interface CustomApiResponse<T> {
   success?: boolean
 }
 
+/** The list of an answer. An error is not caught here: the page has to say that it could not load. */
+function listOf<T>(payload: CustomApiResponse<T[]> | T[]): T[] {
+  if (Array.isArray(payload)) return payload
+  return Array.isArray(payload?.data) ? payload.data : []
+}
+
 // ── SMTP ────────────────────────────────────────────────────────────────────────
 export async function getSmtpConfigs(): Promise<SmtpConfigDTO[]> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<SmtpConfigDTO[]> | SmtpConfigDTO[]>('/api/smtp/config/fetch')
-    const payload = res.data
-    if (Array.isArray(payload)) return payload
-    if (payload && Array.isArray(payload.data)) return payload.data
-    return []
-  } catch (err) {
-    console.warn('Failed to fetch SMTP configs:', err)
-    return []
-  }
+  const res = await apiClient.get<CustomApiResponse<SmtpConfigDTO[]> | SmtpConfigDTO[]>('/api/smtp/config/fetch')
+  return listOf(res.data)
 }
 
 export async function createSmtpConfig(dto: SmtpConfigDTO): Promise<SmtpConfigDTO> {
@@ -111,26 +109,15 @@ export async function testSmtpEmail(recipientEmail: string, dto: SmtpConfigDTO):
   await apiClient.post(`/api/smtp/test?recipientEmail=${encodeURIComponent(recipientEmail)}`, dto)
 }
 
-export async function sendFaceEnrollLink(recipientUsername: string, link: string): Promise<void> {
-  await apiClient.post(
-    `/api/smtp/sendFaceLink?recipientUsername=${encodeURIComponent(recipientUsername)}&link=${encodeURIComponent(link)}`,
-  )
-}
-
 // ── HRM SMTP ────────────────────────────────────────────────────────────────────
 // SMSB proxies HRM SMTP settings to HRM-System-backend via /api/hrm/integration/smtp-settings
 export async function getHrmSmtpConfig(): Promise<HrmSmtpConfig | null> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<any>>('/api/hrm/integration/smtp-settings')
-    const payload = res.data
-    // SMSB wraps response as: { status, message, data: { data: HrmSmtpSettingsDto, ... } }
-    const inner = payload?.data
-    if (inner && 'data' in inner && inner.data) return inner.data as HrmSmtpConfig
-    if (inner && 'host' in inner) return inner as HrmSmtpConfig
-    return null
-  } catch {
-    return null
-  }
+  const res = await apiClient.get<CustomApiResponse<any>>('/api/hrm/integration/smtp-settings')
+  // SMSB wraps response as: { status, message, data: { data: HrmSmtpSettingsDto, ... } }
+  const inner = res.data?.data
+  if (inner && 'data' in inner && inner.data) return inner.data as HrmSmtpConfig
+  if (inner && 'host' in inner) return inner as HrmSmtpConfig
+  return null
 }
 
 export async function saveHrmSmtpConfig(dto: HrmSmtpConfig): Promise<void> {
@@ -143,17 +130,9 @@ export async function testHrmSmtpEmail(toEmail: string): Promise<void> {
 
 // ── Templates ───────────────────────────────────────────────────────────────────
 export async function getTemplates(templateId?: number): Promise<TemplateDTO[]> {
-  try {
-    const url = templateId ? `/api/smtp/templates/fetch?templateId=${templateId}` : '/api/smtp/templates/fetch'
-    const res = await apiClient.get<CustomApiResponse<TemplateDTO[]> | TemplateDTO[]>(url)
-    const payload = res.data
-    if (Array.isArray(payload)) return payload
-    if (payload && Array.isArray(payload.data)) return payload.data
-    return []
-  } catch (err) {
-    console.warn('Failed to fetch templates:', err)
-    return []
-  }
+  const url = templateId ? `/api/smtp/templates/fetch?templateId=${templateId}` : '/api/smtp/templates/fetch'
+  const res = await apiClient.get<CustomApiResponse<TemplateDTO[]> | TemplateDTO[]>(url)
+  return listOf(res.data)
 }
 
 export async function createTemplate(dto: TemplateDTO): Promise<TemplateDTO> {
@@ -167,20 +146,15 @@ export async function updateTemplate(action: 'edit' | 'delete', dto: Partial<Tem
 
 // ── WhatsApp Flows ──────────────────────────────────────────────────────────────
 export async function getWhatsAppConfigs(): Promise<Record<string, string>> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<Record<string, string>> | Record<string, string>>(
-      '/api/config/fetch?configurationType=WHATSAPP_FLOW_IDS',
-    )
-    const payload = res.data
-    if (payload && 'data' in payload && payload.data && typeof payload.data === 'object') {
-      return payload.data as Record<string, string>
-    }
-    if (payload && typeof payload === 'object') return payload as Record<string, string>
-    return {}
-  } catch (err) {
-    console.warn('Failed to fetch WhatsApp configs:', err)
-    return {}
+  const res = await apiClient.get<CustomApiResponse<Record<string, string>> | Record<string, string>>(
+    '/api/config/fetch?configurationType=WHATSAPP_FLOW_IDS',
+  )
+  const payload = res.data
+  if (payload && 'data' in payload && payload.data && typeof payload.data === 'object') {
+    return payload.data as Record<string, string>
   }
+  if (payload && typeof payload === 'object') return payload as Record<string, string>
+  return {}
 }
 
 export async function saveWhatsAppConfigs(configs: Record<string, string>): Promise<void> {
@@ -198,6 +172,8 @@ export interface WhatsAppMetaTemplateItem {
   enabled: boolean
   variablesHint: string
   hasButton: boolean
+  /** Only for the call reminder: how long before the call. */
+  minutes?: number
 }
 
 export async function getWhatsAppMetaTemplates(): Promise<WhatsAppMetaTemplateItem[]> {
@@ -208,7 +184,7 @@ export async function getWhatsAppMetaTemplates(): Promise<WhatsAppMetaTemplateIt
 }
 
 export async function saveWhatsAppMetaTemplates(
-  templates: Array<{ key: string; templateName: string; enabled: boolean }>,
+  templates: Array<{ key: string; templateName: string; enabled: boolean; minutes?: number }>,
 ): Promise<WhatsAppMetaTemplateItem[]> {
   const res = await apiClient.put<CustomApiResponse<WhatsAppMetaTemplateItem[]>>(
     '/api/config/whatsapp-templates',
@@ -234,24 +210,19 @@ export async function testWhatsAppMetaTemplate(payload: {
 
 // ── Voice OBD ────────────────────────────────────────────────────────────────
 export async function getCloudshopeConfigs(): Promise<Record<string, string>> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<any>>('/api/v1/voice/config')
-    const d = res.data?.data || res.data
-    if (d && typeof d === 'object') {
-      return {
-        cloudshopeToken: d.maskedToken || '',
-        cloudshopeCallingNumber: d.callingNumber || '',
-        cloudshopeVoiceFileId: d.defaultVoiceFileId || '',
-        cloudshopeEnabled: String(d.enabled ?? true),
-        cloudshopeCallbackUrl: d.callbackUrl || '',
-        cloudshopeApiUrl: d.apiUrl || '',
-      }
+  const res = await apiClient.get<CustomApiResponse<any>>('/api/v1/voice/config')
+  const d = res.data?.data || res.data
+  if (d && typeof d === 'object') {
+    return {
+      cloudshopeToken: d.maskedToken || '',
+      cloudshopeCallingNumber: d.callingNumber || '',
+      cloudshopeVoiceFileId: d.defaultVoiceFileId || '',
+      cloudshopeEnabled: String(d.enabled ?? true),
+      cloudshopeCallbackUrl: d.callbackUrl || '',
+      cloudshopeApiUrl: d.apiUrl || '',
     }
-    return {}
-  } catch (err) {
-    console.warn('Failed to fetch Cloudshope OBD configs:', err)
-    return {}
   }
+  return {}
 }
 
 export async function saveCloudshopeConfigs(configs: Record<string, string>): Promise<void> {
@@ -293,13 +264,9 @@ export async function testCloudshopeConnection(phoneNumber: string): Promise<{
 
 // ── Customer Management & Dynamic Service Templates ────────────────────────────
 export async function getOnboardingStatus(): Promise<boolean> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<string | boolean>>('/api/settings/onboarding-status/fetch')
-    const val = res.data?.data
-    return val === true || val === 'true'
-  } catch {
-    return false
-  }
+  const res = await apiClient.get<CustomApiResponse<string | boolean>>('/api/settings/onboarding-status/fetch')
+  const val = res.data?.data
+  return val === true || val === 'true'
 }
 
 export async function updateOnboardingStatus(onboardingStatus: boolean): Promise<boolean> {
@@ -310,12 +277,8 @@ export async function updateOnboardingStatus(onboardingStatus: boolean): Promise
 }
 
 export async function getServiceDataTemplate(): Promise<Record<string, string>> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<Record<string, string>>>('/api/config/get/service-data-template')
-    return res.data?.data || {}
-  } catch {
-    return {}
-  }
+  const res = await apiClient.get<CustomApiResponse<Record<string, string>>>('/api/config/get/service-data-template')
+  return res.data?.data || {}
 }
 
 export async function saveServiceDataTemplate(template: Record<string, string>): Promise<void> {
@@ -328,14 +291,10 @@ export interface ServiceCompletionMethodConfig {
 }
 
 export async function getServiceCompletionMethods(): Promise<Record<string, ServiceCompletionMethodConfig>> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<Record<string, ServiceCompletionMethodConfig>>>(
-      '/api/config/department/completionMethod',
-    )
-    return res.data?.data || {}
-  } catch {
-    return {}
-  }
+  const res = await apiClient.get<CustomApiResponse<Record<string, ServiceCompletionMethodConfig>>>(
+    '/api/config/department/completionMethod',
+  )
+  return res.data?.data || {}
 }
 
 export async function updateServiceCompletionMethod(departmentType: string, isSendEmail: boolean): Promise<void> {
@@ -347,41 +306,13 @@ export async function updateServiceCompletionMethod(departmentType: string, isSe
 
 // ── Webhooks ────────────────────────────────────────────────────────────────────
 export async function getWebhooks(): Promise<WebhookConfig[]> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<WebhookConfig[]> | WebhookConfig[]>('/api/config/webhooks')
-    const payload = res.data
-    if (Array.isArray(payload)) return payload
-    if (payload && Array.isArray(payload.data)) return payload.data
-    return []
-  } catch {
-    return []
-  }
+  const res = await apiClient.get<CustomApiResponse<WebhookConfig[]> | WebhookConfig[]>('/api/config/webhooks')
+  return listOf(res.data)
 }
 
 export async function getWebhookEventTypes(): Promise<string[]> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<string[]> | string[]>('/api/config/webhooks/event-types')
-    const payload = res.data
-    if (Array.isArray(payload)) return payload
-    if (payload && Array.isArray(payload.data)) return payload.data
-    return [
-      'CUSTOMER_REGISTERED',
-      'ONBOARDING_COMPLETED',
-      'SERVICE_STATUS_CHANGED',
-      'PAYMENT_CONFIRMED',
-      'TICKET_CREATED',
-      'CALL_COMPLETED',
-    ]
-  } catch {
-    return [
-      'CUSTOMER_REGISTERED',
-      'ONBOARDING_COMPLETED',
-      'SERVICE_STATUS_CHANGED',
-      'PAYMENT_CONFIRMED',
-      'TICKET_CREATED',
-      'CALL_COMPLETED',
-    ]
-  }
+  const res = await apiClient.get<CustomApiResponse<string[]> | string[]>('/api/config/webhooks/event-types')
+  return listOf(res.data)
 }
 
 export async function createWebhook(webhook: WebhookConfig): Promise<WebhookConfig> {
@@ -400,23 +331,8 @@ export async function deleteWebhook(id: string): Promise<void> {
 
 // ── Tutorials ───────────────────────────────────────────────────────────────────
 export async function getTutorials(): Promise<TutorialDTO[]> {
-  try {
-    const res = await apiClient.get<CustomApiResponse<TutorialDTO[]> | TutorialDTO[]>('/api/tutorials/admin')
-    const payload = res.data
-    if (Array.isArray(payload)) return payload
-    if (payload && Array.isArray(payload.data)) return payload.data
-    return []
-  } catch {
-    try {
-      const fallback = await apiClient.get<CustomApiResponse<TutorialDTO[]> | TutorialDTO[]>('/api/tutorials')
-      const payload = fallback.data
-      if (Array.isArray(payload)) return payload
-      if (payload && Array.isArray(payload.data)) return payload.data
-      return []
-    } catch {
-      return []
-    }
-  }
+  const res = await apiClient.get<CustomApiResponse<TutorialDTO[]> | TutorialDTO[]>('/api/tutorials/admin')
+  return listOf(res.data)
 }
 
 export async function createTutorial(dto: TutorialDTO): Promise<TutorialDTO> {

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Loader2, Mail, MessageCircle } from 'lucide-react'
-import { fetchLeadPayment, sendProposalAgain, type LeadPayment } from '../../../api/lead-proposal.api'
+import { fetchLeadPayment, sendProposalAgain, type LeadPayment, type OfferProgress } from '../../../api/lead-proposal.api'
+import { fullAddress } from '../../customers/gstAutofill'
 import { Badge } from '../pipeline/parts'
+import { STATUS_LABEL } from '../utils/myLeads'
 import { whatsAppLink } from '../utils/proposal'
 
 export const leadPaymentKey = (leadId: string) => ['my-leads', 'payment', leadId]
@@ -56,6 +58,37 @@ export function MailAgainButton({ leadId, label = 'Send mail again' }: { leadId:
   )
 }
 
+/** Whether the customer opened the page, what they filled in, and what is left to do after the payment. */
+function Progress({ status, progress }: { status: LeadPayment['status']; progress: OfferProgress }) {
+  const { openedAt, customer, customerId, registration } = progress
+  return (
+    <>
+      {registration === 'DONE' && <p className="pay-note is-good">Customer registered{customerId ? ` (ID ${customerId})` : ''}.</p>}
+      {registration === 'RUNNING' && <p className="pay-note">The customer is being registered. This takes a minute or two.</p>}
+      {registration === 'BY_HAND' && (
+        <p role="alert" className="pay-note is-bad">
+          The customer is not registered yet. Change the status to “{STATUS_LABEL.DONE}” and enter the sale.
+        </p>
+      )}
+      {status !== 'PAID' && (
+        <p className="pay-note">
+          {openedAt ? `Customer opened the page on ${when(openedAt)}` : 'Customer has not opened the page yet'}
+          {customer && ' · Details filled in'}
+        </p>
+      )}
+      {customer && (
+        <dl className="pay-details">
+          {[
+            ['Name', customer.ownerName], ['Business', customer.businessName], ['GST number', customer.gstin],
+            ['Mobile', customer.phone], ['Email', customer.email],
+            ['Address', fullAddress(customer.address, customer.city, customer.state, customer.pinCode)],
+          ].filter(([, text]) => text).map(([label, text]) => <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}
+        </dl>
+      )}
+    </>
+  )
+}
+
 /** What was offered to this lead and whether it is paid. Razorpay is asked again while the link is open. */
 export function LeadPaymentCard({ leadId, contact, name, onProposal }: {
   leadId: string
@@ -66,7 +99,7 @@ export function LeadPaymentCard({ leadId, contact, name, onProposal }: {
   const { data: payment, error } = useQuery({
     queryKey: leadPaymentKey(leadId),
     queryFn: () => fetchLeadPayment(leadId),
-    refetchInterval: (query) => (query.state.data?.status === 'OPEN' ? 20_000 : false),
+    refetchInterval: ({ state: { data } }) => (data?.status === 'OPEN' || data?.progress?.registration === 'RUNNING' ? 20_000 : false),
     retry: false,
   })
   if (error) return <p role="alert" className="pay-note is-bad">The payment could not be loaded.</p>
@@ -92,6 +125,7 @@ export function LeadPaymentCard({ leadId, contact, name, onProposal }: {
               payment.mailedTo && payment.mailedAt && `Mailed to ${payment.mailedTo} on ${when(payment.mailedAt)}`,
             ].filter(Boolean).join(' · ')}
           </p>
+          {payment.progress && <Progress status={status} progress={payment.progress} />}
         </>
       )}
       {status === 'OPEN' && payment.link && <PaymentLinkRow payment={payment} contact={contact} name={name} />}

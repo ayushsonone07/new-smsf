@@ -13,6 +13,7 @@ type Row = CrmListOption & { key: string }
 const SECTIONS: Array<{ id: Section; label: string; note: string }> = [
   { id: 'PACKAGE', label: 'Packages', note: 'Packages are the plans. A plan that is on can be sold.' },
   { id: 'LEAD_TYPE', label: 'Lead types', note: 'Chosen when a lead is added or imported, and in the filters.' },
+  { id: 'FUNNEL', label: 'Lead funnels', note: 'Where the lead came from, for example one webinar. Turn off the old ones: they stay on their leads and in the filters.' },
   { id: 'LEAD_GROUP', label: 'Lead groups', note: 'Decides which agent a new lead goes to. Without a group, the lead price counts as the group.' },
   { id: 'CATEGORY', label: 'Business categories', note: 'The kind of business of the customer.' },
 ]
@@ -117,7 +118,40 @@ export function CrmListsTab({ onNotify }: { onNotify: Notify }) {
   const { data, error, refetch } = useQuery({ queryKey: CRM_LISTS_KEY, queryFn: fetchCrmLists })
   const shown = SECTIONS.find((item) => item.id === section)!
   return (
-    <section className="max-w-3xl rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full space-y-4">
+      {data && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lead Types</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.LEAD_TYPE.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.LEAD_TYPE.filter((i) => i.active).length} active
+            </span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lead Funnels</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.FUNNEL.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.FUNNEL.filter((i) => i.active).length} active
+            </span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Lead Groups</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.LEAD_GROUP.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.LEAD_GROUP.filter((i) => i.active).length} active
+            </span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Categories</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{data.CATEGORY.length}</div>
+            <span className="text-[11px] text-emerald-600 font-medium">
+              {data.CATEGORY.filter((i) => i.active).length} active
+            </span>
+          </div>
+        </div>
+      )}
+    <section className="w-full rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="CRM lists">
         {SECTIONS.map(({ id, label }) => (
           <button
@@ -139,5 +173,6 @@ export function CrmListsTab({ onNotify }: { onNotify: Notify }) {
             </p>
           ) : <p className="p-4 text-xs text-slate-500">Loading...</p>}
     </section>
+    </div>
   )
 }

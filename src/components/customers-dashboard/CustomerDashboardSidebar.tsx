@@ -124,7 +124,7 @@ export function CustomerDashboardSidebar({
                 </span>
                 <span
                   className="cdb-account-role"
-                  style={{ fontSize: '11px', color: '#5f6f84' }}
+                  style={{ fontSize: '11px', color: 'var(--color-slate-500)' }}
                   title={customerEmail}
                 >
                   {customerEmail}

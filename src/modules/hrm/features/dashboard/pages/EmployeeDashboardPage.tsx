@@ -446,7 +446,7 @@ export default function EmployeeDashboardPage() {
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
                     <span
-                      style={{ background: '#ecfdf5', color: '#059669' }}
+                      style={{ background: 'var(--color-emerald-50)', color: 'var(--color-emerald-600)' }}
                       className="flex h-9 w-9 items-center justify-center rounded-xl font-bold"
                     >
                       <CalendarCheck size={18} />
@@ -496,9 +496,9 @@ export default function EmployeeDashboardPage() {
                           <div className="mt-2.5 flex flex-col items-start gap-1.5">
                             <span
                               style={{
-                                background: isPresent ? '#ecfdf5' : isWfh ? '#eff6ff' : '#fffbeb',
-                                color: isPresent ? '#065f46' : isWfh ? '#1e40af' : '#92400e',
-                                borderColor: isPresent ? '#a7f3d0' : isWfh ? '#bfdbfe' : '#fde68a',
+                                background: isPresent ? 'var(--color-emerald-50)' : isWfh ? '#eff6ff' : 'var(--color-amber-50)',
+                                color: isPresent ? 'var(--color-emerald-800)' : isWfh ? 'var(--color-blue-800)' : 'var(--color-amber-800)',
+                                borderColor: isPresent ? 'var(--color-emerald-200)' : isWfh ? '#bfdbfe' : 'var(--color-amber-200)',
                               }}
                               className="inline-flex rounded-md px-2 py-0.5 text-[11px] font-black uppercase tracking-wide border"
                             >
@@ -519,10 +519,10 @@ export default function EmployeeDashboardPage() {
                               style={{
                                 width: `${percent}%`,
                                 background: isPresent
-                                  ? 'linear-gradient(90deg, #10b981 0%, #059669 100%)'
+                                  ? 'linear-gradient(90deg, var(--color-emerald-500) 0%, var(--color-emerald-600) 100%)'
                                   : isWfh
-                                  ? 'linear-gradient(90deg, #3b82f6 0%, #1d4ed8 100%)'
-                                  : 'linear-gradient(90deg, #f59e0b 0%, #d97706 100%)',
+                                  ? 'linear-gradient(90deg, var(--color-blue-500) 0%, var(--color-blue-700) 100%)'
+                                  : 'linear-gradient(90deg, var(--color-amber-500) 0%, var(--color-amber-600) 100%)',
                               }}
                             />
                           </div>
@@ -586,7 +586,7 @@ export default function EmployeeDashboardPage() {
                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
                     <span
-                      style={{ background: '#faf5ff', color: '#9333ea' }}
+                      style={{ background: 'var(--color-purple-50)', color: 'var(--color-purple-600)' }}
                       className="flex h-9 w-9 items-center justify-center rounded-xl font-bold"
                     >
                       <CalendarDays size={18} />
@@ -597,7 +597,7 @@ export default function EmployeeDashboardPage() {
                     </div>
                   </div>
                   <span
-                    style={{ background: '#faf5ff', color: '#7e22ce', border: '1px solid #e9d5ff' }}
+                    style={{ background: 'var(--color-purple-50)', color: 'var(--color-purple-700)', border: '1px solid var(--color-purple-200)' }}
                     className="rounded-full px-2.5 py-0.5 text-xs font-bold"
                   >
                     Calendar
@@ -613,7 +613,7 @@ export default function EmployeeDashboardPage() {
                         className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-purple-50/50"
                       >
                         <div
-                          style={{ background: '#faf5ff', color: '#7e22ce' }}
+                          style={{ background: 'var(--color-purple-50)', color: 'var(--color-purple-700)' }}
                           className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl font-bold text-center border border-purple-200"
                         >
                           <span className="text-[11px] font-black uppercase leading-none">
@@ -645,9 +645,9 @@ export default function EmployeeDashboardPage() {
                 <Link
                   to="/hrm/announcements"
                   style={{
-                    background: '#faf5ff',
-                    borderColor: '#e9d5ff',
-                    color: '#7e22ce',
+                    background: 'var(--color-purple-50)',
+                    borderColor: 'var(--color-purple-200)',
+                    color: 'var(--color-purple-700)',
                   }}
                   className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border text-xs font-extrabold transition-all hover:bg-purple-600 hover:text-white"
                 >
@@ -748,7 +748,7 @@ export default function EmployeeDashboardPage() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        style={{ background: '#fff7ed', color: '#ea580c' }}
+                        style={{ background: 'var(--color-orange-50)', color: 'var(--color-orange-600)' }}
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold"
                       >
                         <Users size={18} />
