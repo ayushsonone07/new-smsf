@@ -223,7 +223,7 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Flows</span>
           <div className="mt-1 text-2xl font-bold text-emerald-700">
-            {rows.filter((r) => Boolean(r.typeKey && r.flowId?.trim())).length}
+            {rows.filter((r) => Boolean(r.typeKey && r.value?.trim())).length}
           </div>
           <span className="text-[11px] text-slate-500">With Flow ID set</span>
         </div>
