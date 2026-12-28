@@ -27,6 +27,7 @@ import {
   type BulkTransferStatus,
 } from '../../../api/department-users.api'
 import { fetchUsersByDepartmentType } from '../../../api/autowebsion.api'
+import { bulkAssignLeads, getLeads, type LeadInfo } from '../../../api/leads.api'
 import { ApiError } from '../../../api/client'
 import { getSession } from '../../../app/auth/session'
 import { formatApiDate } from '../../../utils/displayDate'
@@ -41,6 +42,26 @@ interface BulkAssignModalProps {
 const BULK_TRANSFER_FILTER_INPUT =
   'h-9 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20'
 const BULK_TRANSFER_FILTER_SELECT = `${BULK_TRANSFER_FILTER_INPUT} py-0!`
+
+const SALES_LEAD_STATUSES: Record<string, string> = {
+  PENDING: 'New',
+  CONNECTED: 'Connected',
+  NOT_CONNECTED: 'Not connected',
+  FOLLOW_UP: 'Follow-up',
+  MEETING_SCHEDULED_AT: 'Meeting',
+  DONE: 'Sale won',
+  NOT_INTERESTED: 'Not interested',
+}
+
+function leadLabel(lead: LeadInfo): string {
+  return lead.businessName || lead.ownerName || lead.contact || `Lead #${lead.leadId}`
+}
+
+function leadMeta(lead: LeadInfo): string {
+  return [lead.ownerName && lead.businessName ? lead.ownerName : '', lead.contact || lead.businessEmail || '', lead.funnelType || '']
+    .filter(Boolean)
+    .join(' · ') || 'No contact details'
+}
 
 function formatDeptName(dept?: string): string {
   if (!dept) return 'Current Department'
@@ -250,13 +271,17 @@ export function BulkAssignModal({
   const rawDepartmentType = session?.user.departmentType || 'Current department'
   const departmentTypeFormatted = formatDeptName(rawDepartmentType)
   const department = rawDepartmentType.toUpperCase()
+  const isSalesDepartment = department === 'SALES_DEPARTMENT' || department.includes('SALES')
   const isOnboardingDepartment = department === 'ONBOARDING_DEPARTMENT'
   const isCombinedDepartment = department === 'AUTOWEBSION_DEPARTMENT'
   const isAutomationOrWebsite = department === 'AUTOMATION_DEPARTMENT' || department === 'WEBSITE_DEPARTMENT'
   const isAutowebsionDepartment = isCombinedDepartment || isAutomationOrWebsite
   const canChoosePartnerDepartment = isAutomationOrWebsite && session?.user.role === 'HEAD'
   const canChooseDepartment = isCombinedDepartment || canChoosePartnerDepartment
-  const countNoun = isCombinedDepartment ? 'assignment' : 'customer'
+  const countNoun = isSalesDepartment ? 'lead' : isCombinedDepartment ? 'assignment' : 'customer'
+  const statusOptions = isSalesDepartment ? SALES_LEAD_STATUSES : BULK_TRANSFER_STATUSES
+  const entityTitle = isSalesDepartment ? 'Leads' : 'Customers'
+  const entityPlural = isSalesDepartment ? 'leads' : 'customers'
 
   const [fromEmail, setFromEmail] = useState('')
   const [toEmail, setToEmail] = useState('')
@@ -297,7 +322,21 @@ export function BulkAssignModal({
   const customersQuery = useQuery({
     queryKey: ['bulk-assign-customers', rawDepartmentType, fromEmail, filters],
     queryFn: () => getBulkTransferPreview(fromEmail, filters),
-    enabled: open && Boolean(fromEmail) && !invalidDateRange,
+    enabled: open && !isSalesDepartment && Boolean(fromEmail) && !invalidDateRange,
+  })
+
+  const leadsQuery = useQuery({
+    queryKey: ['bulk-assign-leads', fromEmail, filters],
+    queryFn: () =>
+      getLeads({
+        page: 0,
+        size: 50,
+        assignedUser: fromEmail,
+        leadStatus: filters.status ? String(filters.status) : undefined,
+        startDate: filters.startDate ? `${filters.startDate}T00:00:00` : undefined,
+        endDate: filters.endDate ? `${filters.endDate}T23:59:59` : undefined,
+      }),
+    enabled: open && isSalesDepartment && Boolean(fromEmail) && !invalidDateRange,
   })
 
   const users = useMemo(() => {
@@ -333,16 +372,65 @@ export function BulkAssignModal({
     [users, toEmail],
   )
 
-  const matchCount = customersQuery.data?.totalElements ?? 0
+  const matchCount = isSalesDepartment
+    ? (leadsQuery.data?.totalElements ?? 0)
+    : (customersQuery.data?.totalElements ?? 0)
+  const previewIsLoading = isSalesDepartment ? leadsQuery.isLoading : customersQuery.isLoading
+  const previewIsFetching = isSalesDepartment ? leadsQuery.isFetching : customersQuery.isFetching
+  const previewIsError = isSalesDepartment ? leadsQuery.isError : customersQuery.isError
+  const previewError = isSalesDepartment ? leadsQuery.error : customersQuery.error
 
   const transferMutation = useMutation({
-    mutationFn: bulkTransferCustomers,
+    mutationFn: async (request: Parameters<typeof bulkTransferCustomers>[0]) => {
+      if (!isSalesDepartment) {
+        return bulkTransferCustomers(request)
+      }
+      // Transfer leads in safe batches using the same /api/leads & PATCH /api/leads/assign
+      // endpoints used by /sales-head/manage-leads.
+      const seen = new Set<string>()
+      let totalMoved = 0
+      const leadStatus = request.filters?.status ? String(request.filters.status) : undefined
+      const reqStart = request.filters?.startDate ? `${request.filters.startDate}T00:00:00` : undefined
+      const reqEnd = request.filters?.endDate ? `${request.filters.endDate}T23:59:59` : undefined
+
+      for (let guard = 0; guard < 200; guard += 1) {
+        const page = await getLeads({
+          page: 0,
+          size: 100,
+          assignedUser: request.fromUserEmail,
+          leadStatus,
+          startDate: reqStart,
+          endDate: reqEnd,
+        })
+        const batchIds = (page.leads ?? [])
+          .map((lead) => lead.leadId)
+          .filter((id) => id && !seen.has(id))
+        if (batchIds.length === 0) break
+        batchIds.forEach((id) => seen.add(id))
+        await bulkAssignLeads({
+          leadIds: batchIds,
+          salesMembers: [request.toUserEmail],
+          assignmentType: 'manual',
+        })
+        totalMoved += batchIds.length
+      }
+      return totalMoved
+    },
     onSuccess: async (count, request) => {
-      notifyCustomerTransferred(request.fromUserEmail, request.toUserEmail, count, countNoun)
+      if (!isSalesDepartment) {
+        notifyCustomerTransferred(
+          request.fromUserEmail,
+          request.toUserEmail,
+          count,
+          isCombinedDepartment ? 'assignment' : 'customer',
+        )
+      }
       setTransferredCount(count)
       setShowConfirm(false)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['bulk-assign-customers'] }),
+        queryClient.invalidateQueries({ queryKey: ['bulk-assign-leads'] }),
+        queryClient.invalidateQueries({ queryKey: ['leads'] }),
         queryClient.invalidateQueries({ queryKey: ['department-users'] }),
       ])
       await onTransferred?.()
@@ -350,6 +438,7 @@ export function BulkAssignModal({
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) {
         void queryClient.invalidateQueries({ queryKey: ['bulk-assign-customers'] })
+        void queryClient.invalidateQueries({ queryKey: ['bulk-assign-leads'] })
       }
     },
   })
@@ -421,8 +510,8 @@ export function BulkAssignModal({
     fromEmail.toLowerCase() !== toEmail.toLowerCase() &&
     matchCount > 0 &&
     !invalidDateRange &&
-    !customersQuery.isFetching &&
-    !customersQuery.isError &&
+    !previewIsFetching &&
+    !previewIsError &&
     !transferMutation.isPending
 
   function handleTransfer() {
@@ -451,20 +540,22 @@ export function BulkAssignModal({
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="text-base font-bold text-slate-900 sm:text-lg">Bulk Assign Customers</h2>
+              <h2 className="text-base font-bold text-slate-900 sm:text-lg">Bulk Assign {entityTitle}</h2>
               <RefreshButton
                 onRefresh={() =>
                   Promise.all([
                     usersQuery.refetch(),
-                    fromEmail ? customersQuery.refetch() : undefined,
+                    fromEmail
+                      ? (isSalesDepartment ? leadsQuery.refetch() : customersQuery.refetch())
+                      : undefined,
                   ])
                 }
-                isRefreshing={usersQuery.isFetching || customersQuery.isFetching}
-                label="members and customers"
+                isRefreshing={usersQuery.isFetching || previewIsFetching}
+                label={`members and ${entityPlural}`}
               />
             </div>
             <p className="text-xs font-normal text-slate-500">
-              Transfer accounts between members in <span className="font-semibold text-slate-700">{transferDepartmentName}</span>
+              Transfer {isSalesDepartment ? 'leads' : 'accounts'} between members in <span className="font-semibold text-slate-700">{transferDepartmentName}</span>
             </p>
           </div>
         </div>
@@ -486,7 +577,7 @@ export function BulkAssignModal({
             </div>
 
             <h3 className="text-lg font-bold text-slate-900 tracking-tight">
-              Transferring Customers...
+              Transferring {entityTitle}...
             </h3>
 
             <p className="mt-1.5 max-w-sm text-xs text-slate-600 leading-relaxed font-medium">
@@ -502,7 +593,7 @@ export function BulkAssignModal({
             </div>
 
             <p className="mt-3 text-[11px] text-slate-400">
-              Processing customer reassignments and assignment audit logs. Please wait...
+              Processing {isSalesDepartment ? 'lead' : 'customer'} reassignments and assignment audit logs. Please wait...
             </p>
           </div>
         ) : transferredCount !== null ? (
@@ -570,14 +661,16 @@ export function BulkAssignModal({
                     })}
                   >
                     <option value="">All statuses</option>
-                    {Object.entries(BULK_TRANSFER_STATUSES)
+                    {Object.entries(statusOptions)
                       .filter(([value]) => !isOnboardingDepartment || value !== 'PENDING_CUSTOMER_ACK')
                       .map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </label>
               </div>
               <fieldset className="grid grid-cols-2 gap-2">
-                <legend className="mb-1 text-xs font-semibold text-slate-700">{isOnboardingDepartment ? 'Onboarding Created Date' : 'Service Created Date'}</legend>
+                <legend className="mb-1 text-xs font-semibold text-slate-700">
+                  {isSalesDepartment ? 'Lead Created Date' : isOnboardingDepartment ? 'Onboarding Created Date' : 'Service Created Date'}
+                </legend>
                 <label className="min-w-0 space-y-1 text-xs text-slate-600">
                   From
                   <input
@@ -712,37 +805,72 @@ export function BulkAssignModal({
                   </div>
                 </div>
 
-                {/* Assigned Customers Preview Box */}
+                {/* Assigned Customers / Leads Preview Box */}
                 {fromEmail && !invalidDateRange ? (
                   <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
                     <div className="flex items-center justify-between border-b border-slate-150 bg-slate-50/80 px-3.5 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
                         <UsersRound className="h-4 w-4 text-blue-600" />
-                        <span>Matching {isCombinedDepartment ? 'Assignments' : 'Customers'}</span>
+                        <span>Matching {isSalesDepartment ? 'Leads' : isCombinedDepartment ? 'Assignments' : 'Customers'}</span>
                       </div>
                       <span aria-live="polite" className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold text-blue-700">
-                        {customersQuery.isFetching
+                        {previewIsFetching
                           ? 'Checking…'
-                          : customersQuery.isError
+                          : previewIsError
                             ? 'Count unavailable'
                             : `${matchCount} matching`}
                       </span>
                     </div>
 
-                    {customersQuery.isLoading ? (
+                    {previewIsLoading ? (
                       <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-500">
                         <LoaderCircle className="h-4 w-4 animate-spin text-blue-600" />
-                        <span>Loading assigned customers…</span>
+                        <span>Loading assigned {entityPlural}…</span>
                       </div>
-                    ) : customersQuery.isError ? (
+                    ) : previewIsError ? (
                       <div className="p-3.5 text-xs text-red-700">
-                        {customersQuery.error instanceof Error
-                          ? customersQuery.error.message
-                          : 'Unable to load assigned customers.'}
+                        {previewError instanceof Error
+                          ? previewError.message
+                          : `Unable to load assigned ${entityPlural}.`}
                       </div>
                     ) : matchCount === 0 ? (
                       <div className="py-7 text-center text-xs text-slate-500">
                         No {countNoun}s match these filters for the selected user.
+                      </div>
+                    ) : isSalesDepartment ? (
+                      <div className="max-h-52 divide-y divide-slate-100 overflow-y-auto">
+                        {(leadsQuery.data?.leads ?? []).map((lead) => (
+                          <div
+                            key={lead.leadId}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-slate-50/70 transition-colors"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                                <UsersRound className="h-3.5 w-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-slate-800">
+                                  {leadLabel(lead)}
+                                </p>
+                                <p className="truncate text-[11px] text-slate-500">
+                                  {leadMeta(lead)}
+                                  {(lead.addedAt || lead.createdAt) && (
+                                    <> · Created {formatApiDate(lead.addedAt || lead.createdAt)}</>
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-650">
+                              {SALES_LEAD_STATUSES[lead.leadStatus] ?? lead.leadStatus ?? 'Lead'}
+                            </span>
+                          </div>
+                        ))}
+
+                        {matchCount > (leadsQuery.data?.leads.length ?? 0) ? (
+                          <div className="bg-slate-50 px-3.5 py-2 text-center text-[11px] font-medium text-slate-500 border-t border-slate-150">
+                            + {matchCount - (leadsQuery.data?.leads.length ?? 0)} more leads will also be transferred
+                          </div>
+                        ) : null}
                       </div>
                     ) : (
                       <div className="max-h-52 divide-y divide-slate-100 overflow-y-auto">
@@ -876,7 +1004,7 @@ export function BulkAssignModal({
                   <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                     {transferMutation.error instanceof Error
                       ? transferMutation.error.message
-                      : 'Unable to transfer customers.'}
+                      : `Unable to transfer ${entityPlural}.`}
                   </div>
                 ) : null}
               </>

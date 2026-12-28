@@ -194,6 +194,7 @@ export function DepartmentUsersPage() {
     setSearch(value)
   }
 
+  const isSalesDept = Boolean(deptType && deptType.toUpperCase().includes('SALES'))
   const isAutowebsionDept = useMemo(() => {
     if (!deptType) return false
     const norm = normalizeDepartmentTypeName(deptType)
@@ -844,18 +845,22 @@ export function DepartmentUsersPage() {
       const isAssignedConflict =
         rawMsg.toLowerCase().includes('assigned') ||
         rawMsg.toLowerCase().includes('assign') ||
-        rawMsg.toLowerCase().includes('customer')
+        rawMsg.toLowerCase().includes('customer') ||
+        rawMsg.toLowerCase().includes('lead')
 
       if (isAssignedConflict) {
+        const conflictMsg = isSalesDept
+          ? 'First you need to assign leads of this user to another user.'
+          : 'First you need to assign customer of this user to another user.'
         setModal({
           kind: 'cannotDelete',
           user,
-          message: 'First you need to assign customer of this user to another user.',
+          message: conflictMsg,
         })
         setToast({
           type: 'error',
           title: 'Cannot Remove User',
-          message: 'First you need to assign customer of this user to another user.',
+          message: conflictMsg,
         })
       } else {
         setModal((prev) =>
@@ -1192,11 +1197,13 @@ export function DepartmentUsersPage() {
                 {modal.message}
               </p>
               <p className="text-xs text-slate-500">
-                <strong>{modal.user.name || modal.user.email}</strong> currently has customers assigned in this department. Please reassign their customers to another user before removing them.
+                <strong>{modal.user.name || modal.user.email}</strong> currently has{' '}
+                {isSalesDept ? 'leads' : 'customers'} assigned in this department. Please reassign their{' '}
+                {isSalesDept ? 'leads' : 'customers'} to another user before removing them.
               </p>
             </div>
           }
-          confirmLabel="Reassign Customers"
+          confirmLabel={isSalesDept ? 'Reassign Leads' : 'Reassign Customers'}
           cancelLabel="Close"
           onClose={closeModal}
           onConfirm={() => setModal({ kind: 'bulkAssign' })}
