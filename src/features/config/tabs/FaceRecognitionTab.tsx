@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { sendFaceEnrollLink } from '../../../api/config.api'
+import { TablePagination } from '../../../components/ui/TablePagination'
 
 interface FaceRecognitionTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -71,6 +72,8 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
   const [modalOpen, setModalOpen] = useState(false)
   const [recipientEmail, setRecipientEmail] = useState('')
   const [sendingLink, setSendingLink] = useState(false)
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(10)
 
   const handleSendLink = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -100,6 +103,8 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
       r.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       r.department.toLowerCase().includes(searchTerm.toLowerCase()),
   )
+  const safePage = Math.min(page, Math.max(0, Math.ceil(filteredRecords.length / pageSize) - 1))
+  const pagedRecords = filteredRecords.slice(safePage * pageSize, (safePage + 1) * pageSize)
 
   return (
     <div className="space-y-6">
@@ -175,7 +180,7 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[640px] text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/75 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[11px]">
                 <th className="px-5 py-3">Employee</th>
@@ -187,7 +192,7 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {filteredRecords.map((r) => (
+              {pagedRecords.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="px-5 py-3.5">
                     <span className="font-bold text-slate-800 block">{r.name}</span>
@@ -228,6 +233,16 @@ export function FaceRecognitionTab({ onNotify }: FaceRecognitionTabProps) {
             </tbody>
           </table>
         </div>
+        {filteredRecords.length > 0 && (
+          <TablePagination
+            page={safePage}
+            pageSize={pageSize}
+            totalResults={filteredRecords.length}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
+            pageSizeOptions={[10, 20, 50]}
+          />
+        )}
       </div>
 
       {/* Enroll Link Modal */}

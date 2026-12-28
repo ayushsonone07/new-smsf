@@ -236,7 +236,7 @@ export function CustomerManagementTab({ onNotify }: CustomerManagementTabProps) 
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       {/* Auto-Assignment Toggle Card */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">

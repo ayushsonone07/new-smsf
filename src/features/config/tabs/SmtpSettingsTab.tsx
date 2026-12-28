@@ -312,8 +312,8 @@ export function SmtpSettingsTab({ onNotify }: SmtpSettingsTabProps) {
             </div>
 
             <form onSubmit={handleSave} className="p-5 space-y-4">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     SMTP Host <span className="text-rose-500">*</span>
                   </label>

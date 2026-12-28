@@ -196,7 +196,39 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
+      {/* Analytics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Meta Templates</span>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{metaTemplates.length}</div>
+          <span className="text-[11px] text-emerald-600 font-medium">
+            {metaTemplates.filter((t) => t.enabled).length} enabled
+          </span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Configured Names</span>
+          <div className="mt-1 text-2xl font-bold text-slate-900">
+            {metaTemplates.filter((t) => Boolean(t.templateName?.trim())).length}
+          </div>
+          <span className="text-[11px] text-slate-500">
+            {metaTemplates.filter((t) => !t.templateName?.trim()).length} missing name
+          </span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">WhatsApp Flows</span>
+          <div className="mt-1 text-2xl font-bold text-slate-900">{rows.length}</div>
+          <span className="text-[11px] text-slate-500">Flow rows</span>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Flows</span>
+          <div className="mt-1 text-2xl font-bold text-emerald-700">
+            {rows.filter((r) => Boolean(r.typeKey && r.flowId?.trim())).length}
+          </div>
+          <span className="text-[11px] text-slate-500">With Flow ID set</span>
+        </div>
+      </div>
+
       {/* Meta Templates (/whatsapp/send_meta_templet) */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">

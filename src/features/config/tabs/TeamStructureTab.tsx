@@ -8,6 +8,7 @@ import {
 import { leadersFor, levelOf, levelsFor, placeOf, seesText, teamName, teamOf, teamTree } from '../teamTree'
 import { AddPersonDialog } from './AddPersonDialog'
 import { RemovePeopleDialog } from './RemovePeopleDialog'
+import { TablePagination } from '../../../components/ui/TablePagination'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
 type Section = 'PEOPLE' | 'LEVELS' | 'OFFICES'
@@ -135,10 +136,12 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   const [team, setTeam] = useState(teams.includes('SALES_DEPARTMENT') ? 'SALES_DEPARTMENT' : teams[0] ?? '')
   const [office, setOffice] = useState('')
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(15)
   const [picked, setPicked] = useState<string[]>([])
   const [dialog, setDialog] = useState<'ADD' | 'REMOVE'>()
   const [change, setChange] = useState({ office: KEEP, level: KEEP, reportsTo: KEEP })
-  const clear = () => { setPicked([]); setChange({ office: KEEP, level: KEEP, reportsTo: KEEP }) }
+  const clear = () => { setPicked([]); setPage(0); setChange({ office: KEEP, level: KEEP, reportsTo: KEEP }) }
   const save = useSave((placement: OrgPlacement) => placePeople(placement), 'Team saved.', onNotify, clear)
 
   const inTeam = data.people.filter((person) => teamOf(person.department) === team)
@@ -147,6 +150,8 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   const shown = teamTree(inTeam, data.levels).filter(({ person }) =>
     (!office || (office === 'NONE' ? !person.office : person.office === office))
     && (!term || `${person.name} ${person.email}`.toLowerCase().includes(term)))
+  const safePage = Math.min(page, Math.max(0, Math.ceil(shown.length / pageSize) - 1))
+  const pagedShown = shown.slice(safePage * pageSize, (safePage + 1) * pageSize)
   // A leader changes the people below, not the own place.
   const fixed = (person: OrgPerson) => person.head || person.email === data.leader
   const choosable = shown.filter(({ person }) => !fixed(person)).map(({ person }) => person.email)
@@ -162,12 +167,12 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         {teams.length > 1 && <select aria-label="Department" className={`${INPUT} sm:w-44`} value={team} onChange={(event) => { setTeam(event.target.value); clear() }}>
           {teams.map((id) => <option key={id} value={id}> {teamName(id)}</option>)}
         </select>}
-        {!data.leader && <select aria-label="Office" className={`${INPUT} sm:w-40`} value={office} onChange={(event) => setOffice(event.target.value)}>
+        {!data.leader && <select aria-label="Office" className={`${INPUT} sm:w-40`} value={office} onChange={(event) => { setOffice(event.target.value); setPage(0) }}>
           <option value="">All offices</option>
           {data.offices.map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
           <option value="NONE">No office yet</option>
         </select>}
-        <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${INPUT} sm:w-56`} value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${INPUT} sm:w-56`} value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
         <span className="text-xs text-slate-500">{unset > 0 ? `${unset} without an office or a leader` : 'Everyone has a place'}</span>
         <button type="button" className={`${PRIMARY} sm:ml-auto`} onClick={() => setDialog('ADD')}><UserPlus className="h-3.5 w-3.5" /> Add person</button>
       </div>
@@ -219,7 +224,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {shown.map(({ person, depth, below }) => (
+            {pagedShown.map(({ person, depth, below }) => (
               <tr key={person.email} className={picked.includes(person.email) ? 'bg-blue-50/60' : undefined}>
                 <td className="px-4 py-2">
                   {!fixed(person) && (
@@ -248,6 +253,16 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         </table>
         {shown.length === 0 && <p className="p-4 text-xs text-slate-500">Nobody found.</p>}
       </div>
+      {shown.length > pageSize && (
+        <TablePagination
+          page={safePage}
+          pageSize={pageSize}
+          totalResults={shown.length}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
+          pageSizeOptions={[10, 15, 25, 50]}
+        />
+      )}
       {dialog === 'ADD' && (
         <AddPersonDialog
           org={data} team={inTeam.find((person) => person.department === team)?.department ?? inTeam[0]?.department ?? team}
@@ -265,11 +280,42 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
 }
 
 /** Who reports to whom. An admin also has the levels and offices; a leader has only the people below. */
-export function TeamStructureTab({ onNotify, wide }: { onNotify: Notify; wide?: boolean }) {
+export function TeamStructureTab({ onNotify }: { onNotify: Notify; wide?: boolean }) {
   const [section, setSection] = useState<Section>('PEOPLE')
   const { data, error, refetch } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg })
+  const totalPeople = data?.people.length ?? 0
+  const activeOffices = data?.offices.filter((o) => o.active).length ?? 0
+  const activeLevels = data?.levels.filter((l) => l.active).length ?? 0
+  const unsetCount = data?.people.filter((p) => !p.head && (!p.office || !p.reportsTo)).length ?? 0
   return (
-    <section className={`${wide ? '' : 'max-w-5xl '}rounded-2xl border border-slate-200 bg-white shadow-sm`}>
+    <div className="w-full space-y-4">
+      {data && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total People</span>
+            <div className="mt-1 text-2xl font-bold text-slate-900">{totalPeople}</div>
+            <span className="text-[11px] text-slate-500">Across departments</span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Offices</span>
+            <div className="mt-1 text-2xl font-bold text-blue-600">{activeOffices}</div>
+            <span className="text-[11px] text-slate-500">{data.offices.length} total offices</span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Active Levels</span>
+            <div className="mt-1 text-2xl font-bold text-indigo-600">{activeLevels}</div>
+            <span className="text-[11px] text-slate-500">{data.levels.length} total levels</span>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Needs Setup</span>
+            <div className={`mt-1 text-2xl font-bold ${unsetCount > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+              {unsetCount}
+            </div>
+            <span className="text-[11px] text-slate-500">Missing office or leader</span>
+          </div>
+        </div>
+      )}
+    <section className="w-full rounded-2xl border border-slate-200 bg-white shadow-sm">
       {data?.admin !== false && <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2" role="tablist" aria-label="Team structure">
         {SECTIONS.map(({ id, label }) => (
           <button
@@ -293,5 +339,6 @@ export function TeamStructureTab({ onNotify, wide }: { onNotify: Notify; wide?: 
         </p>
       ) : <p className="p-4 text-xs text-slate-500">Loading...</p>}
     </section>
+    </div>
   )
 }

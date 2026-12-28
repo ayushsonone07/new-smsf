@@ -18,6 +18,7 @@ import {
   updateTemplate,
   type TemplateDTO,
 } from '../../../api/config.api'
+import { TablePagination } from '../../../components/ui/TablePagination'
 
 interface TemplatesTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -92,6 +93,11 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
       return matchesSearch && matchesType
     })
   }, [templates, searchTerm, filterType])
+
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(9)
+  const safePage = Math.min(page, Math.max(0, Math.ceil(filteredTemplates.length / pageSize) - 1))
+  const pagedTemplates = filteredTemplates.slice(safePage * pageSize, (safePage + 1) * pageSize)
 
   const handleOpenAdd = () => {
     setEditingTemplate(null)
@@ -248,8 +254,9 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredTemplates.map((tpl, idx) => (
+        <>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {pagedTemplates.map((tpl, idx) => (
             <div
               key={tpl.templateId || idx}
               className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
@@ -314,6 +321,17 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
             </div>
           ))}
         </div>
+        {filteredTemplates.length > pageSize && (
+          <TablePagination
+            page={safePage}
+            pageSize={pageSize}
+            totalResults={filteredTemplates.length}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
+            pageSizeOptions={[9, 18, 30]}
+          />
+        )}
+        </>
       )}
 
       {/* Create / Edit Modal */}
@@ -342,8 +360,8 @@ export function TemplatesTab({ onNotify }: TemplatesTabProps) {
             </div>
 
             <form onSubmit={handleSave} className="p-5 space-y-4">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Template Name <span className="text-rose-500">*</span>
                   </label>
