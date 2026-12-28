@@ -17,10 +17,12 @@ const ACCOUNT = 'My account'
 /** Pages every sales department has. The admin can still turn one off with a route of the same name. */
 const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'team-performance', label: 'Team performance', icon: 'perf', group: TEAM },
+  { slug: 'work-in-time', label: 'Work in time', icon: 'clock', group: TEAM },
   { slug: 'ai-audit', label: 'AI audit', icon: 'bot', group: TEAM },
   { slug: 'sales-reports', label: 'Reports', icon: 'book', group: TEAM },
   { slug: 'sales-dashboard', label: 'Sales Dashboard', icon: 'bar', group: TEAM },
   { slug: 'sales-summary', label: 'Sales Summary', icon: 'trend', group: TEAM },
+  { slug: 'follow-ups', label: "Today's follow-ups", icon: 'clock', group: WORK },
   { slug: 'airtel-calls', label: 'Calls', icon: 'phone', group: WORK },
   { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
   { slug: 'customer-payments', label: 'Customer Payments', icon: 'creditCard', group: WORK },
@@ -30,15 +32,29 @@ const HEAD_SCREENS: SalesScreen[] = [
 ]
 
 const AGENT_SCREENS: SalesScreen[] = [
+  { slug: 'follow-ups', label: "Today's follow-ups", icon: 'clock', group: WORK },
   { slug: 'airtel-calls', label: 'My calls', icon: 'phone', group: WORK },
   { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
   { slug: 'customer-payments', label: 'Customer Payments', icon: 'creditCard', group: WORK },
   { slug: 'sales-summary', label: 'Sales Summary', icon: 'trend', group: ACCOUNT },
   { slug: 'ai-audit', label: 'My audit', icon: 'bot', group: ACCOUNT },
+  { slug: 'work-in-time', label: 'Work in time', icon: 'clock', group: ACCOUNT },
   { slug: 'my-target', label: 'Target', icon: 'trend', group: ACCOUNT },
 ]
 
-export const SALES_SCREENS = ['team-performance', 'ai-audit', 'sales-reports', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
+/** City head, manager and team leader: the pages of an agent, and those about the team. */
+const LEADER_SCREENS: SalesScreen[] = [
+  ...HEAD_SCREENS.filter(({ slug }) => ['team-performance', 'work-in-time', 'sales-reports'].includes(slug)),
+  ...AGENT_SCREENS.filter(({ slug }) => slug !== 'work-in-time'),
+]
+
+/** A leader whose level adds people. */
+const MY_TEAM: SalesScreen = { slug: 'team-structure', label: 'My team', icon: 'users', group: MANAGE }
+
+const screensOf = (isUser: boolean, leads: boolean, addsPeople = false) =>
+  !isUser ? HEAD_SCREENS : !leads ? AGENT_SCREENS : addsPeople ? [...LEADER_SCREENS, MY_TEAM] : LEADER_SCREENS
+
+export const SALES_SCREENS = ['team-performance', 'work-in-time', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
 
 /** Older pages whose numbers are now on the sales pages. Their address still works. */
 const REPLACED = ['analytics', 'sales-analytics', 'member-performance']
@@ -46,8 +62,8 @@ const REPLACED = ['analytics', 'sales-analytics', 'member-performance']
 const LEADS = ['manage-leads', 'leads', 'sales-leads']
 
 /** Adds the sales pages to what the admin has turned on for the department. */
-export function withSalesScreens(features: FeaturePermission[], departmentId: string, isUser: boolean, isOff: (slug: string) => boolean): FeaturePermission[] {
-  const added = (isUser ? AGENT_SCREENS : HEAD_SCREENS)
+export function withSalesScreens(features: FeaturePermission[], departmentId: string, isUser: boolean, isOff: (slug: string) => boolean, leads = false, addsPeople = false): FeaturePermission[] {
+  const added = screensOf(isUser, leads, addsPeople)
     .filter(({ slug }) => !isOff(slug) && !features.some((feature) => feature.slug === slug))
     .map(({ slug, label, icon }, index): FeaturePermission => ({
       id: `sales-feat-${slug}`,
@@ -70,10 +86,10 @@ export function withSalesScreens(features: FeaturePermission[], departmentId: st
 
 const LABELS: Record<string, string> = { users: 'Sales team', 'department-user': 'Sales team', attendance: 'Attendance', 'field-tracking': 'Field Sales' }
 
-function place(slug: string, isUser: boolean): { group?: string; order: number } {
+function place(slug: string, isUser: boolean, leads: boolean): { group?: string; order: number } {
   if (slug === 'dashboard') return { order: 0 }
   if (LEADS.includes(slug)) return { order: 1 }
-  const screens = isUser ? AGENT_SCREENS : HEAD_SCREENS
+  const screens = screensOf(isUser, leads, true)
   const index = screens.findIndex((screen) => screen.slug === slug)
   if (index >= 0) return { group: screens[index].group, order: index }
   if (slug === 'attendance') return { group: isUser ? ACCOUNT : MANAGE, order: 1 }
@@ -82,13 +98,13 @@ function place(slug: string, isUser: boolean): { group?: string; order: number }
 }
 
 /** The sales menu in the order and groups of the design. */
-export function salesMenu(items: HeadNavItem[], isUser: boolean): HeadNavItem[] {
+export function salesMenu(items: HeadNavItem[], isUser: boolean, leads = false): HeadNavItem[] {
   const groups = [undefined, TEAM, WORK, MANAGE, ACCOUNT]
   return items
     .filter((item) => !REPLACED.includes(item.key))
     .map((item, index) => ({
       item: { ...item, label: LEADS.includes(item.key) ? (isUser ? 'Manage Leads' : 'All leads') : (!isUser && LABELS[item.key]) || item.label },
-      ...place(item.key, isUser),
+      ...place(item.key, isUser, leads),
       index,
     }))
     .sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || a.order - b.order || a.index - b.index)

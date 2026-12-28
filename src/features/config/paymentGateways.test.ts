@@ -16,6 +16,7 @@ describe('payment gateway settings', () => {
   it('keeps every key on its own tab', () => {
     expect(keyGroup('RAZORPAY')).toBe('payments')
     expect(keyGroup('GROQ')).toBe('calls')
+    expect(keyGroup('OPENAI')).toBe('calls')
     expect(keyGroup('ZOHO_MEETING')).toBe('meetings')
   })
 

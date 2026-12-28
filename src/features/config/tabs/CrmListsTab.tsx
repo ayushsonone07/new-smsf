@@ -13,6 +13,7 @@ type Row = CrmListOption & { key: string }
 const SECTIONS: Array<{ id: Section; label: string; note: string }> = [
   { id: 'PACKAGE', label: 'Packages', note: 'Packages are the plans. A plan that is on can be sold.' },
   { id: 'LEAD_TYPE', label: 'Lead types', note: 'Chosen when a lead is added or imported, and in the filters.' },
+  { id: 'FUNNEL', label: 'Lead funnels', note: 'Where the lead came from, for example one webinar. Turn off the old ones: they stay on their leads and in the filters.' },
   { id: 'LEAD_GROUP', label: 'Lead groups', note: 'Decides which agent a new lead goes to. Without a group, the lead price counts as the group.' },
   { id: 'CATEGORY', label: 'Business categories', note: 'The kind of business of the customer.' },
 ]

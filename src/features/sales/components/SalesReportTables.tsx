@@ -13,7 +13,7 @@ import { BarList, Chip, DashCard, Meter, Segmented } from '../../../components/d
 import { fmt } from '../../../components/dash/format'
 import { formatLeadPrice } from '../utils/leadImport'
 import { STATUS_LABEL, formatDue } from '../utils/myLeads'
-import { ROLE_LABEL, average, percent, pivot, rupees, share, totalsByName } from '../utils/salesReports'
+import { average, percent, pivot, rupees, share, totalsByName } from '../utils/salesReports'
 
 export interface Column<T> {
   title: string
@@ -82,7 +82,7 @@ export function TeamTable({ rows, seesSalary, onManager }: {
   onManager: (email: string) => void
 }) {
   const [who, setWho] = useState<Who>('ALL')
-  const leads = (row: TeamRow) => row.role === 'MANAGER' || row.role === 'CITY_HEAD'
+  const leads = (row: TeamRow) => Boolean(row.role) && row.role!.sees !== 'OWN'
   const shown = rows.filter((row) => who === 'ALL' || (who === 'LEADERS') === leads(row))
   const columns: Array<Column<TeamRow>> = [
     {
@@ -97,7 +97,7 @@ export function TeamTable({ rows, seesSalary, onManager }: {
             </button>
           ) : row.name}
           <small>
-            {[row.role && ROLE_LABEL[row.role], row.city, row.email && !row.active && 'Left'].filter(Boolean).join(' · ')}
+            {[row.role?.name, row.city, row.email && !row.active && 'Left'].filter(Boolean).join(' · ')}
           </small>
         </>
       ),

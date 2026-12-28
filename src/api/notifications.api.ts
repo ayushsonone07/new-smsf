@@ -63,15 +63,20 @@ function mapNotification(item: BackendNotification): SuperAdminNotification {
   }
 }
 
-export async function fetchUnreadNotificationCount(): Promise<number> {
+/** personal: only what is meant for this one person, without the messages for the whole department. */
+export async function fetchUnreadNotificationCount(personal = false): Promise<number> {
+  if (personal) {
+    const page = await authedApiRequest<NotificationPage>('/api/notifications?audience=USER&unreadOnly=true&size=1')
+    return page?.totalElements ?? 0
+  }
   const response = await authedApiRequest<ApiEnvelope<number>>('/api/notifications/unread-count')
   return Number(response?.data ?? 0)
 }
 
-export async function fetchNotifications(size = 10): Promise<SuperAdminNotification[]> {
+export async function fetchNotifications(size = 10, personal = false): Promise<SuperAdminNotification[]> {
   try {
     const response = await authedApiRequest<LatestNotificationsResponse>(
-      `/api/notifications/latest?limit=${size}`,
+      personal ? `/api/notifications?audience=USER&size=${size}` : `/api/notifications/latest?limit=${size}`,
     )
     return (response?.data ?? []).map(mapNotification)
   } catch (err) {

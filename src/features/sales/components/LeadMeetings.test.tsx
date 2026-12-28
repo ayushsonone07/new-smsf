@@ -1,12 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { cancelLeadMeeting, createLeadMeeting, fetchLeadMeetings, type LeadMeeting, type LeadMeetingsView } from '../../../api/zoho-meetings.api'
+import {
+  cancelLeadMeeting, createLeadMeeting, fetchLeadMeetings, fetchRecordingLink, lookForRecording, type LeadMeeting, type LeadMeetingsView, type MeetingRecording,
+} from '../../../api/zoho-meetings.api'
 import { meetingChat } from '../utils/leadMeetings'
 import { LeadMeetings } from './LeadMeetings'
 
 vi.mock('../../../api/zoho-meetings.api', () => ({
   fetchLeadMeetings: vi.fn(), createLeadMeeting: vi.fn(), moveLeadMeeting: vi.fn(), cancelLeadMeeting: vi.fn(),
+  lookForRecording: vi.fn(), fetchRecordingLink: vi.fn(),
 }))
 
 const at = (hours: number) => new Date(Date.now() + hours * 36e5).toISOString()
@@ -72,4 +75,40 @@ it('sends the customer the join link, never the start link', () => {
   expect(chat).toContain('https://meeting.zoho.in/join')
   expect(chat).not.toContain('/start')
   expect(meetingChat('123', 'Asha', meeting())).toBeNull()
+})
+
+const over = (change: Partial<LeadMeeting> = {}) => meeting({ startsAt: at(-2), endsAt: at(-1.5), recordings: [], recordingExpected: true, ...change })
+const recording = (change: Partial<MeetingRecording> = {}): MeetingRecording => ({ id: 9, seconds: 1861, status: 'DONE', saved: true, ...change })
+
+it('plays a saved recording and shows its score', async () => {
+  vi.mocked(fetchRecordingLink).mockResolvedValue('https://bucket.example/video?sig=1')
+  show({ ready: true, mine: false, meetings: [over({ recordings: [recording({ score: 82, auditStatus: 'DONE' })] })] })
+  expect(await screen.findByText('82/100')).toBeTruthy()
+  expect(screen.getByText('31 min')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Play recording' }))
+  expect((await screen.findByLabelText('Meeting recording')).getAttribute('src')).toBe('https://bucket.example/video?sig=1')
+  expect(fetchRecordingLink).toHaveBeenCalledWith('L1', 5, 9)
+})
+
+it('asks Zoho again when there is no recording yet', async () => {
+  vi.mocked(lookForRecording).mockResolvedValue({
+    ready: true, mine: true, meetings: [over({ recordings: [recording({ status: 'WAITING', saved: false, zohoLink: 'https://meeting.zoho.in/play' })] })],
+  })
+  show({ ready: true, mine: true, meetings: [over()] })
+  expect(await screen.findByText('Waiting for the recording from Zoho.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Check now' }))
+  expect(await screen.findByText('Saving the recording...')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Open in Zoho' }).getAttribute('href')).toBe('https://meeting.zoho.in/play')
+})
+
+it('says why a recording failed and that an old meeting has none', async () => {
+  show({ ready: true, mine: true, meetings: [
+    over({ recordings: [recording({ status: 'FAILED', saved: false, message: 'Zoho did not answer. Try again.' })] }),
+    over({ id: 6, recordingExpected: false }),
+    over({ id: 7, status: 'CANCELLED', recordings: null }),
+  ] })
+  expect(await screen.findByText('Zoho did not answer. Try again.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.getAllByText('Zoho has no recording of this meeting.')).toHaveLength(1)
 })

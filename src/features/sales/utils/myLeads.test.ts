@@ -12,7 +12,8 @@ it('names the days around today', () => {
   expect(formatDue('2026-12-22T16:30:00', now)).toMatch(/^Today, 4:30/)
   expect(formatDue('2026-12-23T00:05:00', now)).toMatch(/^Tomorrow/)
   expect(formatDue('2026-12-21T23:59:00', now)).toMatch(/^Yesterday/)
-  expect(formatDue('2026-12-30T11:00:00', now)).toMatch(/^30 Dec/)
+  expect(formatDue('2026-12-30T11:00:00', now)).toMatch(/^30 Dec,/)
+  expect(formatDue('2025-06-03T11:00:00', now)).toMatch(/^3 Jun(e)? 2025/)
 })
 
 it('counts calendar days in a status', () => {

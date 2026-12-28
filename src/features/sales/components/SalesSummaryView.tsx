@@ -6,7 +6,7 @@ import {
   fetchSalesHeadSummary,
   type SalesHeadSummaryResponse,
 } from '../../../api/sales-summary.api'
-import { fetchFunnels, type FunnelItem } from '../../../api/leads.api'
+import { useCrmLists } from '../utils/crmLists'
 import { fetchPipeline } from '../../../api/sales-reports.api'
 import { assemble, groupBy, type Dates } from '../utils/pipeline'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
@@ -385,10 +385,9 @@ export function SalesSummaryView() {
   const [startDate, setStartDate] = useState<string>('')
   const [endDate, setEndDate] = useState<string>('')
   const [selectedFunnel, setSelectedFunnel] = useState<string>('all')
-  const [funnels, setFunnels] = useState<FunnelItem[]>([])
+  const { filters: { funnels } } = useCrmLists()
 
   useEffect(() => {
-    fetchFunnels().then((list) => setFunnels(list)).catch(() => {})
   }, [])
 
   const loadData = useCallback(async () => {
@@ -451,10 +450,7 @@ export function SalesSummaryView() {
   }, [deptUsers])
 
   const funnelOptions: SearchableDropdownOption[] = useMemo(() => {
-    return funnels.map((f) => {
-      const name = f.funnelName || f.funnelType || ''
-      return { value: name, label: name }
-    })
+    return funnels.map((name) => ({ value: name, label: name }))
   }, [funnels])
 
   const conversionPct = pct(wonLeads, totalLeads)

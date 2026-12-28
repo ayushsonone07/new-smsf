@@ -4,6 +4,7 @@ import { fetchPipelineLeads, type LeadView, type PipelineLead } from '../../../a
 import { formatDue } from '../utils/myLeads'
 import { lateText, type PipelineFilter } from '../utils/pipeline'
 import { LeadCallButton } from '../components/LeadCalls'
+import { useSalesPages } from './data'
 import { Card, Pager, SearchBox, Seg, StatusBadge, Table, Waiting, type Col } from './parts'
 
 type List = Extract<LeadView, 'TODO' | 'NEW' | 'LATE' | 'TODAY'>
@@ -40,6 +41,7 @@ export function CallNow({ filter, counts, own, myPhone, className }: {
   myPhone?: string | null
   className?: string
 }) {
+  const { go } = useSalesPages()
   const [view, setView] = useState<List>('TODO')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(6)
@@ -57,7 +59,11 @@ export function CallNow({ filter, counts, own, myPhone, className }: {
     refetchInterval: 60_000,
   })
   return (
-    <Card title="Call now" note="As of now. The longest late come first." className={className}>
+    <Card
+      title="Call now" className={className}
+      note={`From the leads given to ${own ? 'you' : 'the team'}: new ones nobody has called, and those whose follow-up or meeting date has come. Longest late first.`}
+      aside={<button type="button" className="sp-btn" onClick={() => go('follow-ups')}>Today's follow-ups</button>}
+    >
       <div className="sp-tools">
         <SearchBox label="Search lead" value={typed} onChange={setTyped} />
         <Seg<List>
@@ -66,9 +72,9 @@ export function CallNow({ filter, counts, own, myPhone, className }: {
           onChange={(next) => { setView(next); setPage(0) }}
           options={[
             { value: 'TODO', label: 'All', count: counts.fresh + counts.late + counts.today },
-            { value: 'NEW', label: 'Not called yet', count: counts.fresh },
-            { value: 'LATE', label: 'Late', count: counts.late },
-            { value: 'TODAY', label: 'Today', count: counts.today },
+            { value: 'NEW', label: 'New, not called', count: counts.fresh },
+            { value: 'LATE', label: 'Late follow-ups', count: counts.late },
+            { value: 'TODAY', label: 'Follow-ups today', count: counts.today },
           ]}
         />
       </div>

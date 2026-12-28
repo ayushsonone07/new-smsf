@@ -3,7 +3,7 @@ import type { GatewayField, GatewayId } from '../../api/payment-gateways.api'
 /** All keys are saved in the same way, but each group has a tab of its own. */
 export type KeyGroup = 'payments' | 'calls' | 'meetings'
 export const keyGroup = (id: GatewayId): KeyGroup =>
-  id === 'BACKBLAZE' || id === 'GROQ' ? 'calls' : id === 'ZOHO_MEETING' ? 'meetings' : 'payments'
+  id === 'BACKBLAZE' || id === 'GROQ' || id === 'OPENAI' ? 'calls' : id === 'ZOHO_MEETING' ? 'meetings' : 'payments'
 
 /** Where Zoho sends the browser back to, on the server. */
 export const ZOHO_CALLBACK = '/api/oauth/zoho/callback'

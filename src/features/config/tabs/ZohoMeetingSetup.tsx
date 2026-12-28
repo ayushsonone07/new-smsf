@@ -66,6 +66,7 @@ function Connect({ zoho }: { zoho: GatewaySettings }) {
       <ol start={2} className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
         <li>Save its client ID and client secret above, with the region your Zoho account is in.</li>
         <li>Press Connect Zoho, sign in as the Zoho admin and press Accept.</li>
+        <li>For recordings, turn on automatic recording in Zoho Meeting under Settings, Organization, Recording. This needs a paid Zoho plan. The videos are kept in the Backblaze bucket of the Call recording page.</li>
       </ol>
       {waiting && !zoho.ready && <p role="status" className="text-xs font-medium text-slate-700">Finish in the Zoho window, then come back here.</p>}
       {connect.error && <p role="alert" className="text-xs font-medium text-rose-700">{connect.error.message}</p>}

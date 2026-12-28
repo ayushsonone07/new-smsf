@@ -11,6 +11,7 @@ import { CallNow } from './CallNow'
 import { Band, DayBars, FlowChart, FlowTable, Funnels } from './charts'
 import { useSalesPages, usePipeline } from './data'
 import { Filters } from './Filters'
+import { FollowUpCard } from './FollowUps'
 import { MeetingList } from './MeetingList'
 import { Card, Empty, KpiTile, Meter, Page, Part, RangePicker, Seg, Waiting, useRange } from './parts'
 import { RecentCalls } from './RecentCalls'
@@ -65,7 +66,7 @@ export function SalesHeadDashboard() {
   const most = Math.max(...weekdays, 1)
   const todo = [
     { count: unassigned, label: 'New leads not given to anyone', to: 'manage-leads' },
-    { count: all.late, label: 'Late follow-ups', to: 'team-performance' },
+    { count: all.late, label: 'Late follow-ups', to: 'follow-ups' },
     { count: fresh, label: 'Leads nobody has called', to: 'manage-leads' },
     { count: meetings.late, label: 'Meetings without a result', to: 'sales-meetings' },
     { count: all.unpaid, label: 'Sales with payment still to come', to: 'team-performance' },
@@ -88,7 +89,7 @@ export function SalesHeadDashboard() {
         <KpiTile icon={<Users size={19} />} tone="blue" label="Leads came" value={fmt(all.came)}
           note={goal ? all.came >= goal ? `Target ${fmt(goal)} reached` : `Target ${fmt(goal)}` : 'In this period'} />
         <KpiTile icon={<PhoneOff size={19} />} tone="red" label="Not called yet" value={fmt(fresh)} note="As of now" />
-        <KpiTile icon={<Hourglass size={19} />} tone="amber" label="Late follow-ups" value={fmt(all.late)} note={`${fmt(all.today)} more due today`} />
+        <KpiTile icon={<Hourglass size={19} />} tone="amber" label="Late follow-ups" value={fmt(all.late)} note={`${fmt(all.today)} more due today`} onClick={() => go('follow-ups')} />
         <KpiTile icon={<MessagesSquare size={19} />} tone="blue" label="Meetings done" value={fmt(all.meetings)}
           note={`${fmt(meetings.now - meetings.late)} coming up`} onClick={() => go('sales-meetings')} />
         <KpiTile icon={<BadgeCheck size={19} />} tone="green" label="Sales won" value={fmt(all.sales)} note="In this period" />
@@ -97,6 +98,7 @@ export function SalesHeadDashboard() {
       </div>
 
       <div className="sp-grid">
+        <FollowUpCard />
         <Card className="sp-6" title="Leads that came" note={`By ${data.byWeek ? 'week' : 'day'}`}>
           <Part state={trend}><DayBars points={points} byWeek={data.byWeek} color="#2563EB" value={(index) => points[index].came} format={fmt} /></Part>
         </Card>

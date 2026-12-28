@@ -32,13 +32,21 @@
 .calls > li { padding: 9px 0; border-top: 1px solid var(--d-line); }
 .calls > li:first-child { border-top: 0; padding-top: 0; }
 .calls-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.calls-way { display: inline-flex; align-items: center; gap: 5px; width: 86px; font-weight: 500; }
-.calls-way.is-missed { color: var(--sp-red); }
-.calls-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.calls small { flex-basis: 100%; font-size: 12px; color: var(--sp-soft); }
+.calls-way { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 96px; padding: 4px 8px; border-radius: 6px; background: var(--d-sky1); color: var(--d-sky6); font-size: 12px; font-weight: 600; }
+.calls .is-in .calls-way { background: var(--sp-green-s); color: var(--sp-green); }
+.calls .calls-way.is-missed { background: var(--sp-red-s); color: var(--sp-red); }
+.calls-when { min-width: 130px; font-weight: 500; }
+.calls-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.calls-end [aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+.calls-when small { display: block; font-size: 12px; font-weight: 400; color: var(--sp-soft); }
 .calls-none { font-size: 12px; color: var(--sp-soft); }
 .calls .call-check { margin-top: 8px; }
 .calls .call-score { flex-direction: row; align-items: center; gap: 6px; }
+
+/* The recordings of a meeting that is over. */
+.meet-recs { display: grid; flex-basis: 100%; gap: 8px; min-width: 0; }
+.meet-rec { display: grid; gap: 6px; min-width: 0; }
+.meet-rec video { display: block; width: 100%; max-height: 60vh; border-radius: 8px; background: #000; }
 
 /* A new meeting, or another time for one. */
 .meet-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

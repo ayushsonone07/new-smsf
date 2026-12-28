@@ -9,7 +9,7 @@ const lists: CrmLists = {
     { id: 3, name: 'Campaign', active: false, used: false },
     { id: null, name: 'Lystloc', active: false, used: true },
   ],
-  LEAD_GROUP: [], CATEGORY: [],
+  FUNNEL: [], LEAD_GROUP: [], CATEGORY: [],
 }
 
 it('offers in forms what is on, and in filters also what leads still have', () => {

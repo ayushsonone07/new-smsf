@@ -1,6 +1,6 @@
 import { authedApiRequest } from './client'
 
-export type CrmListKind = 'LEAD_TYPE' | 'LEAD_GROUP' | 'CATEGORY'
+export type CrmListKind = 'LEAD_TYPE' | 'FUNNEL' | 'LEAD_GROUP' | 'CATEGORY'
 
 export interface CrmListOption {
   /** Missing when only leads have it, for example from an import. */

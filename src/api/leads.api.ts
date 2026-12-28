@@ -1,5 +1,6 @@
 import { getSession } from '../app/auth/session'
 import { apiRequest, authedApiRequest } from './client'
+import { isoDateTime } from '../utils/displayDate'
 import type { GatewayId } from './payment-gateways.api'
 import {
   isSalesFamilyDepartment,
@@ -104,6 +105,8 @@ export interface AssignableUser {
   email: string
   departmentType?: string
   role?: string
+  /** Level and office, such as "Team leader, Delhi". */
+  place?: string
 }
 
 export interface UpdateLeadStatusPayload {
@@ -202,7 +205,7 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
   const currentPage = Number(res?.pageNumber ?? res?.currentPage ?? params.page ?? 0)
 
   return {
-    leads: Array.isArray(rawList) ? rawList : [],
+    leads: Array.isArray(rawList) ? rawList.map((lead) => ({ ...lead, latestFollowUpCall: isoDateTime(lead.latestFollowUpCall) })) : [],
     totalElements,
     totalPages,
     currentPage,
@@ -336,23 +339,6 @@ export async function updateTelecallerStatus(payload: UpdateTelecallerStatusPayl
     method: 'PATCH',
     body: JSON.stringify(payload),
   })
-}
-
-/**
- * Fetch funnels list: POST /api/leads/Funnel?action=fetch
- */
-export async function fetchFunnels(): Promise<FunnelItem[]> {
-  try {
-    const res = await authedApiRequest<any>('/api/leads/Funnel?action=fetch', {
-      method: 'POST',
-      body: JSON.stringify({}),
-    })
-    const data = unwrapPayload<any>(res)
-    return Array.isArray(data) ? data : []
-  } catch (err) {
-    console.warn('[leads.api] fetchFunnels error:', err)
-    return []
-  }
 }
 
 /**

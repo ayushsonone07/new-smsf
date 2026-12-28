@@ -19,6 +19,10 @@ import {
   X,
   ListChecks,
   Bot,
+  Network,
+  AlarmClock,
+  MailWarning,
+  Archive,
 } from 'lucide-react'
 import { SmtpSettingsTab } from './tabs/SmtpSettingsTab'
 import { HrmSmtpTab } from './tabs/HrmSmtpTab'
@@ -33,6 +37,11 @@ import { SecurityTab } from './tabs/SecurityTab'
 import { PaymentGatewaysTab } from './tabs/PaymentGatewaysTab'
 import { CrmListsTab } from './tabs/CrmListsTab'
 import { LeadStatusesTab } from './tabs/LeadStatusesTab'
+import { LeadTimeTab } from './tabs/LeadTimeTab'
+import { WorkTimeTab } from './tabs/WorkTimeTab'
+import { SendProblemsTab } from './tabs/SendProblemsTab'
+import { OldLeadsTab } from './tabs/OldLeadsTab'
+import { TeamStructureTab } from './tabs/TeamStructureTab'
 import { SalesAuditMemoryPanel } from '../sales/components/SalesAuditMemoryPanel'
 
 type ConfigTabKey =
@@ -50,6 +59,11 @@ type ConfigTabKey =
   | 'call-keys'
   | 'zoho-meeting'
   | 'crm-lists'
+  | 'team-structure'
+  | 'lead-time'
+  | 'work-time'
+  | 'send-problems'
+  | 'old-leads'
   | 'lead-statuses'
   | 'ai-memory'
 
@@ -72,6 +86,11 @@ const TAB_OPTIONS: TabOption[] = [
   { key: 'payment-gateways', label: 'Payment gateways', icon: CreditCard },
   { key: 'call-keys', label: 'Call recording', icon: PhoneCall },
   { key: 'zoho-meeting', label: 'Zoho Meeting', icon: Video },
+  { key: 'team-structure', label: 'Team structure', icon: Network },
+  { key: 'lead-time', label: 'Lead time limits', icon: AlarmClock },
+  { key: 'work-time', label: 'Work time limits', icon: AlarmClock },
+  { key: 'old-leads', label: 'Old leads', icon: Archive },
+  { key: 'send-problems', label: 'Messages not sent', icon: MailWarning },
   { key: 'crm-lists', label: 'CRM settings', icon: ListChecks },
   { key: 'lead-statuses', label: 'Lead statuses', icon: ListChecks },
   { key: 'ai-memory', label: 'AI memory', icon: Bot },
@@ -179,6 +198,11 @@ export function ConfigPage() {
         {activeTab === 'payment-gateways' && <PaymentGatewaysTab onNotify={showNotification} />}
         {activeTab === 'call-keys' && <PaymentGatewaysTab key="calls" group="calls" onNotify={showNotification} />}
         {activeTab === 'zoho-meeting' && <PaymentGatewaysTab key="meetings" group="meetings" onNotify={showNotification} />}
+        {activeTab === 'team-structure' && <TeamStructureTab onNotify={showNotification} />}
+        {activeTab === 'lead-time' && <LeadTimeTab onNotify={showNotification} />}
+        {activeTab === 'work-time' && <WorkTimeTab onNotify={showNotification} />}
+        {activeTab === 'old-leads' && <OldLeadsTab onNotify={showNotification} />}
+        {activeTab === 'send-problems' && <SendProblemsTab onNotify={showNotification} />}
         {activeTab === 'crm-lists' && <CrmListsTab onNotify={showNotification} />}
         {activeTab === 'lead-statuses' && <LeadStatusesTab onNotify={showNotification} />}
         {activeTab === 'ai-memory' && <SalesAuditMemoryPanel />}
