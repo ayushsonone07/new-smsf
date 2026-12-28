@@ -65,9 +65,9 @@ export const env = {
   appName: getEnv("VITE_HRM_APP_NAME", "HRM"),
   appVersion: getEnv("VITE_HRM_APP_VERSION", "1.0.0"),
 
-  // Feature flags
-  enableDashboardDemo: import.meta.env.VITE_ENABLE_DASHBOARD_DEMO === "true",
-  enableDemoData: import.meta.env.VITE_ENABLE_DEMO_DATA === "true",
+  // Made-up numbers for design work. Never in a production build, whatever the switches say.
+  enableDashboardDemo: import.meta.env.DEV && import.meta.env.VITE_ENABLE_DASHBOARD_DEMO === "true",
+  enableDemoData: import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_DATA === "true",
 
   // URLs
   apiUrl: getEnv("VITE_HRM_API_URL", "http://localhost:8080"),

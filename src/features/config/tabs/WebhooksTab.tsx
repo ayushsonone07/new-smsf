@@ -19,6 +19,7 @@ import {
   saveCloudshopeConfigs,
   type WebhookConfig,
 } from '../../../api/config.api'
+import { LoadFailed } from './TabState'
 
 interface WebhooksTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -38,6 +39,7 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([])
   const [eventTypes, setEventTypes] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [voiceCallbackUrl, setVoiceCallbackUrl] = useState('')
   const [voiceConfigMap, setVoiceConfigMap] = useState<Record<string, string>>({})
   const [savingCallback, setSavingCallback] = useState(false)
@@ -56,11 +58,13 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
         getWebhookEventTypes(),
         getCloudshopeConfigs(),
       ])
+      setFailed(false)
       setWebhooks(wList)
       setEventTypes(eList)
       setVoiceConfigMap(voiceCfg || {})
       setVoiceCallbackUrl(voiceCfg?.cloudshopeCallbackUrl || '')
     } catch {
+      setFailed(true)
       onNotify('Failed to load webhooks', 'error')
     } finally {
       setLoading(false)
@@ -200,6 +204,8 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
           <div className="w-8 h-8 border-3 border-violet-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-slate-600 font-medium">Loading webhook endpoints...</p>
         </div>
+      ) : failed ? (
+        <LoadFailed what="The webhooks" onRetry={() => void loadData()} />
       ) : webhooks.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-slate-200">
           <WebhookIcon className="w-10 h-10 text-slate-300 mx-auto mb-2" />
@@ -426,7 +432,7 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
       )}
 
       {/* Voice / CDR Callback Webhook URL (moved from Voice OBD) */}
-      <form
+      {!failed && !loading && <form
         onSubmit={handleSaveVoiceCallback}
         className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3"
       >
@@ -458,7 +464,7 @@ export function WebhooksTab({ onNotify }: WebhooksTabProps) {
             {savingCallback ? 'Saving...' : 'Save Callback URL'}
           </button>
         </div>
-      </form>
+      </form>}
     </div>
   )
 }

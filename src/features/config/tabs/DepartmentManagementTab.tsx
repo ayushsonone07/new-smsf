@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react'
 import {
   Building2,
-  Mail,
-  BellRing,
   Search,
   RefreshCw,
 } from 'lucide-react'
@@ -10,47 +8,30 @@ import {
   getServiceCompletionMethods,
   updateServiceCompletionMethod,
 } from '../../../api/config.api'
+import { departmentName, useDepartmentTypes } from '../../../api/department-types.api'
+import { LoadFailed, NextSteps } from './TabState'
 
 interface DepartmentManagementTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
 }
 
-const DEPARTMENTS = [
-  'WEBSITE_DEPARTMENT',
-  'GOOGLE_DEPARTMENT',
-  'SOCIAL_MEDIA_META_DEPARTMENT',
-  'SEO_DEPARTMENT',
-  'GRAPHIC_DESIGN_DEPARTMENT',
-  'ADVERTISEMENT_DEPARTMENT',
-  'AUTOWEBSION_DEPARTMENT',
-  'FINANCE_DEPARTMENT',
-  'CUSTOMER_CARE_DEPARTMENT',
-]
-
 export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabProps) {
-  const [subTab, setSubTab] = useState<'email-visibility' | 'completion-email'>('email-visibility')
   const [searchTerm, setSearchTerm] = useState('')
   const [completionConfigs, setCompletionConfigs] = useState<Record<string, boolean>>({})
-  const [emailVisibility, setEmailVisibility] = useState<Record<string, boolean>>({})
+  const departments = useDepartmentTypes()
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [savingKey, setSavingKey] = useState<string | null>(null)
 
   const loadConfigs = async () => {
     setLoading(true)
     try {
       const data = await getServiceCompletionMethods()
-      const compMap: Record<string, boolean> = {}
-      const visMap: Record<string, boolean> = {}
-
-      DEPARTMENTS.forEach((dept) => {
-        // default true for completion email if present
-        compMap[dept] = data[dept]?.iSendEmail ?? true
-        visMap[dept] = true
-      })
-
-      setCompletionConfigs(compMap)
-      setEmailVisibility(visMap)
+      const saved = Object.entries(data).filter(([, config]) => config?.iSendEmail != null)
+      setCompletionConfigs(Object.fromEntries(saved.map(([dept, config]) => [dept, !!config.iSendEmail])))
+      setFailed(false)
     } catch {
+      setFailed(true)
       onNotify('Failed to load department configurations', 'error')
     } finally {
       setLoading(false)
@@ -77,15 +58,12 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
     }
   }
 
-  const handleToggleVisibility = (dept: string) => {
-    setEmailVisibility((prev) => {
-      const nextVal = !prev[dept]
-      onNotify(`Email visibility for ${dept.replace(/_/g, ' ')} ${nextVal ? 'visible' : 'hidden'}`, 'success')
-      return { ...prev, [dept]: nextVal }
-    })
+  const reload = () => {
+    void loadConfigs()
+    void departments.refetch()
   }
 
-  const filteredDepts = DEPARTMENTS.filter((d) =>
+  const filteredDepts = (departments.data ?? []).filter((d) =>
     d.toLowerCase().includes(searchTerm.toLowerCase().replace(/\s+/g, '_')),
   )
 
@@ -100,7 +78,7 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
           <div>
             <h3 className="text-base font-bold text-slate-800">Department Configuration Policies</h3>
             <p className="text-xs text-slate-500">
-              Manage per-department email visibility and service completion notifications
+              Which departments want a mail to the customer when a service is completed
             </p>
           </div>
         </div>
@@ -118,7 +96,8 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
           </div>
           <button
             type="button"
-            onClick={loadConfigs}
+            onClick={reload}
+            aria-label="Reload"
             disabled={loading}
             className="p-1.5 text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg"
           >
@@ -127,47 +106,32 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
         </div>
       </div>
 
-      {/* Sub Tabs */}
-      <div className="flex border-b border-slate-200 space-x-6 px-2">
-        <button
-          type="button"
-          onClick={() => setSubTab('email-visibility')}
-          className={`pb-3 text-xs font-semibold inline-flex items-center gap-2 transition-colors border-b-2 ${
-            subTab === 'email-visibility'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Mail className="w-4 h-4" />
-          <span>Email Address Visibility</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('completion-email')}
-          className={`pb-3 text-xs font-semibold inline-flex items-center gap-2 transition-colors border-b-2 ${
-            subTab === 'completion-email'
-              ? 'border-blue-600 text-blue-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <BellRing className="w-4 h-4" />
-          <span>Service Completion Notification</span>
-        </button>
-      </div>
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+        The choice is saved here, but the system does not send a completion mail from it yet.
+      </p>
 
       {/* Department Cards Grid */}
-      {loading ? (
+      {loading || departments.isPending ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-slate-200">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-slate-600 font-medium">Loading department settings...</p>
         </div>
+      ) : failed || departments.isError ? (
+        <LoadFailed what="The departments" onRetry={reload} />
+      ) : departments.data.length === 0 ? (
+        <NextSteps
+          title="Waiting for departments"
+          note="No department has people or a service in the database yet."
+          steps={['Add a department and its people in Department.', 'Come back here and choose which departments send a mail.']}
+        />
+      ) : filteredDepts.length === 0 ? (
+        <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">No department matches this search.</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredDepts.map((dept) => {
             const isSaving = savingKey === dept
-            const active =
-              subTab === 'email-visibility' ? !!emailVisibility[dept] : !!completionConfigs[dept]
+            const saved = completionConfigs[dept]
+            const active = !!saved
 
             return (
               <div
@@ -175,26 +139,19 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
                 className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex items-center justify-between gap-3"
               >
                 <div>
-                  <h4 className="text-xs font-bold text-slate-800">{dept.replace(/_/g, ' ')}</h4>
+                  <h4 className="text-xs font-bold text-slate-800">{departmentName(dept)}</h4>
                   <span className="text-[11px] text-slate-400 block mt-0.5">
-                    {subTab === 'email-visibility'
-                      ? active
-                        ? 'Email address visible'
-                        : 'Email hidden from clients'
-                      : active
-                        ? 'Sends email on completion'
-                        : 'No completion email sent'}
+                    {saved === undefined ? 'Not set yet' : active ? 'On' : 'Off'}
                   </span>
                 </div>
 
                 <button
                   type="button"
                   disabled={isSaving}
-                  onClick={() =>
-                    subTab === 'email-visibility'
-                      ? handleToggleVisibility(dept)
-                      : handleToggleCompletion(dept)
-                  }
+                  role="switch"
+                  aria-checked={active}
+                  aria-label={`Completion mail for ${departmentName(dept)}`}
+                  onClick={() => void handleToggleCompletion(dept)}
                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
                     active ? 'bg-blue-600' : 'bg-slate-200'
                   } disabled:opacity-50`}

@@ -551,23 +551,6 @@ export interface BuyLeadPlanResult {
   emailMessage?: string
 }
 
-const FALLBACK_SALES_PACKAGES: SalesPackageOption[] = [
-  { key: 'FIFTEEN_MONTH54', label: 'Automation + 54000 — 15-Month (₹54,000)' },
-  { key: 'MONTHLY', label: 'Monthly Plan (₹6,900)' },
-  { key: 'GOOGLE', label: 'Google (₹17,700)' },
-  { key: 'AUTOMATION', label: 'Automation (₹46,000)' },
-  { key: 'THREE_MONTH', label: '3-Month Plan (₹25,000)' },
-  { key: 'WEBSITE_GOOGLE', label: 'Website + Google (₹29,500)' },
-  { key: 'FIFTEEN_MONTH', label: 'Automation + 36000 — 15-Month (₹36,000)' },
-  { key: 'AUTOMATION_WEBSITE', label: 'Automation + Website (₹25,000)' },
-  { key: 'GMB', label: 'GMB Optimisation Plans (from ₹5,000)' },
-  { key: 'FULL_MBG_COMBO', label: 'Full-GMB-Combo (₹11,800)' },
-  { key: 'GMB_AUTO_POSTING', label: 'GMB Auto Posting Plans (₹5,000)' },
-  { key: 'WEBSITE_LOCAL_SEO_LANDING_PAGES', label: 'Website + Local SEO Landing Pages Plans (₹10,000)' },
-  { key: 'PLATINUM_WEBSITE_FULL_GMB', label: 'Platinum Website + Full GMB Plans (₹21,000)' },
-  { key: 'REVIEW_MANAGEMENT', label: 'Review Management Plans (₹5,000)' },
-]
-
 interface SalesPackageApiEnvelope {
   success?: boolean
   data?: unknown
@@ -588,27 +571,20 @@ interface BuyLeadPlanApiResponse {
 }
 
 /**
- * Fetch the /sales package catalogue for the Buy Plan dropdown.
+ * The plans and prices of the server. An error is not replaced by a built-in list: its prices could be old.
  */
 export async function fetchSalesPackages(): Promise<SalesPackageOption[]> {
-  try {
-    const res = await apiRequest<SalesPackageApiEnvelope>('/api/sales/packages')
-    const data = unwrapPayload<unknown>(res)
-    if (Array.isArray(data) && data.length > 0) {
-      return data
-        .filter(
-          (item): item is { key: string; label: string } =>
-            Boolean(item) &&
-            typeof item === 'object' &&
-            typeof (item as { key?: unknown }).key === 'string' &&
-            typeof (item as { label?: unknown }).label === 'string',
-        )
-        .map((item) => ({ key: item.key, label: item.label }))
-    }
-  } catch {
-    // fall back to static catalogue if offline/unreachable
-  }
-  return FALLBACK_SALES_PACKAGES
+  const data = unwrapPayload<unknown>(await apiRequest<SalesPackageApiEnvelope>('/api/sales/packages'))
+  if (!Array.isArray(data)) return []
+  return data
+    .filter(
+      (item): item is { key: string; label: string } =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as { key?: unknown }).key === 'string' &&
+        typeof (item as { label?: unknown }).label === 'string',
+    )
+    .map((item) => ({ key: item.key, label: item.label }))
 }
 
 /**

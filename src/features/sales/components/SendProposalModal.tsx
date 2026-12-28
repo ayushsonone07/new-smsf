@@ -65,7 +65,7 @@ export function SendProposalModal({ lead, onClose, onSent }: {
   onSent: (result: SentProposal, customer: Pick<ProposalPayload, 'ownerName' | 'businessName' | 'customerEmail'>) => void
 }) {
   const queryClient = useQueryClient()
-  const { data: packages = [], isLoading } = useQuery({ queryKey: ['proposal', 'packages'], queryFn: fetchSalesPackages, select: packageChoices, staleTime: 300_000 })
+  const { data: packages = [], isLoading, isError: noPackages } = useQuery({ queryKey: ['proposal', 'packages'], queryFn: fetchSalesPackages, select: packageChoices, staleTime: 300_000 })
   const { data: plans = [] } = useQuery({ queryKey: ['proposal', 'plans'], queryFn: fetchPlanAmounts, select: planChoices, staleTime: 300_000 })
   const [chosen, setChosen] = useState('')
   const [askedPrice, setAskedPrice] = useState('')
@@ -144,6 +144,7 @@ export function SendProposalModal({ lead, onClose, onSent }: {
                 </optgroup>
               ))}
             </select>
+            {noPackages && <small role="alert" className="is-late">The proposal plans could not be loaded. Close this window and open it again.</small>}
           </label>
           {plan?.priceIsMinimum && (
             <label>

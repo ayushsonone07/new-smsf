@@ -140,7 +140,7 @@ export const TeamPerformancePage = withStatusNames(function TeamPerformancePage(
           </div>
           {!data ? <Card><Waiting error={error} onRetry={() => void refetch()} /></Card>
             : !steps.ready && tab !== 'followups' ? <Card><Waiting error={steps.error} onRetry={steps.retry} /></Card>
-            : found.length === 0 ? <Card><Empty title={words ? 'Nobody matches this search' : 'Nobody has numbers in this view'} /></Card>
+            : found.length === 0 ? <Card><Empty title={words ? 'Nobody matches this search' : 'Nobody has numbers in this view'}>{!words && 'Give leads to the team, or clear the filters.'}</Empty></Card>
               : tab === 'scores' ? (
                 <>
                   <div className="sp-scores">{found.slice(0, shown).map((row) => <ScoreCard key={row.email} row={row} rank={rows.indexOf(row) + 1} onOpen={() => setOpen(row.email)} />)}</div>

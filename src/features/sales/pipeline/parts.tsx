@@ -261,13 +261,15 @@ export interface Col<T> {
 }
 
 /** A table that sorts, and pages when there are many rows. Rows without a value stay last. */
-export function Table<T>({ rows, cols, rowKey, first, empty = 'Nothing in these dates', pageSize = 10 }: {
+export function Table<T>({ rows, cols, rowKey, first, empty = 'Nothing in these dates', hint, pageSize = 10 }: {
   rows: T[]
   cols: Array<Col<T>>
   rowKey: (row: T) => string
   /** The column it opens sorted by, highest first. */
   first?: string
   empty?: string
+  /** What to do so that rows come. */
+  hint?: ReactNode
   pageSize?: number
 }) {
   const [sort, setSort] = useState({ key: first, down: true })
@@ -284,7 +286,7 @@ export function Table<T>({ rows, cols, rowKey, first, empty = 'Nothing in these 
     })
   }, [rows, cols, sort])
   const page = Math.min(at, Math.max(0, Math.ceil(rows.length / size) - 1))
-  if (rows.length === 0) return <Empty title={empty} />
+  if (rows.length === 0) return <Empty title={empty}>{hint}</Empty>
   return (
     <>
       <div className="sp-scroll">

@@ -98,7 +98,8 @@ export function WorkInTimePage() {
       {!own && <Tabs label="Work in time" value={by} onChange={setBy} tabs={tabs} />}
       <WideOnly><Card>
         <Table key={by} rows={rows} cols={cols} rowKey={(row) => row.key} first="given" pageSize={25}
-          empty={data.on || data.since ? 'Nobody was given a lead in these dates' : 'The admin has not turned the time limits on'} />
+          empty={data.on || data.since ? 'Nobody was given a lead in these dates' : 'The admin has not turned the time limits on'}
+          hint={data.on || data.since ? 'Give leads to a person in All leads; they are counted from then on.' : 'A super admin turns them on in Settings > Lead time limits. Leads given after that are counted here.'} />
         {data.since && <p className="sp-pager">Counted since {formatDue(data.since)}{data.on ? '' : '. The time limits are off now'}. A lead that came back to a leader is not counted as given to them.</p>}
       </Card></WideOnly>
     </Page>

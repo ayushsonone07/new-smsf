@@ -72,7 +72,7 @@ export function SalesCallsPage() {
       {data.scope !== 'OWN' && (
         <div className="sp-grid">
           <Card title="By person" note="To call: new leads, late follow-ups and the ones due today, as of now.">
-            <Table rows={rows} cols={COLS} rowKey={(row) => row.email} first="calls" empty="Nobody has calls in these dates" />
+            <Table rows={rows} cols={COLS} rowKey={(row) => row.email} first="calls" empty="Nobody has calls in these dates" hint="Calls come here by themselves when a lead is called with the call button." />
           </Card>
         </div>
       )}
