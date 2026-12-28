@@ -9,7 +9,7 @@ import { CRM_LISTS_KEY } from '../../sales/utils/crmLists'
 type Notify = (msg: string, type?: 'success' | 'error') => void
 type Section = 'PACKAGE' | CrmListKind
 /** `moveTo`: the key of the row that gets the leads and agents of a deleted one. */
-type Row = CrmListOption & { key: string; deleted?: boolean; moveTo?: string }
+type Row = CrmListOption & { key: string; picked?: boolean; deleted?: boolean; moveTo?: string }
 
 const SECTIONS: Array<{ id: Section; label: string; note: string }> = [
   { id: 'PACKAGE', label: 'Packages', note: 'Packages are the plans. A plan that is on can be sold.' },
@@ -61,6 +61,13 @@ function ListForm({ kind, saved, onNotify }: { kind: CrmListKind; saved: CrmList
   // One that was never saved just goes; the others go with Save.
   const remove = (row: Row, index: number) =>
     row.id == null && !row.used ? setRows(rows.filter((other) => other !== row)) : change(index, { deleted: true, moveTo: undefined })
+  // Names the server knows and can delete. New ones that were not saved yet are never picked.
+  const canPick = (row: Row) => !row.deleted && row.leads !== undefined
+  const pickable = rows.filter(canPick)
+  const unused = pickable.filter((row) => !usedBy(row))
+  const picked = pickable.filter((row) => row.picked)
+  const pick = (chosen: Row[]) => setRows(rows.map((row) => ({ ...row, picked: chosen.includes(row) })))
+  const moving = rows.filter((row) => row.deleted && usedBy(row))
   const buttons = (
     <>
       <button type="submit" disabled={save.isPending} className={PRIMARY}>{save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {deleted ? `Save and delete ${deleted}` : 'Save'}</button>
@@ -70,6 +77,33 @@ function ListForm({ kind, saved, onNotify }: { kind: CrmListKind; saved: CrmList
   return (
     <form onSubmit={(event) => { event.preventDefault(); save.mutate() }}>
       <div className="flex gap-2 border-b border-slate-100 p-4">{buttons}</div>
+      {(pickable.length > 0 || moving.length > 1) && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
+          <label className="flex cursor-pointer items-center gap-2">
+            <input type="checkbox" className="h-4 w-4" checked={pickable.length > 0 && picked.length === pickable.length} onChange={(event) => pick(event.target.checked ? pickable : [])} />
+            Select all
+          </label>
+          {unused.length > 0 && <button type="button" className="cursor-pointer font-semibold text-blue-700 hover:underline" onClick={() => pick(unused)}>Select not used ({unused.length})</button>}
+          {picked.length > 0 && (
+            <button type="button" className={`${PLAIN} text-rose-600!`} onClick={() => setRows(rows.map((row) => (picked.includes(row) ? { ...row, picked: false, deleted: true, moveTo: undefined } : row)))}>
+              <Trash2 className="h-3.5 w-3.5" /> Delete selected ({picked.length})
+            </button>
+          )}
+          {moving.length > 1 && (
+            <label className="flex flex-wrap items-center gap-2 text-slate-700">
+              Move all {moving.length} to
+              <select
+                value={kept.find(({ key }) => moving.every((row) => row.moveTo === key))?.key ?? ''}
+                onChange={(event) => setRows(rows.map((row) => (moving.includes(row) ? { ...row, moveTo: event.target.value } : row)))}
+                className="max-w-56 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+              >
+                <option value="">{kept.length ? 'Choose' : 'Add another name first'}</option>
+                {kept.map(({ key, name }) => <option key={key} value={key}>{name}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <ul className="divide-y divide-slate-100">
         {rows.map((row, index) => row.deleted ? (
           <li key={row.key} className="flex flex-wrap items-center gap-3 bg-rose-50 px-4 py-2 text-sm">
@@ -90,6 +124,7 @@ function ListForm({ kind, saved, onNotify }: { kind: CrmListKind; saved: CrmList
           </li>
         ) : (
           <li key={row.key} className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm">
+            {canPick(row) && <input type="checkbox" className="h-4 w-4 cursor-pointer" aria-label={`Select ${row.name}`} checked={Boolean(row.picked)} onChange={(event) => change(index, { picked: event.target.checked })} />}
             <span className="flex gap-1">
               <button type="button" className={MOVE} aria-label={`Move ${row.name} up`} disabled={index === 0} onClick={() => swap(index, index - 1)}><ArrowUp className="h-3.5 w-3.5" /></button>
               <button type="button" className={MOVE} aria-label={`Move ${row.name} down`} disabled={index === rows.length - 1} onClick={() => swap(index, index + 1)}><ArrowDown className="h-3.5 w-3.5" /></button>

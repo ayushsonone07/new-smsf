@@ -80,3 +80,26 @@ it('shows what the database has now, not an older list', async () => {
   expect(screen.queryByDisplayValue('Old type')).toBeNull()
   expect(screen.getByDisplayValue('Meta')).toBeTruthy()
 })
+
+it('deletes all unused names at once, but never a new one', async () => {
+  await open()
+  fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0])
+  fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Fresh' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Select not used (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete selected (1)' }))
+  save('Save and delete 1')
+  await waitFor(() => expect(saveCrmList).toHaveBeenCalled())
+  expect(vi.mocked(saveCrmList).mock.calls[0][1].filter((row) => row.delete).map((row) => row.name)).toEqual(['1 press'])
+  expect(vi.mocked(saveCrmList).mock.calls[0][1][0]).toEqual({ id: null, name: 'Fresh', active: true })
+})
+
+it('gives the leads of several names one new name', async () => {
+  await open()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select Meta' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Select Direct' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete selected (2)' }))
+  fireEvent.change(screen.getByLabelText(/Move all 2 to/), { target: { value: '2' } })
+  save('Save and delete 2')
+  await waitFor(() => expect(saveCrmList).toHaveBeenCalled())
+  expect(vi.mocked(saveCrmList).mock.calls[0][1].map((row) => row.moveTo)).toEqual(['1 press', undefined, '1 press'])
+})
