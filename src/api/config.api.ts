@@ -10,10 +10,19 @@ export interface SmtpConfigDTO {
   fromName: string
   authEnabled: boolean
   starttlsEnabled: boolean
+  auth?: boolean
+  tlsEnabled?: boolean
   sslEnabled?: boolean
   active?: boolean
+  purpose?: string
   templateId?: number
   templateName?: string
+  template?: {
+    templateId?: number
+    templatePath?: string
+    subject?: string
+    templateFor?: string
+  } | null
 }
 
 export interface TemplateDTO {
@@ -22,6 +31,9 @@ export interface TemplateDTO {
   templateType: 'EMAIL' | 'WHATSAPP' | 'NOTIFICATION' | string
   emailSubject: string
   emailBody: string
+  templateContent?: string | null
+  templatePath?: string
+  templateFor?: string
   createdAt?: string
 }
 
@@ -135,13 +147,41 @@ export async function getTemplates(templateId?: number): Promise<TemplateDTO[]> 
   return listOf(res.data)
 }
 
-export async function createTemplate(dto: TemplateDTO): Promise<TemplateDTO> {
-  const res = await apiClient.post<CustomApiResponse<TemplateDTO>>('/api/smtp/template/create', dto)
+export async function createTemplate(
+  dto: TemplateDTO,
+  onUploadProgress?: (percent: number) => void,
+): Promise<TemplateDTO> {
+  const res = await apiClient.post<CustomApiResponse<TemplateDTO>>('/api/smtp/template/create', dto, {
+    onUploadProgress: onUploadProgress
+      ? (e) => {
+          const total = e.total ?? e.loaded
+          const pct = total > 0 ? Math.min(100, Math.round((e.loaded / total) * 100)) : 0
+          onUploadProgress(pct)
+        }
+      : undefined,
+  })
   return res.data?.data || dto
 }
 
-export async function updateTemplate(action: 'edit' | 'delete', dto: Partial<TemplateDTO>): Promise<void> {
-  await apiClient.patch(`/api/smtp/template/update?action=${action}`, dto)
+export async function updateTemplate(
+  action: 'edit' | 'delete',
+  dto: Partial<TemplateDTO>,
+  onUploadProgress?: (percent: number) => void,
+): Promise<TemplateDTO | undefined> {
+  const res = await apiClient.patch<CustomApiResponse<TemplateDTO>>(
+    `/api/smtp/template/update?action=${action}`,
+    dto,
+    {
+      onUploadProgress: onUploadProgress
+        ? (e) => {
+            const total = e.total ?? e.loaded
+            const pct = total > 0 ? Math.min(100, Math.round((e.loaded / total) * 100)) : 0
+            onUploadProgress(pct)
+          }
+        : undefined,
+    },
+  )
+  return res.data?.data
 }
 
 // ── WhatsApp Flows ──────────────────────────────────────────────────────────────
