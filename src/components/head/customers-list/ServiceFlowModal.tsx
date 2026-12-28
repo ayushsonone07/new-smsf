@@ -931,7 +931,7 @@ export function ServiceFlowModal({
             )}
 
             {isLoading ? (
-              <div style={{ textAlign: 'center', padding: '36px 16px', color: '#5f6f84' }}>
+              <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--color-slate-500)' }}>
                 <Icon name="refresh" size={24} strokeWidth={2} className="animate-spin inline-block mb-2" />
                 <p style={{ fontSize: '13px' }}>Loading service flow...</p>
               </div>
@@ -940,7 +940,7 @@ export function ServiceFlowModal({
                 <p style={{ fontSize: '13px' }}>{error}</p>
               </div>
             ) : subServices.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '36px 16px', color: '#5f6f84' }}>
+              <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--color-slate-500)' }}>
                 <p style={{ fontSize: '13px' }}>No service flow data available.</p>
               </div>
             ) : (
@@ -1144,8 +1144,8 @@ export function ServiceFlowModal({
                 type="button"
                 className="ssd-btn-stacked"
                 style={{
-                  backgroundColor: '#f59e0b',
-                  borderColor: '#d97706',
+                  backgroundColor: 'var(--color-amber-500)',
+                  borderColor: 'var(--color-amber-600)',
                   color: '#ffffff',
                   fontWeight: 600,
                 }}

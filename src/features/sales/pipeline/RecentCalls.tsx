@@ -35,7 +35,7 @@ export function RecentCalls({ dates, ready, onAll }: { dates: Dates; ready: bool
     <Card title="Call log" note="Calls made through Airtel" aside={<button type="button" className="sp-toggle sp-link" onClick={onAll}>See all calls</button>}>
       {!data ? <Waiting error={error} onRetry={() => void refetch()} /> : (
         <>
-          <Table rows={data.data ?? []} cols={COLS} rowKey={(call) => String(call.id)} empty="No Airtel calls in these dates" />
+          <Table rows={data.data ?? []} cols={COLS} rowKey={(call) => String(call.id)} empty="No Airtel calls in these dates" hint="Calls come here by themselves when a lead is called with the call button." />
           <Pager page={page} size={6} total={data.totalElements ?? 0} onPage={setPage} />
         </>
       )}

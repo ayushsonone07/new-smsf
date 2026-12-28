@@ -30,6 +30,7 @@ import {
 import { prepareAirtelWavFile } from '../../../utils/wavConverter'
 import { initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import { getCurrentPhoneNumber } from '../../../app/auth/session'
+import { LoadFailed } from './TabState'
 import { AirtelCampaignLaunchForm } from './AirtelCampaignLaunchForm'
 import { CustomerFeedbackTestForm } from './CustomerFeedbackTestForm'
 
@@ -38,6 +39,7 @@ interface AirtelSettingsTabProps {
   onBack?: () => void
 }
 
+/** Only written when the admin presses Reset Defaults; never shown as if it was saved. */
 const DEFAULT_PURPOSE_RULES: AirtelPurposeAudioRule[] = [
   {
     id: 'rule-ticket-created',
@@ -169,6 +171,7 @@ function getRetentionStatus(audioUploadedAt?: string, audioUrl?: string) {
 
 export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) {
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
 
@@ -194,7 +197,7 @@ export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Purpose-wise Audio Rules (synced with backend AirtelObdConfig.purposeRules)
-  const [purposeRules, setPurposeRules] = useState<AirtelPurposeAudioRule[]>(DEFAULT_PURPOSE_RULES)
+  const [purposeRules, setPurposeRules] = useState<AirtelPurposeAudioRule[]>([])
   const [defaultConfigExpanded, setDefaultConfigExpanded] = useState(false)
   const [manualConfigExpanded, setManualConfigExpanded] = useState(false)
   const [testCallsExpanded, setTestCallsExpanded] = useState(false)
@@ -374,8 +377,10 @@ export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) 
     setSaveMsg(null)
     try {
       const cfg = await getAirtelObdConfig()
+      setFailed(false)
       applyConfig(cfg)
     } catch (err: any) {
+      setFailed(true)
       const msg = err?.message || 'Failed to load Airtel OBD configuration'
       setErrorMsg(msg)
       onNotify?.(msg, 'error')
@@ -393,9 +398,7 @@ export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) 
     setAudioUploadedAt(cfg.audioUploadedAt)
     setAllowedInput(cfg.allowedInput || '1,2')
     setCooldownMinutes(cfg.cooldownMinutes ?? 2)
-    if (Array.isArray(cfg.purposeRules)) {
-      setPurposeRules(normalizePurposeRules(cfg.purposeRules))
-    }
+    setPurposeRules(Array.isArray(cfg.purposeRules) ? normalizePurposeRules(cfg.purposeRules) : [])
     setUpdatedBy(cfg.updatedBy)
     setUpdatedAt(cfg.updatedAt)
   }
@@ -552,6 +555,8 @@ export function AirtelSettingsTab({ onNotify, onBack }: AirtelSettingsTabProps) 
             <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-indigo-600" />
             <p className="text-xs font-medium">Loading Airtel OBD configuration...</p>
           </div>
+        ) : failed ? (
+          <LoadFailed what="The Airtel settings" onRetry={() => void loadConfig()} />
         ) : (
           <form onSubmit={handleSave} className="space-y-6">
             {saveMsg && (

@@ -259,10 +259,10 @@ export function DepartmentUsersTable({
                 style={{
                   textAlign: 'center',
                   padding: '14px',
-                  color: '#2563eb',
+                  color: 'var(--color-blue-600)',
                   fontSize: 13,
                   fontWeight: 500,
-                  background: '#f5f8fc',
+                  background: 'var(--color-slate-50)',
                 }}
               >
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -271,8 +271,8 @@ export function DepartmentUsersTable({
                       display: 'inline-block',
                       width: 14,
                       height: 14,
-                      border: '2px solid #9bbcf8',
-                      borderTopColor: '#2563eb',
+                      border: '2px solid var(--color-blue-300)',
+                      borderTopColor: 'var(--color-blue-600)',
                       borderRadius: '50%',
                       animation: 'spin 0.8s linear infinite',
                     }}
@@ -292,10 +292,10 @@ export function DepartmentUsersTable({
           justifyContent: 'space-between',
           alignItems: 'center',
           padding: '12px 18px',
-          borderTop: '1px solid var(--border-color, #e3e9f2)',
+          borderTop: '1px solid var(--border-color, var(--color-slate-200))',
           background: 'var(--surface-color, #ffffff)',
           fontSize: '13px',
-          color: 'var(--text-secondary, #5f6f84)',
+          color: 'var(--text-secondary, var(--color-slate-500))',
         }}
       >
         <span>
@@ -305,7 +305,7 @@ export function DepartmentUsersTable({
 
         {hasNextPage ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ color: '#8a99ae', fontSize: 12 }}>
+            <span style={{ color: 'var(--color-slate-400)', fontSize: 12 }}>
               Scroll down to load more
             </span>
             <button
@@ -313,9 +313,9 @@ export function DepartmentUsersTable({
               onClick={onLoadMore}
               disabled={isFetchingNextPage}
               style={{
-                background: '#eaf1fe',
-                color: '#2563eb',
-                border: '1px solid #bcd2fb',
+                background: 'var(--color-blue-50)',
+                color: 'var(--color-blue-600)',
+                border: '1px solid var(--color-blue-200)',
                 borderRadius: '6px',
                 padding: '4px 10px',
                 fontSize: '12px',
@@ -393,8 +393,8 @@ function WhiteTooltip({ text, children, className }: WhiteTooltipProps) {
             left: pos.left,
             transform: pos.placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
             backgroundColor: '#ffffff',
-            color: '#0f1b2d',
-            border: '1px solid #cfd9e6',
+            color: 'var(--color-slate-900)',
+            border: '1px solid var(--color-slate-300)',
             borderRadius: '6px',
             padding: '5px 10px',
             fontSize: '12px',
@@ -417,7 +417,7 @@ function WhiteTooltip({ text, children, className }: WhiteTooltipProps) {
                     transform: 'translateX(-50%)',
                     borderLeft: '5px solid transparent',
                     borderRight: '5px solid transparent',
-                    borderBottom: '5px solid #cfd9e6',
+                    borderBottom: '5px solid var(--color-slate-300)',
                   }
                 : {
                     top: '100%',
@@ -425,7 +425,7 @@ function WhiteTooltip({ text, children, className }: WhiteTooltipProps) {
                     transform: 'translateX(-50%)',
                     borderLeft: '5px solid transparent',
                     borderRight: '5px solid transparent',
-                    borderTop: '5px solid #cfd9e6',
+                    borderTop: '5px solid var(--color-slate-300)',
                   }),
               width: 0,
               height: 0,

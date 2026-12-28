@@ -25,7 +25,7 @@ interface FormState {
 }
 
 const EMPTY: FormState = {
-  packageKey: "FIFTEEN_MONTH54",
+  packageKey: "",
   ownerName: "",
   businessName: "",
   customerEmail: "",
@@ -49,23 +49,6 @@ const NEW_GMB_PLAN_KEYS = new Set([
   "PLATINUM_WEBSITE_FULL_GMB",
   "REVIEW_MANAGEMENT",
 ]);
-
-const FALLBACK_PACKAGES = [
-  { key: "FIFTEEN_MONTH54", label: "Automation + 54000 — 15-Month (₹54,000)" },
-  { key: "MONTHLY", label: "Monthly Plan (₹6,900)" },
-  { key: "GOOGLE", label: "Google (₹17,700)" },
-  { key: "AUTOMATION", label: "Automation (₹46,000)" },
-  { key: "THREE_MONTH", label: "3-Month Plan (₹25,000)" },
-  { key: "WEBSITE_GOOGLE", label: "Website + Google (₹29,500)" },
-  { key: "FIFTEEN_MONTH", label: "Automation + 36000 — 15-Month (₹36,000)" },
-  { key: "AUTOMATION_WEBSITE", label: "Automation + Website (₹25,000)" },
-  { key: "GMB", label: "GMB Optimisation Plans (from ₹5,000)" },
-  { key: "FULL_MBG_COMBO", label: "Full-GMB-Combo (₹11,800)" },
-  { key: "GMB_AUTO_POSTING", label: "GMB Auto Posting Plans (₹5,000)" },
-  { key: "WEBSITE_LOCAL_SEO_LANDING_PAGES", label: "Website + Local SEO Landing Pages Plans (₹10,000)" },
-  { key: "PLATINUM_WEBSITE_FULL_GMB", label: "Platinum Website + Full GMB Plans (₹21,000)" },
-  { key: "REVIEW_MANAGEMENT", label: "Review Management Plans (₹5,000)" },
-];
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 const isCustomerPhone = (v: string) => /^[6-9]\d{9}$/.test(v.trim());
@@ -146,6 +129,7 @@ export function SalesProposalPage() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [packages, setPackages] = useState<Array<{ key: string; label: string }>>([]);
   const [packagesRefreshing, setPackagesRefreshing] = useState(false);
+  const [packagesFailed, setPackagesFailed] = useState(false);
   const [showNewOnly, setShowNewOnly] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string>("");
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -187,8 +171,11 @@ export function SalesProposalPage() {
     () =>
       publicApi
         .get<{ success?: boolean; data?: Array<{ key: string; label: string }> }>("/sales/packages")
-        .then((r) => setPackages(r.data?.data ?? FALLBACK_PACKAGES))
-        .catch(() => setPackages(FALLBACK_PACKAGES)),
+        .then((r) => {
+          setPackages(r.data?.data ?? []);
+          setPackagesFailed(false);
+        })
+        .catch(() => setPackagesFailed(true)),
     [],
   );
 
@@ -222,6 +209,7 @@ export function SalesProposalPage() {
   // Render the preview ONLY when a package is selected (and once on first load) — typing in the
   // fields does NOT hit the API. Use the Refresh button to re-render with the latest field values.
   useEffect(() => {
+    if (!form.packageKey) return;
     void loadPreview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.packageKey, form.paymentLink]);
@@ -253,6 +241,7 @@ export function SalesProposalPage() {
 
   const linkErrors: string[] = [];
   if (!form.ownerName.trim()) linkErrors.push("Customer name");
+  if (!form.packageKey) linkErrors.push("Plan");
   if (!isEmail(form.customerEmail)) linkErrors.push("Valid customer email");
   if (!isCustomerPhone(form.customerPhone)) linkErrors.push("Valid 10-digit customer phone");
   if (!isLinkAmount(form.amount)) linkErrors.push(`Amount (₹${MIN_LINK_AMOUNT}–₹${MAX_LINK_AMOUNT.toLocaleString("en-IN")})`);
@@ -457,7 +446,7 @@ export function SalesProposalPage() {
                         : "border border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100"
                     }`}
                   >
-                    New GMB Plans (5)
+                    New GMB Plans ({packages.filter((p) => NEW_GMB_PLAN_KEYS.has(p.key)).length})
                   </button>
                   <RefreshButton
                     onRefresh={refreshPackages}
@@ -473,12 +462,14 @@ export function SalesProposalPage() {
                   value={form.packageKey}
                   onChange={(e) => set("packageKey", e.target.value)}
                 >
+                  {visiblePackages.length === 0 && <option value="">{packagesFailed ? "No plans to choose" : "Loading plans..."}</option>}
                   {visiblePackages.map((p) => (
                     <option key={p.key} value={p.key}>
                       {p.label}
                     </option>
                   ))}
                 </select>
+                {packagesFailed && <p role="alert" className="mt-1 text-[11px] text-red-600">The plans could not be loaded. Press the refresh button beside the plans.</p>}
               </div>
               <div>
                 <label className={label}>Customer name *</label>

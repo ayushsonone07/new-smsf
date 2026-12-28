@@ -9,9 +9,6 @@ interface AirtelCampaignLaunchFormProps {
   onNotify?: (msg: string, type?: 'success' | 'error') => void
 }
 
-const DEFAULT_DTMF_AUDIO =
-  'https://openapi.airtel.in/gateway/airtel-xchange/assets/audios/admin/tts/static_tts/30-11-2026/680/1370301680_680.wav'
-
 export function AirtelCampaignLaunchForm({ configuredAudioUrl, onNotify }: AirtelCampaignLaunchFormProps) {
   const queryClient = useQueryClient()
   const fieldId = useId()
@@ -20,7 +17,7 @@ export function AirtelCampaignLaunchForm({ configuredAudioUrl, onNotify }: Airte
   const [dtmfEnabled, setDtmfEnabled] = useState(true)
   const [phoneNumbersRaw, setPhoneNumbersRaw] = useState('')
   const [audioOverride, setAudioUrl] = useState<string | null>(null)
-  const audioUrl = audioOverride ?? (configuredAudioUrl.trim() || DEFAULT_DTMF_AUDIO)
+  const audioUrl = audioOverride ?? configuredAudioUrl.trim()
   const [allowedInput, setAllowedInput] = useState('1,2')
   const [launching, setLaunching] = useState(false)
   const [uploadingAudio, setUploadingAudio] = useState(false)
@@ -216,7 +213,7 @@ export function AirtelCampaignLaunchForm({ configuredAudioUrl, onNotify }: Airte
               id={fieldId + '-audio-url'}
               value={audioUrl}
               onChange={(e) => setAudioUrl(e.target.value)}
-              placeholder="https://openapi.airtel.in/..."
+              placeholder="Upload a .wav above, or paste its Airtel link"
               className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>

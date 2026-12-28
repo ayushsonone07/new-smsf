@@ -316,7 +316,7 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
         <button className="dynamic-action-button dynamic-view-button" type="button" onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>
           <FileText size={15} /> View <ExternalLink size={12} />
         </button>
-      ) : <span style={{ color: '#8a99ae' }}>No bill</span>
+      ) : <span style={{ color: 'var(--color-slate-400)' }}>No bill</span>
     }
     return displayValue(valueForColumn(row, columnName))
   }
@@ -343,12 +343,12 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
           style={{
             background: '#ffffff',
             borderRadius: '14px',
-            border: '1px solid #e3e9f2',
+            border: '1px solid var(--color-slate-200)',
             padding: '1.25rem 1.5rem',
           }}
         >
           <div className="dynamic-route-toolbar">
-            <h3 style={{ margin: 0, fontSize: '1rem', color: '#1b2738' }}>Route Data</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--color-slate-800)' }}>Route Data</h3>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span className="dynamic-route-count">
                 {filteredRows.length} row{filteredRows.length === 1 ? '' : 's'}
@@ -459,23 +459,23 @@ export function CustomFeaturePage({ feature }: { feature: FeaturePermission }) {
               height="69"
               rx="10"
               fill="#fff"
-              stroke="#2563eb"
+              stroke="var(--color-blue-600)"
               strokeWidth="5"
             />
-            <path d="M95 120h50l8 12H87l8-12Z" fill="#2563eb" />
+            <path d="M95 120h50l8 12H87l8-12Z" fill="var(--color-blue-600)" />
             <path
               d="m104 78 12 12-12 12M122 102h19"
               fill="none"
-              stroke="#60a5fa"
+              stroke="var(--color-blue-400)"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="7"
             />
-            <circle cx="177" cy="50" r="20" fill="#60a5fa" />
+            <circle cx="177" cy="50" r="20" fill="var(--color-blue-400)" />
             <path
               d="m168 50 6 6 12-13"
               fill="none"
-              stroke="#172554"
+              stroke="var(--color-blue-950)"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="5"

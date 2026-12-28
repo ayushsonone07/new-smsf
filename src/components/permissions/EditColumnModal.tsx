@@ -132,7 +132,7 @@ export function EditColumnModal({
             style={{
               fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
-              color: 'var(--text-color, #3d4b5f)',
+              color: 'var(--text-color, var(--color-slate-700))',
             }}
           >
             Column ID
@@ -144,9 +144,9 @@ export function EditColumnModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cfd9e6)',
-              backgroundColor: '#eff3f8',
-              color: '#5f6f84',
+              border: '1px solid var(--border-color, var(--color-slate-300))',
+              backgroundColor: 'var(--color-slate-100)',
+              color: 'var(--color-slate-500)',
               fontSize: 'max(0.875rem, 11px)',
               cursor: 'not-allowed',
             }}
@@ -158,7 +158,7 @@ export function EditColumnModal({
             style={{
               fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
-              color: 'var(--text-color, #3d4b5f)',
+              color: 'var(--text-color, var(--color-slate-700))',
             }}
           >
             Column Name
@@ -174,13 +174,13 @@ export function EditColumnModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cfd9e6)',
+              border: '1px solid var(--border-color, var(--color-slate-300))',
               backgroundColor: 'var(--bg-surface, #ffffff)',
-              color: 'var(--text-color, #1b2738)',
+              color: 'var(--text-color, var(--color-slate-800))',
               fontSize: 'max(0.875rem, 11px)',
             }}
           />
-          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: 'var(--color-slate-500)' }}>
             Enter the updated column display name in <code>access_customer_columns</code>.
           </span>
         </div>
@@ -190,7 +190,7 @@ export function EditColumnModal({
             style={{
               fontSize: 'max(0.875rem, 11px)',
               fontWeight: 600,
-              color: 'var(--text-color, #3d4b5f)',
+              color: 'var(--text-color, var(--color-slate-700))',
             }}
           >
             Linked Target Route (Route UUID)
@@ -202,9 +202,9 @@ export function EditColumnModal({
             style={{
               padding: '0.625rem 0.75rem',
               borderRadius: '8px',
-              border: '1px solid var(--border-color, #cfd9e6)',
+              border: '1px solid var(--border-color, var(--color-slate-300))',
               backgroundColor: 'var(--bg-surface, #ffffff)',
-              color: 'var(--text-color, #1b2738)',
+              color: 'var(--text-color, var(--color-slate-800))',
               fontSize: 'max(0.875rem, 11px)',
             }}
           >
@@ -215,7 +215,7 @@ export function EditColumnModal({
               </option>
             ))}
           </select>
-          <span style={{ fontSize: 'max(0.75rem, 11px)', color: '#5f6f84' }}>
+          <span style={{ fontSize: 'max(0.75rem, 11px)', color: 'var(--color-slate-500)' }}>
             Route ID where this column should appear.
           </span>
         </div>

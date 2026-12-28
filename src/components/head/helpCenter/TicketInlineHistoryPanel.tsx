@@ -340,7 +340,7 @@ export function TicketInlineHistoryPanel({
                   onClick={() => setFilter(pill.key)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-semibold transition ${
                     active
-                      ? 'bg-[#2563eb] text-white shadow-xs'
+                      ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -379,12 +379,12 @@ export function TicketInlineHistoryPanel({
             <span>{ticketsError}</span>
           </div>
         ) : ticketsLoading && otherTickets.length === 0 ? (
-          <div className="flex items-center justify-center rounded-xl border border-[#e3e9f2] bg-white py-10 text-xs text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#2563eb]" />
+          <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-10 text-xs text-slate-500">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
             Loading customer tickets...
           </div>
         ) : otherTickets.length === 0 ? (
-          <div className="rounded-xl border border-[#e3e9f2] bg-white px-4 py-8 text-center text-xs text-slate-500">
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-xs text-slate-500">
             No other tickets found for this customer.
           </div>
         ) : (
@@ -392,11 +392,11 @@ export function TicketInlineHistoryPanel({
             {otherTickets.map((t) => (
               <div
                 key={t.ticketId ?? t.ticketNumber}
-                className="rounded-xl border border-[#e3e9f2] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)]"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#2563eb]">{t.ticketNumber}</span>
+                    <span className="font-mono text-xs font-bold text-blue-600">{t.ticketNumber}</span>
                     <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${ticketStatusPillClass(t.status)}`}>
                       {prettyStatus(t.status)}
                     </span>
@@ -446,12 +446,12 @@ export function TicketInlineHistoryPanel({
 
           {/* Activity Feed List */}
           {loading && items.length === 0 ? (
-            <div className="flex items-center justify-center rounded-xl border border-[#e3e9f2] bg-white py-10 text-xs text-slate-500">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#2563eb]" />
+            <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-10 text-xs text-slate-500">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" />
               Loading activity...
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-xl border border-[#e3e9f2] bg-white px-4 py-8 text-center text-xs text-slate-500">
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-xs text-slate-500">
               No activity recorded for this ticket yet.
             </div>
           ) : (
@@ -464,14 +464,14 @@ export function TicketInlineHistoryPanel({
                     : item.kind === 'voice-call'
                       ? 'bg-indigo-500 ring-indigo-100'
                       : isLatest
-                        ? 'bg-[#2563eb] ring-blue-100'
+                        ? 'bg-blue-600 ring-blue-100'
                         : 'bg-slate-400 ring-slate-100'
 
                 return (
                 <div
                   key={item.id}
                   className={`relative rounded-xl border bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,27,45,0.03)] transition ${
-                    isLatest ? 'border-blue-200/90 ring-1 ring-blue-100/70' : 'border-[#e3e9f2]'
+                    isLatest ? 'border-blue-200/90 ring-1 ring-blue-100/70' : 'border-slate-200'
                   }`}
                 >
                   <span
@@ -481,7 +481,7 @@ export function TicketInlineHistoryPanel({
                     <>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#eaf1fe] text-[#2563eb]">
+                          <span className="grid h-6 w-6 place-items-center rounded-lg bg-blue-50 text-blue-600">
                             <GitCommitHorizontal className="h-3.5 w-3.5" />
                           </span>
                           <p className="text-[13.5px] font-bold text-slate-900">{item.title}</p>
@@ -489,7 +489,7 @@ export function TicketInlineHistoryPanel({
                             {prettyStatus(item.statusCode)}
                           </span>
                           {idx === 0 && (
-                            <span className="rounded-full bg-[#2563eb]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2563eb]">
+                            <span className="rounded-full bg-blue-600/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-600">
                               Latest
                             </span>
                           )}
@@ -547,7 +547,7 @@ export function TicketInlineHistoryPanel({
                           href={item.recordingUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-1 text-[11px] font-semibold text-[#2563eb] hover:bg-[#dbe6ff]"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#c7d6fb] bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-600 hover:bg-[#dbe6ff]"
                         >
                           <ExternalLink className="h-3 w-3" />
                           Recording

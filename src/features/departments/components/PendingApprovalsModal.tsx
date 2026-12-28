@@ -143,7 +143,7 @@ export function PendingApprovalsModal({
             style={{
               padding: '2.5rem 1rem',
               textAlign: 'center',
-              color: '#5f6f84',
+              color: 'var(--color-slate-500)',
             }}
           >
             <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>✓</div>
@@ -151,7 +151,7 @@ export function PendingApprovalsModal({
               style={{
                 display: 'block',
                 fontSize: '1.05rem',
-                color: '#1b2738',
+                color: 'var(--color-slate-800)',
                 marginBottom: '0.25rem',
               }}
             >
@@ -167,7 +167,7 @@ export function PendingApprovalsModal({
             style={{
               maxHeight: '400px',
               overflowY: 'auto',
-              border: '1px solid #e3e9f2',
+              border: '1px solid var(--color-slate-200)',
               borderRadius: '8px',
             }}
           >
@@ -196,7 +196,7 @@ export function PendingApprovalsModal({
                           {req.departmentType || 'N/A'}
                         </span>
                       </td>
-                      <td style={{ fontSize: 'max(0.875rem, 11px)', color: '#4a5a6f' }}>
+                      <td style={{ fontSize: 'max(0.875rem, 11px)', color: 'var(--color-slate-600)' }}>
                         {updation.requestBy || 'N/A'}
                       </td>
                       <td>

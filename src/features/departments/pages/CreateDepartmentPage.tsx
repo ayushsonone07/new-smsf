@@ -49,8 +49,8 @@ export function CreateDepartmentPage() {
             padding: '12px 16px',
             border: '1px solid #f5d58a',
             borderRadius: '10px',
-            backgroundColor: '#fffbeb',
-            color: '#854d0e',
+            backgroundColor: 'var(--color-amber-50)',
+            color: 'var(--color-yellow-800)',
             fontSize: '13px',
             lineHeight: 1.5,
           }}
@@ -66,7 +66,7 @@ export function CreateDepartmentPage() {
             display: 'flex',
             gap: '8px',
             marginBottom: '1.25rem',
-            backgroundColor: '#eff3f8',
+            backgroundColor: 'var(--color-slate-100)',
             padding: '4px',
             borderRadius: '10px',
           }}
@@ -87,7 +87,7 @@ export function CreateDepartmentPage() {
               border: 'none',
               cursor: 'pointer',
               backgroundColor: activeStep === 'service' ? '#ffffff' : 'transparent',
-              color: activeStep === 'service' ? '#1d4ed8' : '#5f6f84',
+              color: activeStep === 'service' ? 'var(--color-blue-700)' : 'var(--color-slate-500)',
               boxShadow: activeStep === 'service' ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -101,7 +101,7 @@ export function CreateDepartmentPage() {
                 width: '22px',
                 height: '22px',
                 borderRadius: '50%',
-                backgroundColor: activeStep === 'service' ? '#2563eb' : '#cfd9e6',
+                backgroundColor: activeStep === 'service' ? 'var(--color-blue-600)' : 'var(--color-slate-300)',
                 color: '#ffffff',
                 fontSize: '12px',
                 display: 'inline-flex',
@@ -129,7 +129,7 @@ export function CreateDepartmentPage() {
               border: 'none',
               cursor: 'pointer',
               backgroundColor: activeStep === 'login' ? '#ffffff' : 'transparent',
-              color: activeStep === 'login' ? '#1d4ed8' : '#5f6f84',
+              color: activeStep === 'login' ? 'var(--color-blue-700)' : 'var(--color-slate-500)',
               boxShadow: activeStep === 'login' ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
               display: 'flex',
               alignItems: 'center',
@@ -143,7 +143,7 @@ export function CreateDepartmentPage() {
                 width: '22px',
                 height: '22px',
                 borderRadius: '50%',
-                backgroundColor: activeStep === 'login' ? '#2563eb' : '#cfd9e6',
+                backgroundColor: activeStep === 'login' ? 'var(--color-blue-600)' : 'var(--color-slate-300)',
                 color: '#ffffff',
                 fontSize: '12px',
                 display: 'inline-flex',
@@ -221,7 +221,7 @@ export function CreateDepartmentPage() {
                   padding: '2rem',
                   backgroundColor: '#ffffff',
                   borderRadius: '12px',
-                  border: '1px solid #e3e9f2',
+                  border: '1px solid var(--color-slate-200)',
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
                 }}
               >
@@ -294,7 +294,7 @@ export function CreateDepartmentPage() {
                   padding: '2rem',
                   backgroundColor: '#ffffff',
                   borderRadius: '12px',
-                  border: '1px solid #e3e9f2',
+                  border: '1px solid var(--color-slate-200)',
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
                 }}
               >

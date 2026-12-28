@@ -59,7 +59,7 @@ export function CustomerUpdateRequestsCard({
       className="cl-drawer__card"
       style={{
         borderColor: '#f7dc94',
-        background: '#fffbeb',
+        background: 'var(--color-amber-50)',
       }}
     >
       <div className="cl-drawer__card-head" style={{ marginBottom: '10px' }}>
@@ -69,12 +69,12 @@ export function CustomerUpdateRequestsCard({
               width: '8px',
               height: '8px',
               borderRadius: '999px',
-              background: '#d97706',
+              background: 'var(--color-amber-600)',
               display: 'inline-block',
               flexShrink: 0,
             }}
           />
-          <h3 style={{ color: '#92400e', margin: 0 }}>
+          <h3 style={{ color: 'var(--color-amber-800)', margin: 0 }}>
             Customer update requested ({pending.length})
           </h3>
         </div>
@@ -85,9 +85,9 @@ export function CustomerUpdateRequestsCard({
             gap: '4px',
             padding: '2px 8px',
             borderRadius: '999px',
-            background: '#fef3c7',
-            border: '1px solid #fcd34d',
-            color: '#92400e',
+            background: 'var(--color-amber-100)',
+            border: '1px solid var(--color-amber-300)',
+            color: 'var(--color-amber-800)',
             fontSize: '12px',
             fontWeight: 700,
           }}
@@ -105,7 +105,7 @@ export function CustomerUpdateRequestsCard({
               padding: '10px 12px',
               borderRadius: '10px',
               background: '#ffffff',
-              border: '1px solid #fde68a',
+              border: '1px solid var(--color-amber-200)',
             }}
           >
             <div
@@ -117,7 +117,7 @@ export function CustomerUpdateRequestsCard({
               }}
             >
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f1b2d' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
                   {req.fieldLabel}
                 </div>
                 <div style={{ marginTop: '4px', fontSize: '12px', color: '#475569', wordBreak: 'break-word' }}>
@@ -125,7 +125,7 @@ export function CustomerUpdateRequestsCard({
                   <span>{req.currentValue || '—'}</span>
                   <span style={{ margin: '0 6px', color: '#94a3b8' }}>→</span>
                   <span style={{ color: '#64748b' }}>Requested: </span>
-                  <strong style={{ color: '#1e3a8a' }}>{req.requestedValue || '—'}</strong>
+                  <strong style={{ color: 'var(--color-blue-900)' }}>{req.requestedValue || '—'}</strong>
                 </div>
                 {req.message ? (
                   <p
@@ -160,9 +160,9 @@ export function CustomerUpdateRequestsCard({
                       gap: '4px',
                       padding: '5px 9px',
                       borderRadius: '7px',
-                      border: '1px solid #bbf7d0',
-                      background: '#f0fdf4',
-                      color: '#15803d',
+                      border: '1px solid var(--color-green-200)',
+                      background: 'var(--color-green-50)',
+                      color: 'var(--color-green-700)',
                       fontSize: '12px',
                       fontWeight: 600,
                       cursor: 'pointer',

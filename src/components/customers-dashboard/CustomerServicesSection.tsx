@@ -28,10 +28,10 @@ function getServiceOrder(name: string) {
 
 function getStatusBadgeClass(status: CustomerServiceItem['status']) {
   if (status === 'Completed') {
-    return 'inline-flex shrink-0 items-center rounded-full bg-[#ecfdf3] px-3 py-1 text-[13px] font-semibold leading-none text-[#15803d]'
+    return 'inline-flex shrink-0 items-center rounded-full bg-[#ecfdf3] px-3 py-1 text-[13px] font-semibold leading-none text-green-700'
   }
   if (status === 'In progress') {
-    return 'inline-flex shrink-0 items-center rounded-full bg-[#eef4ff] px-3 py-1 text-[13px] font-semibold leading-none text-[#1d4ed8]'
+    return 'inline-flex shrink-0 items-center rounded-full bg-[#eef4ff] px-3 py-1 text-[13px] font-semibold leading-none text-blue-700'
   }
   return 'inline-flex shrink-0 items-center rounded-full bg-[#fff3d6] px-3 py-1 text-[13px] font-semibold leading-none text-[#7a4b00]'
 }
@@ -174,11 +174,11 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e3e8f0] bg-white px-4 py-3">
                         <div className="flex items-center gap-2.5">
                           {service.status === 'Completed' ? (
-                            <CheckCircle2 size={18} className="shrink-0 text-[#15803d]" aria-hidden="true" />
+                            <CheckCircle2 size={18} className="shrink-0 text-green-700" aria-hidden="true" />
                           ) : (
-                            <Clock size={18} className="shrink-0 text-[#d97706]" aria-hidden="true" />
+                            <Clock size={18} className="shrink-0 text-amber-600" aria-hidden="true" />
                           )}
-                          <span className="text-[13px] font-semibold text-[#0f1b2d]">
+                          <span className="text-[13px] font-semibold text-slate-900">
                             {service.status === 'Completed'
                               ? 'Onboarding is completed.'
                               : 'Onboarding is incomplete.'}
@@ -187,7 +187,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                         <button
                           type="button"
                           onClick={() => void navigate({ to: '/customers/details' })}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-[#1e40af]"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-blue-800"
                         >
                           Go to My Details
                           <ArrowRight size={13} aria-hidden="true" />
@@ -204,11 +204,11 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                           </div>
                         ) : (
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf3] px-3 py-1 text-[12px] font-semibold text-[#15803d]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf3] px-3 py-1 text-[12px] font-semibold text-green-700">
                               <CheckCircle2 size={13} aria-hidden="true" />
                               Resolved: {resolvedTicketCount}
                             </span>
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff3d6] px-3 py-1 text-[12px] font-semibold text-[#92400e]">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff3d6] px-3 py-1 text-[12px] font-semibold text-amber-800">
                               <Clock size={13} aria-hidden="true" />
                               Unresolved: {unresolvedTicketCount}
                             </span>
@@ -217,7 +217,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                         <button
                           type="button"
                           onClick={() => void navigate({ to: '/customers/help-support' })}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-[#1e40af]"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-blue-800"
                         >
                           Go to Help &amp; Support
                           <ArrowRight size={13} aria-hidden="true" />
@@ -239,14 +239,14 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                   href={creativeBundle}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                                  className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-blue-700 hover:underline"
                                   title={creativeBundle}
                                 >
                                   <span className="truncate">{creativeBundle}</span>
                                   <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
                                 </a>
                               ) : (
-                                <span className="min-w-0 truncate text-[13px] font-semibold text-[#0f1b2d]">
+                                <span className="min-w-0 truncate text-[13px] font-semibold text-slate-900">
                                   {creativeBundle}
                                 </span>
                               )}
@@ -256,7 +256,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                     href={creativeBundle}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#1e40af]"
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-blue-800"
                                   >
                                     <ExternalLink size={12} aria-hidden="true" />
                                     {isCreativePdf ? 'Open PDF' : 'Open Link'}
@@ -265,7 +265,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                 <button
                                   type="button"
                                   onClick={() => void copyValue(creativeCopyKey, creativeBundle)}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                                   title={copiedKey === creativeCopyKey ? 'Copied' : 'Copy creative bundle link'}
                                   aria-label="Copy creative bundle link"
                                 >
@@ -290,7 +290,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                           {invoiceUrl ? (
                             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                               <div className="min-w-0">
-                                <div className="truncate text-[13px] font-semibold text-[#0f1b2d]">
+                                <div className="truncate text-[13px] font-semibold text-slate-900">
                                   {invoice?.invoiceNo || 'Your invoice'}
                                 </div>
                                 {invoice?.date ? (
@@ -303,7 +303,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                     href={invoiceUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1d4ed8] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#1e40af]"
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-blue-800"
                                   >
                                     <ExternalLink size={12} aria-hidden="true" />
                                     View Invoice
@@ -312,7 +312,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                 <button
                                   type="button"
                                   onClick={() => void copyValue(invoiceCopyKey, invoiceUrl)}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                                   title={copiedKey === invoiceCopyKey ? 'Copied' : 'Copy invoice link'}
                                   aria-label="Copy invoice link"
                                 >
@@ -341,14 +341,14 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                   href={gmbLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                                  className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-blue-700 hover:underline"
                                   title={gmbLink}
                                 >
                                   <span className="truncate">{gmbLink}</span>
                                   <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
                                 </a>
                               ) : (
-                                <span className={`min-w-0 truncate text-[13px] font-semibold ${gmbLink ? 'text-[#0f1b2d]' : 'text-[#94a3b8]'}`}>
+                                <span className={`min-w-0 truncate text-[13px] font-semibold ${gmbLink ? 'text-slate-900' : 'text-[#94a3b8]'}`}>
                                   {gmbLink || 'Not assigned yet'}
                                 </span>
                               )}
@@ -356,7 +356,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                 <button
                                   type="button"
                                   onClick={() => void copyValue(gmbCopyKey, gmbLink)}
-                                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                                   title={copiedKey === gmbCopyKey ? 'Copied' : 'Copy GMB link'}
                                   aria-label="Copy GMB link"
                                 >
@@ -389,7 +389,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                       href={qrImageTarget}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                                      className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-blue-700 hover:underline"
                                       title={qrImageTarget}
                                     >
                                       <span className="truncate">{qrImageTarget}</span>
@@ -398,7 +398,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                     <button
                                       type="button"
                                       onClick={() => void copyValue(qrCopyKey, qrImageTarget)}
-                                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                                       title={copiedKey === qrCopyKey ? 'Copied' : 'Copy QR link'}
                                       aria-label="Copy QR link"
                                     >
@@ -428,14 +428,14 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                                 href={normalizedLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-[#1d4ed8] hover:underline"
+                                className="inline-flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold text-blue-700 hover:underline"
                                 title={normalizedLink}
                               >
                                 <span className="truncate">{apiLink}</span>
                                 <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
                               </a>
                             ) : (
-                              <span className={`min-w-0 truncate text-[13px] font-semibold ${apiLink ? 'text-[#0f1b2d]' : 'text-[#94a3b8]'}`}>
+                              <span className={`min-w-0 truncate text-[13px] font-semibold ${apiLink ? 'text-slate-900' : 'text-[#94a3b8]'}`}>
                                 {apiLink || 'Not assigned yet'}
                               </span>
                             )}
@@ -443,7 +443,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                               <button
                                 type="button"
                                 onClick={() => void copyValue(apiCopyKey, normalizedLink)}
-                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                                 title={copiedKey === apiCopyKey ? 'Copied' : isWebsite ? 'Copy website link' : 'Copy API link'}
                                 aria-label={isWebsite ? 'Copy website link' : 'Copy API link'}
                               >
@@ -462,14 +462,14 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                           {isAutomation ? 'Email' : 'Login ID'}
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-2">
-                          <span className={`min-w-0 truncate text-[13px] font-semibold ${loginId ? 'text-[#0f1b2d]' : 'text-[#94a3b8]'}`}>
+                          <span className={`min-w-0 truncate text-[13px] font-semibold ${loginId ? 'text-slate-900' : 'text-[#94a3b8]'}`}>
                             {loginId || 'Not assigned yet'}
                           </span>
                           {loginId ? (
                             <button
                               type="button"
                               onClick={() => void copyValue(loginCopyKey, loginId)}
-                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                               title={copiedKey === loginCopyKey ? 'Copied' : isAutomation ? 'Copy email' : 'Copy login ID'}
                               aria-label={isAutomation ? 'Copy email' : 'Copy login ID'}
                             >
@@ -485,7 +485,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                           Password
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-2">
-                          <span className={`min-w-0 truncate text-[13px] font-semibold ${password ? 'text-[#0f1b2d]' : 'text-[#94a3b8]'}`}>
+                          <span className={`min-w-0 truncate text-[13px] font-semibold ${password ? 'text-slate-900' : 'text-[#94a3b8]'}`}>
                             {password ? (isRevealed ? password : '••••••••••') : 'Not assigned yet'}
                           </span>
                           {password ? (
@@ -493,7 +493,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                               <button
                                 type="button"
                                 onClick={() => toggleRevealed(service.id)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                                 title={isRevealed ? 'Hide password' : 'Show password'}
                                 aria-label={isRevealed ? 'Hide password' : 'Show password'}
                               >
@@ -502,7 +502,7 @@ export function CustomerServicesSection({ services, tickets = [] }: CustomerServ
                               <button
                                 type="button"
                                 onClick={() => void copyValue(passwordCopyKey, password)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-[#1d4ed8]"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#dbe2ef] bg-[#f8fafc] text-[#475569] transition hover:bg-[#eef4ff] hover:text-blue-700"
                                 title={copiedKey === passwordCopyKey ? 'Copied' : 'Copy password'}
                                 aria-label="Copy password"
                               >

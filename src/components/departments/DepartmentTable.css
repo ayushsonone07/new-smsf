@@ -6,7 +6,7 @@
   overflow-x: auto;
   overflow-y: auto;
   border-radius: 0.75rem;
-  border: 1px solid #eff3f8;
+  border: 1px solid var(--color-slate-100);
 }
 
 /* Custom scrollbar for clean look */
@@ -16,16 +16,16 @@
 }
 
 .dept-table-container::-webkit-scrollbar-track {
-  background: #f5f8fc;
+  background: var(--color-slate-50);
 }
 
 .dept-table-container::-webkit-scrollbar-thumb {
-  background: #cfd9e6;
+  background: var(--color-slate-300);
   border-radius: 9999px;
 }
 
 .dept-table-container::-webkit-scrollbar-thumb:hover {
-  background: #8a99ae;
+  background: var(--color-slate-400);
 }
 
 .dept-table {
@@ -34,7 +34,7 @@
   border-spacing: 0;
   text-align: left;
   font-size: max(0.82rem, 11px);
-  color: #1b2738;
+  color: var(--color-slate-800);
 }
 
 /* Table Header */
@@ -42,14 +42,14 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #f5f8fc;
-  color: #5f6f84;
+  background: var(--color-slate-50);
+  color: var(--color-slate-500);
   font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid #e3e9f2;
+  border-bottom: 1px solid var(--color-slate-200);
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
@@ -73,16 +73,16 @@
 }
 
 .dept-row:hover {
-  background-color: #f5f8fc;
+  background-color: var(--color-slate-50);
 }
 
 .dept-row.is-expanded {
-  background-color: #eff3f8;
+  background-color: var(--color-slate-100);
 }
 
 .dept-row td {
   padding: 0.85rem 0.85rem;
-  border-bottom: 1px solid #eff3f8;
+  border-bottom: 1px solid var(--color-slate-100);
   vertical-align: middle;
 }
 
@@ -101,7 +101,7 @@
 }
 
 .dept-expand-chevron-btn:hover {
-  background-color: #e3e9f2;
+  background-color: var(--color-slate-200);
 }
 
 /* Department Avatar Badge */
@@ -121,14 +121,14 @@
 .dept-title-text {
   font-size: max(0.84rem, 11px);
   font-weight: 700;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
   line-height: 1.2;
 }
 
 .dept-code-text {
   font-size: max(0.65rem, 11px);
   font-weight: 600;
-  color: #8a99ae;
+  color: var(--color-slate-400);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   margin-top: 0.15rem;
@@ -138,13 +138,13 @@
 .dept-head-name-text {
   font-size: max(0.82rem, 11px);
   font-weight: 700;
-  color: #1b2738;
+  color: var(--color-slate-800);
   line-height: 1.2;
 }
 
 .dept-head-email-text {
   font-size: max(0.72rem, 11px);
-  color: #5f6f84;
+  color: var(--color-slate-500);
   margin-top: 0.15rem;
   line-height: 1.2;
   max-width: 170px;
@@ -158,18 +158,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #eaf1fe;
-  border: 1px solid #d3e2fd;
-  color: #2563eb;
+  background: var(--color-blue-50);
+  border: 1px solid var(--color-blue-100);
+  color: var(--color-blue-600);
   cursor: pointer;
   transition: all 0.15s ease;
   box-shadow: 0 1px 2px rgba(37, 99, 235, 0.05);
 }
 
 .dept-row-login-btn:hover:not(:disabled) {
-  background: #d3e2fd;
-  border-color: #bcd2fb;
-  color: #1d4ed8;
+  background: var(--color-blue-100);
+  border-color: var(--color-blue-200);
+  color: var(--color-blue-700);
   transform: translateY(-0.5px);
 }
 
@@ -187,7 +187,7 @@
 .dept-stat-num {
   font-size: max(0.84rem, 11px);
   font-weight: 700;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
   font-variant-numeric: tabular-nums;
 }
 
@@ -201,7 +201,7 @@
 .dept-progress-track {
   width: 4.5rem;
   height: 0.45rem;
-  background: #eff3f8;
+  background: var(--color-slate-100);
   border-radius: 9999px;
   overflow: hidden;
 }
@@ -209,7 +209,7 @@
 .dept-completion-pct {
   font-size: max(0.76rem, 11px);
   font-weight: 700;
-  color: #3d4b5f;
+  color: var(--color-slate-700);
   width: 2.2rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -236,7 +236,7 @@
   display: inline-block;
   font-size: max(0.72rem, 11px);
   font-weight: 600;
-  color: #8a99ae;
+  color: var(--color-slate-400);
 }
 
 /* iOS-style Active Toggle Switch */
@@ -250,7 +250,7 @@
   display: inline-flex;
   width: 2.35rem;
   height: 1.35rem;
-  background-color: #cfd9e6;
+  background-color: var(--color-slate-300);
   border-radius: 9999px;
   border: none;
   cursor: pointer;
@@ -264,7 +264,7 @@
 }
 
 .dept-toggle-switch.is-helpcenter.is-active {
-  background-color: #2563eb;
+  background-color: var(--color-blue-600);
 }
 
 .dept-toggle-thumb {
@@ -295,31 +295,31 @@
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid #e3e9f2;
+  border: 1px solid var(--color-slate-200);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .dept-action-icon-btn:hover {
-  background-color: #eff3f8;
-  border-color: #cfd9e6;
+  background-color: var(--color-slate-100);
+  border-color: var(--color-slate-300);
 }
 
 .dept-action-icon-btn.is-delete {
-  color: #dc2626;
+  color: var(--color-red-600);
 }
 
 .dept-action-icon-btn.is-delete:hover {
-  background-color: #fef2f2;
-  border-color: #fecaca;
-  color: #dc2626;
+  background-color: var(--color-red-50);
+  border-color: var(--color-red-200);
+  color: var(--color-red-600);
 }
 
 /* Expanded Container */
 .dept-routes-expanded-container {
-  background: #f5f8fc;
-  border-top: 1px solid #e3e9f2;
-  border-bottom: 2px solid #e3e9f2;
+  background: var(--color-slate-50);
+  border-top: 1px solid var(--color-slate-200);
+  border-bottom: 2px solid var(--color-slate-200);
   padding: 1rem 1.25rem;
 }
 

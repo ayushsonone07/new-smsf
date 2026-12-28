@@ -39,9 +39,9 @@
 .announcement-strip--success {
   --ab-bg: #ecfdf3;
   --ab-border: #b9ebc9;
-  --ab-text: #14532d;
-  --ab-accent: #16a34a;
-  --ab-badge-bg: #15803d;
+  --ab-text: var(--color-green-900);
+  --ab-accent: var(--color-green-600);
+  --ab-badge-bg: var(--color-green-700);
   --ab-badge-text: #ffffff;
 }
 
@@ -49,17 +49,17 @@
   --ab-bg: #fff8e6;
   --ab-border: #f7dc94;
   --ab-text: #6e4500;
-  --ab-accent: #d97706;
-  --ab-badge-bg: #b45309;
+  --ab-accent: var(--color-amber-600);
+  --ab-badge-bg: var(--color-amber-700);
   --ab-badge-text: #ffffff;
 }
 
 .announcement-strip--urgent {
-  --ab-bg: #fef2f2;
-  --ab-border: #fecaca;
-  --ab-text: #7f1d1d;
-  --ab-accent: #dc2626;
-  --ab-badge-bg: #dc2626;
+  --ab-bg: var(--color-red-50);
+  --ab-border: var(--color-red-200);
+  --ab-text: var(--color-red-900);
+  --ab-accent: var(--color-red-600);
+  --ab-badge-bg: var(--color-red-600);
   --ab-badge-text: #ffffff;
 }
 
@@ -214,36 +214,36 @@
 
 .announcement-strip__popover-tone--info {
   background: #eef4ff;
-  color: #1d4ed8;
+  color: var(--color-blue-700);
 }
 
 .announcement-strip__popover-tone--success {
   background: #ecfdf3;
-  color: #15803d;
+  color: var(--color-green-700);
 }
 
 .announcement-strip__popover-tone--warning {
   background: #fff8e6;
-  color: #b45309;
+  color: var(--color-amber-700);
 }
 
 .announcement-strip__popover-tone--urgent {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--color-red-50);
+  color: var(--color-red-700);
 }
 
 .announcement-strip__popover-title {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #0f1b2d;
+  color: var(--color-slate-900);
 }
 
 .announcement-strip__popover-meta {
   margin-left: auto;
   font-size: 12px;
   font-weight: 600;
-  color: #5f6f84;
+  color: var(--color-slate-500);
 }
 
 .announcement-strip__popover-message {
@@ -368,7 +368,7 @@
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: var(--c, #ef4444);
+  background: var(--c, var(--color-red-500));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
   animation: xt-gift-fall 1.9s ease-in forwards;
 }

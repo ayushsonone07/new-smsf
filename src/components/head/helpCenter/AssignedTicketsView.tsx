@@ -127,7 +127,7 @@ function getPriorityBadgeClass(priority?: TicketPriority) {
     case 'HIGH':
       return 'bg-[#eef0fd] text-[#3730a3]'
     case 'MEDIUM':
-      return 'bg-[#dbe7fd] text-[#1e3a8a]'
+      return 'bg-[#dbe7fd] text-blue-900'
     case 'LOW':
     default:
       return 'bg-[#e6f5fc] text-[#0b6f9c]'
@@ -137,11 +137,11 @@ function getPriorityBadgeClass(priority?: TicketPriority) {
 function getStatusBadgeClass(status?: TicketStatus) {
   switch (status) {
     case 'OPEN':
-      return 'bg-[#dbe7fd] text-[#1e3a8a]'
+      return 'bg-[#dbe7fd] text-blue-900'
     case 'IN_PROGRESS':
       return 'bg-[#e8f0fe] text-[#1550ad]'
     case 'WAITING_ON_CUSTOMER':
-      return 'bg-[#d3e2fd] text-[#2563eb]'
+      return 'bg-blue-100 text-blue-600'
     case 'ESCALATED':
       return 'bg-[#eef0fd] text-[#3730a3]'
     case 'RESOLVED':
@@ -225,7 +225,7 @@ function DrawerSection({
   children: ReactNode
 }) {
   return (
-    <section className="rounded-xl border border-[#e3e9f2] bg-white p-4">
+    <section className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${tone}`}>
@@ -257,7 +257,7 @@ function DetailRow({ icon: Icon, label, children }: { icon: LucideIcon; label: s
 
 function InfoTile({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-[10px] border border-[#e3e9f2] bg-slate-50 px-3 py-2.5">
+    <div className="min-w-0 rounded-[10px] border border-slate-200 bg-slate-50 px-3 py-2.5">
       <p className="text-xs text-slate-500">{label}</p>
       <div className="mt-1 break-words text-[13px] font-semibold text-slate-800">{children}</div>
     </div>
@@ -269,13 +269,13 @@ function hasOtherTickets(t: EmployeeTicketWithCreator) {
 }
 
 const ICON_BTN =
-  'grid h-8 w-8 flex-shrink-0 place-items-center rounded-[9px] border border-[#e3e9f2] bg-white text-slate-500 transition-colors hover:border-[#c7d6fb] hover:bg-[#eaf1fe] hover:text-[#2563eb] disabled:opacity-60'
+  'grid h-8 w-8 flex-shrink-0 place-items-center rounded-[9px] border border-slate-200 bg-white text-slate-500 transition-colors hover:border-[#c7d6fb] hover:bg-blue-50 hover:text-blue-600 disabled:opacity-60'
 const CALL_BTN =
   'grid h-8 w-8 flex-shrink-0 place-items-center rounded-[9px] border border-[#a5d8e3] bg-[#e6f4f7] text-[#155e75] transition-colors hover:bg-[#cfe9ef] disabled:opacity-60'
 const BTN =
-  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e3e9f2] bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60'
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60'
 const BTN_PRIMARY =
-  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2563eb] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1e40af] disabled:opacity-60'
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-blue-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-60'
 
 export function AssignedTicketsView({
   tickets,
@@ -684,8 +684,8 @@ export function AssignedTicketsView({
 
   const resolvedCount = (statusCounts.RESOLVED ?? 0) + (statusCounts.CLOSED ?? 0)
   const summaryCards = [
-    { key: 'ALL', label: 'Total tickets', value: statusCounts.ALL ?? 0, icon: TicketIcon, tone: 'bg-[#eaf1fe] text-[#2563eb]' },
-    { key: 'OPEN', label: 'Open', value: statusCounts.OPEN ?? 0, icon: Clock, tone: 'bg-[#dbe7fd] text-[#1e3a8a]' },
+    { key: 'ALL', label: 'Total tickets', value: statusCounts.ALL ?? 0, icon: TicketIcon, tone: 'bg-blue-50 text-blue-600' },
+    { key: 'OPEN', label: 'Open', value: statusCounts.OPEN ?? 0, icon: Clock, tone: 'bg-[#dbe7fd] text-blue-900' },
     { key: 'IN_PROGRESS', label: 'In progress', value: statusCounts.IN_PROGRESS ?? 0, icon: Activity, tone: 'bg-[#e8f0fe] text-[#1550ad]' },
     { key: 'RESOLVED', label: 'Resolved', value: resolvedCount, icon: CheckCircle2, tone: 'bg-[#e6f4f7] text-[#155e75]' },
   ]
@@ -795,7 +795,7 @@ export function AssignedTicketsView({
         </div>
         {showAssignee &&
           (t.isUnassigned ? (
-            <span className="mt-1.5 inline-block whitespace-nowrap rounded-full bg-[#dbe7fd] px-2 py-0.5 text-[11px] font-semibold text-[#1e3a8a]">
+            <span className="mt-1.5 inline-block whitespace-nowrap rounded-full bg-[#dbe7fd] px-2 py-0.5 text-[11px] font-semibold text-blue-900">
               Not assigned yet
             </span>
           ) : (
@@ -888,7 +888,7 @@ export function AssignedTicketsView({
         {hasOtherTickets(t) && (
           <button
             type="button"
-            className="whitespace-nowrap rounded-[7px] border border-[#c7d6fb] bg-[#eaf1fe] px-2 py-1 text-[11px] font-semibold text-[#2563eb] transition-colors hover:bg-[#dbe6ff]"
+            className="whitespace-nowrap rounded-[7px] border border-[#c7d6fb] bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-600 transition-colors hover:bg-[#dbe6ff]"
             title="Customer's other tickets in this department"
             onClick={(e) => {
               e.stopPropagation()
@@ -927,7 +927,7 @@ export function AssignedTicketsView({
       )}
 
       {introText && (
-        <div className="rounded-[10px] border border-[#c7d6fb] bg-[#eaf1fe] px-3.5 py-2.5 text-xs font-medium text-[#1e40af]">
+        <div className="rounded-[10px] border border-[#c7d6fb] bg-blue-50 px-3.5 py-2.5 text-xs font-medium text-blue-800">
           {introText}
         </div>
       )}
@@ -944,7 +944,7 @@ export function AssignedTicketsView({
               className={`flex items-center gap-3.5 rounded-2xl border bg-white p-4 text-left transition-all ${
                 activeTab === card.key
                   ? 'border-[#93b4fb] shadow-[0_1px_3px_rgba(37,99,235,0.12)]'
-                  : 'border-[#e3e9f2] hover:border-slate-300'
+                  : 'border-slate-200 hover:border-slate-300'
               }`}
             >
               <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
@@ -962,9 +962,9 @@ export function AssignedTicketsView({
       </div>
 
       {/* ── Tickets panel ── */}
-      <div className="overflow-hidden rounded-2xl border border-[#e3e9f2] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#e3e9f2] px-3.5 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3.5 py-3">
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -973,7 +973,7 @@ export function AssignedTicketsView({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search ticket, customer, business or contact"
               aria-label="Search tickets"
-              className="h-9 w-full rounded-[10px] border border-[#e3e9f2] bg-white pl-9 pr-8 text-xs text-slate-700 placeholder:text-slate-400 focus:border-[#2563eb] focus:outline-none focus:ring-[3px] focus:ring-[#2563eb]/15"
+              className="h-9 w-full rounded-[10px] border border-slate-200 bg-white pl-9 pr-8 text-xs text-slate-700 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-[3px] focus:ring-blue-600/15"
             />
             {searchQuery && (
               <button
@@ -991,7 +991,7 @@ export function AssignedTicketsView({
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as TicketPriority | '')}
             aria-label="Filter priority"
-            className="h-9 rounded-[10px] border border-[#e3e9f2] bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2563eb] focus:outline-none"
+            className="h-9 rounded-[10px] border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
           >
             <option value="">All priorities</option>
             {PRIORITY_OPTIONS.map((p) => (
@@ -1019,7 +1019,7 @@ export function AssignedTicketsView({
         </div>
 
         {/* Status tabs */}
-        <div className="flex gap-1 overflow-x-auto border-b border-[#e3e9f2] px-3.5 py-2">
+        <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3.5 py-2">
           {visibleStatusTabs.map((tab) => {
             const isActive = activeTab === tab.key
             return (
@@ -1028,7 +1028,7 @@ export function AssignedTicketsView({
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
                 className={`inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  isActive ? 'bg-[#2563eb] text-white shadow-[0_1px_2px_rgba(37,99,235,0.25)]' : 'text-slate-600 hover:bg-slate-50'
+                  isActive ? 'bg-blue-600 text-white shadow-[0_1px_2px_rgba(37,99,235,0.25)]' : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 <span>{tab.label}</span>
@@ -1047,7 +1047,7 @@ export function AssignedTicketsView({
         {/* Body */}
         {isLoading && tickets.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="mb-3 h-8 w-8 animate-spin text-[#2563eb]" />
+            <Loader2 className="mb-3 h-8 w-8 animate-spin text-blue-600" />
             <p className="text-sm font-medium text-slate-700">Loading tickets…</p>
           </div>
         ) : filteredTickets.length === 0 ? (
@@ -1064,7 +1064,7 @@ export function AssignedTicketsView({
                   setSearchQuery('')
                   setPriorityFilter('')
                 }}
-                className="mt-3 text-xs font-medium text-[#2563eb] hover:underline"
+                className="mt-3 text-xs font-medium text-blue-600 hover:underline"
               >
                 Clear filters
               </button>
@@ -1096,7 +1096,7 @@ export function AssignedTicketsView({
                     >
                       <td className="px-3.5 py-3 text-xs font-semibold text-slate-400">{pageStart + idx + 1}</td>
                       <td className="px-3.5 py-3">
-                        <div className="break-all font-mono text-[11.5px] font-bold text-[#2563eb] group-hover:underline">{t.ticketNumber}</div>
+                        <div className="break-all font-mono text-[11.5px] font-bold text-blue-600 group-hover:underline">{t.ticketNumber}</div>
                         <div className="mt-1 text-[13px] font-semibold leading-snug text-slate-900">{t.subject || 'No Subject'}</div>
                       </td>
                       <td className="px-3.5 py-3">
@@ -1134,7 +1134,7 @@ export function AssignedTicketsView({
                       label: 'Tickets',
                       body: (
                         <>
-                          <div className="break-all font-mono text-[11.5px] font-bold text-[#2563eb]">{t.ticketNumber}</div>
+                          <div className="break-all font-mono text-[11.5px] font-bold text-blue-600">{t.ticketNumber}</div>
                           <div className="mt-0.5 text-[13px] font-semibold text-slate-900">{t.subject || 'No Subject'}</div>
                         </>
                       ),
@@ -1175,7 +1175,7 @@ export function AssignedTicketsView({
         )}
 
         {/* Pagination */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e3e9f2] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-3.5 py-2.5">
           <div className="flex items-center gap-2 text-[11px] text-slate-500">
             <span>
               {filteredTickets.length === 0
@@ -1190,7 +1190,7 @@ export function AssignedTicketsView({
                 setPage(0)
               }}
               aria-label="Rows per page"
-              className="h-7 rounded-lg border border-[#e3e9f2] bg-white px-1.5 text-[11px] font-medium text-slate-700 focus:border-[#2563eb] focus:outline-none"
+              className="h-7 rounded-lg border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 focus:border-blue-600 focus:outline-none"
             >
               {PAGE_SIZE_OPTIONS.map((n) => (
                 <option key={n} value={n}>
@@ -1206,7 +1206,7 @@ export function AssignedTicketsView({
                 type="button"
                 onClick={() => setPage(currentPage - 1)}
                 disabled={currentPage === 0}
-                className="h-8 rounded-lg border border-[#e3e9f2] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 Prev
               </button>
@@ -1223,8 +1223,8 @@ export function AssignedTicketsView({
                     aria-current={p === currentPage ? 'page' : undefined}
                     className={`h-8 min-w-8 rounded-lg px-2 text-xs font-semibold transition-colors ${
                       p === currentPage
-                        ? 'bg-[#2563eb] text-white'
-                        : 'border border-[#e3e9f2] bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'bg-blue-600 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {p + 1}
@@ -1235,7 +1235,7 @@ export function AssignedTicketsView({
                 type="button"
                 onClick={() => setPage(currentPage + 1)}
                 disabled={currentPage >= totalPages - 1}
-                className="h-8 rounded-lg border border-[#e3e9f2] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 Next
               </button>
@@ -1290,7 +1290,7 @@ export function AssignedTicketsView({
                       type="button"
                       disabled={!selectedTicket.creatorPhone || ticketCall.isCalling || callCooldownSeconds > 0}
                       onClick={() => callTicket(selectedTicket)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#15803d] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#166534] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-green-700 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                     >
                       {ticketCall.callingTicket === selectedTicket.ticketNumber ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1354,7 +1354,7 @@ export function AssignedTicketsView({
                   {selectedTicket.creatorEmail ? (
                     <a
                       href={`mailto:${selectedTicket.creatorEmail}`}
-                      className="mt-1 block break-all text-[13.5px] font-semibold text-[#2563eb] hover:underline"
+                      className="mt-1 block break-all text-[13.5px] font-semibold text-blue-600 hover:underline"
                     >
                       {selectedTicket.creatorEmail}
                     </a>
@@ -1438,7 +1438,7 @@ export function AssignedTicketsView({
             className="fixed bottom-0 right-0 top-0 z-[46] flex w-full max-w-[780px] flex-col bg-[#f8fafc] shadow-[-15px_0_45px_rgba(15,27,45,0.16)] animate-in slide-in-from-right duration-200"
           >
             {/* Royal-Blue Customer Drawer Style Header */}
-            <div className="bg-[#2563eb] px-5 py-5 text-white sm:px-6">
+            <div className="bg-blue-600 px-5 py-5 text-white sm:px-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3.5">
                   <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/20 text-lg font-bold text-white">
@@ -1476,7 +1476,7 @@ export function AssignedTicketsView({
                             : 'Update ticket status'
                         }
                         onClick={() => handleOpenStatusModal(selectedTicket)}
-                        className="rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#2563eb] shadow-xs transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:bg-white/40 disabled:text-white"
+                        className="rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-blue-600 shadow-xs transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:bg-white/40 disabled:text-white"
                       >
                         {isWaitingObd ? 'Waiting for OBD' : 'Update status'}
                       </button>
@@ -1522,14 +1522,14 @@ export function AssignedTicketsView({
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                           isCompleted
-                            ? 'border border-blue-200 bg-blue-50 text-[#2563eb]'
+                            ? 'border border-blue-200 bg-blue-50 text-blue-600'
                             : isCurrent
                               ? 'border border-amber-300 bg-amber-50 text-amber-800 ring-2 ring-amber-100'
                               : 'border border-slate-200 bg-slate-50 text-slate-400'
                         }`}
                       >
                         {isCompleted ? (
-                          <Check className="h-3 w-3 stroke-[2.5] text-[#2563eb]" />
+                          <Check className="h-3 w-3 stroke-[2.5] text-blue-600" />
                         ) : (
                           <span className={`h-1.5 w-1.5 rounded-full ${isCurrent ? 'bg-amber-500' : 'bg-slate-300'}`} />
                         )}
@@ -1556,7 +1556,7 @@ export function AssignedTicketsView({
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
-                  <p className="text-[11.5px] font-bold text-[#2563eb]">Department</p>
+                  <p className="text-[11.5px] font-bold text-blue-600">Department</p>
                   <p className="mt-1 truncate text-xl font-bold text-slate-900" title={deptPretty}>{deptPretty}</p>
                   <p className="mt-0.5 text-[11px] text-slate-400">{formatPriority(selectedTicket.priority)} priority</p>
                 </div>
@@ -1804,7 +1804,7 @@ export function AssignedTicketsView({
                               onClick={() => setTargetAssigneeEmail(u.email)}
                               className={`flex h-[42px] flex-shrink-0 cursor-pointer items-center justify-between rounded-lg border px-2 text-xs transition-colors ${
                                 isSelected
-                                  ? 'border-[#c7d6fb] bg-[#eaf1fe] font-medium text-[#1e40af]'
+                                  ? 'border-[#c7d6fb] bg-blue-50 font-medium text-blue-800'
                                   : 'border-transparent text-slate-700 hover:bg-white'
                               }`}
                             >
@@ -1831,7 +1831,7 @@ export function AssignedTicketsView({
                             onClick={() =>
                               setVisibleUsersCount((prev) => Math.min(prev + USERS_PAGE, filteredAssignable.length))
                             }
-                            className="flex-shrink-0 py-2 text-center text-[11px] font-medium text-[#2563eb] hover:underline"
+                            className="flex-shrink-0 py-2 text-center text-[11px] font-medium text-blue-600 hover:underline"
                           >
                             Scroll or click for more ({visibleUsersCount} of {filteredAssignable.length})
                           </button>

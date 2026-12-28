@@ -156,7 +156,7 @@ export function PersonView({ row, cells, points, dates, ready, filter, onBack }:
         )}
       </Card>
       <Card title="Lead types" note="Leads, meetings and payments of the chosen dates">
-        <Table rows={lines} cols={LINES} rowKey={(line) => line.key} first="came" empty="No leads in these dates" />
+        <Table rows={lines} cols={LINES} rowKey={(line) => line.key} first="came" empty="No leads in these dates" hint="Choose longer dates to see more." />
       </Card>
       <Card title="What the audit says" note="Calls and meetings checked in the chosen dates">
         {!points ? <Empty title="No audit yet">Add the transcript of a call or meeting to a lead.</Empty> : (

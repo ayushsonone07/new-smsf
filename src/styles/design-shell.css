@@ -10,31 +10,31 @@
    =============================================================== */
 
 :root {
-  --d-sky: #2563eb;
-  --d-sky6: #1d4ed8;
-  --d-sky7: #1e40af;
-  --d-sky1: #eaf1fe;
-  --d-sky2: #d3e2fd;
-  --d-sky3: #9bbcf8;
-  --d-ok: #16a34a;
-  --d-ok1: #dcfce7;
-  --d-ok7: #15803d;
-  --d-bad: #dc2626;
-  --d-bad1: #fee2e2;
-  --d-bad7: #b91c1c;
-  --d-yel: #fef3c7;
-  --d-yel1: #fffbeb;
-  --d-yel3: #fde68a;
-  --d-yel5: #f59e0b;
-  --d-yel7: #b45309;
-  --d-bg: #f5f8fc;
+  --d-sky: var(--color-blue-600);
+  --d-sky6: var(--color-blue-700);
+  --d-sky7: var(--color-blue-800);
+  --d-sky1: var(--color-blue-50);
+  --d-sky2: var(--color-blue-100);
+  --d-sky3: var(--color-blue-300);
+  --d-ok: var(--color-green-600);
+  --d-ok1: var(--color-green-100);
+  --d-ok7: var(--color-green-700);
+  --d-bad: var(--color-red-600);
+  --d-bad1: var(--color-red-100);
+  --d-bad7: var(--color-red-700);
+  --d-yel: var(--color-amber-100);
+  --d-yel1: var(--color-amber-50);
+  --d-yel3: var(--color-amber-200);
+  --d-yel5: var(--color-amber-500);
+  --d-yel7: var(--color-amber-700);
+  --d-bg: var(--color-slate-50);
   --d-card: #ffffff;
-  --d-line: #e3e9f2;
-  --d-line2: #cfd9e6;
-  --d-ink: #0f1b2d;
-  --d-ink2: #3d4b5f;
-  --d-mute: #5f6f84;
-  --d-mute1: #eff3f8;
+  --d-line: var(--color-slate-200);
+  --d-line2: var(--color-slate-300);
+  --d-ink: var(--color-slate-900);
+  --d-ink2: var(--color-slate-700);
+  --d-mute: var(--color-slate-500);
+  --d-mute1: var(--color-slate-100);
   --d-sh1: 0 1px 2px rgba(15, 27, 45, 0.05), 0 1px 1px rgba(15, 27, 45, 0.03);
   --d-sh2: 0 12px 32px -12px rgba(30, 64, 175, 0.22);
   --d-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
@@ -644,7 +644,7 @@
   padding: 14px 16px;
   color: var(--d-ink);
   background:
-    linear-gradient(115deg, #eaf1fe 0%, #f7faff 60%, #e8f0fe 100%) padding-box,
+    linear-gradient(115deg, var(--color-blue-50) 0%, #f7faff 60%, #e8f0fe 100%) padding-box,
     linear-gradient(100deg, var(--d-sky2), var(--d-sky), var(--d-sky7), var(--d-sky3), var(--d-sky2)) border-box;
   background-size: 100% 100%, 300% 100%;
   box-shadow: none;
@@ -1073,9 +1073,9 @@
   align-items: center;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--d-line, #e3e9f2);
+  border: 1px solid var(--d-line, var(--color-slate-200));
   border-radius: 12px;
-  background: var(--d-bg2, #f5f8fc);
+  background: var(--d-bg2, var(--color-slate-50));
   overflow-x: auto;
   scrollbar-width: none;
   width: max-content;
@@ -1099,12 +1099,12 @@
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
-.ptabs__tab:hover { background: #fff; color: var(--d-ink, #0f1b2d); }
+.ptabs__tab:hover { background: #fff; color: var(--d-ink, var(--color-slate-900)); }
 .ptabs__tab.is-active {
-  background: #2563eb;
+  background: var(--color-blue-600);
   color: #fff;
   box-shadow: 0 6px 14px -8px rgba(37, 99, 235, 0.8);
 }
-.ptabs__tab:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.ptabs__tab:focus-visible { outline: 2px solid var(--color-blue-400); outline-offset: 2px; }
 .ptabs__icon { display: inline-flex; }
 .ptabs__icon svg { width: 16px; height: 16px; }
