@@ -136,6 +136,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
 
   const [packages, setPackages] = useState<SalesPackageOption[]>([])
   const [packagesLoading, setPackagesLoading] = useState(true)
+  const [packagesFailed, setPackagesFailed] = useState(false)
   const [showNewOnly, setShowNewOnly] = useState(false)
   const [templateMode, setTemplateMode] = useState<'existing' | 'dynamic'>('existing')
   const [dynamicPlans, setDynamicPlans] = useState<PlanAmount[]>([])
@@ -215,6 +216,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
         if (!active) return
         setPackages(list)
       })
+      .catch(() => { if (active) setPackagesFailed(true) })
       .finally(() => {
         if (active) setPackagesLoading(false)
       })
@@ -304,11 +306,11 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
         packageKey: templateMode === 'dynamic' ? 'DYNAMIC' : selectedPackage?.key ?? '',
         dynamicPlanId: templateMode === 'dynamic' ? selectedDynamicPlan?.planTypeId : undefined,
         couponCode: templateMode === 'dynamic' ? appliedCoupon?.code : undefined,
-        ownerName: ownerName.trim() || 'Customer',
-        businessName: businessName.trim() || ownerName.trim() || 'Business',
-        customerEmail: customerEmail.trim() || 'customer@example.com',
-        customerPhone: normalizeTenDigitPhone(customerPhone) || '9999999999',
-        salesName: salesName.trim() || 'Sales Team',
+        ownerName: ownerName.trim(),
+        businessName: businessName.trim() || ownerName.trim(),
+        customerEmail: customerEmail.trim(),
+        customerPhone: normalizeTenDigitPhone(customerPhone),
+        salesName: salesName.trim(),
         salesEmail: ccEmail.trim() || salesEmail.trim() || undefined,
         salesPhone: salesPhone.trim(),
         ccType,
@@ -774,7 +776,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                           : 'border border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100'
                       }`}
                     >
-                      New GMB Plans (5)
+                      New GMB Plans ({packages.filter((p) => NEW_GMB_PLAN_KEYS.has(p.key)).length})
                     </button>
                   </div>
                 </div>
@@ -792,8 +794,10 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                     <div>
                       <label className={labelClass} htmlFor="buy-plan-package">Package (/sales catalog) *</label>
                       <select id="buy-plan-package" className={inputClass} value={selectedPackage?.key ?? ''} disabled={packagesLoading} onChange={(e) => setPackageKey(e.target.value)}>
+                        {visiblePackages.length === 0 && <option value="">{packagesLoading ? 'Loading plans...' : 'No plans to choose'}</option>}
                         {visiblePackages.map((pkg) => <option key={pkg.key} value={pkg.key}>{pkg.label}</option>)}
                       </select>
+                      {packagesFailed && <p role="alert" className="mt-1 text-[11px] text-rose-600">The plans could not be loaded. Close this window and open it again.</p>}
                     </div>
                   ) : (
                     <div>

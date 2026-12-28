@@ -16,40 +16,32 @@ import {
   deleteTutorial,
   type TutorialDTO,
 } from '../../../api/config.api'
+import { departmentName, useDepartmentTypes, withSaved } from '../../../api/department-types.api'
+import { LoadFailed } from './TabState'
 
 interface TutorialsTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
 }
 
-const DEPARTMENTS = [
-  'ALL',
-  'WEBSITE_DEPARTMENT',
-  'GOOGLE_DEPARTMENT',
-  'SOCIAL_MEDIA_META_DEPARTMENT',
-  'SEO_DEPARTMENT',
-  'GRAPHIC_DESIGN_DEPARTMENT',
-  'ADVERTISEMENT_DEPARTMENT',
-  'AUTOWEBSION_DEPARTMENT',
-  'ONBOARDING_DEPARTMENT',
-]
-
 const EMPTY_TUTORIAL: TutorialDTO = {
   title: '',
   description: '',
-  departmentType: 'WEBSITE_DEPARTMENT',
-  category: 'General Guides',
-  duration: '5:00',
+  departmentType: '',
+  category: '',
+  duration: '',
   type: 'video',
   videoUrl: '',
   thumbnailUrl: '',
-  tags: 'crm, guide',
+  tags: '',
   published: true,
 }
 
 export function TutorialsTab({ onNotify }: TutorialsTabProps) {
   const [tutorials, setTutorials] = useState<TutorialDTO[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [selectedDept, setSelectedDept] = useState('ALL')
+  const { data: departments } = useDepartmentTypes()
   const [searchTerm, setSearchTerm] = useState('')
 
   // Form modal
@@ -64,8 +56,10 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
     setLoading(true)
     try {
       const data = await getTutorials()
+      setFailed(false)
       setTutorials(data)
     } catch {
+      setFailed(true)
       onNotify('Failed to load tutorials', 'error')
     } finally {
       setLoading(false)
@@ -169,11 +163,8 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
             onChange={(e) => setSelectedDept(e.target.value)}
             className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700"
           >
-            {DEPARTMENTS.map((d) => (
-              <option key={d} value={d}>
-                {d === 'ALL' ? 'All Departments' : d.replace(/_/g, ' ')}
-              </option>
-            ))}
+            <option value="ALL">All Departments</option>
+            {withSaved(departments, selectedDept === 'ALL' ? null : selectedDept).map((d) => <option key={d} value={d}>{departmentName(d)}</option>)}
           </select>
 
           <button
@@ -202,6 +193,8 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
           <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-sm text-slate-600 font-medium">Loading tutorial guides...</p>
         </div>
+      ) : failed ? (
+        <LoadFailed what="The tutorials" onRetry={() => void loadTutorials()} />
       ) : filteredTutorials.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-slate-200">
           <GraduationCap className="w-10 h-10 text-slate-300 mx-auto mb-2" />
@@ -340,17 +333,15 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Department <span className="text-rose-500">*</span></label>
                   <select
+                    required
                     value={formData.departmentType}
                     onChange={(e) => setFormData({ ...formData, departmentType: e.target.value })}
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
                   >
-                    {DEPARTMENTS.filter((d) => d !== 'ALL').map((d) => (
-                      <option key={d} value={d}>
-                        {d.replace(/_/g, ' ')}
-                      </option>
-                    ))}
+                    <option value="">Choose a department</option>
+                    {withSaved(departments, formData.departmentType).map((d) => <option key={d} value={d}>{departmentName(d)}</option>)}
                   </select>
                 </div>
                 <div>
@@ -383,7 +374,7 @@ export function TutorialsTab({ onNotify }: TutorialsTabProps) {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Thumbnail Image URL</label>
                 <input
                   type="url"
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="Link to a picture (optional)"
                   value={formData.thumbnailUrl || ''}
                   onChange={(e) => setFormData({ ...formData, thumbnailUrl: e.target.value })}
                   className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg font-mono"

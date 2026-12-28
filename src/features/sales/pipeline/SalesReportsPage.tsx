@@ -160,7 +160,8 @@ export const SalesReportsPage = withStatusNames(function SalesReportsPage() {
       <WideOnly key={tab} wide={(report?.head.length ?? 0) > 5}><Card>
         {!report ? <Waiting error={failed} onRetry={() => { void refetch(); if (tab === 'package') void packages.refetch(); else if (tab === 'points') void points.refetch(); else steps.retry() }} />
           : <Table key={tab} rows={report.rows} cols={cols} rowKey={(row) => String(row[0]) + String(row[1])} pageSize={25}
-            empty={tab === 'points' ? 'No call or meeting was audited in these dates' : undefined} />}
+            empty={tab === 'points' ? 'No call or meeting was audited in these dates' : undefined}
+            hint={tab === 'points' ? 'Waiting for data: a recorded call, or a meeting transcript added to a lead, is checked and then counted here.' : undefined} />}
         {tab === 'points' && (filter.type || filter.funnel || filter.group || filter.category) && <p className="sp-pager">The audits are not counted by lead type or funnel, so those filters do not change this table.</p>}
         {tab === 'package' && filter.funnel && <p className="sp-pager">Packages are not counted by funnel type, so that filter does not change this table.</p>}
       </Card></WideOnly>
