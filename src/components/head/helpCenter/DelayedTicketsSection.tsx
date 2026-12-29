@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Loader2,
+  Timer,
 } from 'lucide-react'
 import { fetchAllTickets, fetchDepartmentTickets } from '../../../api/help-center.api'
 import type { TimeRangeFilterValue } from './TimeRangeFilter'
@@ -28,13 +29,17 @@ export interface DelayedTicketItem {
 
 type DelaySeverity = 'critical' | 'warning' | 'info'
 
+type DelayCategory = 'at_risk' | 'critical' | 'waiting'
+
 interface AnalyzedDelayedTicket extends DelayedTicketItem {
   ageHours: number
   idleHours: number
+  remainingMs: number | null
+  slaTargetLabel: string
   reasonLabel: string
   reasonDetail: string
   severity: DelaySeverity
-  category: 'critical' | 'waiting'
+  category: DelayCategory
 }
 
 interface DelayedTicketsSectionProps {
@@ -50,12 +55,28 @@ const SLA_HOURS_BY_PRIORITY: Record<string, { followup: number; resolve: number 
   LOW: { followup: 24, resolve: 72 },
 }
 
+const AT_RISK_WINDOW_MS = 2 * 3_600_000
+
 function formatAge(hours: number): string {
   if (!Number.isFinite(hours) || hours < 1) return '< 1h'
   if (hours < 24) return `${Math.floor(hours)}h`
   const days = Math.floor(hours / 24)
   const rem = Math.floor(hours % 24)
   return rem > 0 ? `${days}d ${rem}h` : `${days}d`
+}
+
+function formatCountdown(remainingMs: number): string {
+  if (remainingMs <= 0) {
+    return `Breached ${formatAge(Math.abs(remainingMs) / 3_600_000)} ago`
+  }
+  const totalSeconds = Math.floor(remainingMs / 1000)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  if (hours >= 1) {
+    return `${hours}h ${String(minutes).padStart(2, '0')}m left`
+  }
+  return `${minutes}m ${String(seconds).padStart(2, '0')}s left`
 }
 
 function cleanLabel(value?: string | null): string {
@@ -81,12 +102,19 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
   const priorityKey = String(item.priority || 'MEDIUM').toUpperCase()
   const sla = SLA_HOURS_BY_PRIORITY[priorityKey] ?? SLA_HOURS_BY_PRIORITY.MEDIUM
   const ack = String(item.ackStatus || '').toUpperCase()
+  const targetHours = status === 'OPEN' ? sla.followup : sla.resolve
+  const slaTargetLabel = status === 'OPEN' ? 'Pickup SLA' : 'Resolve SLA'
+  const deadlineMs = createdMs + targetHours * 3_600_000
+  const remainingMs = deadlineMs - nowMs
+  const isAtRiskWindow = remainingMs > 0 && (remainingMs <= AT_RISK_WINDOW_MS || ageHours >= targetHours * 0.8)
 
   if (ack === 'REJECTED_BY_CUSTOMER') {
     return {
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'OBD Rejected (DTMF 2)',
       reasonDetail: 'Customer rejected closure on OBD call',
       severity: 'critical',
@@ -99,6 +127,8 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'No OBD Response',
       reasonDetail: 'All OBD attempts exhausted; manual call needed',
       severity: 'critical',
@@ -111,6 +141,8 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'Waiting for OBD Reply',
       reasonDetail: 'Awaiting customer DTMF confirmation',
       severity: 'info',
@@ -123,21 +155,11 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'Escalated',
       reasonDetail: `Escalated and unresolved for ${formatAge(ageHours)}`,
       severity: 'critical',
-      category: 'critical',
-    }
-  }
-
-  if (item.isUnassigned) {
-    return {
-      ...item,
-      ageHours,
-      idleHours,
-      reasonLabel: 'Unassigned',
-      reasonDetail: `Waiting for agent assignment (${formatAge(ageHours)})`,
-      severity: ageHours >= sla.followup ? 'critical' : 'warning',
       category: 'critical',
     }
   }
@@ -147,6 +169,8 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'Waiting on Customer',
       reasonDetail:
         ageHours >= sla.resolve
@@ -157,17 +181,48 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
     }
   }
 
-  if (status === 'OPEN' && ageHours >= sla.followup * 0.8) {
+  if (isAtRiskWindow) {
+    const urgent = remainingMs <= 30 * 60_000
     return {
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
+      reasonLabel: item.isUnassigned ? 'Unassigned · Expiring Soon' : 'Expiring Soon',
+      reasonDetail: `${slaTargetLabel} (${targetHours}h) nearing breach`,
+      severity: urgent ? 'critical' : 'warning',
+      category: 'at_risk',
+    }
+  }
+
+  if (item.isUnassigned) {
+    return {
+      ...item,
+      ageHours,
+      idleHours,
+      remainingMs,
+      slaTargetLabel,
+      reasonLabel: 'Unassigned',
+      reasonDetail: `Waiting for agent assignment (${formatAge(ageHours)})`,
+      severity: ageHours >= sla.followup ? 'critical' : 'warning',
+      category: 'critical',
+    }
+  }
+
+  if (status === 'OPEN' && remainingMs <= 0) {
+    return {
+      ...item,
+      ageHours,
+      idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'Not Picked Up (Open)',
       reasonDetail:
         ageHours >= sla.resolve
           ? `Still OPEN for ${formatAge(ageHours)} (exceeded ${sla.resolve}h SLA)`
           : `Still OPEN after ${formatAge(ageHours)} (target ${sla.followup}h)`,
-      severity: ageHours >= sla.resolve ? 'critical' : 'warning',
+      severity: 'critical',
       category: 'critical',
     }
   }
@@ -177,21 +232,11 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'In Progress Overdue',
       reasonDetail: `Exceeded ${sla.resolve}h resolve target`,
       severity: 'critical',
-      category: 'critical',
-    }
-  }
-
-  if (ageHours >= sla.resolve * 0.8) {
-    return {
-      ...item,
-      ageHours,
-      idleHours,
-      reasonLabel: 'SLA 80%+ Risk',
-      reasonDetail: `Nearing ${sla.resolve}h resolve deadline`,
-      severity: 'warning',
       category: 'critical',
     }
   }
@@ -201,6 +246,8 @@ function analyzeTicket(item: DelayedTicketItem, nowMs: number): AnalyzedDelayedT
       ...item,
       ageHours,
       idleHours,
+      remainingMs,
+      slaTargetLabel,
       reasonLabel: 'No Recent Update',
       reasonDetail: `No status update in ${formatAge(idleHours)}`,
       severity: 'warning',
@@ -218,10 +265,18 @@ function severityBadgeClass(severity: DelaySeverity): string {
 }
 
 function ReasonIcon({ label }: { label: string }) {
+  if (label.includes('Expiring')) return <Timer className="h-3.5 w-3.5 shrink-0" />
   if (label.includes('OBD')) return <PhoneOff className="h-3.5 w-3.5 shrink-0" />
   if (label.includes('Unassigned')) return <UserX className="h-3.5 w-3.5 shrink-0" />
   if (label.includes('Waiting')) return <Hourglass className="h-3.5 w-3.5 shrink-0" />
   return <Clock className="h-3.5 w-3.5 shrink-0" />
+}
+
+function countdownBadgeClass(remainingMs: number): string {
+  if (remainingMs <= 0) return 'bg-rose-50 text-rose-700 border-rose-200'
+  if (remainingMs <= 30 * 60_000) return 'bg-rose-50 text-rose-700 border-rose-200'
+  if (remainingMs <= AT_RISK_WINDOW_MS) return 'bg-amber-50 text-amber-800 border-amber-200'
+  return 'bg-slate-100 text-slate-700 border-slate-200'
 }
 
 export function DelayedTicketsSection({
@@ -231,8 +286,9 @@ export function DelayedTicketsSection({
 }: DelayedTicketsSectionProps) {
   const [items, setItems] = useState<DelayedTicketItem[]>([])
   const [loading, setLoading] = useState(false)
-  const [filterMode, setFilterMode] = useState<'all' | 'critical' | 'waiting'>('all')
+  const [filterMode, setFilterMode] = useState<'all' | DelayCategory>('all')
   const [showAll, setShowAll] = useState(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
     const controller = new AbortController()
@@ -301,16 +357,30 @@ export function DelayedTicketsSection({
   ])
 
   const delayed = useMemo(() => {
-    const nowMs = Date.now()
     const severityOrder: Record<DelaySeverity, number> = { critical: 0, warning: 1, info: 2 }
     return items
       .map((item) => analyzeTicket(item, nowMs))
       .filter((x): x is AnalyzedDelayedTicket => x !== null)
       .sort((a, b) => {
+        if (a.category === 'at_risk' && b.category === 'at_risk') {
+          return (a.remainingMs ?? Number.MAX_SAFE_INTEGER) - (b.remainingMs ?? Number.MAX_SAFE_INTEGER)
+        }
         const sevDiff = severityOrder[a.severity] - severityOrder[b.severity]
         return sevDiff !== 0 ? sevDiff : b.ageHours - a.ageHours
       })
-  }, [items])
+  }, [items, nowMs])
+
+  const atRiskCount = useMemo(
+    () => delayed.filter((d) => d.category === 'at_risk').length,
+    [delayed]
+  )
+
+  useEffect(() => {
+    if (items.length === 0) return undefined
+    const intervalMs = atRiskCount > 0 ? 1000 : 30_000
+    const id = window.setInterval(() => setNowMs(Date.now()), intervalMs)
+    return () => window.clearInterval(id)
+  }, [items.length, atRiskCount])
 
   const reasonCounts = useMemo(() => {
     const map = new Map<string, number>()
@@ -321,8 +391,13 @@ export function DelayedTicketsSection({
   }, [delayed])
 
   const filtered = useMemo(() => {
-    if (filterMode === 'all') return delayed
-    return delayed.filter((d) => d.category === filterMode)
+    const list = filterMode === 'all' ? delayed : delayed.filter((d) => d.category === filterMode)
+    if (filterMode === 'at_risk') {
+      return [...list].sort(
+        (a, b) => (a.remainingMs ?? Number.MAX_SAFE_INTEGER) - (b.remainingMs ?? Number.MAX_SAFE_INTEGER)
+      )
+    }
+    return list
   }, [delayed, filterMode])
 
   const visibleRows = showAll ? filtered : filtered.slice(0, 6)
@@ -337,22 +412,32 @@ export function DelayedTicketsSection({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-[15px] font-bold text-slate-900">
-                Attention Needed — Why Tickets Are Delayed
+                Attention Needed — SLA Risk Radar &amp; Delayed Tickets
               </h3>
               <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 border border-rose-200">
                 {delayed.length} stuck / at risk
               </span>
+              {atRiskCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  {atRiskCount} expiring soon
+                </span>
+              )}
             </div>
             <p className="mt-0.5 text-xs text-slate-500">
-              Auto-detected from ticket status, OBD response, and priority SLA targets.
+              Live SLA countdown for tickets nearing breach alongside overdue, unassigned, and OBD-pending tickets.
             </p>
           </div>
         </div>
 
         {/* Filter Pills */}
-        <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
           {[
             { key: 'all', label: `All (${delayed.length})` },
+            {
+              key: 'at_risk',
+              label: `Expiring Soon (${atRiskCount})`,
+            },
             {
               key: 'critical',
               label: `SLA / Action (${delayed.filter((d) => d.category === 'critical').length})`,
@@ -367,7 +452,7 @@ export function DelayedTicketsSection({
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setFilterMode(tab.key as 'all' | 'critical' | 'waiting')}
+                onClick={() => setFilterMode(tab.key as 'all' | DelayCategory)}
                 className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition ${
                   active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
                 }`}
@@ -414,6 +499,7 @@ export function DelayedTicketsSection({
                 <tr>
                   <th className="px-3.5 py-2.5">Ticket</th>
                   <th className="px-3.5 py-2.5">Status &amp; Age</th>
+                  <th className="px-3.5 py-2.5">SLA Countdown</th>
                   {scope === 'department' && <th className="px-3.5 py-2.5">Assigned To</th>}
                   {scope === 'admin' && <th className="px-3.5 py-2.5">Department</th>}
                   <th className="px-3.5 py-2.5">Delay Reason</th>
@@ -440,6 +526,25 @@ export function DelayedTicketsSection({
                       <p className="mt-0.5 text-[11px] text-slate-500">
                         Age: <strong className="text-slate-700">{formatAge(row.ageHours)}</strong> · {cleanLabel(row.priority)}
                       </p>
+                    </td>
+                    <td className="px-3.5 py-2.5">
+                      {row.remainingMs !== null ? (
+                        <div>
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${countdownBadgeClass(
+                              row.remainingMs
+                            )}`}
+                          >
+                            {row.remainingMs > 0 && row.remainingMs <= 30 * 60_000 && (
+                              <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
+                            )}
+                            {formatCountdown(row.remainingMs)}
+                          </span>
+                          <p className="mt-0.5 text-[10.5px] text-slate-500">{row.slaTargetLabel}</p>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     {scope === 'department' && (
                       <td className="px-3.5 py-2.5">
