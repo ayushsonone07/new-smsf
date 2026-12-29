@@ -26,7 +26,7 @@ export function getSession(): AuthSession | null {
     const ephemeral = sessionStorage.getItem(EPHEMERAL_KEY) === '1'
     const raw = ephemeral
       ? sessionStorage.getItem(SESSION_KEY)
-      : (localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY))
+      : localStorage.getItem(SESSION_KEY)
 
     if (!raw) {
       return null
@@ -163,13 +163,22 @@ export function setSession(
 }
 
 export function clearSession(): void {
+  const ephemeral = sessionStorage.getItem(EPHEMERAL_KEY) === '1'
+
   sessionStorage.removeItem(SESSION_KEY)
   sessionStorage.removeItem(ADMIN_BACKUP_KEY)
-  sessionStorage.removeItem(EPHEMERAL_KEY)
   sessionStorage.removeItem('token')
   sessionStorage.removeItem('role')
   sessionStorage.removeItem('departmentType')
   sessionStorage.removeItem('phoneNumber')
+
+  if (ephemeral) {
+    // Keep the ephemeral flag so this "Login as" tab stays isolated and never
+    // falls back to or clears the admin's session in localStorage.
+    return
+  }
+
+  sessionStorage.removeItem(EPHEMERAL_KEY)
 
   try {
     localStorage.removeItem(SESSION_KEY)
@@ -273,6 +282,19 @@ function phoneFromToken(token: string | undefined): string {
   }
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function safeScriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c')
+}
+
 /**
  * Opens a session in a new browser tab with its own isolated sessionStorage,
  * leaving the current tab's session completely intact (just like in SMSF).
@@ -301,6 +323,7 @@ export function openSessionInNewTab(
     return
   }
 
+  const displayName = escapeHtml(session.user.name || session.user.email || '')
   const sessionJson = JSON.stringify(session)
   const tokenVal = session.token || ''
   const roleVal = session.user.role || 'USER'
@@ -311,7 +334,7 @@ export function openSessionInNewTab(
   const htmlContent = `<!DOCTYPE html>
 <html>
   <head>
-    <title>Logging in as ${session.user.name || session.user.email}...</title>
+    <title>Logging in as ${displayName}...</title>
     <style>
       body {
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
@@ -346,7 +369,7 @@ export function openSessionInNewTab(
   </head>
   <body>
     <div class="container">
-      <h2 style="font-size: 1.2rem; margin: 0 0 0.5rem 0; font-weight: 600;">Logging in as ${session.user.name || session.user.email}</h2>
+      <h2 style="font-size: 1.2rem; margin: 0 0 0.5rem 0; font-weight: 600;">Logging in as ${displayName}</h2>
       <div class="spinner"></div>
       <p style="color: #5f6f84; font-size: 0.875rem; margin: 0;">Setting up your session in a new tab...</p>
     </div>
@@ -356,20 +379,20 @@ export function openSessionInNewTab(
         // (phone number, department, parked session); start clean so nothing leaks over.
         sessionStorage.clear();
         sessionStorage.setItem('smsf.auth.ephemeral', '1');
-        sessionStorage.setItem('smsf.auth.session', ${JSON.stringify(sessionJson)});
-        sessionStorage.setItem('token', ${JSON.stringify(tokenVal)});
-        sessionStorage.setItem('role', ${JSON.stringify(roleVal)});
-        ${deptVal ? `sessionStorage.setItem('departmentType', ${JSON.stringify(deptVal)});`: ''}
-        ${phoneVal ? `sessionStorage.setItem('phoneNumber', ${JSON.stringify(phoneVal)});`: ''}
-        ${backupJson ? `sessionStorage.setItem('smsf.auth.admin-backup', ${JSON.stringify(backupJson)});`: ''}
+        sessionStorage.setItem('smsf.auth.session', ${safeScriptJson(sessionJson)});
+        sessionStorage.setItem('token', ${safeScriptJson(tokenVal)});
+        sessionStorage.setItem('role', ${safeScriptJson(roleVal)});
+        ${deptVal ? `sessionStorage.setItem('departmentType', ${safeScriptJson(deptVal)});`: ''}
+        ${phoneVal ? `sessionStorage.setItem('phoneNumber', ${safeScriptJson(phoneVal)});`: ''}
+        ${backupJson ? `sessionStorage.setItem('smsf.auth.admin-backup', ${safeScriptJson(backupJson)});`: ''}
         try {
           localStorage.removeItem('smsf.auth.admin-backup');
           localStorage.removeItem('token');
         } catch (_) {}
-        window.location.replace('${targetRoute}');
+        window.location.replace(${safeScriptJson(targetRoute)});
       } catch (e) {
         console.error('Failed to set session in sessionStorage', e);
-        window.location.href = '${targetRoute}';
+        window.location.href = ${safeScriptJson(targetRoute)};
       }
     </script>
   </body>
