@@ -61,6 +61,8 @@ export interface DepartmentUser {
   uncompletedCustomerCount?: number
   departmentType?: string
   rawRole?: string
+  /** The level in the team structure, shown in place of the role. */
+  level?: { name: string; office?: string | null }
 }
 
 export interface DepartmentUserFormValues {

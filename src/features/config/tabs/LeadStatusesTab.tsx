@@ -68,7 +68,7 @@ function StatusForm({ saved, onNotify }: { saved: LeadStatusSetting[]; onNotify:
   )
 }
 
-/** Super admin only: what each lead status is called, its place in the lists, and whether the team can choose it. */
+/** Admin and sales head: what each lead status is called, its place in the lists, and whether the team can choose it. */
 export function LeadStatusesTab({ onNotify }: { onNotify: (msg: string, type?: 'success' | 'error') => void }) {
   const { data, error, refetch } = useQuery({ queryKey: KEY, queryFn: fetchLeadStatuses })
   return (
