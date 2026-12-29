@@ -27,9 +27,9 @@ interface Props {
 type Kind = 'leads' | 'attendance'
 
 const MODES: Array<{ value: LeadAssignMode; title: string; text: string }> = [
-  { value: 'AUTO', title: 'Automatic', text: 'Shared equally by city and lead group' },
+  { value: 'AUTO', title: 'Automatic', text: 'First as in the file, the rest shared equally by city and lead group' },
   { value: 'AGENT', title: 'One agent', text: 'All leads go to the agent you choose' },
-  { value: 'FILE', title: 'As in the file', text: 'Leads without an agent stay unassigned' },
+  { value: 'FILE', title: 'As in the file', text: 'By Assign_To_Email or Assign_To_City. The rest stay unassigned' },
 ]
 
 function Options({ id, values }: { id: string; values: string[] }) {
@@ -247,7 +247,18 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
               </li>
               <li className="rounded-xl border border-slate-200 p-3">
                 <b className="block text-slate-900">2. Fill in the leads</b>
-                Name and phone are needed, the rest can stay empty.
+                Name and phone are needed. Who gets the lead: the email of the person in <b>Assign_To_Email</b>, or only the
+                city of the team in <b>Assign_To_City</b>.
+                {assignableUsers.length > 0 && (
+                  <button
+                    type="button" className={`${LINK} mt-1`}
+                    onClick={() => downloadCsv('team-emails.csv', [
+                      ['Name', 'Email', 'Level and city'], ...assignableUsers.map((user) => [user.username, user.email, user.place]),
+                    ])}
+                  >
+                    <Download className="h-3.5 w-3.5" /> Emails of the team
+                  </button>
+                )}
               </li>
               <li className="rounded-xl border border-slate-200 p-3">
                 <b className="block text-slate-900">3. Upload it here</b>
@@ -285,7 +296,9 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
                   <li>Webinar_Attended and Token_Paid: Yes or No. Webinar_Watch_Pct: for example 80.</li>
                   <li>Token_Amount: what the lead paid, for example 999. With Token_Paid No it only sets the group.</li>
                   <li>Admin_Initial_Tag: Hot or Cold. Other words are kept as a remark.</li>
-                  <li>Override_City and Override_Agent (email): only when this lead must go to that city or person.</li>
+                  <li>City: where the customer is. Assign_To_City: the team that gets the lead, for example Jabalpur.</li>
+                  <li>With both Assign_To_Email and Assign_To_City, the email counts. A wrong email is shown before saving.</li>
+                  <li>A team shares its leads equally among the people who are turned on in Lead Agents.</li>
                   <li>Lead_Group: empty means the Token_Amount is the group. Dup_Check and Result stay empty.</li>
                 </ul>
               </details>
