@@ -103,3 +103,26 @@ it('gives the leads of several names one new name', async () => {
   await waitFor(() => expect(saveCrmList).toHaveBeenCalled())
   expect(vi.mocked(saveCrmList).mock.calls[0][1].map((row) => row.moveTo)).toEqual(['1 press', undefined, '1 press'])
 })
+
+it('leaves out names that only leads have, until one is changed', async () => {
+  const onLeads = (name: string) => ({ id: null, name, active: false, used: true, leads: 4, agents: 0 })
+  vi.mocked(fetchCrmLists).mockResolvedValue(lists([option(1, 'Meta', 5), onLeads('Hotel, Dentist'), onLeads('Salon')]))
+  await open()
+  save('Save')
+  await waitFor(() => expect(saveCrmList).toHaveBeenCalledTimes(1))
+  expect(vi.mocked(saveCrmList).mock.calls[0][1]).toEqual([{ id: 1, name: 'Meta', active: true }])
+})
+
+it('gives the leads the new name when a name that only leads have is changed', async () => {
+  const onLeads = (name: string) => ({ id: null, name, active: false, used: true, leads: 4, agents: 0 })
+  vi.mocked(fetchCrmLists).mockResolvedValue(lists([option(1, 'Meta', 5), onLeads('Hotel, Dentist'), onLeads('Salon')]))
+  await open()
+  fireEvent.change(screen.getByDisplayValue('Hotel, Dentist'), { target: { value: 'Hotel' } })
+  fireEvent.click(screen.getAllByLabelText('Can be chosen')[2])
+  save('Save')
+  await waitFor(() => expect(saveCrmList).toHaveBeenCalledTimes(1))
+  expect(vi.mocked(saveCrmList).mock.calls[0][1]).toEqual([
+    { id: 1, name: 'Meta', active: true }, { id: null, name: 'Hotel', active: false },
+    { id: null, name: 'Hotel, Dentist', active: false, delete: true, moveTo: 'Hotel' }, { id: null, name: 'Salon', active: true },
+  ])
+})

@@ -42,7 +42,7 @@ export function UserDetails({
   canManage = true,
 }: UserDetailsProps) {
   const rows: { label: string; value: string }[] = [
-    { label: 'Role', value: ROLE_META[user.role]?.label || user.role },
+    { label: 'Role', value: user.level ? [user.level.name, user.level.office].filter(Boolean).join(', ') : ROLE_META[user.role]?.label || user.role },
     { label: 'Joined', value: user.joinedLabel },
     { label: 'Monthly target', value: String(user.target) },
     { label: 'Achieved', value: `${user.achievedPercent}%` },

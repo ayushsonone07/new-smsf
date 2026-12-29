@@ -49,3 +49,12 @@ it('lets the admin change every limit, the office time and the holidays', async 
       { rule: 'NEW_LEAD', level: '#BACK', amount: 60, unit: 'MINUTES' }],
   })
 })
+
+it('lets the sales head change the limits, but not the office time of all departments', async () => {
+  render(<QueryClientProvider client={new QueryClient()}><LeadTimeTab officeLocked onNotify={vi.fn()} /></QueryClientProvider>)
+  expect(await screen.findByLabelText('New lead not called, Manager: how long')).toBeEnabled()
+  expect(screen.getByLabelText('Opens')).toBeDisabled()
+  expect(screen.getByLabelText('Sat')).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Add holiday' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+})

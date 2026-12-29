@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { OrgLevel, OrgPerson } from '../../api/org.api'
-import { leadersFor, teamName, teamTree } from './teamTree'
+import { leadersFor, teamLevels, teamName, teamTree } from './teamTree'
 
 const levels: OrgLevel[] = [
   { code: 'CITY_HEAD', name: 'City head', order: 1, sees: 'OFFICE', mayAssign: true, mayAdd: false, active: true },
@@ -33,3 +33,12 @@ it('offers only leaders of a higher level in the same team', () => {
 })
 
 it('names the team', () => expect(teamName('FIELD_SALES_DEPARTMENT')).toBe('Sales'))
+
+it('finds the level of a person from the structure, or from the list of a leader', () => {
+  const find = teamLevels({ admin: false, levels, offices: [], people: [person('chief', 'CITY_HEAD', undefined, { office: 'Delhi' }), people[4]] })
+  expect(find('Chief@X')).toEqual({ name: 'City head', office: 'Delhi' })
+  expect(find('boss@x').name).toBe('Department head')
+  expect(find('nobody@x').name).toBe('—')
+  const own = teamLevels(undefined, { scope: 'TEAM', mayAssign: true, people: [{ email: 'mina@x', name: 'mina', level: 'Manager', office: null }] })
+  expect(own('mina@x').name).toBe('Manager')
+})

@@ -10,6 +10,8 @@ describe('sales menu', () => {
     expect(slugs(false)).toContain('team-performance')
     expect(slugs(false)).toEqual(expect.arrayContaining(['sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']))
     expect(slugs(false)).not.toContain('my-target')
+    expect(slugs(false)).toContain('sales-settings')
+    expect(slugs(true)).not.toContain('sales-settings')
     expect(slugs(true)).not.toContain('lead-agents')
     expect(slugs(false)).not.toContain('sales-analytics')
     expect(slugs(true)).toEqual(['follow-ups', 'airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'work-in-time', 'my-target'])
@@ -22,6 +24,7 @@ describe('sales menu', () => {
       ['team-performance', 'Team and reports'], ['work-in-time', 'Team and reports'], ['sales-reports', 'Team and reports'], ['follow-ups', 'Daily work'],
     ])
     expect(menu.map(({ key }) => key)).not.toContain('sales-setup')
+    expect(menu.map(({ key }) => key)).not.toContain('sales-settings')
   })
 
   it('leaves out a page the admin turned off', () => {

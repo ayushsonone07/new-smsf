@@ -46,7 +46,8 @@ import {
 } from '../utils/userColumnMatch'
 import { resolveDeptFromPath } from '../utils/routeUtils'
 import { useQuery } from '@tanstack/react-query'
-import { ORG_KEY, fetchOrg } from '../../../../api/org.api'
+import { ORG_KEY, fetchMyTeam, fetchOrg } from '../../../../api/org.api'
+import { teamLevels } from '../../../config/teamTree'
 import { AddPersonDialog } from '../../../config/tabs/AddPersonDialog'
 import { RemovePeopleDialog } from '../../../config/tabs/RemovePeopleDialog'
 import {
@@ -98,9 +99,12 @@ export function DepartmentUsersPage() {
   const canManageUsers = columnFeatures.canEdit('actions')
   const dynamicColumnsQuery = useDynamicColumns(deptType)
   // Sales people get an office, a level and a leader at once, and their leads go to someone else before they leave.
-  const isSalesHead = canManageUsers && ['SALES_DEPARTMENT', 'FIELD_SALES_DEPARTMENT'].includes(deptType ?? '') && session?.user.role !== 'USER'
+  const isSales = ['SALES_DEPARTMENT', 'FIELD_SALES_DEPARTMENT'].includes(deptType ?? '')
+  const isSalesHead = canManageUsers && isSales && session?.user.role !== 'USER'
   const { data: org } = useQuery({ queryKey: ORG_KEY, queryFn: fetchOrg, enabled: isSalesHead, retry: false })
   const salesOrg = isSalesHead ? org : undefined
+  const { data: myTeam } = useQuery({ queryKey: ['org', 'my-team'], queryFn: fetchMyTeam, enabled: isSales && !isSalesHead, retry: false })
+  const levelFor = useMemo(() => (isSales ? teamLevels(isSalesHead ? org : undefined, myTeam) : undefined), [isSales, isSalesHead, org, myTeam])
   const isUser = session?.user.role === 'USER'
   // The server lets only admins and heads add users.
   const canAddUsers = canManageUsers && !isUser
@@ -479,7 +483,10 @@ export function DepartmentUsersPage() {
     })
   }, [isAutowebsionDept, autowebUsersQuery.data])
 
-  const users = isAutowebsionDept ? autowebUsersList : apiUsersList
+  const users = useMemo(() => {
+    const list = isAutowebsionDept ? autowebUsersList : apiUsersList
+    return levelFor ? list.map((user) => ({ ...user, level: levelFor(user.email) })) : list
+  }, [isAutowebsionDept, autowebUsersList, apiUsersList, levelFor])
 
   const isUsersRefreshing = isAutowebsionDept
     ? autowebUsersQuery.isFetching || autowebTabCountsQuery.isFetching
@@ -520,7 +527,7 @@ export function DepartmentUsersPage() {
       `"${u.name.replace(/"/g, '""')}"`,
       `"${u.phone.replace(/"/g, '""')}"`,
       `"${u.email.replace(/"/g, '""')}"`,
-      `"${u.role}"`,
+      `"${(u.level?.name ?? u.role).replace(/"/g, '""')}"`,
       u.target,
       `${u.achievedPercent}%`,
       u.presentDays,

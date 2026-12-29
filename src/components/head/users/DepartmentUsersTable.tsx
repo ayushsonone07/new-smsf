@@ -559,7 +559,7 @@ function UserRow({
 
         {visible('role') ? (
           <td className="users-table__role-column" data-label="Role">
-            <RolePill role={user.role} />
+            <RolePill role={user.role} label={user.level?.name} />
           </td>
         ) : null}
 

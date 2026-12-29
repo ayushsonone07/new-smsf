@@ -2,15 +2,15 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Loader2, Plus, Trash2, Undo2 } from 'lucide-react'
-import { fetchCrmLists, saveCrmList, type CrmListKind, type CrmListOption } from '../../../api/crm-lists.api'
+import { fetchCrmLists, saveCrmList, type CrmListChange, type CrmListKind, type CrmListOption } from '../../../api/crm-lists.api'
 import { fetchPlans } from '../../../api/plan.api'
 import { getSession } from '../../../app/auth/session'
 import { CRM_LISTS_KEY } from '../../sales/utils/crmLists'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
 type Section = 'PACKAGE' | CrmListKind
-/** `moveTo`: the key of the row that gets the leads and agents of a deleted one. */
-type Row = CrmListOption & { key: string; picked?: boolean; deleted?: boolean; moveTo?: string }
+/** `moveTo`: the key of the row that gets the leads and agents of a deleted one. `was`: a name that only leads have, before it was changed here. */
+type Row = CrmListOption & { key: string; was?: string; picked?: boolean; deleted?: boolean; moveTo?: string }
 
 const SECTIONS: Array<{ id: Section; label: string; note: string }> = [
   { id: 'PACKAGE', label: 'Packages', note: 'Packages are the plans. A plan that is on can be sold.' },
@@ -29,15 +29,29 @@ const count = (n: number, word: string) => `${n.toLocaleString('en-IN')} ${word}
 const usedBy = ({ used, leads, agents }: Row) =>
   leads === undefined ? (used ? 'On leads' : '') : [leads && count(leads, 'lead'), agents && count(agents, 'agent')].filter(Boolean).join(', ')
 
-const toRows = (options: CrmListOption[]): Row[] => options.map((option) => ({ ...option, key: String(option.id ?? `lead-${option.name}`) }))
+const toRows = (options: CrmListOption[]): Row[] => options.map((option) => ({ ...option, key: String(option.id ?? `lead-${option.name}`), was: option.id == null ? option.name : undefined }))
+
+/** What Save sends. A name that only leads have stays out until it is changed: an import may have any text there, which the list does not take. */
+function changesOf(rows: Row[]): CrmListChange[] {
+  const lastSaved = rows.map((row) => row.id != null && !row.deleted).lastIndexOf(true)
+  return rows.flatMap(({ id, name, active, was, deleted, moveTo }, index): CrmListChange[] => {
+    if (deleted) return [{ id, name: was ?? name, active, delete: true, moveTo: rows.find((row) => row.key === moveTo)?.name }]
+    if (was === undefined) return [{ id, name, active }]
+    // Its leads get the new name too.
+    if (name.trim() !== was.trim()) return [{ id, name, active }, { id, name: was, active, delete: true, moveTo: name }]
+    return active || index < lastSaved ? [{ id, name, active }] : []
+  })
+}
 
 function ListForm({ kind, saved, onNotify }: { kind: CrmListKind; saved: CrmListOption[]; onNotify: Notify }) {
   const queryClient = useQueryClient()
   const [rows, setRows] = useState(() => toRows(saved))
   const [added, setAdded] = useState(0)
   const save = useMutation({
-    mutationFn: () => saveCrmList(kind, rows.map(({ id, name, active, deleted, moveTo }) =>
-      (deleted ? { id, name, active, delete: true, moveTo: rows.find((row) => row.key === moveTo)?.name } : { id, name, active }))),
+    mutationFn: () => {
+      const changes = changesOf(rows)
+      return changes.length ? saveCrmList(kind, changes) : fetchCrmLists()
+    },
     onSuccess: (lists) => {
       setRows(toRows(lists[kind]))
       queryClient.setQueryData(CRM_LISTS_KEY, lists)
@@ -157,7 +171,7 @@ function ListForm({ kind, saved, onNotify }: { kind: CrmListKind; saved: CrmList
   )
 }
 
-function Packages() {
+function Packages({ locked }: { locked: boolean }) {
   const session = getSession()
   const username = session?.user?.email || session?.user?.username || ''
   const { data, error } = useQuery({
@@ -214,13 +228,16 @@ function Packages() {
           })}
         </ul>
       )}
-      <div className="border-t border-slate-100 p-4"><Link to="/admin/plans" className={`${PRIMARY} text-white!`}>Add or change plans</Link></div>
+      <div className="border-t border-slate-100 p-4">
+        {locked ? <p className="text-xs text-slate-500">Only an admin adds plans or changes their prices.</p>
+          : <Link to="/admin/plans" className={`${PRIMARY} text-white!`}>Add or change plans</Link>}
+      </div>
     </>
   )
 }
 
-/** Super admin only: the choices the sales team has for a lead. */
-export function CrmListsTab({ onNotify }: { onNotify: Notify }) {
+/** Admin and sales head: the choices the sales team has for a lead. */
+export function CrmListsTab({ onNotify, plansLocked = false }: { onNotify: Notify; plansLocked?: boolean }) {
   const [section, setSection] = useState<Section>('PACKAGE')
   // The form starts from what the database has now, never from what an earlier page still remembers. Later reads would not reach it.
   const { data, error, refetch, isFetchedAfterMount } = useQuery({
@@ -275,7 +292,7 @@ export function CrmListsTab({ onNotify }: { onNotify: Notify }) {
       <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
         {shown.note}{section !== 'PACKAGE' && ' A new name also changes the leads that have it. One that is off cannot be chosen; leads that have it keep it. Deleting one that is in use first asks where its leads go.'}
       </p>
-      {section === 'PACKAGE' ? <Packages />
+      {section === 'PACKAGE' ? <Packages locked={plansLocked} />
         : data && isFetchedAfterMount && !error ? <ListForm key={section} kind={section} saved={data[section]} onNotify={onNotify} />
           : error ? (
             <p role="alert" className="p-4 text-xs text-rose-600">
