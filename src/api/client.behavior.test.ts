@@ -4,6 +4,7 @@ import {
   apiRequest,
   authedApiRequest,
   authedFileRequest,
+  refreshAuthSession,
   sameOriginApiRequest,
   subscribeToApiActivity,
 } from './client'
@@ -245,6 +246,72 @@ describe('apiRequest error handling', () => {
     })
     expect(getSession()).toMatchObject({ token: 'fresh', refreshToken: 'refresh-2' })
     expect(fakeWindow.location.href).toBe('')
+  })
+
+  it('reuses a token rotated by another tab inside navigator.locks without calling refresh again', async () => {
+    const expiredJwt = `${btoa(JSON.stringify({ alg: 'HS256' }))}.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 60 }))}.sig`
+    const freshJwt = `${btoa(JSON.stringify({ alg: 'HS256' }))}.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`
+    setSession({
+      token: expiredJwt,
+      refreshToken: 'refresh-old',
+      issuedAt: '2026-01-01T00:00:00.000Z',
+      user: { id: '1', name: 'Test', email: 't@example.com', role: 'HEAD' },
+    })
+
+    const lockRequest = vi.fn(async (_name: string, callback: () => Promise<string | null>) => {
+      // Simulate another tab finishing refresh just before this tab enters the lock.
+      localStorage.setItem(
+        'smsf.auth.session',
+        JSON.stringify({
+          token: freshJwt,
+          refreshToken: 'refresh-new',
+          issuedAt: '2026-01-01T00:01:00.000Z',
+          user: { id: '1', name: 'Test', email: 't@example.com', role: 'HEAD' },
+        }),
+      )
+      return callback()
+    })
+    vi.stubGlobal('navigator', { locks: { request: lockRequest } })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(refreshAuthSession(expiredJwt)).resolves.toBe(freshJwt)
+    expect(lockRequest).toHaveBeenCalledWith('smsf.auth.refresh', expect.any(Function))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('saves refreshed tokens only to sessionStorage for an ephemeral login-as tab', async () => {
+    localStorage.setItem(
+      'smsf.auth.session',
+      JSON.stringify({
+        token: 'admin-token',
+        refreshToken: 'admin-refresh',
+        issuedAt: '2026-01-01T00:00:00.000Z',
+        user: { id: '9', name: 'Admin', email: 'admin@example.com', role: 'ADMIN' },
+      }),
+    )
+    sessionStorage.setItem('smsf.auth.ephemeral', '1')
+    setSession({
+      token: 'dept-expired',
+      refreshToken: 'dept-refresh-1',
+      issuedAt: '2026-01-01T00:00:00.000Z',
+      user: { id: '1', name: 'Dept', email: 'dept@example.com', role: 'HEAD' },
+    })
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      jsonResponse({ data: { accessToken: 'dept-fresh', refreshToken: 'dept-refresh-2' } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(refreshAuthSession('dept-expired')).resolves.toBe('dept-fresh')
+    expect(JSON.parse(sessionStorage.getItem('smsf.auth.session') || '{}')).toMatchObject({
+      token: 'dept-fresh',
+      refreshToken: 'dept-refresh-2',
+    })
+    expect(JSON.parse(localStorage.getItem('smsf.auth.session') || '{}')).toMatchObject({
+      token: 'admin-token',
+      refreshToken: 'admin-refresh',
+    })
   })
 })
 

@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
+  ClipboardList,
   ListChecks,
   Bot,
   Network,
@@ -45,6 +46,7 @@ import { LeadStatusesTab } from './tabs/LeadStatusesTab'
 import { LeadTimeTab } from './tabs/LeadTimeTab'
 import { WorkTimeTab } from './tabs/WorkTimeTab'
 import { SendProblemsTab } from './tabs/SendProblemsTab'
+import { DailyReportTab } from './tabs/DailyReportTab'
 import { OldLeadsTab } from './tabs/OldLeadsTab'
 import { TeamStructureTab } from './tabs/TeamStructureTab'
 import { SalesAuditMemoryPanel } from '../sales/components/SalesAuditMemoryPanel'
@@ -68,6 +70,7 @@ type ConfigTabKey =
   | 'lead-time'
   | 'work-time'
   | 'send-problems'
+  | 'daily-report'
   | 'old-leads'
   | 'lead-statuses'
   | 'ai-memory'
@@ -95,6 +98,7 @@ const TAB_GROUPS: TabGroup[] = [
       { key: 'smtp', label: 'SMTP Settings', icon: Mail },
       { key: 'templates', label: 'Templates', icon: FileText },
       { key: 'whatsapp', label: 'WhatsApp', icon: MessageSquare },
+      { key: 'daily-report', label: 'Daily Report', icon: ClipboardList },
       { key: 'send-problems', label: 'Messages not sent', icon: MailWarning },
       { key: 'webhooks', label: 'Webhooks', icon: WebhookIcon },
     ],
@@ -365,6 +369,7 @@ export function ConfigPage() {
         {activeTab === 'lead-time' && <LeadTimeTab onNotify={showNotification} />}
         {activeTab === 'work-time' && <WorkTimeTab onNotify={showNotification} />}
         {activeTab === 'old-leads' && <OldLeadsTab onNotify={showNotification} />}
+        {activeTab === 'daily-report' && <DailyReportTab onNotify={showNotification} />}
         {activeTab === 'send-problems' && <SendProblemsTab onNotify={showNotification} />}
         {activeTab === 'crm-lists' && <CrmListsTab onNotify={showNotification} />}
         {activeTab === 'lead-statuses' && <LeadStatusesTab onNotify={showNotification} />}

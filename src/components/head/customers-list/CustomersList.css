@@ -2706,14 +2706,42 @@
 /* ── Date filters panel ───────────────────────────────────── */
 
 .cl-filter-panel {
+  position: relative;
   display: grid;
   /* two groups side by side when there is room, stacked when there isn't */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 16px 24px;
-  padding: 16px 20px;
+  padding: 16px 52px 16px 20px;
   border: 1px solid var(--color-slate-200);
   border-radius: 14px;
   background: #fff;
+}
+
+.cl-filter-reset-icon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #dc2626;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.cl-filter-reset-icon:hover {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+.cl-filter-reset-icon:active {
+  transform: scale(0.94);
 }
 
 .cl-range {
