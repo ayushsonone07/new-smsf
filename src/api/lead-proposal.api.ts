@@ -46,6 +46,8 @@ export interface ProposalPayload {
   /** For a proposal plan: the company plan the customer is registered with after paying. */
   registerPlanId?: string
   onboardingCity: 'Jabalpur' | 'Delhi'
+  sendEmail?: boolean
+  sendWhatsApp?: boolean
 }
 
 export interface ProposalPreview {
