@@ -16,9 +16,6 @@ import type { LeaveEntitlement, LeaveTypeValue, LeavePolicyItem } from "../types
 
 const LEAVE_TYPE_OPTIONS: { value: LeaveTypeValue; label: string }[] = [
   { value: "CASUAL", label: "Casual Leave" },
-  { value: "SICK", label: "Sick Leave" },
-  { value: "PAID", label: "Paid Leave" },
-  { value: "UNPAID", label: "Unpaid Leave" },
 ];
 
 function getInitials(name?: string) {
