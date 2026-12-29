@@ -663,8 +663,8 @@ function SearchSelect({
           aria-expanded={open}
           onClick={toggle}
           className={cn(
-            "flex h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 text-sm shadow transition",
-            open ? "border-sky-400 ring-2 ring-sky-100" : selected ? "border-emerald-300 bg-emerald-50/50" : "border-slate-200",
+            "flex h-10 w-full items-center justify-between gap-2 rounded-xl border bg-card px-3 text-sm text-foreground shadow transition",
+            open ? "border-sky-400 ring-2 ring-sky-100 dark:ring-sky-500/20" : selected ? "border-emerald-300 bg-emerald-50/50 dark:border-emerald-500/40 dark:bg-emerald-500/10" : "border-border",
           )}
         >
           <span className={cn("min-w-0 truncate text-left", selected ? "font-semibold text-emerald-800" : "text-slate-400")}>
@@ -689,7 +689,7 @@ function SearchSelect({
                   e.stopPropagation();
                   clear();
                 }}
-                className="grid h-5 w-5 place-items-center rounded text-slate-500 transition hover:bg-white hover:text-slate-800"
+                className="grid h-5 w-5 place-items-center rounded text-muted-foreground transition hover:bg-surface-muted hover:text-foreground"
               >
                 <X size={14} />
               </button>
@@ -700,15 +700,15 @@ function SearchSelect({
         </button>
 
         {open ? (
-          <div role="listbox" className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
-            <div className="relative border-b border-slate-100 p-2">
-              <Search size={14} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <div role="listbox" className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-lg">
+            <div className="relative border-b border-border p-2">
+              <Search size={14} className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search…"
                 aria-label={`Search ${label.toLowerCase()}`}
-                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-sm outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                className="h-9 w-full rounded-lg border border-border bg-surface-muted pl-8 pr-3 text-sm text-foreground outline-none focus:border-sky-400 focus:bg-card focus:ring-2 focus:ring-sky-100 dark:focus:ring-sky-500/20"
               />
             </div>
             <div className="max-h-56 overflow-auto py-1">

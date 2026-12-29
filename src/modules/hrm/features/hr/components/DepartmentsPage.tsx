@@ -640,12 +640,12 @@ function DeleteConfirmDialog({
         </p>
         <p className="mt-1 text-xs text-muted-foreground">This removes it from active department lists.</p>
       </div>
-      <footer className="flex justify-end gap-2 border-t border-line bg-[#F7F7FA] px-6 py-4">
+      <footer className="flex justify-end gap-2 border-t border-line bg-surface-muted px-6 py-4">
         <button
           type="button"
           onClick={onClose}
           disabled={pending}
-          className="rounded-[10px] border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-[10px] border border-line bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           Cancel
         </button>
@@ -673,12 +673,12 @@ function DialogFooter({
   onCancel: () => void;
 }) {
   return (
-    <footer className="flex justify-end gap-2 border-t border-line bg-[#F7F7FA] px-6 py-4">
+    <footer className="flex justify-end gap-2 border-t border-line bg-surface-muted px-6 py-4">
       <button
         type="button"
         onClick={onCancel}
         disabled={pending}
-        className="rounded-[10px] border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-[10px] border border-line bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         Cancel
       </button>
@@ -741,7 +741,7 @@ function titleCase(value: string): string {
 
 function fieldClass(error: boolean): string {
   const base =
-    "w-full rounded-[10px] border bg-white px-3 py-2 text-sm text-ink transition-colors focus:outline-none focus:ring-2 disabled:bg-surface-muted disabled:text-ink-faint";
+    "w-full rounded-[10px] border bg-card px-3 py-2 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 disabled:bg-surface-muted disabled:text-ink-faint";
   const tone = error
     ? "border-rose-soft focus:border-rose focus:ring-rose/20"
     : "border-line focus:border-orange focus:ring-orange/20";
