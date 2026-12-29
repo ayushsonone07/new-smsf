@@ -2009,7 +2009,7 @@
   transition: all 0.15s ease;
 }
 
-.cdb-field-copy-btn:hover:not(:disabled) {
+.cdb-field-copy-btn:hover:not([aria-disabled='true']) {
   border-color: var(--color-blue-300);
   background: var(--color-blue-50);
   color: var(--color-blue-600);
@@ -2021,7 +2021,7 @@
   color: #0e7490;
 }
 
-.cdb-field-copy-btn:disabled {
+.cdb-field-copy-btn[aria-disabled='true'] {
   opacity: 0.4;
   cursor: not-allowed;
 }
