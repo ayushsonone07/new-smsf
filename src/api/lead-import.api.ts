@@ -13,7 +13,6 @@ export interface LeadImportOptions {
   leadType?: string
   funnelType?: string
   leadGroup?: string
-  city?: string
   leadPrice?: string
 }
 

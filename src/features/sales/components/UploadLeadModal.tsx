@@ -1,8 +1,6 @@
 import { useRef, useState, type DragEvent, type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Download, FileSpreadsheet, Loader2 } from 'lucide-react'
 import {
-  fetchLeadChoices,
   fetchLeadSheet,
   importAttendance,
   importLeads,
@@ -115,14 +113,13 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
   const [file, setFile] = useState<File | null>(null)
   const [mode, setMode] = useState<LeadAssignMode>('AUTO')
   const [agentEmail, setAgentEmail] = useState('')
-  const [values, setValues] = useState({ leadType: '', funnelType: '', leadPrice: '', leadGroup: '', city: '', webinarMinutes: '' })
+  const [values, setValues] = useState({ leadType: '', funnelType: '', leadPrice: '', leadGroup: '', webinarMinutes: '' })
   const [leadResult, setLeadResult] = useState<LeadImportResult | null>(null)
   const [attendance, setAttendance] = useState<AttendanceResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [loadingSheet, setLoadingSheet] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const { data: choices } = useQuery({ queryKey: ['lead-import', 'choices'], queryFn: fetchLeadChoices })
 
   const result = kind === 'leads' ? leadResult : attendance
   const saved = result?.saved ?? false
@@ -155,10 +152,10 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
     setError(null)
     try {
       if (kind === 'leads') {
-        const { leadType, funnelType, leadPrice, leadGroup, city } = values
+        const { leadType, funnelType, leadPrice, leadGroup } = values
         const agent = mode === 'AGENT' ? agentEmail : undefined
         setLeadResult(
-          await importLeads(file, { mode, agentEmail: agent, leadType, funnelType, leadPrice, leadGroup, city }, preview),
+          await importLeads(file, { mode, agentEmail: agent, leadType, funnelType, leadPrice, leadGroup }, preview),
         )
       } else {
         setAttendance(
@@ -311,7 +308,7 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
                   <li>Webinar_Attended and Token_Paid: Yes or No. Webinar_Watch_Pct: for example 80.</li>
                   <li>Token_Amount: what the lead paid, for example 999. With Token_Paid No it only sets the group.</li>
                   <li>Admin_Initial_Tag: Hot or Cold. Other words are kept as a remark.</li>
-                  <li>City: where the customer is. Assign_To_City: the team that gets the lead, for example Jabalpur.</li>
+                  <li>City: where the customer is, taken only from the file. Assign_To_City: the team that gets the lead, for example Jabalpur.</li>
                   <li>With both Assign_To_Email and Assign_To_City, the email counts. A wrong email is shown before saving.</li>
                   <li>A team shares its leads equally among the people who are turned on in Lead Agents.</li>
                   <li>Lead_Group: empty means the Token_Amount is the group. Dup_Check and Result stay empty.</li>
@@ -369,7 +366,7 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
                       {leadTypes.map((name) => <option key={name} value={name}>{name}</option>)}
                     </select>
                   </Field>
-                  <Field label="Funnel type">
+                  <Field label="Funnel type" hint="Not needed. Empty: the leads have no funnel">
                     <input className={INPUT} list="lead-import-funnels" value={values.funnelType} onChange={set('funnelType')} />
                   </Field>
                   <Field label="Lead price (₹)" hint="What the lead paid to join, for example 999">
@@ -380,9 +377,6 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
                       <option value="">Not set</option>
                       {leadGroups.map((name) => <option key={name} value={name}>{name}</option>)}
                     </select>
-                  </Field>
-                  <Field label="City">
-                    <input className={INPUT} list="lead-import-cities" value={values.city} onChange={set('city')} />
                   </Field>
                 </div>
               </fieldset>
@@ -401,7 +395,6 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
             </div>
           )}
           <Options id="lead-import-funnels" values={funnelNames} />
-          <Options id="lead-import-cities" values={choices?.cities ?? []} />
 
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
             <button type="button" className={PLAIN} disabled={busy} onClick={onClose}>Cancel</button>
