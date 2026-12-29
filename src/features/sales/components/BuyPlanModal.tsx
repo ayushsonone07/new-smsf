@@ -11,6 +11,7 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  MessageSquare,
   Package,
   ShoppingBag,
   Tag,
@@ -33,6 +34,7 @@ import {
   generateSalesPaymentLink,
   previewSalesProposal,
   sendSalesProposal,
+  sendSalesWhatsAppProposal,
   verifySalesKey,
 } from '../../../api/sales-proposal.api'
 import { getCurrentPhoneNumber, getSession } from '../../../app/auth/session'
@@ -158,6 +160,8 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
   const [ccEmail, setCcEmail] = useState(initialSession.salesEmail)
   const [ccType, setCcType] = useState<'cc' | 'bcc'>('cc')
   const [sendProposalEmail, setSendProposalEmail] = useState(true)
+  const [sendProposalWhatsApp, setSendProposalWhatsApp] = useState(false)
+  const [whatsappStatusMsg, setWhatsappStatusMsg] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(true)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
@@ -468,8 +472,24 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
       setLinkExpiresAt(expiresAt)
       setNowMs(Date.now())
       setResult(res)
+      setWhatsappStatusMsg(null)
       if (res.packageKey === 'DYNAMIC' && sendProposalEmail) {
         void handleSendDynamicProposal(res)
+      }
+      if (sendProposalWhatsApp && res.paymentLink) {
+        try {
+          const waMsg = await sendSalesWhatsAppProposal({
+            ownerName: ownerName.trim(),
+            customerPhone: cleanCustomerPhone,
+            packageKey: res.packageLabel || res.packageKey || 'MBG Card Plan',
+            amount: res.amount ?? numericAmount,
+            paymentLink: res.paymentLink,
+            secretKey: trimmedSecretKey,
+          })
+          setWhatsappStatusMsg(waMsg)
+        } catch (waErr: unknown) {
+          setWhatsappStatusMsg(waErr instanceof Error ? waErr.message : 'Failed to queue WhatsApp payment link')
+        }
       }
       try {
         await navigator.clipboard.writeText(res.paymentLink)
@@ -578,6 +598,11 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                 {result.packageKey !== 'DYNAMIC' && sendProposalEmail && result.emailSent && (
                   <p className="text-xs text-emerald-700">
                     Proposal email sent ({result.emailMessage || 'delivered'}).
+                  </p>
+                )}
+                {whatsappStatusMsg && (
+                  <p className="text-xs text-emerald-700">
+                    WhatsApp: {whatsappStatusMsg}
                   </p>
                 )}
               </div>
@@ -1105,6 +1130,18 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
                 />
                 <Mail className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                 <span>Also email the package proposal with this payment link to the customer</span>
+              </label>
+
+              <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sendProposalWhatsApp}
+                  onChange={(e) => setSendProposalWhatsApp(e.target.checked)}
+                  disabled={submitting}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <MessageSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Also send proposal &amp; payment link on WhatsApp to the customer</span>
               </label>
 
               {error && (
