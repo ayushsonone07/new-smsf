@@ -6,9 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
-  Download,
   ExternalLink,
-  FileText,
   Flame,
   Gift,
   ListTodo,
@@ -31,8 +29,6 @@ import { Link } from "react-router-dom";
 import { env } from "@config/env";
 import { useAuth } from "@features/auth";
 import { BirthdayWidget } from "@features/birthdays";
-import { useMyOfferLetters } from "@features/offers/hooks";
-import { offersService } from "@features/offers/services";
 import { ErrorDisplay, StaggerContainer, StaggerItem } from "@shared/components/ui";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 
@@ -92,10 +88,6 @@ export default function EmployeeDashboardPage() {
     const timer = setInterval(() => setLiveClock(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const myOffersQuery = useMyOfferLetters();
-  const [downloadingOfferId, setDownloadingOfferId] = useState<number | null>(null);
-  const myOffers = myOffersQuery.data ?? [];
 
   const dashboardData = data ?? (env.enableDashboardDemo ? EMPLOYEE_DEMO_DATA : undefined);
 
@@ -269,26 +261,26 @@ export default function EmployeeDashboardPage() {
                 </span>
               </div>
 
-              <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-center">
-                <p className="font-mono text-2xl font-bold tracking-wider text-slate-900">
+              <div className="mt-4 rounded-xl border border-border bg-surface-muted p-3.5 text-center">
+                <p className="font-mono text-2xl font-bold tracking-wider text-foreground">
                   {formatDuration(attendance?.workingMinutes)}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Shift: <span className="font-semibold text-slate-700">09:30 AM – 06:30 PM</span>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Shift: <span className="font-semibold text-foreground">09:30 AM – 06:30 PM</span>
                 </p>
               </div>
 
-              <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+              <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
                 <span className="truncate">
                   {attendance?.checkIn ? `Punched in at ${attendance.checkIn}` : "Not punched in yet"}
                 </span>
-                <span className="font-medium text-slate-600 shrink-0">Mumbai HQ</span>
+                <span className="shrink-0 font-medium text-foreground">Mumbai HQ</span>
               </div>
             </div>
 
             <Link
               to="/hrm/attendance"
-              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50/70 text-xs font-bold text-orange-700 transition hover:bg-orange-600 hover:text-white hover:border-orange-600"
+              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary-soft text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
             >
               <span>{isCheckedOut ? "View Attendance" : isCheckedIn ? "Punch Out" : "Punch In Now"}</span>
               <ArrowRight size={14} />
@@ -336,18 +328,18 @@ export default function EmployeeDashboardPage() {
                       </div>
 
                       {balances.length === 1 && (
-                        <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-200/70 bg-slate-50/70 p-2.5 text-center">
+                        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-surface-muted p-2.5 text-center">
                           <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Available</p>
-                            <p className="text-sm font-bold tabular-nums text-emerald-600">{balance.remaining}</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Available</p>
+                            <p className="text-sm font-bold tabular-nums text-success">{balance.remaining}</p>
                           </div>
-                          <div className="border-x border-slate-200">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Used</p>
-                            <p className="text-sm font-bold tabular-nums text-slate-700">{used}</p>
+                          <div className="border-x border-border">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Used</p>
+                            <p className="text-sm font-bold tabular-nums text-foreground">{used}</p>
                           </div>
                           <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quota</p>
-                            <p className="text-sm font-bold tabular-nums text-slate-700">{balance.total}</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Quota</p>
+                            <p className="text-sm font-bold tabular-nums text-foreground">{balance.total}</p>
                           </div>
                         </div>
                       )}
@@ -435,31 +427,18 @@ export default function EmployeeDashboardPage() {
           {/* WEEKLY ATTENDANCE ACTIVITY (LAST 5 WORKDAYS) */}
           <StaggerContainer>
             <StaggerItem variant="card">
-              <section
-                style={{
-                  background: '#ffffff',
-                  boxShadow: '0 4px 20px -2px rgba(0,0,0,0.05)',
-                  border: '1px solid #f1f5f9',
-                }}
-                className="rounded-2xl p-5 sm:p-6"
-              >
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <section className="mbg-card p-5 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
                   <div className="flex items-center gap-2.5">
-                    <span
-                      style={{ background: 'var(--color-emerald-50)', color: 'var(--color-emerald-600)' }}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl font-bold"
-                    >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-success-soft font-bold text-success">
                       <CalendarCheck size={18} />
                     </span>
                     <div>
-                      <h2 className="text-base font-black text-slate-900">Attendance Activity</h2>
-                      <p className="text-xs text-slate-500">Log of your past {week.length} workdays</p>
+                      <h2 className="text-base font-black text-foreground">Attendance Activity</h2>
+                      <p className="text-xs text-muted-foreground">Log of your past {week.length} workdays</p>
                     </div>
                   </div>
-                  <span
-                    style={{ background: '#f8fafc', border: '1px solid #e2e8f0', color: '#475569' }}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-                  >
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-bold text-foreground">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     Standard 8h Shift Target
                   </span>
@@ -475,19 +454,15 @@ export default function EmployeeDashboardPage() {
                     return (
                       <div
                         key={day.date}
-                        style={{
-                          background: '#f8fafc',
-                          border: '1px solid #e2e8f0',
-                        }}
-                        className="flex flex-col justify-between rounded-xl p-3.5 transition-all duration-200 hover:-translate-y-1 hover:border-orange-300 hover:bg-white hover:shadow-md"
+                        className="flex flex-col justify-between rounded-xl border border-border bg-surface-muted p-3.5 transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-md"
                       >
                         <div>
                           {/* Day & Date */}
-                          <div className="flex items-baseline justify-between border-b border-slate-200/60 pb-1.5">
-                            <span className="text-xs font-black uppercase tracking-wider text-slate-900">
+                          <div className="flex items-baseline justify-between border-b border-border/70 pb-1.5">
+                            <span className="text-xs font-black uppercase tracking-wider text-foreground">
                               {dateInfo.dayName}
                             </span>
-                            <span className="text-[11px] font-bold text-slate-500">
+                            <span className="text-[11px] font-bold text-muted-foreground">
                               {dateInfo.month} {dateInfo.dayNum}
                             </span>
                           </div>
@@ -495,17 +470,18 @@ export default function EmployeeDashboardPage() {
                           {/* Status Badge & Working Hours */}
                           <div className="mt-2.5 flex flex-col items-start gap-1.5">
                             <span
-                              style={{
-                                background: isPresent ? 'var(--color-emerald-50)' : isWfh ? '#eff6ff' : 'var(--color-amber-50)',
-                                color: isPresent ? 'var(--color-emerald-800)' : isWfh ? 'var(--color-blue-800)' : 'var(--color-amber-800)',
-                                borderColor: isPresent ? 'var(--color-emerald-200)' : isWfh ? '#bfdbfe' : 'var(--color-amber-200)',
-                              }}
-                              className="inline-flex rounded-md px-2 py-0.5 text-[11px] font-black uppercase tracking-wide border"
+                              className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-black uppercase tracking-wide ${
+                                isPresent
+                                  ? "border-success/30 bg-success-soft text-success"
+                                  : isWfh
+                                  ? "border-info/30 bg-info-soft text-info"
+                                  : "border-warning/30 bg-warning-soft text-warning"
+                              }`}
                             >
                               {day.status.replaceAll("_", " ")}
                             </span>
 
-                            <span className="font-mono text-sm font-extrabold text-slate-900">
+                            <span className="font-mono text-sm font-extrabold text-foreground">
                               {formatHours(day.workingMinutes)}
                             </span>
                           </div>
@@ -513,7 +489,7 @@ export default function EmployeeDashboardPage() {
 
                         {/* Shift Percentage Progress */}
                         <div className="mt-3 space-y-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                             <div
                               className="h-full rounded-full transition-all duration-500"
                               style={{
@@ -526,7 +502,7 @@ export default function EmployeeDashboardPage() {
                               }}
                             />
                           </div>
-                          <p className="text-right text-[11px] font-extrabold text-slate-500">
+                          <p className="text-right text-[11px] font-extrabold text-muted-foreground">
                             {percent}% of shift
                           </p>
                         </div>
@@ -575,31 +551,18 @@ export default function EmployeeDashboardPage() {
           {/* UP NEXT / SCHEDULE & HOLIDAYS */}
           <StaggerContainer>
             <StaggerItem variant="card">
-              <article
-                style={{
-                  background: '#ffffff',
-                  boxShadow: '0 4px 20px -2px rgba(0,0,0,0.05)',
-                  border: '1px solid #f1f5f9',
-                }}
-                className="rounded-2xl p-5.5"
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <article className="mbg-card p-5.5">
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
                   <div className="flex items-center gap-2.5">
-                    <span
-                      style={{ background: 'var(--color-purple-50)', color: 'var(--color-purple-600)' }}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl font-bold"
-                    >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-soft font-bold text-info">
                       <CalendarDays size={18} />
                     </span>
                     <div>
-                      <h3 className="text-sm font-black text-slate-900">Upcoming Schedule</h3>
-                      <p className="text-[11px] text-slate-400">Events &amp; Holidays</p>
+                      <h3 className="text-sm font-black text-foreground">Upcoming Schedule</h3>
+                      <p className="text-[11px] text-muted-foreground">Events &amp; Holidays</p>
                     </div>
                   </div>
-                  <span
-                    style={{ background: 'var(--color-purple-50)', color: 'var(--color-purple-700)', border: '1px solid var(--color-purple-200)' }}
-                    className="rounded-full px-2.5 py-0.5 text-xs font-bold"
-                  >
+                  <span className="rounded-full border border-info/30 bg-info-soft px-2.5 py-0.5 text-xs font-bold text-info">
                     Calendar
                   </span>
                 </div>
@@ -609,34 +572,30 @@ export default function EmployeeDashboardPage() {
                     events.slice(0, 3).map((event) => (
                       <div
                         key={event.id}
-                        style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}
-                        className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-purple-50/50"
+                        className="flex items-center gap-3 rounded-xl border border-border bg-surface-muted p-3 transition-colors hover:border-primary/40"
                       >
-                        <div
-                          style={{ background: 'var(--color-purple-50)', color: 'var(--color-purple-700)' }}
-                          className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl font-bold text-center border border-purple-200"
-                        >
+                        <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl border border-info/30 bg-info-soft text-center font-bold text-info">
                           <span className="text-[11px] font-black uppercase leading-none">
                             {new Date(event.date).toLocaleDateString(undefined, { month: "short" })}
                           </span>
-                          <span className="text-sm font-black leading-none mt-0.5">
+                          <span className="mt-0.5 text-sm font-black leading-none">
                             {new Date(event.date).getDate()}
                           </span>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold text-slate-900">{event.title}</p>
-                          <p className="text-[11px] font-semibold text-slate-500 capitalize">{event.type}</p>
+                          <p className="truncate text-xs font-bold text-foreground">{event.title}</p>
+                          <p className="text-[11px] font-semibold capitalize text-muted-foreground">{event.type}</p>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 p-4 text-left">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                    <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-surface-muted/50 p-4 text-left">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                         <Sparkles size={16} />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-900">All caught up!</p>
-                        <p className="text-[11px] text-slate-500">No pending events or holidays scheduled.</p>
+                        <p className="text-xs font-bold text-foreground">All caught up!</p>
+                        <p className="text-[11px] text-muted-foreground">No pending events or holidays scheduled.</p>
                       </div>
                     </div>
                   )}
@@ -644,12 +603,7 @@ export default function EmployeeDashboardPage() {
 
                 <Link
                   to="/hrm/announcements"
-                  style={{
-                    background: 'var(--color-purple-50)',
-                    borderColor: 'var(--color-purple-200)',
-                    color: 'var(--color-purple-700)',
-                  }}
-                  className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border text-xs font-extrabold transition-all hover:bg-purple-600 hover:text-white"
+                  className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-info/30 bg-info-soft text-xs font-extrabold text-info transition-all hover:bg-primary hover:border-primary hover:text-primary-foreground"
                 >
                   <span>View Full Holiday Calendar</span>
                   <ArrowRight size={13} />
@@ -665,102 +619,24 @@ export default function EmployeeDashboardPage() {
             </StaggerItem>
           </StaggerContainer>
 
-          {/* MY OFFER LETTER QUICK DOWNLOAD */}
-          {myOffers.length > 0 ? (
-            <StaggerContainer>
-              <StaggerItem variant="card">
-                <section className="mbg-card p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
-                        <FileText className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <h2 className="text-sm font-semibold text-slate-900">My Offer Letter</h2>
-                        <p className="text-xs text-slate-500">Official onboarding document</p>
-                      </div>
-                    </div>
-                    <Link
-                      to="/hrm/offers"
-                      className="text-xs font-medium text-orange-600 hover:text-orange-700"
-                    >
-                      View all
-                    </Link>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {myOffers.map((offer) => {
-                      const isDownloading = downloadingOfferId === offer.id;
-                      const safeName = (offer.recipientName || "Offer_Letter").replace(/\s+/g, "_");
-                      return (
-                        <div
-                          key={offer.id}
-                          className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-slate-900">
-                                {offer.designation || "Offer Letter"}
-                              </p>
-                              <p className="text-xs text-slate-500">
-                                {offer.offerType === "INTERNSHIP" ? "Internship" : "Full-Time"}
-                                {offer.issuedDate ? ` • Issued ${offer.issuedDate}` : ""}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={isDownloading}
-                            onClick={async () => {
-                              try {
-                                setDownloadingOfferId(offer.id);
-                                await offersService.downloadPdf(offer.id, `${safeName}_Offer_Letter.pdf`);
-                              } finally {
-                                setDownloadingOfferId(null);
-                              }
-                            }}
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-orange-700 disabled:opacity-60"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            {isDownloading ? "Downloading..." : "Download PDF"}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              </StaggerItem>
-            </StaggerContainer>
-          ) : null}
-
           {/* MANAGER TEAM SNAPSHOT (IF MANAGER) */}
           {isManager ? (
             <StaggerContainer>
               <StaggerItem variant="card">
-                <section
-                  style={{
-                    background: '#ffffff',
-                    boxShadow: '0 4px 20px -2px rgba(0,0,0,0.05)',
-                    border: '1px solid #f1f5f9',
-                  }}
-                  className="rounded-2xl p-5"
-                >
+                <section className="mbg-card p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        style={{ background: 'var(--color-orange-50)', color: 'var(--color-orange-600)' }}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold"
-                      >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft font-bold text-primary">
                         <Users size={18} />
                       </span>
                       <div className="min-w-0">
-                        <h2 className="text-sm font-black text-slate-900">Team Snapshot</h2>
-                        <p className="text-xs text-slate-500">Live team status and shift visibility</p>
+                        <h2 className="text-sm font-black text-foreground">Team Snapshot</h2>
+                        <p className="text-xs text-muted-foreground">Live team status and shift visibility</p>
                       </div>
                     </div>
                     <Link
                       to="/hrm/attendance"
-                      className="inline-flex h-8 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface-muted px-3 text-xs font-bold text-foreground hover:bg-surface-hover"
                     >
                       <span>Team Attendance</span>
                       <ExternalLink size={12} />
