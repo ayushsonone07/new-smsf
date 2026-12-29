@@ -206,6 +206,9 @@ function EmployeeDetails({ employee }: { employee: EmployeeListItem }) {
       <Detail label="Role" value={formatValue(employee.role)} />
       <Detail label="Email" value={employee.email} />
       <Detail label="Phone" value={employee.phone} />
+      {employee.alternatePhone ? (
+        <Detail label="Alternate phone(s)" value={employee.alternatePhone} />
+      ) : null}
       <Detail label="Department" value={employee.departmentName} />
       <Detail label="Designation" value={employee.designationName} optional />
       <Detail label="Manager" value={employee.managerName} optional />

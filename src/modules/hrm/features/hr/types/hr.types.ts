@@ -168,6 +168,7 @@ export interface EmployeeListItem {
   name: string;
   email: string;
   phone: string;
+  alternatePhone?: string | null;
   role: UserRole;
   joiningDate: string;
   exitDate: string | null;
@@ -217,6 +218,7 @@ export interface CreateEmployeeInput {
   email: string;
   name: string;
   phone: string;
+  alternatePhone?: string;
   role: UserRole;
   employeeCode: string;
   joiningDate: string;
@@ -240,6 +242,7 @@ export interface UpdateEmployeeInput {
   email: string;
   name: string;
   phone: string;
+  alternatePhone?: string;
   role: UserRole;
   employeeCode: string;
   joiningDate: string;

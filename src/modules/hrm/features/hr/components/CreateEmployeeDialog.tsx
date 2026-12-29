@@ -28,6 +28,7 @@ const HR_CREATABLE_ROLES: UserRole[] = ["employee", "sub_hr", "manager"];
 const SUB_HR_CREATABLE_ROLES: UserRole[] = ["employee"];
 const EMPLOYMENT_TYPES: EmploymentType[] = ["full_time", "part_time", "contract", "intern"];
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const PHONE_RE = /^(\+?\d{1,3}[\s-]?)?\d{10}$/;
 
 type Errors = Partial<Record<keyof CreateEmployeeInput, string>>;
 
@@ -129,6 +130,7 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
       email: values.email.trim(),
       name: values.name.trim(),
       phone: values.phone.trim(),
+      alternatePhone: values.alternatePhone?.trim() || "",
       employeeCode: values.employeeCode.trim(),
       designationId: values.designationId || null,
       managerId: values.managerId || null,
@@ -211,7 +213,23 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
                   id="emp-phone"
                   value={values.phone}
                   onChange={(e) => update("phone", e.target.value)}
+                  placeholder="10-digit primary mobile number"
                   className={fieldClass(errors.phone)}
+                  disabled={mutation.isPending}
+                />
+              }
+            />
+            <Field
+              id="emp-alt-phone"
+              label="Alternate phone(s)"
+              error={errors.alternatePhone}
+              input={
+                <input
+                  id="emp-alt-phone"
+                  value={values.alternatePhone ?? ""}
+                  onChange={(e) => update("alternatePhone", e.target.value)}
+                  placeholder="e.g. 9876543210, 9123456789 (optional)"
+                  className={fieldClass(errors.alternatePhone)}
                   disabled={mutation.isPending}
                 />
               }
@@ -538,6 +556,7 @@ function emptyValues(candidate: Candidate | null): CreateEmployeeInput {
     email: candidate?.email ?? "",
     name: candidate?.name ?? "",
     phone: candidate?.phone ?? "",
+    alternatePhone: "",
     role: "employee",
     employeeCode: "",
     joiningDate: "",
@@ -573,6 +592,10 @@ function validate(values: CreateEmployeeInput): Errors {
   if (!values.email) errors.email = "Email is required.";
   else if (!EMAIL_RE.test(values.email)) errors.email = "Enter a valid email.";
   if (!values.phone) errors.phone = "Phone is required.";
+  else if (!PHONE_RE.test(values.phone))
+    errors.phone = "Enter a single 10-digit mobile number. Put extra numbers in Alternate phone(s).";
+  if (values.alternatePhone && values.alternatePhone.length > 100)
+    errors.alternatePhone = "Alternate phone(s) must be at most 100 characters.";
   if (!values.employeeCode) errors.employeeCode = "Employee code is required.";
   if (!values.joiningDate) errors.joiningDate = "Joining date is required.";
   if (!values.departmentId || values.departmentId < 1)
