@@ -1446,7 +1446,7 @@ export function CustomerListPage() {
                   }}
                   disabled={roundRobinQuery.isPending}
                 >
-                  â‡„ Round Robin: {roundRobinQuery.isPending ? 'â€¦' : roundRobinEnabled ? 'ON' : 'OFF'}
+                  Round Robin: {roundRobinQuery.isPending ? '...' : roundRobinEnabled ? 'ON' : 'OFF'}
                 </button>
               ) : null}
             </div>
