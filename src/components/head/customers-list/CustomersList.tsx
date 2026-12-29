@@ -1470,7 +1470,7 @@ function CustomerRow({
       {showServiceType && (
         <td className="cl-td" data-label="Services">
           {isSupport ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
               {/* 1. Completion Percentage Badge */}
               {(() => {
                 const rawPct =
@@ -1608,7 +1608,7 @@ function CustomerRow({
               })()}
             </div>
           ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
             {subServicesList.slice(0, 2).map((sub, sIdx) => {
               const st = (sub.status || 'PENDING').toUpperCase().replace(/-/g, '_')
               const isCompleted = st === 'COMPLETED' || st === 'COMPLETE'

@@ -18,6 +18,28 @@ function App() {
 
   useEffect(() => subscribeServiceDown(setServiceDown), [])
 
+  useEffect(() => {
+    const refreshIfNeeded = () => {
+      const session = getSession()
+      if (!session?.refreshToken) return
+      if (isAccessTokenExpiringSoon(session.token)) {
+        void refreshAuthSession(session.token)
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshIfNeeded()
+    }
+
+    refreshIfNeeded()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('focus', refreshIfNeeded)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('focus', refreshIfNeeded)
+    }
+  }, [])
+
   return (
     <>
       <Suspense fallback={<RouteLoadingSkeleton />}>

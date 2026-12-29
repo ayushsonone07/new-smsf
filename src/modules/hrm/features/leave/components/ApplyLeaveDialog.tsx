@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 
 import { useToast } from "@shared/components/feedback";
 import { DatePicker, Dialog } from "@shared/components/ui";
@@ -153,14 +153,17 @@ export function ApplyLeaveDialog({ open, onClose }: ApplyLeaveDialogProps) {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-5 p-6">
-        <div className="rounded-xl border border-sky-200 bg-sky-50/80 p-3.5 text-xs text-sky-900 dark:border-sky-800/40 dark:bg-sky-950/30 dark:text-sky-200">
-          <p className="font-semibold flex items-center gap-1.5 text-sky-950 dark:text-sky-100">
-            <span>📌</span> Leave & Salary Deduction Policy:
-          </p>
-          <p className="mt-1 leading-relaxed text-sky-900/90 dark:text-sky-200/90">
-            Employees are entitled to <strong>1 paid Casual Leave per month</strong> without salary deduction (12 days/year).
-            Any extra leaves taken in the same month will be treated as Loss of Pay and deducted from your monthly salary in payroll.
-          </p>
+        <div className="rounded-xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 px-4 py-3 text-xs text-slate-700">
+          <div className="flex items-start gap-2.5">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div className="space-y-1">
+              <p className="font-bold text-slate-900">Leave &amp; Salary Deduction Policy</p>
+              <p className="leading-relaxed text-slate-700">
+                You get <strong className="font-semibold text-slate-900">1 paid Casual Leave / month</strong> (12 days/year) with no salary deduction.
+                Extra leaves in the same month are treated as <strong className="font-semibold text-slate-900">Loss of Pay (LOP)</strong> and deducted in payroll.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div>

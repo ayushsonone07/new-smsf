@@ -5,6 +5,7 @@ import {
   getCurrentPhoneNumber,
   getSession,
   homeForRole,
+  openSessionInNewTab,
   restoreAdminSession,
   saveAdminBackup,
   setSession,
@@ -62,6 +63,15 @@ describe('getSession', () => {
 
     expect(getSession()).toEqual(session)
     expect(sessionStorage.getItem('token')).toBe('test-token')
+  })
+
+  it('does not revive a stale sessionStorage copy in a normal tab after logout', () => {
+    const session = makeSession({ token: 'stale-token' })
+    sessionStorage.setItem('smsf.auth.session', JSON.stringify(session))
+    // localStorage has been cleared by another normal tab signing out.
+    expect(localStorage.getItem('smsf.auth.session')).toBeNull()
+
+    expect(getSession()).toBeNull()
   })
 })
 
@@ -137,6 +147,60 @@ describe('clearSession', () => {
     expect(sessionStorage.getItem('departmentType')).toBeNull()
     expect(sessionStorage.getItem('phoneNumber')).toBeNull()
     expect(localStorage.getItem('token')).toBeNull()
+    expect(localStorage.getItem('smsf.auth.session')).toBeNull()
+  })
+
+  it('clears only sessionStorage and keeps the ephemeral flag in a login-as tab', () => {
+    const admin = makeSession({ token: 'admin-token' })
+    localStorage.setItem('smsf.auth.session', JSON.stringify(admin))
+    sessionStorage.setItem('smsf.auth.ephemeral', '1')
+    setSession(makeSession({ token: 'dept-token' }))
+    saveAdminBackup(admin)
+
+    clearSession()
+
+    expect(sessionStorage.getItem('smsf.auth.ephemeral')).toBe('1')
+    expect(sessionStorage.getItem('smsf.auth.session')).toBeNull()
+    expect(sessionStorage.getItem('smsf.auth.admin-backup')).toBeNull()
+    expect(sessionStorage.getItem('token')).toBeNull()
+    expect(getSession()).toBeNull()
+    expect(JSON.parse(localStorage.getItem('smsf.auth.session') || '{}').token).toBe('admin-token')
+  })
+})
+
+describe('openSessionInNewTab', () => {
+  it('escapes HTML in title/heading and escapes "<" in inline script values', () => {
+    let written = ''
+    const fakeWin = {
+      document: {
+        open: () => {},
+        write: (html: string) => {
+          written = html
+        },
+        close: () => {},
+      },
+      location: { href: '' },
+    } as unknown as Window
+
+    const session = makeSession({
+      token: 'tok</script><script>alert(1)</script>',
+      user: {
+        id: '1',
+        name: '<img src=x onerror=alert(1)> & "Bob"',
+        email: 'bob@example.com',
+        role: 'HEAD',
+      },
+    })
+
+    openSessionInNewTab(session, '/head?next=</script><x>', fakeWin)
+
+    expect(written).toContain('<title>Logging in as &lt;img src=x onerror=alert(1)&gt; &amp; &quot;Bob&quot;...</title>')
+    expect(written).toContain('Logging in as &lt;img src=x onerror=alert(1)&gt; &amp; &quot;Bob&quot;</h2>')
+    expect(written).not.toContain('</script><script>')
+    expect(written).not.toContain("window.location.replace('/head")
+    expect(written).toContain('window.location.replace("/head?next=\\u003c/script>\\u003cx>")')
+    expect(written).toContain('window.location.href = "/head?next=\\u003c/script>\\u003cx>"')
+    expect(written).toContain('\\u003c/script>\\u003cscript>alert(1)\\u003c/script>')
   })
 })
 
