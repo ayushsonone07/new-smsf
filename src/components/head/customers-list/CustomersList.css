@@ -3434,12 +3434,16 @@
 
 .cl-cell--service {
   vertical-align: middle;
+  min-width: 0;
 }
 
 .cl-service-type-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 4px 10px;
   border-radius: 9999px;
   background: #eef4ff;
@@ -3450,6 +3454,17 @@
   font-family: inherit;
   cursor: pointer;
   transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.cl-service-type-badge > svg {
+  flex-shrink: 0;
+}
+
+.cl-service-type-badge > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
