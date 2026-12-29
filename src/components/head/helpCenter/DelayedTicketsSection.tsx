@@ -9,9 +9,11 @@ import {
   CheckCircle2,
   Loader2,
   Timer,
+  FileText,
 } from 'lucide-react'
 import { fetchAllTickets, fetchDepartmentTickets } from '../../../api/help-center.api'
 import type { TimeRangeFilterValue } from './TimeRangeFilter'
+import { DailyExecutiveSummaryModal } from './DailyExecutiveSummaryModal'
 
 export interface DelayedTicketItem {
   ticketNumber: string
@@ -44,6 +46,7 @@ interface AnalyzedDelayedTicket extends DelayedTicketItem {
 
 interface DelayedTicketsSectionProps {
   scope: 'department' | 'admin'
+  userEmail?: string
   timeFilter?: TimeRangeFilterValue
   onViewTicket?: (ticketNumber: string) => void
 }
@@ -281,6 +284,7 @@ function countdownBadgeClass(remainingMs: number): string {
 
 export function DelayedTicketsSection({
   scope,
+  userEmail,
   timeFilter,
   onViewTicket,
 }: DelayedTicketsSectionProps) {
@@ -288,6 +292,7 @@ export function DelayedTicketsSection({
   const [loading, setLoading] = useState(false)
   const [filterMode, setFilterMode] = useState<'all' | DelayCategory>('all')
   const [showAll, setShowAll] = useState(false)
+  const [summaryOpen, setSummaryOpen] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
@@ -430,37 +435,48 @@ export function DelayedTicketsSection({
           </div>
         </div>
 
-        {/* Filter Pills */}
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
-          {[
-            { key: 'all', label: `All (${delayed.length})` },
-            {
-              key: 'at_risk',
-              label: `Expiring Soon (${atRiskCount})`,
-            },
-            {
-              key: 'critical',
-              label: `SLA / Action (${delayed.filter((d) => d.category === 'critical').length})`,
-            },
-            {
-              key: 'waiting',
-              label: `Customer / OBD (${delayed.filter((d) => d.category === 'waiting').length})`,
-            },
-          ].map((tab) => {
-            const active = filterMode === tab.key
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setFilterMode(tab.key as 'all' | DelayCategory)}
-                className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition ${
-                  active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {tab.label}
-              </button>
-            )
-          })}
+        {/* Filter Pills + Daily Summary */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSummaryOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-[11.5px] font-bold text-blue-700 transition-colors"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            Daily Summary
+          </button>
+
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
+            {[
+              { key: 'all', label: `All (${delayed.length})` },
+              {
+                key: 'at_risk',
+                label: `Expiring Soon (${atRiskCount})`,
+              },
+              {
+                key: 'critical',
+                label: `SLA / Action (${delayed.filter((d) => d.category === 'critical').length})`,
+              },
+              {
+                key: 'waiting',
+                label: `Customer / OBD (${delayed.filter((d) => d.category === 'waiting').length})`,
+              },
+            ].map((tab) => {
+              const active = filterMode === tab.key
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setFilterMode(tab.key as 'all' | DelayCategory)}
+                  className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition ${
+                    active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 
@@ -592,6 +608,13 @@ export function DelayedTicketsSection({
           )}
         </>
       )}
+
+      <DailyExecutiveSummaryModal
+        open={summaryOpen}
+        scope={scope}
+        userEmail={userEmail}
+        onClose={() => setSummaryOpen(false)}
+      />
     </div>
   )
 }
