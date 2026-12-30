@@ -1344,7 +1344,7 @@ export function HelpCenterAnalyticsView({
       </div>
 
       {isDepartmentHead && !selectedUser && (
-        <DelayedTicketsSection scope="department" timeFilter={timeFilter} />
+        <DelayedTicketsSection scope="department" userEmail={currentUserEmail} timeFilter={timeFilter} />
       )}
         </>
       )}
