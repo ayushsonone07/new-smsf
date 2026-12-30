@@ -33,13 +33,9 @@ import {
   type DepartmentUserApiItem,
 } from '../../../../api/department-users.api'
 import { useMemberDetails } from '../../hooks/useMemberDetails'
-import { generateDepartmentSession } from '../../../../api/auth.api'
-import {
-  getSession,
-  homeForRole,
-  openSessionInNewTab,
-  prepareLoginWindow,
-} from '../../../../app/auth/session'
+import { useLoginAs } from '../../../auth/hooks/useLoginAs'
+import { useSalesTeamColumns } from '../../../sales/components/salesTeamColumns'
+import { getSession } from '../../../../app/auth/session'
 import {
   resolveUserColumnKey,
   USER_TABLE_COLUMN_KEYS,
@@ -106,6 +102,8 @@ export function DepartmentUsersPage() {
   const { data: myTeam } = useQuery({ queryKey: ['org', 'my-team'], queryFn: fetchMyTeam, enabled: isSales && !isSalesHead, retry: false })
   const levelFor = useMemo(() => (isSales ? teamLevels(isSalesHead ? org : undefined, myTeam) : undefined), [isSales, isSalesHead, org, myTeam])
   const isUser = session?.user.role === 'USER'
+  // Which leads someone gets by themselves, and how long they talked.
+  const salesTeam = useSalesTeamColumns(isSales && !isUser)
   // The server lets only admins and heads add users.
   const canAddUsers = canManageUsers && !isUser
 
@@ -138,7 +136,7 @@ export function DepartmentUsersPage() {
   const [modal, setModal] = useState<ModalState>({ kind: 'none' })
   const [viewingAs, setViewingAs] =
     useState<DepartmentUser | null>(null)
-  const [loggingInUserId, setLoggingInUserId] = useState<string | null>(null)
+  const { loginAs, busy: loggingInUserId } = useLoginAs()
   // Messages go to the app-wide toaster (components/ui/Toaster).
   const setToast = showToast
   const [updatingAttendanceFor, setUpdatingAttendanceFor] = useState<string | null>(null)
@@ -153,45 +151,6 @@ export function DepartmentUsersPage() {
     error?: string
   } | null>(null)
 
-
-  async function handleLoginAs(targetUser: DepartmentUser) {
-    if (loggingInUserId !== null) return
-
-    const email = targetUser.email?.trim()
-    if (!email) {
-      notify.error('This user does not have a valid email.')
-      return
-    }
-
-    const newWindow = window.open('', '_blank')
-    prepareLoginWindow(newWindow)
-    setLoggingInUserId(targetUser.id)
-
-    try {
-      const currentSession = getSession()
-
-      const newSession = await generateDepartmentSession(email)
-      // Inherit the current departmentType if the generated user session does not include it
-      if (!newSession.user.departmentType && currentSession?.user.departmentType) {
-        newSession.user.departmentType = currentSession.user.departmentType
-      }
-      const targetRoute = homeForRole(
-        newSession.user.role as never,
-        newSession.user.departmentType,
-      )
-
-      openSessionInNewTab(newSession, targetRoute, newWindow, currentSession)
-    } catch (err: unknown) {
-      if (newWindow) {
-        newWindow.close()
-      }
-      console.error('Failed to log in as department user:', err)
-      const msg = err instanceof Error ? err.message : 'Unable to log in as user'
-      notify.error('Login failed', { description: msg })
-    } finally {
-      setLoggingInUserId(null)
-    }
-  }
 
   // Update search state
   const handleSearchChange = (value: string) => {
@@ -1001,6 +960,7 @@ export function DepartmentUsersPage() {
           />
 
           <LearningButton newCount={2} />
+          {salesTeam.importButton}
 
           {canManageUsers ? (
             <>
@@ -1030,7 +990,7 @@ export function DepartmentUsersPage() {
         title={
           isAutowebsionDept
             ? autowebUserTab === 'active' ? 'AUTOWEBSION Users' : 'Ex Employees'
-            : 'Department Users'
+            : isSales ? 'Sales team' : 'Department Users'
         }
         meta={
           <>
@@ -1043,7 +1003,7 @@ export function DepartmentUsersPage() {
             </Pill>
           </>
         }
-        hint="Attendance & achievement · this month"
+        hint={salesTeam.hint ?? 'Attendance & achievement · this month'}
       >
         <div
           className={`transition-opacity${isUsersListDimmed ? ' opacity-60 pointer-events-none' : ''}`}
@@ -1077,8 +1037,9 @@ export function DepartmentUsersPage() {
             onDelete={(user) =>
               setModal({ kind: 'delete', user })
             }
-            onLoginAs={handleLoginAs}
+            onLoginAs={(user) => void loginAs(user, user.id)}
             loggingInUserId={loggingInUserId}
+            extraColumns={salesTeam.columns}
             renderExpanded={(user) => (
               <UserDetails
                 user={user}
@@ -1111,6 +1072,8 @@ export function DepartmentUsersPage() {
           </div>
         </div>
       </SectionCard>
+
+      {salesTeam.below}
 
       {salesOrg && modal.kind === 'create' ? (
         <AddPersonDialog

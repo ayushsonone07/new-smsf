@@ -310,7 +310,7 @@ export function UploadLeadModal({ onClose, onImported, funnelNames, leadTypes, l
                   <li>Admin_Initial_Tag: Hot or Cold. Other words are kept as a remark.</li>
                   <li>City: where the customer is, taken only from the file. Assign_To_City: the team that gets the lead, for example Jabalpur.</li>
                   <li>With both Assign_To_Email and Assign_To_City, the email counts. A wrong email is shown before saving.</li>
-                  <li>A team shares its leads equally among the people who are turned on in Lead Agents.</li>
+                  <li>A team shares its leads equally among the people who are turned on in Sales team.</li>
                   <li>Lead_Group: empty means the Token_Amount is the group. Dup_Check and Result stay empty.</li>
                 </ul>
               </details>

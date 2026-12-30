@@ -8,11 +8,12 @@ const slugs = (isUser: boolean, off: string[] = []) => withSalesScreens([], '1',
 describe('sales menu', () => {
   it('gives head and agent their own pages', () => {
     expect(slugs(false)).toContain('team-performance')
-    expect(slugs(false)).toEqual(expect.arrayContaining(['sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']))
+    expect(slugs(false)).toEqual(expect.arrayContaining(['sales-dashboard', 'sales-summary', 'customer-payments', 'users']))
+    expect(slugs(false)).not.toContain('lead-agents')
     expect(slugs(false)).not.toContain('my-target')
     expect(slugs(false)).toContain('sales-settings')
     expect(slugs(true)).not.toContain('sales-settings')
-    expect(slugs(true)).not.toContain('lead-agents')
+    expect(slugs(true)).not.toContain('users')
     expect(slugs(false)).not.toContain('sales-analytics')
     expect(slugs(true)).toEqual(['follow-ups', 'airtel-calls', 'sales-meetings', 'customer-payments', 'sales-summary', 'ai-audit', 'work-in-time', 'my-target'])
   })
@@ -21,10 +22,15 @@ describe('sales menu', () => {
     const features = withSalesScreens([], '1', true, () => false, true)
     const menu = salesMenu(features.map(({ slug, name }) => item(slug, name)), true, true)
     expect(menu.slice(0, 4).map(({ key, group }) => [key, group])).toEqual([
-      ['team-performance', 'Team and reports'], ['work-in-time', 'Team and reports'], ['sales-reports', 'Team and reports'], ['follow-ups', 'Daily work'],
+      ['team-performance', 'Team and reports'], ['work-in-time', 'Team and reports'], ['ai-audit', 'Team and reports'], ['sales-reports', 'Team and reports'],
     ])
     expect(menu.map(({ key }) => key)).not.toContain('sales-setup')
     expect(menu.map(({ key }) => key)).not.toContain('sales-settings')
+  })
+
+  it('has the Sales team once, whatever the admin named its page', () => {
+    const own = [{ slug: 'department-user' }] as Parameters<typeof withSalesScreens>[0]
+    expect(withSalesScreens(own, '1', false, () => false).map(({ slug }) => slug)).not.toContain('users')
   })
 
   it('leaves out a page the admin turned off', () => {

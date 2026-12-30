@@ -13,12 +13,12 @@ export const meetingName = (meeting: SalesMeeting) => meeting.business || meetin
 export function useMeetings(
   dates: Dates,
   ready: boolean,
-  filter: Pick<PipelineFilter, 'office' | 'agent'>,
+  filter: Pick<PipelineFilter, 'office' | 'leader' | 'agent'>,
   limit?: number,
 ) {
   return useQuery({
-    queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.agent, limit ?? 'all'],
-    queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, agent: filter.agent, limit }),
+    queryKey: ['sales-reports', 'meetings', dates, filter.office, filter.leader, filter.agent, limit ?? 'all'],
+    queryFn: () => fetchSalesMeetings({ ...dates, office: filter.office, leader: filter.leader, agent: filter.agent, limit }),
     enabled: ready,
   })
 }
@@ -27,7 +27,7 @@ export function useMeetings(
 export function MeetingList({ dates, ready, filter, onAll, className }: {
   dates: Dates
   ready: boolean
-  filter: Pick<PipelineFilter, 'office' | 'agent'>
+  filter: Pick<PipelineFilter, 'office' | 'leader' | 'agent'>
   onAll: () => void
   className?: string
 }) {
