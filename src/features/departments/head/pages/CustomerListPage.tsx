@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Upload } from 'lucide-react'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { LoadingState } from '../../../../components/ui/LoadingState'
 import { ErrorState } from '../../../../components/ui/ErrorState'
@@ -72,6 +73,7 @@ import type { UpdateCustomerRequest } from '../../types/customer.types'
 import { initiateAirtelClickToCall } from '../../../../api/airtel.api'
 import { recordCustomerActivity } from '../../../../utils/customerActivity'
 import { ExportDropdownButton } from '../../../../components/head/customers-list/ExportDropdownButton'
+import { OnboardingCustomerUploadModal } from '../../../../components/head/customers-list/OnboardingCustomerUploadModal'
 
 /**
  * Head panel â€” Customer List. Renders the customers-list UI
@@ -139,6 +141,7 @@ export function CustomerListPage() {
   const [localStatusMap, setLocalStatusMap] = useState<Record<string, OnboardingStatus>>({})
   const [localSubServiceMap, setLocalSubServiceMap] = useState<Record<string, Record<string, string>>>({})
   const [confirmingCustomer, setConfirmingCustomer] = useState<OnboardingCustomer | null>(null)
+  const [uploadModalOpen, setUploadModalOpen] = useState(false)
   const [validationModal, setValidationModal] = useState<{
     open: boolean
     type: 'incomplete' | 'acknowledgment'
@@ -1294,6 +1297,7 @@ export function CustomerListPage() {
     role === 'HEAD' ||
     role === 'DEPARTMENT_HEAD' ||
     (!isDeptUser && !isUser)
+  const canUploadOnboardingCustomers = isOnboardingDept && isHead
 
   async function getVisibleExportRows() {
     const PAGE_SIZE = 100
@@ -1425,15 +1429,27 @@ export function CustomerListPage() {
           />
         }
         actionsSlot={
-          canExportCustomers || showRoundRobinToggle ? (
+          canExportCustomers || canUploadOnboardingCustomers || showRoundRobinToggle ? (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               {canExportCustomers ? (
                 <ExportDropdownButton
+                  iconOnly
                   getRows={getVisibleExportRows}
                   rowCount={activeCustomerQuery.data?.totalElements || filteredCustomers.length}
                   filename={`${resolvedDept || 'department'}-customers`}
                   title={`${resolvedDept ? resolvedDept.replace(/_/g, ' ') : 'Department'} Customer List`}
                 />
+              ) : null}
+              {canUploadOnboardingCustomers ? (
+                <button
+                  type="button"
+                  className="cl-filter-btn"
+                  title="Upload customers"
+                  aria-label="Upload customers"
+                  onClick={() => setUploadModalOpen(true)}
+                >
+                  <Upload size={16} strokeWidth={2.2} aria-hidden="true" />
+                </button>
               ) : null}
               {showRoundRobinToggle ? (
                 <button
@@ -1446,7 +1462,7 @@ export function CustomerListPage() {
                   }}
                   disabled={roundRobinQuery.isPending}
                 >
-                  â‡„ Round Robin: {roundRobinQuery.isPending ? 'â€¦' : roundRobinEnabled ? 'ON' : 'OFF'}
+                  Round Robin: {roundRobinQuery.isPending ? '...' : roundRobinEnabled ? 'ON' : 'OFF'}
                 </button>
               ) : null}
             </div>
@@ -1751,6 +1767,18 @@ export function CustomerListPage() {
           })
         }}
       />
+
+      {canUploadOnboardingCustomers && (
+        <OnboardingCustomerUploadModal
+          open={uploadModalOpen}
+          onClose={() => setUploadModalOpen(false)}
+          onUploaded={(msg) => {
+            setToast({ type: 'success', message: msg })
+            void onboardingApiQuery.refetch()
+            void customersQuery.refetch()
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={roundRobinDialogOpen}

@@ -4,19 +4,13 @@ import { http } from "@shared/services";
 
 import { readCachedUser, parseJwtPayload } from "../store";
 import { normalizeAuthUser, normalizeRole, type AuthUser, type Role } from "../types";
+import { getSession } from "../../../../../app/auth/session";
 
 const TASKCRM_HRM_ADMIN_LOGIN_URL = "/api/hrm/admin-login";
 
 function readCrmAuthToken(): string | null {
-  try {
-    const smsfRaw = sessionStorage.getItem("smsf.auth.session");
-    if (smsfRaw) {
-      const parsed = JSON.parse(smsfRaw);
-      if (parsed?.token) return String(parsed.token);
-    }
-  } catch {}
-  const sessionToken = sessionStorage.getItem("token") || localStorage.getItem("token");
-  if (sessionToken) return sessionToken;
+  const session = getSession();
+  if (session?.token) return session.token;
   if (typeof document !== "undefined") {
     const cookieToken = document.cookie.split("; ").reduce((r, v) => {
       const parts = v.split("=");
@@ -116,21 +110,12 @@ export const crmAdminAuthService = {
    */
   isCurrentSessionSuperAdmin(): boolean {
     try {
-      const smsfRaw = sessionStorage.getItem("smsf.auth.session");
-      if (smsfRaw) {
-        try {
-          const parsed = JSON.parse(smsfRaw);
-          const r = String(parsed?.user?.role || "").toUpperCase().replace(/[- ]/g, "_");
-          if (r === "ADMIN" || r === "SUPERADMIN" || r === "SUPER_ADMIN") {
-            return true;
-          }
-        } catch {}
-      }
-
-      const rawRole = sessionStorage.getItem("role") || localStorage.getItem("role") || "";
-      const normalizedRole = rawRole.toUpperCase().replace(/[- ]/g, "_");
-      if (normalizedRole === "SUPERADMIN" || normalizedRole === "SUPER_ADMIN") {
-        return true;
+      const session = getSession();
+      if (session?.user?.role) {
+        const r = String(session.user.role).toUpperCase().replace(/[- ]/g, "_");
+        if (r === "ADMIN" || r === "SUPERADMIN" || r === "SUPER_ADMIN") {
+          return true;
+        }
       }
 
       const getCookie = (name: string): string | null => {
@@ -141,7 +126,7 @@ export const crmAdminAuthService = {
         }, null as string | null);
       };
 
-      const crmToken = sessionStorage.getItem("token") || getCookie("token");
+      const crmToken = session?.token || getCookie("token");
       if (crmToken) {
         const payload = parseJwtPayload(crmToken);
         if (payload) {

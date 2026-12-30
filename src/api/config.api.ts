@@ -248,6 +248,28 @@ export async function testWhatsAppMetaTemplate(payload: {
   return res.data?.message || 'Test WhatsApp template sent'
 }
 
+export interface WhatsAppBalanceStatus {
+  balanceExhausted: boolean
+  errorCode?: string | null
+  message?: string | null
+  detectedAt?: string | null
+  templateName?: string | null
+}
+
+export async function getWhatsAppBalanceStatus(): Promise<WhatsAppBalanceStatus> {
+  const res = await apiClient.get<CustomApiResponse<WhatsAppBalanceStatus>>(
+    '/api/config/whatsapp-templates/balance-status',
+  )
+  return res.data?.data ?? { balanceExhausted: false }
+}
+
+export async function clearWhatsAppBalanceStatus(): Promise<WhatsAppBalanceStatus> {
+  const res = await apiClient.post<CustomApiResponse<WhatsAppBalanceStatus>>(
+    '/api/config/whatsapp-templates/balance-status/clear',
+  )
+  return res.data?.data ?? { balanceExhausted: false }
+}
+
 // ── Voice OBD ────────────────────────────────────────────────────────────────
 export async function getCloudshopeConfigs(): Promise<Record<string, string>> {
   const res = await apiClient.get<CustomApiResponse<any>>('/api/v1/voice/config')
