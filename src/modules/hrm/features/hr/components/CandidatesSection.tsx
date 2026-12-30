@@ -426,7 +426,7 @@ function InterviewMailAction({
       onClick={onClick}
       disabled={!canSend}
       title={canSend ? "Compose interview mail" : "Candidate email is missing"}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-45"
     >
       <Mail size={14} />
       Mail
@@ -599,7 +599,7 @@ function OnboardingAction({
             ? "Request hiring approval from TaskCRM"
             : "Move candidate to Interview or Offered before requesting approval"
         }
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-45"
       >
         {requestApproval.isPending ? (
           <Loader2 size={14} className="animate-spin" />
@@ -654,7 +654,7 @@ function ManualApprovalBox({
 
       {open ? (
         <form
-          className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl"
+          className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-border bg-card p-3 text-left text-foreground shadow-xl"
           autoComplete="off"
           onSubmit={(e) => {
             e.preventDefault();
@@ -742,7 +742,7 @@ function Pagination({ page, size, total, canPrev, canNext, onPrev, onNext }: Pag
           type="button"
           onClick={onPrev}
           disabled={!canPrev}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-slate-50"
+          className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-surface-muted"
         >
           Prev
         </button>
@@ -750,7 +750,7 @@ function Pagination({ page, size, total, canPrev, canNext, onPrev, onNext }: Pag
           type="button"
           onClick={onNext}
           disabled={!canNext}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-slate-50"
+          className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-surface-muted"
         >
           Next
         </button>

@@ -99,6 +99,7 @@ export const SCREEN_REGISTRY: Record<HeadScreenKey, ScreenEntry> = {
   'work-in-time': { component: salesScreen('WorkInTimePage'), title: 'Work in time' },
   'sales-meetings': { component: salesScreen('SalesMeetingsPage'), title: 'Meetings' },
   'sales-setup': { component: salesScreen('SalesSetupPage'), title: 'Offices and targets' },
+  'sales-settings': { component: salesScreen('SalesSettingsPage'), title: 'Sales settings' },
   'my-target': { component: salesScreen('SalesTargetPage'), title: 'Target' },
   'team-work': { component: TeamWorkPage },
   'team-structure': { component: TeamStructurePage, title: 'My team' },

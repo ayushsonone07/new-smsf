@@ -1,6 +1,9 @@
-import { authedApiRequest } from './client'
+import { authedApiRequest, authedFileRequest } from './client'
 
 const BASE = '/api/lead-imports'
+
+/** The empty lead sheet as Excel, with the team, lead types and funnels to pick from. */
+export const fetchLeadSheet = async () => (await authedFileRequest(`${BASE}/sheet`)).blob
 
 export type LeadAssignMode = 'FILE' | 'AGENT' | 'AUTO'
 
@@ -10,7 +13,6 @@ export interface LeadImportOptions {
   leadType?: string
   funnelType?: string
   leadGroup?: string
-  city?: string
   leadPrice?: string
 }
 

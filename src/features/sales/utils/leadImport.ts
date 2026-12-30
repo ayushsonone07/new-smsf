@@ -9,20 +9,17 @@ const cell = (value: Cell) => {
 
 export const toCsv = (rows: Cell[][]) => rows.map((row) => row.map(cell).join(',')).join('\r\n')
 
-export function downloadCsv(fileName: string, rows: Cell[][]) {
-  const url = URL.createObjectURL(new Blob(['\uFEFF', toCsv(rows)], { type: 'text/csv;charset=utf-8' }))
+export const downloadCsv = (fileName: string, rows: Cell[][]) =>
+  downloadFile(fileName, new Blob(['\uFEFF', toCsv(rows)], { type: 'text/csv;charset=utf-8' }))
+
+export function downloadFile(fileName: string, file: Blob) {
+  const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url
   link.download = fileName
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-
-/** The lead sheet of the team. The last two columns are for the answer of the import and are not read. */
-export const LEAD_SHEET = [
-  'Lead_Name', 'Phone_Number', 'Email', 'City', 'Assign_To_Email', 'Assign_To_City', 'Lead_Type', 'Webinar_Attended',
-  'Webinar_Watch_Pct', 'Token_Paid', 'Token_Amount', 'Admin_Initial_Tag', 'Lead_Group', 'Dup_Check', 'Result',
-]
 
 /** "₹999", or nothing when the price is not known. */
 export const formatLeadPrice = (price?: number | null) =>

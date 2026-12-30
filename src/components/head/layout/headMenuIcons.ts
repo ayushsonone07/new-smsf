@@ -26,6 +26,7 @@ import {
   Building2,
   CreditCard,
   type LucideIcon,
+  SlidersHorizontal,
 } from 'lucide-react'
 import type { HeadNavItem } from '../../../features/departments/head/types/head.types'
 
@@ -80,6 +81,7 @@ const MENU_ICONS: Record<string, LucideIcon> = {
   'field sales': MapPinned,
   'team work': ClipboardList,
   'my work': ClipboardList,
+  'sales settings': SlidersHorizontal,
   '': CircleHelp,
 }
 

@@ -484,6 +484,7 @@ const BuyPlanModalContent: React.FC<BuyPlanModalContentProps> = ({
             packageKey: res.packageLabel || res.packageKey || 'MBG Card Plan',
             amount: res.amount ?? numericAmount,
             paymentLink: res.paymentLink,
+            secretKey: trimmedSecretKey,
           })
           setWhatsappStatusMsg(waMsg)
         } catch (waErr: unknown) {

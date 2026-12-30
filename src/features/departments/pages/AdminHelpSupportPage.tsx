@@ -1709,14 +1709,24 @@ function TicketDetailsModal({
   ticketNumber: string | null
   onClose: () => void
 }) {
+  const [activeTicketNumber, setActiveTicketNumber] = useState<string | null>(ticketNumber)
+  const [ticketStack, setTicketStack] = useState<string[]>([])
   const [modalTab, setModalTab] = useState<'details' | 'history' | 'all'>('details')
   const [copied, setCopied] = useState(false)
   const [customerHistoryPage, setCustomerHistoryPage] = useState(0)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    setActiveTicketNumber(ticketNumber)
+    setTicketStack([])
+    setModalTab('details')
+    setCustomerHistoryPage(0)
+  }, [ticketNumber])
 
   const detailsQuery = useQuery({
-    queryKey: ['admin-help-ticket', ticketNumber],
-    queryFn: () => fetchTicketDetails(ticketNumber as string),
-    enabled: !!ticketNumber,
+    queryKey: ['admin-help-ticket', activeTicketNumber],
+    queryFn: () => fetchTicketDetails(activeTicketNumber as string),
+    enabled: !!activeTicketNumber,
   })
 
   const rawDetails = detailsQuery.data as {
@@ -1731,92 +1741,184 @@ function TicketDetailsModal({
     null
 
   const historyQuery = useQuery({
-    queryKey: ['admin-help-ticket-history', ticketNumber],
-    queryFn: () => fetchTicketHistory(ticketNumber as string, 0, 50),
-    enabled: !!ticketNumber && modalTab === 'history',
+    queryKey: ['admin-help-ticket-history', activeTicketNumber],
+    queryFn: () => fetchTicketHistory(activeTicketNumber as string, 0, 50),
+    enabled: !!activeTicketNumber && modalTab === 'history',
   })
 
   const customerHistoryQuery = useQuery({
-    queryKey: ['admin-help-customer-history', creatorId, ticketNumber, customerHistoryPage],
+    queryKey: ['admin-help-customer-history', creatorId, activeTicketNumber, customerHistoryPage],
     queryFn: () =>
       fetchCustomerTicketHistory(creatorId as number, {
-        excludeTicket: ticketNumber || undefined,
+        excludeTicket: activeTicketNumber || undefined,
         page: customerHistoryPage,
         size: 10,
       }),
-    enabled: !!ticketNumber && modalTab === 'all' && typeof creatorId === 'number',
+    enabled: !!activeTicketNumber && modalTab === 'all' && typeof creatorId === 'number',
   })
 
   const details = detailsQuery.data
+  const currentStatusKey = String(details?.status || 'OPEN').toUpperCase()
+  const isTerminalStatus = currentStatusKey === 'RESOLVED' || currentStatusKey === 'CLOSED'
+
+  useEffect(() => {
+    if (!activeTicketNumber || !details?.createdAt || isTerminalStatus) return undefined
+    setNowMs(Date.now())
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [activeTicketNumber, details?.createdAt, isTerminalStatus])
 
   const handleCopy = useCallback(() => {
-    if (!ticketNumber) return
-    navigator.clipboard.writeText(ticketNumber)
+    if (!activeTicketNumber) return
+    navigator.clipboard.writeText(activeTicketNumber)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
-  }, [ticketNumber])
+  }, [activeTicketNumber])
 
-  if (!ticketNumber) return null
+  const handleOpenPreviousTicket = useCallback(
+    (nextTicketNumber: string) => {
+      if (!nextTicketNumber || nextTicketNumber === activeTicketNumber) return
+      if (activeTicketNumber) {
+        setTicketStack((prev) => [...prev, activeTicketNumber])
+      }
+      setActiveTicketNumber(nextTicketNumber)
+      setModalTab('details')
+      setCustomerHistoryPage(0)
+    },
+    [activeTicketNumber]
+  )
+
+  const handleBackTicket = useCallback(() => {
+    setTicketStack((prev) => {
+      if (prev.length === 0) return prev
+      const previous = prev[prev.length - 1]
+      setActiveTicketNumber(previous)
+      setModalTab('details')
+      setCustomerHistoryPage(0)
+      return prev.slice(0, -1)
+    })
+  }, [])
+
+  if (!ticketNumber || !activeTicketNumber) return null
+
+  const statusSteps = [
+    { key: 'OPEN', label: 'Open' },
+    { key: 'IN_PROGRESS', label: 'In progress' },
+    { key: 'WAITING_ON_CUSTOMER', label: 'Waiting on customer' },
+    { key: 'ESCALATED', label: 'Escalated' },
+    { key: 'RESOLVED', label: 'Resolved' },
+    { key: 'CLOSED', label: 'Closed' },
+  ]
+  const activeStepIdx = Math.max(
+    0,
+    statusSteps.findIndex((s) => s.key === currentStatusKey)
+  )
+  const createdMs = details?.createdAt ? new Date(details.createdAt).getTime() : NaN
+  const endMs = isTerminalStatus
+    ? new Date(details?.resolvedAt || details?.updatedAt || Date.now()).getTime()
+    : nowMs
+  const elapsedSeconds =
+    !Number.isNaN(createdMs) && !Number.isNaN(endMs)
+      ? Math.max(0, Math.floor((endMs - createdMs) / 1000))
+      : null
+  const formatElapsedTimer = (totalSec: number) => {
+    const days = Math.floor(totalSec / 86400)
+    const hours = Math.floor((totalSec % 86400) / 3600)
+    const mins = Math.floor((totalSec % 3600) / 60)
+    const secs = totalSec % 60
+    const pad = (n: number) => String(n).padStart(2, '0')
+    if (days > 0) return `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`
+    if (hours > 0) return `${hours}h ${pad(mins)}m ${pad(secs)}s`
+    return `${mins}m ${pad(secs)}s`
+  }
+  const customerName = details?.userDto?.name || details?.userDto?.email || 'Customer'
+  const deptLabel = (details?.departmentName || details?.department?.name || 'Department')
+    .replace(/_DEPARTMENT$/i, ' department')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+  const avatarLetter = customerName.trim().charAt(0).toUpperCase() || 'T'
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121c30]/60 backdrop-blur-sm transition-opacity"
+      className="fixed inset-0 z-50 flex justify-end bg-[#121c30]/50 backdrop-blur-[2px] transition-opacity"
       role="dialog"
       aria-modal="true"
+      onClick={onClose}
     >
-      <div className="bg-white w-full max-w-3xl max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
-        {/* Modal Header */}
-        <div className="p-6 border-b border-slate-200 flex items-start justify-between gap-4 bg-white">
-          <div className="flex-1 min-w-0">
-            <div className="text-[11px] font-extrabold uppercase tracking-widest text-[#7c8ba4] mb-1.5">
-              HELP CENTER / TICKET DETAILS
-            </div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">{ticketNumber}</h2>
-              <button
-                onClick={handleCopy}
-                className="w-7 h-7 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[#5c6b85] hover:text-[#315ff4] hover:bg-[#f2f5fb] transition-colors"
-                title="Copy Ticket ID"
-                aria-label="Copy Ticket ID"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-              </button>
-              {copied && <span className="text-xs font-semibold text-emerald-600">Copied!</span>}
+      <div
+        className="bg-[#f8fafc] w-full max-w-3xl h-full shadow-2xl overflow-hidden flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Blue Gradient Header */}
+        <div className="px-6 py-5 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white shrink-0">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0 flex-1">
+              <div className="w-11 h-11 rounded-xl bg-white/20 border border-white/25 flex items-center justify-center text-base font-extrabold shrink-0">
+                {avatarLetter}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base sm:text-lg font-extrabold uppercase tracking-tight truncate">
+                    {details?.subject || 'Ticket Details'}
+                  </h2>
+                  {details?.createdAt && (
+                    <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide">
+                      {formatDate(details.createdAt)}
+                    </span>
+                  )}
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide">
+                    {humanize(details?.priority || 'MEDIUM')} Priority
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-blue-100">
+                  {customerName} · {deptLabel}
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  {ticketStack.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleBackTicket}
+                      className="inline-flex items-center gap-1 rounded-full bg-white/20 hover:bg-white/30 px-3 py-1 text-xs font-bold text-white transition-colors"
+                      title="Go back to previous ticket"
+                    >
+                      ← Back to {ticketStack[ticketStack.length - 1]}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 font-mono text-xs font-bold transition-colors"
+                    title="Copy Ticket ID"
+                  >
+                    <span>{activeTicketNumber}</span>
+                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5 text-blue-100" />}
+                  </button>
+                  {copied && <span className="text-xs font-semibold text-emerald-200">Copied!</span>}
+                  {details?.attachments && details.attachments.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
+                      <Paperclip className="w-3 h-3" />
+                      {details.attachments.length} {details.attachments.length === 1 ? 'Attachment' : 'Attachments'}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
+                    <Shield className="w-3 h-3" /> Read Only
+                  </span>
+                  {elapsedSeconds !== null && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/30 border border-white/20 px-3 py-1 font-mono text-[11px] font-bold text-white">
+                      <Clock className="w-3 h-3 text-amber-300" />
+                      {isTerminalStatus
+                        ? `Resolved in ${formatElapsedTimer(elapsedSeconds)}`
+                        : `Time: ${formatElapsedTimer(elapsedSeconds)}`}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <p className="text-xs font-medium text-[#677893] mt-2 mb-3 line-clamp-2">
-              {details?.subject || 'Ticket Details'}
-            </p>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <StatusBadge status={details?.status || 'OPEN'} />
-              <PriorityBadge priority={details?.priority || 'MEDIUM'} />
-              {details?.attachments && details.attachments.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                  <Paperclip className="w-3 h-3 text-blue-600" />
-                  {details.attachments.length} {details.attachments.length === 1 ? 'Attachment' : 'Attachments'}
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#f2f4f8] text-[#64758d]">
-                <Shield className="w-3 h-3 text-[#64758d]" /> Read Only
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => {
-                detailsQuery.refetch()
-                if (modalTab === 'history') historyQuery.refetch()
-              }}
-              className="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[#5c6b85] hover:text-[#315ff4] hover:bg-[#f2f5fb] transition-colors"
-              title="Refresh"
-            >
-              <RotateCw className={`w-3.5 h-3.5 ${detailsQuery.isFetching ? 'animate-spin' : ''}`} />
-            </button>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-[#5c6b85] hover:text-red-600 hover:bg-red-50 transition-colors"
+              className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors shrink-0"
               title="Close"
             >
               <X className="w-4 h-4" />
@@ -1824,51 +1926,8 @@ function TicketDetailsModal({
           </div>
         </div>
 
-        {/* Modal Navigation Tabs */}
-        <div className="flex items-center px-6 border-b border-slate-200 bg-white">
-          <button
-            onClick={() => setModalTab('details')}
-            className={`py-3.5 px-4 text-xs font-bold relative transition-colors ${
-              modalTab === 'details'
-                ? 'text-[#315ff4]'
-                : 'text-[#8290a5] hover:text-slate-900'
-            }`}
-          >
-            Ticket Details
-            {modalTab === 'details' && (
-              <span className="absolute bottom-0 left-3 right-3 h-[3px] bg-[#315ff4] rounded-t-full" />
-            )}
-          </button>
-          <button
-            onClick={() => setModalTab('history')}
-            className={`py-3.5 px-4 text-xs font-bold relative transition-colors ${
-              modalTab === 'history'
-                ? 'text-[#315ff4]'
-                : 'text-[#8290a5] hover:text-slate-900'
-            }`}
-          >
-            Status History
-            {modalTab === 'history' && (
-              <span className="absolute bottom-0 left-3 right-3 h-[3px] bg-[#315ff4] rounded-t-full" />
-            )}
-          </button>
-          <button
-            onClick={() => setModalTab('all')}
-            className={`py-3.5 px-4 text-xs font-bold relative transition-colors ${
-              modalTab === 'all'
-                ? 'text-[#315ff4]'
-                : 'text-[#8290a5] hover:text-slate-900'
-            }`}
-          >
-            View All
-            {modalTab === 'all' && (
-              <span className="absolute bottom-0 left-3 right-3 h-[3px] bg-[#315ff4] rounded-t-full" />
-            )}
-          </button>
-        </div>
-
         {/* Modal Scroll Content */}
-        <div className="p-6 overflow-y-auto flex-1 overscroll-contain">
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1 overscroll-contain space-y-4">
           {detailsQuery.isLoading ? (
             <div className="py-12">
               <LoadingState message="Loading ticket details..." />
@@ -1877,112 +1936,243 @@ function TicketDetailsModal({
             <div className="py-12 text-center text-sm font-semibold text-red-600">
               Could not load ticket details.
             </div>
-          ) : modalTab === 'details' ? (
-            <div key="details">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xs font-extrabold text-slate-900">Ticket Information</h3>
-                <span className="text-[11px] font-medium text-[#7c8ba4]">General details</span>
+          ) : (
+            <>
+              {/* Horizontal Status Stepper */}
+              <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                {statusSteps.map((step, idx) => {
+                  const isCurrent = idx === activeStepIdx
+                  const isPast = idx < activeStepIdx
+                  return (
+                    <div key={step.key} className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                          isCurrent
+                            ? 'border-amber-300 bg-amber-50 text-amber-800 shadow-xs'
+                            : isPast
+                              ? 'border-blue-200 bg-blue-50 text-blue-700'
+                              : 'border-slate-200 bg-white text-slate-400'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            isCurrent ? 'bg-amber-500' : isPast ? 'bg-blue-500' : 'bg-slate-300'
+                          }`}
+                        />
+                        {step.label}
+                      </span>
+                      {idx < statusSteps.length - 1 && (
+                        <span className="h-px w-3 bg-slate-300 hidden sm:inline-block" />
+                      )}
+                    </div>
+                  )
+                })}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
-                    Department
+              {/* 3 KPI Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                  <div className="text-xs font-semibold text-emerald-700">Status</div>
+                  <div className="mt-1 text-xl font-extrabold text-slate-900">
+                    {humanize(details.status)}
                   </div>
-                  <div className="text-xs font-bold text-slate-900">
-                    {details.departmentName || details.department?.name || '—'}
-                  </div>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
-                    Raised By
-                  </div>
-                  <div className="text-xs font-bold text-slate-900">
-                    {details.userDto?.name || details.userDto?.email || '—'}
+                  <div className="mt-0.5 text-xs text-slate-500">
+                    Step {activeStepIdx + 1} of {statusSteps.length}
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
-                    Business Name
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                  <div className="text-xs font-semibold text-blue-600">Department</div>
+                  <div className="mt-1 text-xl font-extrabold text-slate-900 truncate">
+                    {deptLabel}
                   </div>
-                  <div className="text-xs font-bold text-slate-900">
-                    {details.businessName || '—'}
+                  <div className="mt-0.5 text-xs text-slate-500">
+                    {humanize(details.priority)} priority
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
-                    Assigned To
-                  </div>
-                  <div className="text-xs font-bold text-slate-900">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                  <div className="text-xs font-semibold text-indigo-600">Assigned To</div>
+                  <div className="mt-1 text-xl font-extrabold text-slate-900 truncate">
                     {details.assignedToName || details.assignedTo || 'Unassigned'}
                   </div>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
-                    Created At
-                  </div>
-                  <div className="text-xs font-bold text-slate-900">
-                    {formatDate(details.createdAt)}
-                  </div>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
-                    Last Updated
-                  </div>
-                  <div className="text-xs font-bold text-slate-900">
-                    {formatDate(details.updatedAt)}
-                  </div>
-                </div>
-
-                <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-                  <div className="text-[11px] font-bold text-[#8390a6] uppercase tracking-wider mb-1.5">
-                    Resolved At
-                  </div>
-                  <div
-                    className={`text-xs font-bold ${
-                      details.resolvedAt ? 'text-[#0e7490]' : 'text-[#a3aebe]'
-                    }`}
-                  >
-                    {details.resolvedAt ? formatDate(details.resolvedAt) : 'Not resolved'}
+                  <div className="mt-0.5 text-xs text-slate-500">
+                    {details.resolvedAt ? `Resolved ${formatDate(details.resolvedAt)}` : 'Active ticket'}
                   </div>
                 </div>
               </div>
 
-              {details.description && (
-                <div className="mb-5">
-                  <div className="text-xs font-extrabold text-slate-900 mb-2">Description</div>
-                  <div className="p-4 border border-[#e9edf5] rounded-xl bg-[#f8faff] text-xs text-[#475873] leading-relaxed whitespace-pre-wrap">
-                    {details.description}
-                  </div>
+              {/* Pill Navigation Tabs */}
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+                <div className="flex flex-wrap items-center gap-1">
+                  {[
+                    { key: 'details', label: 'Overview' },
+                    {
+                      key: 'history',
+                      label: `Status${historyQuery.data?.entries ? ` (${historyQuery.data.entries.length})` : ''}`,
+                    },
+                    {
+                      key: 'all',
+                      label: `Previous Tickets${customerHistoryQuery.data?.totalRecords != null ? ` (${customerHistoryQuery.data.totalRecords})` : ''}`,
+                    },
+                  ].map((t) => {
+                    const active = modalTab === t.key
+                    return (
+                      <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => setModalTab(t.key as 'details' | 'history' | 'all')}
+                        className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                          active
+                            ? 'bg-[#2563eb] text-white shadow-xs'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    )
+                  })}
                 </div>
-              )}
 
-              {/* Attachments Section */}
-              {details.attachments && details.attachments.length > 0 && (
-                <div className="mb-5">
-                  <div className="text-xs font-extrabold text-slate-900 mb-2 flex items-center gap-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Attachments ({details.attachments.length})</span>
-                  </div>
-                  <div className="p-4 border border-[#e9edf5] rounded-xl bg-[#f8faff]">
-                    <TicketAttachmentsView attachments={details.attachments} />
-                  </div>
-                </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    detailsQuery.refetch()
+                    if (modalTab === 'history') historyQuery.refetch()
+                    if (modalTab === 'all') customerHistoryQuery.refetch()
+                  }}
+                  className="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-slate-50 transition-colors shrink-0"
+                  title="Refresh"
+                >
+                  <RotateCw className={`w-3.5 h-3.5 ${detailsQuery.isFetching ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
 
-              {details.latestRemark && (
-                <div>
-                  <div className="text-xs font-extrabold text-slate-900 mb-2">Latest Remark</div>
-                  <div className="p-4 border border-[#c7dbfd] rounded-xl bg-[#eef4ff] text-xs text-blue-900 leading-relaxed whitespace-pre-wrap">
-                    {details.latestRemark}
+              {modalTab === 'details' ? (
+                <div key="details" className="space-y-4">
+                  {/* Ticket & Customer Information Card */}
+                  <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        Ticket &amp; Customer Information
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={handleCopy}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                      >
+                        <Copy className="w-3 h-3 text-slate-500" />
+                        {activeTicketNumber}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Customer Name
+                        </div>
+                        <div className="mt-1 text-xs font-bold text-slate-900">
+                          {details.userDto?.name || '—'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Business Name
+                        </div>
+                        <div className="mt-1 text-xs font-bold text-slate-900">
+                          {details.businessName || '—'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Email
+                        </div>
+                        <div className="mt-1 text-xs font-bold text-blue-600 break-all">
+                          {details.userDto?.email || '—'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Department
+                        </div>
+                        <div className="mt-1 text-xs font-bold text-slate-900">{deptLabel}</div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Assigned To
+                        </div>
+                        <div className="mt-1 text-xs font-bold text-slate-900">
+                          {details.assignedToName || details.assignedTo || 'Unassigned'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Resolved At
+                        </div>
+                        <div
+                          className={`mt-1 text-xs font-bold ${
+                            details.resolvedAt ? 'text-emerald-700' : 'text-slate-400'
+                          }`}
+                        >
+                          {details.resolvedAt ? formatDate(details.resolvedAt) : 'Not resolved'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Created At
+                        </div>
+                        <div className="mt-1 text-xs font-bold text-slate-900">
+                          {formatDate(details.createdAt)}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Last Updated
+                        </div>
+                        <div className="mt-1 text-xs font-bold text-slate-900">
+                          {formatDate(details.updatedAt)}
+                        </div>
+                      </div>
+                    </div>
                   </div>
+
+                  {details.description && (
+                    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+                      <div className="text-xs font-extrabold text-slate-900 mb-2">Description</div>
+                      <div className="p-3.5 border border-slate-100 rounded-xl bg-slate-50 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        {details.description}
+                      </div>
+                    </div>
+                  )}
+
+                  {details.attachments && details.attachments.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+                      <div className="text-xs font-extrabold text-slate-900 mb-2 flex items-center gap-1.5">
+                        <Paperclip className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Attachments ({details.attachments.length})</span>
+                      </div>
+                      <div className="p-3.5 border border-slate-100 rounded-xl bg-slate-50">
+                        <TicketAttachmentsView attachments={details.attachments} />
+                      </div>
+                    </div>
+                  )}
+
+                  {details.latestRemark && (
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 shadow-2xs">
+                      <div className="text-xs font-extrabold text-blue-900 mb-1.5">Latest Remark</div>
+                      <div className="text-xs text-blue-900 leading-relaxed whitespace-pre-wrap">
+                        {details.latestRemark}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}            </div>
           ) : modalTab === 'history' ? (
             <div key="history">
               <div className="flex items-center justify-between mb-4">
@@ -2093,11 +2283,15 @@ function TicketDetailsModal({
                 <>
                   <div className="space-y-3">
                     {customerHistoryQuery.data.content.map((t: CustomerHistoryTicket) => (
-                      <div key={t.ticketId || t.ticketNumber} className="border border-slate-200 rounded-xl p-4 bg-white shadow-sm">
+                      <div
+                        key={t.ticketId || t.ticketNumber}
+                        onClick={() => handleOpenPreviousTicket(t.ticketNumber)}
+                        className="cursor-pointer border border-slate-200 rounded-xl p-4 bg-white shadow-sm transition-all hover:border-blue-300 hover:shadow-md"
+                      >
                         <div className="flex items-start justify-between gap-2 flex-wrap mb-2">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono text-xs font-bold text-slate-900">{t.ticketNumber}</span>
+                              <span className="font-mono text-xs font-bold text-blue-600 hover:underline">{t.ticketNumber}</span>
                               <StatusBadge status={t.status} />
                               {t.priority && (
                                 <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
@@ -2107,9 +2301,14 @@ function TicketDetailsModal({
                             </div>
                             <div className="text-xs font-semibold text-slate-900 mt-1">{t.subject}</div>
                           </div>
-                          <span className="text-[11px] font-medium text-[#7c8ba4]">
-                            {formatDate(t.createdAt)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-medium text-[#7c8ba4]">
+                              {formatDate(t.createdAt)}
+                            </span>
+                            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600">
+                              View Details →
+                            </span>
+                          </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#5c6b85]">
@@ -2161,6 +2360,8 @@ function TicketDetailsModal({
                 </>
               )}
             </div>
+          )}
+        </>
           )}
         </div>
 

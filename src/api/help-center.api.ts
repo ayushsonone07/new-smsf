@@ -218,6 +218,54 @@ export async function fetchHelpCenterAnalytics(
   }
 }
 
+export interface DailySummaryBreakdownRow {
+  name: string
+  active: number
+  createdToday: number
+  resolvedToday: number
+  expiringSoon: number
+  overdue: number
+}
+
+export interface DailyExecutiveSummary {
+  date: string
+  scope: 'ADMIN' | 'DEPARTMENT'
+  departmentName?: string | null
+  createdToday: number
+  resolvedToday: number
+  totalActive: number
+  unassignedActive: number
+  expiringSoon: number
+  overdue: number
+  breakdown: DailySummaryBreakdownRow[]
+}
+
+/**
+ * Fetch 100% accurate daily executive summary directly from Help Center DB.
+ * Endpoint: GET /api/help-center/dashboard/daily-summary
+ */
+export async function fetchDailyExecutiveSummary(
+  email?: string,
+  role?: string,
+  signal?: AbortSignal
+): Promise<DailyExecutiveSummary | null> {
+  const isSuperAdmin = role === 'SUPERADMIN'
+  const res = await apiClient.get<CustomApiResponse<DailyExecutiveSummary>>(
+    '/api/help-center/dashboard/daily-summary',
+    {
+      params: {
+        email: email || undefined,
+        role: role || undefined,
+      },
+      headers: isSuperAdmin
+        ? { 'X-User-Role': 'SUPER_ADMIN', ...(email ? { 'X-User-Email': email } : {}) }
+        : undefined,
+      signal,
+    }
+  )
+  return res.data?.data ?? null
+}
+
 /**
  * Update the status of a ticket with remark.
  * Endpoint: PATCH /api/help-center/department_users/update_ticket_status?ticketNumber=...

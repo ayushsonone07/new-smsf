@@ -32,12 +32,12 @@ function LimitCell({ name, off = 'Not told', limit, onChange }: { name: string; 
     <span className="flex gap-1">
       {limit && choice !== 'EVENING' && (
         <input
-          type="number" required aria-label={`${name}: how long`} className={`${INPUT} w-16`} min={choice === 'HOURS' ? 0.5 : 1} step={choice === 'HOURS' ? 0.5 : 1}
+          type="number" required aria-label={`${name}: how long`} className={`${INPUT} w-[72px] shrink-0 px-2!`} min={choice === 'HOURS' ? 0.5 : 1} step={choice === 'HOURS' ? 0.5 : 1}
           value={limit.amount ? (choice === 'HOURS' ? limit.amount / 60 : limit.amount) : ''}
           onChange={(event) => onChange({ unit: limit.unit, amount: Math.round(Number(event.target.value) * (choice === 'HOURS' ? 60 : 1)) })}
         />
       )}
-      <select aria-label={`${name}: when`} className={`${INPUT} min-w-28 flex-1`} value={choice} onChange={(event) => choose(event.target.value as Choice)}>
+      <select aria-label={`${name}: when`} className={`${INPUT} min-w-[112px] flex-1`} value={choice} onChange={(event) => choose(event.target.value as Choice)}>
         {CHOICES.map(({ id, label }) => <option key={id} value={id}>{id === 'OFF' ? off : label}</option>)}
       </select>
     </span>
