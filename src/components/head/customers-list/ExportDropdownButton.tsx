@@ -16,6 +16,8 @@ export interface ExportDropdownButtonProps {
   filename?: string
   /** Document title shown in XLS / PDF exports. */
   title?: string
+  /** Render only the Download icon (label shown on hover). */
+  iconOnly?: boolean
 }
 
 const FORMAT_OPTIONS: {
@@ -35,6 +37,7 @@ export function ExportDropdownButton({
   rowCount,
   filename = 'customers',
   title = 'Customer List',
+  iconOnly = false,
 }: ExportDropdownButtonProps) {
   const [open, setOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -101,22 +104,29 @@ export function ExportDropdownButton({
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="menu"
+        aria-label={iconOnly ? 'Download' : undefined}
         title={
           exporting
             ? 'Preparing download...'
             : rowCount === 0
               ? 'No matching rows to download'
-              : `Download all ${rowCount.toLocaleString('en-IN')} matching row${rowCount === 1 ? '' : 's'}`
+              : iconOnly
+                ? 'Download'
+                : `Download all ${rowCount.toLocaleString('en-IN')} matching row${rowCount === 1 ? '' : 's'}`
         }
         onClick={() => setOpen((prev) => !prev)}
       >
         {exporting ? (
-          <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
         ) : (
-          <Download size={15} strokeWidth={2.2} aria-hidden="true" />
+          <Download size={16} strokeWidth={2.2} aria-hidden="true" />
         )}
-        <span>{exporting ? 'Exporting…' : 'Download'}</span>
-        <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />
+        {!iconOnly && (
+          <>
+            <span>{exporting ? 'Exporting…' : 'Download'}</span>
+            <ChevronDown size={13} strokeWidth={2.4} aria-hidden="true" />
+          </>
+        )}
       </button>
 
       {open ? (

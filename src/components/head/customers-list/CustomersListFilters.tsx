@@ -653,8 +653,8 @@ export function CustomersListFilters({
   dateFrom,
   dateTo,
   onDateChange,
-  completedFrom,
-  completedTo,
+  completedFrom: _completedFrom,
+  completedTo: _completedTo,
   onCompletedChange,
   showStatusTabs = true,
   actionsSlot,
@@ -666,14 +666,9 @@ export function CustomersListFilters({
   onFollowUpChange,
 }: CustomersListFiltersProps) {
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [localCompleted, setLocalCompleted] = useState({ from: '', to: '' })
-
-  const doneFrom = completedFrom ?? localCompleted.from
-  const doneTo = completedTo ?? localCompleted.to
 
   function changeCompleted(from: string, to: string) {
     if (onCompletedChange) onCompletedChange(from, to)
-    else setLocalCompleted({ from, to })
   }
 
   function countFor(key: CustomerTab) {
@@ -687,9 +682,17 @@ export function CustomersListFilters({
   const isFilteredFollowUp = followUpFilter === 1 || followUpFilter === 2
   const activeFilterCount =
     (dateFrom || dateTo ? 1 : 0) +
-    (doneFrom || doneTo ? 1 : 0) +
     (isFilteredAssignee ? 1 : 0) +
     (isFilteredFollowUp ? 1 : 0)
+
+  const handleResetAll = () => {
+    onDateChange('', '')
+    changeCompleted('', '')
+    onAssigneeChange?.('all')
+    onFollowUpChange?.(0)
+    onReset?.()
+    setFiltersOpen(false)
+  }
 
   return (
     <motion.div
@@ -792,23 +795,27 @@ export function CustomersListFilters({
           initial="hidden"
           animate="visible"
         >
+          <button
+            type="button"
+            className="cl-filter-reset-icon"
+            title="Reset and close filters"
+            aria-label="Reset and close filters"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              handleResetAll()
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+
           {onAssigneeChange && (
             <div className="cl-range">
               <div className="cl-range__head">
                 <span className="cl-range__title">Assign to user</span>
-                {isFilteredAssignee && (
-                  <button
-                    type="button"
-                    className="cl-range__reset"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      onAssigneeChange('all')
-                    }}
-                  >
-                    Reset
-                  </button>
-                )}
               </div>
               <AssigneeFilterDropdown
                 assignees={assignees}
@@ -822,19 +829,6 @@ export function CustomersListFilters({
             <div className="cl-range">
               <div className="cl-range__head">
                 <span className="cl-range__title">Follow-up status</span>
-                {isFilteredFollowUp && (
-                  <button
-                    type="button"
-                    className="cl-range__reset"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      onFollowUpChange(0)
-                    }}
-                  >
-                    Reset
-                  </button>
-                )}
               </div>
               <div className="cl-tabs" role="group" aria-label="Filter by follow-up status">
                 {[
@@ -857,75 +851,17 @@ export function CustomersListFilters({
 
           <div className="cl-range">
             <div className="cl-range__head">
-              <span className="cl-range__title">Created between</span>
-              <button
-                type="button"
-                className="cl-range__reset"
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  onDateChange('', '')
-                }}
-              >
-                Reset
-              </button>
+              <span className="cl-range__title">Date filter</span>
             </div>
             <DateRangePicker
               key={`created-${dateFrom}-${dateTo}`}
-              label="Created between"
+              label="Date filter"
               from={dateFrom}
               to={dateTo}
               onChange={onDateChange}
               onReset={() => onDateChange('', '')}
             />
           </div>
-
-          {/* Only where the list API can filter by completion date (the page passes onCompletedChange). */}
-          {onCompletedChange && (
-            <div className="cl-range">
-              <div className="cl-range__head">
-                <span className="cl-range__title cl-range__title--green">
-                  Completed between
-                </span>
-                <button
-                  type="button"
-                  className="cl-range__reset"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    changeCompleted('', '')
-                  }}
-                >
-                  Reset
-                </button>
-              </div>
-              <DateRangePicker
-                key={`completed-${doneFrom}-${doneTo}`}
-                label="Completed between"
-                from={doneFrom}
-                to={doneTo}
-                onChange={changeCompleted}
-                onReset={() => changeCompleted('', '')}
-              />
-            </div>
-          )}
-          {activeFilterCount > 0 && (
-            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', paddingTop: 8, borderTop: '1px solid var(--color-slate-100)' }}>
-              <button
-                type="button"
-                style={{ background: 'none', border: 'none', color: '#4338ca', fontSize: '13px', fontWeight: 600, cursor: 'pointer', padding: '4px 8px' }}
-                onClick={(e) => {
-                  e.preventDefault()
-                  onDateChange('', '')
-                  changeCompleted('', '')
-                  onAssigneeChange?.('all')
-                  onReset?.()
-                }}
-              >
-                Reset All Filters
-              </button>
-            </div>
-          )}
         </motion.div>
       )}
     </motion.div>

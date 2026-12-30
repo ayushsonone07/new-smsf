@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react'
-import { MessageSquare, Plus, Trash2, Save, RefreshCw, Send } from 'lucide-react'
+import { AlertTriangle, MessageSquare, Plus, Trash2, Save, RefreshCw, Send } from 'lucide-react'
 import {
+  clearWhatsAppBalanceStatus,
+  getWhatsAppBalanceStatus,
   getWhatsAppConfigs,
   saveWhatsAppConfigs,
   getWhatsAppMetaTemplates,
   saveWhatsAppMetaTemplates,
   testWhatsAppMetaTemplate,
+  type WhatsAppBalanceStatus,
   type WhatsAppMetaTemplateItem,
 } from '../../../api/config.api'
 import { LoadFailed } from './TabState'
@@ -53,6 +56,17 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
   const [testPhone, setTestPhone] = useState('')
   const [testTemplateKey, setTestTemplateKey] = useState('REGISTRATION')
   const [testingMeta, setTestingMeta] = useState(false)
+  const [balanceStatus, setBalanceStatus] = useState<WhatsAppBalanceStatus | null>(null)
+  const [clearingBalance, setClearingBalance] = useState(false)
+
+  const loadBalanceStatus = async () => {
+    try {
+      const status = await getWhatsAppBalanceStatus()
+      setBalanceStatus(status)
+    } catch {
+      // Ignore if endpoint is temporarily unavailable
+    }
+  }
 
   const loadMetaTemplates = async () => {
     setLoadingMeta(true)
@@ -107,6 +121,7 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
   useEffect(() => {
     loadFlows()
     loadMetaTemplates()
+    loadBalanceStatus()
   }, [])
 
   const handleSaveMetaTemplates = async (e: React.FormEvent) => {
@@ -145,10 +160,26 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
         templateName: selected?.templateName,
       })
       onNotify(msg, 'success')
+      void loadBalanceStatus()
     } catch (err: any) {
-      onNotify(err?.message || 'Failed to send test WhatsApp template', 'error')
+      const msg = err?.response?.data?.message || err?.message || 'Failed to send test WhatsApp template'
+      onNotify(msg, 'error')
+      void loadBalanceStatus()
     } finally {
       setTestingMeta(false)
+    }
+  }
+
+  const handleClearBalanceAlert = async () => {
+    setClearingBalance(true)
+    try {
+      const next = await clearWhatsAppBalanceStatus()
+      setBalanceStatus(next)
+      onNotify('WhatsApp balance alert cleared', 'success')
+    } catch {
+      onNotify('Failed to clear balance alert', 'error')
+    } finally {
+      setClearingBalance(false)
     }
   }
 
@@ -204,6 +235,42 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
 
   return (
     <div className="w-full space-y-6">
+      {balanceStatus?.balanceExhausted &&
+        balanceStatus.errorCode === 'INSUFFICIENT_MESSAGING_BALANCE' && (
+          <div
+            role="alert"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-5 py-4 shadow-sm"
+          >
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 rounded-xl bg-rose-100 p-2 text-rose-700">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-rose-900">
+                  WhatsApp Messaging Balance Exhausted (Recharge Required)
+                </h4>
+                <p className="mt-0.5 text-xs text-rose-800">
+                  {balanceStatus.message || 'Insufficient messaging balance to send WhatsApp templates.'}{' '}
+                  Please recharge your wallet on <span className="font-semibold">consolewebwhatsapp.digitalmbg.com</span>.
+                </p>
+                <p className="mt-1 text-[11px] text-rose-700">
+                  Code: <code className="font-mono font-semibold">{balanceStatus.errorCode}</code>
+                  {balanceStatus.templateName ? ` · Template: ${balanceStatus.templateName}` : ''}
+                  {balanceStatus.detectedAt ? ` · Detected: ${new Date(balanceStatus.detectedAt).toLocaleString()}` : ''}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearBalanceAlert}
+              disabled={clearingBalance}
+              className="shrink-0 cursor-pointer rounded-xl border border-rose-300 bg-white px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+            >
+              {clearingBalance ? 'Clearing...' : 'Mark Recharged'}
+            </button>
+          </div>
+        )}
+
       {/* Analytics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">

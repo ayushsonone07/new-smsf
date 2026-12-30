@@ -38,46 +38,85 @@ function latestSessionTokenIfRotated(previousRefreshToken: string): string | nul
     : null
 }
 
-export async function refreshAuthSession(): Promise<string | null> {
+const REFRESH_LOCK_NAME = 'smsf.auth.refresh'
+
+function extractBearerToken(options: RequestInit): string | undefined {
+  try {
+    const auth = new Headers(options.headers).get('Authorization')
+    if (!auth) return undefined
+    const match = auth.match(/^Bearer\s+(.+)$/i)
+    return match?.[1]?.trim() || undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function performLockedRefresh(failedToken?: string): Promise<string | null> {
+  // Always re-read the session inside the lock: another tab may have just rotated it
+  // or signed out while we waited.
+  const session = getSession()
+  if (!session?.refreshToken) return null
+
+  if (
+    failedToken &&
+    session.token &&
+    session.token !== failedToken &&
+    !isAccessTokenExpiringSoon(session.token, 0)
+  ) {
+    return session.token
+  }
+
+  const refreshToken = session.refreshToken
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    })
+    if (!response.ok) return latestSessionTokenIfRotated(refreshToken)
+    const payload = await response.json() as {
+      data?: { accessToken?: unknown; refreshToken?: unknown }
+    }
+    const accessToken = payload?.data?.accessToken
+    if (typeof accessToken !== 'string' || !accessToken) {
+      return latestSessionTokenIfRotated(refreshToken)
+    }
+    const nextRefreshToken = typeof payload.data?.refreshToken === 'string'
+      ? payload.data.refreshToken
+      : refreshToken
+    const current = getSession()
+    if (!current) return null
+    if (current.refreshToken !== refreshToken) return current.token
+    // setSession writes back to the same storage the session came from
+    // (sessionStorage only when smsf.auth.ephemeral === '1', localStorage otherwise).
+    setSession({
+      ...current,
+      token: accessToken,
+      refreshToken: nextRefreshToken,
+      issuedAt: new Date().toISOString(),
+    })
+    return accessToken
+  } catch {
+    return latestSessionTokenIfRotated(refreshToken)
+  }
+}
+
+export async function refreshAuthSession(failedToken?: string): Promise<string | null> {
   const session = getSession()
   if (!session?.refreshToken) return null
   if (refreshInFlight) return refreshInFlight
 
-  const refreshToken = session.refreshToken
-  refreshInFlight = (async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      })
-      if (!response.ok) return latestSessionTokenIfRotated(refreshToken)
-      const payload = await response.json() as {
-        data?: { accessToken?: unknown; refreshToken?: unknown }
-      }
-      const accessToken = payload?.data?.accessToken
-      if (typeof accessToken !== 'string' || !accessToken) {
-        return latestSessionTokenIfRotated(refreshToken)
-      }
-      const nextRefreshToken = typeof payload.data?.refreshToken === 'string'
-        ? payload.data.refreshToken
-        : refreshToken
-      const current = getSession()
-      if (!current) return null
-      if (current.refreshToken !== refreshToken) return current.token
-      setSession({
-        ...current,
-        token: accessToken,
-        refreshToken: nextRefreshToken,
-        issuedAt: new Date().toISOString(),
-      })
-      return accessToken
-    } catch {
-      return latestSessionTokenIfRotated(refreshToken)
-    } finally {
-      refreshInFlight = null
+  const run = async (): Promise<string | null> => {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+    if (locks?.request) {
+      return locks.request(REFRESH_LOCK_NAME, () => performLockedRefresh(failedToken))
     }
-  })()
+    return performLockedRefresh(failedToken)
+  }
+
+  refreshInFlight = run().finally(() => {
+    refreshInFlight = null
+  })
   return refreshInFlight
 }
 
@@ -366,7 +405,7 @@ async function apiRequestInternal<T>(
       !isPublicAuthExemptPath(window.location.pathname)
     ) {
       if (!didRefresh && hasAuthorizationHeader(options)) {
-        const refreshedToken = await refreshAuthSession()
+        const refreshedToken = await refreshAuthSession(extractBearerToken(options))
         if (refreshedToken) {
           return apiRequestInternal(
             endpoint,

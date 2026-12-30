@@ -20,8 +20,8 @@ export function downloadCsv(fileName: string, rows: Cell[][]) {
 
 /** The lead sheet of the team. The last two columns are for the answer of the import and are not read. */
 export const LEAD_SHEET = [
-  'Lead_Name', 'Phone_Number', 'Email', 'Lead_Type', 'Webinar_Attended', 'Webinar_Watch_Pct', 'Token_Paid', 'Token_Amount',
-  'Admin_Initial_Tag', 'Override_City', 'Override_Agent', 'Lead_Group', 'Dup_Check', 'Result',
+  'Lead_Name', 'Phone_Number', 'Email', 'City', 'Assign_To_Email', 'Assign_To_City', 'Lead_Type', 'Webinar_Attended',
+  'Webinar_Watch_Pct', 'Token_Paid', 'Token_Amount', 'Admin_Initial_Tag', 'Lead_Group', 'Dup_Check', 'Result',
 ]
 
 /** "₹999", or nothing when the price is not known. */

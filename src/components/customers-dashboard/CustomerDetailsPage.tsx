@@ -5,7 +5,9 @@ import { CustomerDashboardLayout } from './CustomerDashboardLayout'
 import { Icon } from '../head/shared/Icon'
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Copy,
   Loader2,
   Lock,
   X as CloseIcon,
@@ -33,6 +35,51 @@ export interface OfferItem {
   offerType: string
   discountValue: string
   description: string
+}
+
+function FieldCopyButton({
+  value,
+  label,
+}: {
+  value: string | number | null | undefined
+  label: string
+}) {
+  const [copied, setCopied] = useState(false)
+  const text = String(value ?? '').trim()
+
+  async function handleCopy(event: ReactMouseEvent<HTMLButtonElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    <button
+      type="button"
+      className={`cdb-field-copy-btn${copied ? ' is-copied' : ''}`}
+      onClick={(e) => void handleCopy(e)}
+      disabled={!text}
+      title={text ? (copied ? 'Copied!' : `Copy ${label}`) : `No ${label.toLowerCase()} to copy`}
+      aria-label={`Copy ${label}`}
+    >
+      {copied ? <Check size={11} strokeWidth={2.5} /> : <Copy size={11} strokeWidth={2} />}
+      <span>{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  )
 }
 
 interface WorkingHourItem {
@@ -1519,10 +1566,10 @@ export function CustomerDetailsPage() {
                 ) : null}
               </div>
               <div className="cdb-details-grid">
-                <label className="cdb-field"><span>Business Name *</span><input className="cdb-input" value={businessName} onChange={(e) => updateBusinessName(e.target.value)} placeholder="e.g. CV Sales & Marketing" /></label>
-                <label className="cdb-field"><span>Brand Name</span><input className="cdb-input" value={basicBrandName} onChange={(e) => updateBasicBrandName(e.target.value)} placeholder="As per Google My Business" /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Business Name *</span><FieldCopyButton value={businessName} label="Business Name" /></div><input className="cdb-input" value={businessName} onChange={(e) => updateBusinessName(e.target.value)} placeholder="e.g. CV Sales & Marketing" /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Brand Name</span><FieldCopyButton value={basicBrandName} label="Brand Name" /></div><input className="cdb-input" value={basicBrandName} onChange={(e) => updateBasicBrandName(e.target.value)} placeholder="As per Google My Business" /></label>
                 <label className="cdb-field">
-                  <span>Business Category</span>
+                  <div className="cdb-field-label-row"><span>Business Category</span><FieldCopyButton value={businessCategory === 'Other' ? customBusinessCategory : businessCategory} label="Business Category" /></div>
                   <select
                     className="cdb-select"
                     value={businessCategory}
@@ -1541,18 +1588,18 @@ export function CustomerDetailsPage() {
                     />
                   ) : null}
                 </label>
-                <label className="cdb-field"><span>Business Type</span><select className="cdb-select" value={businessType} onChange={(e) => setBusinessType(e.target.value)}><option value="">Select Business Type</option>{businessType && !BUSINESS_TYPES.includes(businessType) ? <option value={businessType}>{businessType}</option> : null}{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
-                <label className="cdb-field"><span>Year Started</span><select className="cdb-select" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)}><option value="">Select year...</option>{yearStarted && !YEAR_OPTIONS.includes(yearStarted) ? <option value={yearStarted}>{yearStarted}</option> : null}{YEAR_OPTIONS.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
-                <label className="cdb-field"><span>Happy Customers</span><input type="text" inputMode="numeric" pattern="[0-9]*" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 100" /></label>
-                <label className="cdb-field"><span>Email *</span><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. info@company.com" disabled={isCustomerViewer && Boolean(savedEmail)} title={isCustomerViewer && savedEmail ? 'Contact MBG support to change your email' : undefined} /></label>
-                <label className="cdb-field"><span>Phone / WhatsApp *</span><input type="tel" className="cdb-input" value={phone} readOnly aria-readonly="true" aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" title="Contact MBG support to change your primary phone number" /></label>
-                <label className="cdb-field"><span>Additional Number</span><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" /></label>
-                <label className="cdb-field"><span>Address</span><input className="cdb-input" value={basicAddress} onChange={(e) => updateBasicAddress(e.target.value)} placeholder="e.g. 123, Main Street" /></label>
-                <label className="cdb-field"><span>Area</span><input className="cdb-input" value={basicArea} onChange={(e) => updateBasicArea(e.target.value)} placeholder="Dhanwantri chowk, Deen Dayal, etc." /></label>
-                <label className="cdb-field"><span>State</span><select className="cdb-select" value={basicState} onChange={(e) => updateBasicState(e.target.value)}><option value="">Select state...</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
-                <label className="cdb-field"><span>City</span><select className="cdb-select" value={basicCity} disabled={!basicState} onChange={(e) => updateBasicCity(e.target.value)}><option value="">{basicState ? 'Select city...' : 'Select state first...'}</option>{basicCityOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
-                <label className="cdb-field"><span>Zip Code</span><input className="cdb-input" value={zipCode} onChange={(e) => setZipCode(e.target.value)} placeholder="000000" maxLength={10} /></label>
-                <label className="cdb-field cdb-field-wide"><span>Country</span><input className="cdb-input" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. India" /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Business Type</span><FieldCopyButton value={businessType} label="Business Type" /></div><select className="cdb-select" value={businessType} onChange={(e) => setBusinessType(e.target.value)}><option value="">Select Business Type</option>{businessType && !BUSINESS_TYPES.includes(businessType) ? <option value={businessType}>{businessType}</option> : null}{BUSINESS_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Year Started</span><FieldCopyButton value={yearStarted} label="Year Started" /></div><select className="cdb-select" value={yearStarted} onChange={(e) => setYearStarted(e.target.value)}><option value="">Select year...</option>{yearStarted && !YEAR_OPTIONS.includes(yearStarted) ? <option value={yearStarted}>{yearStarted}</option> : null}{YEAR_OPTIONS.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Happy Customers</span><FieldCopyButton value={happyCustomers} label="Happy Customers" /></div><input type="text" inputMode="numeric" pattern="[0-9]*" className="cdb-input" value={happyCustomers} onChange={(e) => setHappyCustomers(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 100" /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Email *</span><FieldCopyButton value={email} label="Email" /></div><input type="email" className="cdb-input" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={isSharedForm} aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. info@company.com" disabled={isCustomerViewer && Boolean(savedEmail)} title={isCustomerViewer && savedEmail ? 'Contact MBG support to change your email' : undefined} /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Phone / WhatsApp *</span><FieldCopyButton value={phone} label="Phone / WhatsApp" /></div><input type="tel" className="cdb-input" value={phone} readOnly aria-readonly="true" aria-describedby={isSharedForm ? 'basic-contact-read-only' : undefined} placeholder="e.g. 9876543210" title="Contact MBG support to change your primary phone number" /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Additional Number</span><FieldCopyButton value={additionalNumber} label="Additional Number" /></div><input type="tel" className="cdb-input" value={additionalNumber} onChange={(e) => setAdditionalNumber(e.target.value)} placeholder="Optional secondary phone number" /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Address</span><FieldCopyButton value={basicAddress} label="Address" /></div><input className="cdb-input" value={basicAddress} onChange={(e) => updateBasicAddress(e.target.value)} placeholder="e.g. 123, Main Street" /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Area</span><FieldCopyButton value={basicArea} label="Area" /></div><input className="cdb-input" value={basicArea} onChange={(e) => updateBasicArea(e.target.value)} placeholder="Dhanwantri chowk, Deen Dayal, etc." /></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>State</span><FieldCopyButton value={basicState} label="State" /></div><select className="cdb-select" value={basicState} onChange={(e) => updateBasicState(e.target.value)}><option value="">Select state...</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>City</span><FieldCopyButton value={basicCity} label="City" /></div><select className="cdb-select" value={basicCity} disabled={!basicState} onChange={(e) => updateBasicCity(e.target.value)}><option value="">{basicState ? 'Select city...' : 'Select state first...'}</option>{basicCityOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+                <label className="cdb-field"><div className="cdb-field-label-row"><span>Zip Code</span><FieldCopyButton value={zipCode} label="Zip Code" /></div><input className="cdb-input" value={zipCode} onChange={(e) => setZipCode(e.target.value)} placeholder="000000" maxLength={10} /></label>
+                <label className="cdb-field cdb-field-wide"><div className="cdb-field-label-row"><span>Country</span><FieldCopyButton value={country} label="Country" /></div><input className="cdb-input" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. India" /></label>
               </div>
             </div>
           ) : null}
@@ -1826,9 +1873,12 @@ export function CustomerDetailsPage() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                    Billing Address *
-                  </label>
+                  <div className="cdb-field-label-row">
+                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                      Billing Address *
+                    </label>
+                    <FieldCopyButton value={billingAddress} label="Billing Address" />
+                  </div>
                   <textarea
                     className="cdb-textarea"
                     rows={3}
@@ -1866,9 +1916,12 @@ export function CustomerDetailsPage() {
 
                 {!noGstNumber ? (
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      GST Number
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        GST Number
+                      </label>
+                      <FieldCopyButton value={gstNumber} label="GST Number" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -1966,9 +2019,12 @@ export function CustomerDetailsPage() {
 
                 <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Domain Status
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Domain Status
+                      </label>
+                      <FieldCopyButton value={domainStatus} label="Domain Status" />
+                    </div>
                     <select className="cdb-select" value={domainStatus} onChange={(e) => setDomainStatus(e.target.value)}>
                       <option value="">Select domain status...</option>
                       <option value="Already Have">Already Have Domain</option>
@@ -1981,9 +2037,12 @@ export function CustomerDetailsPage() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Domain Name
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Domain Name
+                      </label>
+                      <FieldCopyButton value={domainName} label="Domain Name" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -1997,13 +2056,13 @@ export function CustomerDetailsPage() {
 
                 <fieldset className="cdb-website-fields" disabled={isWebsiteNotInPackage}>
                   <div className="cdb-details-grid">
-                    <label className="cdb-field"><span>Logo Options</span><select className="cdb-select" value={logoOption} onChange={(e) => setLogoOption(e.target.value)}><option value="">Select logo options...</option><option>I have a logo</option><option>Use business name</option></select></label>
+                    <label className="cdb-field"><div className="cdb-field-label-row"><span>Logo Options</span><FieldCopyButton value={logoOption} label="Logo Options" /></div><select className="cdb-select" value={logoOption} onChange={(e) => setLogoOption(e.target.value)}><option value="">Select logo options...</option><option>I have a logo</option><option>Use business name</option></select></label>
                     {/* <label className="cdb-field"><span>Image Options</span><select className="cdb-select" value={imageOption} onChange={(e) => setImageOption(e.target.value)}><option value="">Select image options...</option><option>I'll provide images</option><option>Use stock images</option><option>Mixed</option></select></label> */}
-                    <label className="cdb-field"><span>Business Name</span><input className="cdb-input" value={websiteBusinessName} onChange={(e) => updateWebsiteBusinessName(e.target.value)} placeholder="e.g. CV Sales & Marketing" /></label>
-                    <label className="cdb-field"><span>Booking Link</span><input className="cdb-input" value={bookingLink} onChange={(e) => setBookingLink(e.target.value)} placeholder="e.g. https://..." /></label>
-                    <label className="cdb-field"><span>Payment Link</span><input className="cdb-input" value={paymentLink} onChange={(e) => setPaymentLink(e.target.value)} placeholder="e.g. https://razorpay.me/..." /></label>
-                    <label className="cdb-field"><span>Business Category</span><input className="cdb-input" value={websiteCategory} onChange={(e) => updateWebsiteCategory(e.target.value)} placeholder="e.g. Restaurant, Clothing Store" /><small>Will display as: Best [category] in [area], [city] [state] India</small></label>
-                    <label className="cdb-field cdb-field-wide"><span>Business Tagline</span><textarea className="cdb-textarea" rows={2} value={businessTagline} onChange={(e) => setBusinessTagline(e.target.value)} placeholder="e.g. Best IT Services in Navi Mumbai, Maharashtra" /><small>Auto-generated: Best [category] in [area], [city], [state], India</small></label>
+                    <label className="cdb-field"><div className="cdb-field-label-row"><span>Business Name</span><FieldCopyButton value={websiteBusinessName} label="Website Business Name" /></div><input className="cdb-input" value={websiteBusinessName} onChange={(e) => updateWebsiteBusinessName(e.target.value)} placeholder="e.g. CV Sales & Marketing" /></label>
+                    <label className="cdb-field"><div className="cdb-field-label-row"><span>Booking Link</span><FieldCopyButton value={bookingLink} label="Booking Link" /></div><input className="cdb-input" value={bookingLink} onChange={(e) => setBookingLink(e.target.value)} placeholder="e.g. https://..." /></label>
+                    <label className="cdb-field"><div className="cdb-field-label-row"><span>Payment Link</span><FieldCopyButton value={paymentLink} label="Payment Link" /></div><input className="cdb-input" value={paymentLink} onChange={(e) => setPaymentLink(e.target.value)} placeholder="e.g. https://razorpay.me/..." /></label>
+                    <label className="cdb-field"><div className="cdb-field-label-row"><span>Business Category</span><FieldCopyButton value={websiteCategory} label="Website Business Category" /></div><input className="cdb-input" value={websiteCategory} onChange={(e) => updateWebsiteCategory(e.target.value)} placeholder="e.g. Restaurant, Clothing Store" /><small>Will display as: Best [category] in [area], [city] [state] India</small></label>
+                    <label className="cdb-field cdb-field-wide"><div className="cdb-field-label-row"><span>Business Tagline</span><FieldCopyButton value={businessTagline} label="Business Tagline" /></div><textarea className="cdb-textarea" rows={2} value={businessTagline} onChange={(e) => setBusinessTagline(e.target.value)} placeholder="e.g. Best IT Services in Navi Mumbai, Maharashtra" /><small>Auto-generated: Best [category] in [area], [city], [state], India</small></label>
                     <div className="cdb-field cdb-field-wide">
                       <span>Main Services / Products</span>
                       <div className="cdb-service-entry">
@@ -2022,10 +2081,10 @@ export function CustomerDetailsPage() {
                   <div style={{ borderTop: '1px solid var(--color-slate-200)', paddingTop: '20px' }}>
                     <div style={{ borderLeft: '3px solid var(--color-blue-600)', paddingLeft: '12px', marginBottom: '16px' }}><h3 style={{ margin: 0, fontSize: '16px' }}>Contact Details</h3></div>
                     <div className="cdb-details-grid">
-                      <label className="cdb-field"><span>Full Address</span><input className="cdb-input" value={websiteFullAddress} onChange={(e) => updateWebsiteFullAddress(e.target.value)} placeholder="e.g. 123, Main Street, Jabalpur" /></label>
-                      <label className="cdb-field"><span>Email</span><input type="email" className="cdb-input" value={websiteContactEmail} onChange={(e) => setWebsiteContactEmail(e.target.value)} placeholder="e.g. info@company.com" /></label>
-                      <label className="cdb-field"><span>Map Link</span><input className="cdb-input" value={mapLink} onChange={(e) => updateMapLink(e.target.value)} placeholder="Google maps link" /></label>
-                      <div className="cdb-field"><span>Social Links</span><div className="cdb-service-entry"><input className="cdb-input" value={socialLinkInput} onChange={(e) => setSocialLinkInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSocialLink() } }} placeholder="https://instagram.com/your-handle" /><button type="button" className="cdb-btn-primary" onClick={addSocialLink}>+</button></div><div className="cdb-service-stack">{socialLinks.map((link, index) => <span className="cdb-service-chip" key={`${link}-${index}`}>{link}<button type="button" onClick={() => setSocialLinks((items) => items.filter((_, i) => i !== index))}><CloseIcon size={12} /></button></span>)}</div></div>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>Full Address</span><FieldCopyButton value={websiteFullAddress} label="Website Full Address" /></div><input className="cdb-input" value={websiteFullAddress} onChange={(e) => updateWebsiteFullAddress(e.target.value)} placeholder="e.g. 123, Main Street, Jabalpur" /></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>Email</span><FieldCopyButton value={websiteContactEmail} label="Website Email" /></div><input type="email" className="cdb-input" value={websiteContactEmail} onChange={(e) => setWebsiteContactEmail(e.target.value)} placeholder="e.g. info@company.com" /></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>Map Link</span><FieldCopyButton value={mapLink} label="Map Link" /></div><input className="cdb-input" value={mapLink} onChange={(e) => updateMapLink(e.target.value)} placeholder="Google maps link" /></label>
+                      <div className="cdb-field"><div className="cdb-field-label-row"><span>Social Links</span><FieldCopyButton value={socialLinks.join(', ')} label="Social Links" /></div><div className="cdb-service-entry"><input className="cdb-input" value={socialLinkInput} onChange={(e) => setSocialLinkInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSocialLink() } }} placeholder="https://instagram.com/your-handle" /><button type="button" className="cdb-btn-primary" onClick={addSocialLink}>+</button></div><div className="cdb-service-stack">{socialLinks.map((link, index) => <span className="cdb-service-chip" key={`${link}-${index}`}>{link}<button type="button" onClick={() => setSocialLinks((items) => items.filter((_, i) => i !== index))}><CloseIcon size={12} /></button></span>)}</div></div>
                       <div className="cdb-field cdb-field-wide"><WorkingHoursEditor value={websiteWorkingHours} onChange={setWebsiteWorkingHours} /></div>
                     </div>
                   </div>
@@ -2079,9 +2138,12 @@ export function CustomerDetailsPage() {
 
                 <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      GMB Profile Link
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        GMB Profile Link
+                      </label>
+                      <FieldCopyButton value={gmbProfileLink} label="GMB Profile Link" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -2105,9 +2167,12 @@ export function CustomerDetailsPage() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Brand Name
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Brand Name
+                      </label>
+                      <FieldCopyButton value={brandName} label="Google Brand Name" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -2118,9 +2183,12 @@ export function CustomerDetailsPage() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Business Category *
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Business Category *
+                      </label>
+                      <FieldCopyButton value={googleBusinessCategory} label="Google Business Category" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -2132,9 +2200,12 @@ export function CustomerDetailsPage() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Google Review Link
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Google Review Link
+                      </label>
+                      <FieldCopyButton value={googleReviewLink} label="Google Review Link" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -2145,9 +2216,12 @@ export function CustomerDetailsPage() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Appointment Link
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Appointment Link
+                      </label>
+                      <FieldCopyButton value={appointmentLink} label="Appointment Link" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -2220,9 +2294,12 @@ export function CustomerDetailsPage() {
                 {/* 1. Business Name & Category */}
                 <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Business Name
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Business Name
+                      </label>
+                      <FieldCopyButton value={automationBusinessName} label="Automation Business Name" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -2231,9 +2308,12 @@ export function CustomerDetailsPage() {
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                      Business Category
-                    </label>
+                    <div className="cdb-field-label-row">
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Business Category
+                      </label>
+                      <FieldCopyButton value={automationCategory} label="Automation Business Category" />
+                    </div>
                     <input
                       type="text"
                       className="cdb-input"
@@ -2249,9 +2329,12 @@ export function CustomerDetailsPage() {
 
                 {/* 2. Main Goal */}
                 <div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>
-                    Main Goal
-                  </label>
+                  <div className="cdb-field-label-row">
+                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                      Main Goal
+                    </label>
+                    <FieldCopyButton value={mainGoal} label="Main Goal" />
+                  </div>
                   <select className="cdb-select" value={mainGoal} onChange={(e) => setMainGoal(e.target.value)}>
                     <option value="">Select main goal...</option>
                     {MAIN_GOAL_OPTIONS.map((option) => (
@@ -2283,7 +2366,7 @@ export function CustomerDetailsPage() {
                       ) : null}
                       <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                         <div>
-                          <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>Offer Type</label>
+                          <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>Offer Type</label><FieldCopyButton value={off.offerType} label="Offer Type" /></div>
                           <select className="cdb-select" value={off.offerType} onChange={(e) => handleUpdateOffer(off.id, 'offerType', e.target.value)}>
                             <option value="">Select offer type...</option>
                             <option value="Discount">Discount</option>
@@ -2292,12 +2375,12 @@ export function CustomerDetailsPage() {
                           </select>
                         </div>
                         <div>
-                          <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>Discount / Value</label>
+                          <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>Discount / Value</label><FieldCopyButton value={off.discountValue} label="Discount / Value" /></div>
                           <input type="text" className="cdb-input" placeholder="e.g. 20% or Free" value={off.discountValue} onChange={(e) => handleUpdateOffer(off.id, 'discountValue', e.target.value)} />
                         </div>
                       </div>
                       <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>Offer Description / Conditions</label>
+                        <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>Offer Description / Conditions</label><FieldCopyButton value={off.description} label="Offer Description" /></div>
                         <input type="text" className="cdb-input" placeholder="Describe the offer details..." value={off.description} onChange={(e) => handleUpdateOffer(off.id, 'description', e.target.value)} />
                       </div>
                     </div>
@@ -2307,25 +2390,25 @@ export function CustomerDetailsPage() {
                 {/* 4. Location Details (Area, Address, State, City) */}
                 <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>Area</label>
+                    <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>Area</label><FieldCopyButton value={area} label="Automation Area" /></div>
                     <input type="text" className="cdb-input" placeholder="Dhanwantri chowk, Deen Dayal, etc." value={area} onChange={(e) => setArea(e.target.value)} />
                   </div>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>Full Address</label>
+                    <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>Full Address</label><FieldCopyButton value={fullAddress} label="Automation Full Address" /></div>
                     <input type="text" className="cdb-input" value={fullAddress} onChange={(e) => setFullAddress(e.target.value)} />
                   </div>
                 </div>
 
                 <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>State</label>
+                    <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>State</label><FieldCopyButton value={stateName} label="Automation State" /></div>
                     <select className="cdb-select" value={stateName} onChange={(e) => { const nextState = e.target.value; setStateName(nextState); if (!getCitiesForState(nextState).includes(cityName)) setCityName('') }}>
                       <option value="">Select state...</option>
                       {INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>City</label>
+                    <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>City</label><FieldCopyButton value={cityName} label="Automation City" /></div>
                     <select className="cdb-select" value={cityName} disabled={!stateName} onChange={(e) => setCityName(e.target.value)}>
                       <option value="">{stateName ? 'Select city...' : 'Select state first...'}</option>
                       {automationCityOptions.map((item) => <option key={item}>{item}</option>)}
@@ -2336,11 +2419,11 @@ export function CustomerDetailsPage() {
                 {/* 5. Google Map & Website Links */}
                 <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>Google Map Link</label>
+                    <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>Google Map Link</label><FieldCopyButton value={googleMapLink} label="Google Map Link" /></div>
                     <input type="text" className="cdb-input" placeholder="Google business profile link" value={googleMapLink} onChange={(e) => setGoogleMapLink(e.target.value)} />
                   </div>
                   <div>
-                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)', display: 'block', marginBottom: '4px' }}>Website Link</label>
+                    <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>Website Link</label><FieldCopyButton value={websiteLink} label="Website Link" /></div>
                     <input type="text" className="cdb-input" placeholder="Website link (if already having)" value={websiteLink} onChange={(e) => setWebsiteLink(e.target.value)} />
                   </div>
                 </div>
@@ -2378,11 +2461,11 @@ export function CustomerDetailsPage() {
 
                   <div className="cdb-form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
-                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-blue-800)', display: 'block', marginBottom: '4px' }}>AI Chatbot Email *</label>
+                      <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-blue-800)' }}>AI Chatbot Email *</label><FieldCopyButton value={aiChatbotEmail} label="AI Chatbot Email" /></div>
                       <input type="email" className="cdb-input" placeholder="chatbot@company.com" value={aiChatbotEmail} onChange={(e) => setAiChatbotEmail(e.target.value)} />
                     </div>
                     <div>
-                      <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-blue-800)', display: 'block', marginBottom: '4px' }}>AI Chatbot Link *</label>
+                      <div className="cdb-field-label-row"><label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-blue-800)' }}>AI Chatbot Link *</label><FieldCopyButton value={aiChatbotLink} label="AI Chatbot Link" /></div>
                       <input type="text" className="cdb-input" placeholder="https://chatbot.company.com" value={aiChatbotLink} onChange={(e) => setAiChatbotLink(e.target.value)} />
                     </div>
                   </div>
@@ -2454,19 +2537,19 @@ export function CustomerDetailsPage() {
                   <section className="cdb-additional-details-section">
                     <h3>Additional Details</h3>
                     <div className="cdb-details-grid">
-                      <label className="cdb-field"><span>Address / Service Area / Pan</span><input className="cdb-input" value={basicAddress} onChange={(event) => updateBasicAddress(event.target.value)} placeholder="Enter address or service area" /></label>
-                      <label className="cdb-field"><span>Area</span><input className="cdb-input" value={basicArea} onChange={(event) => updateBasicArea(event.target.value)} placeholder="Enter area" /></label>
-                      <label className="cdb-field"><span>State <b className="cdb-required">*</b></span><select className="cdb-select" value={basicState} onChange={(event) => updateBasicState(event.target.value)}><option value="">Select State</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
-                      <label className="cdb-field"><span>City <b className="cdb-required">*</b></span><select className="cdb-select" value={basicCity} disabled={!basicState} onChange={(event) => updateBasicCity(event.target.value)}><option value="">{basicState ? 'Select City' : 'Select State first'}</option>{basicCityOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
-                      <label className="cdb-field"><span>Zip Code</span><input className="cdb-input" value={zipCode} onChange={(event) => setZipCode(event.target.value)} placeholder="000000" /></label>
-                      <label className="cdb-field"><span>Country</span><input className="cdb-input" value={country} onChange={(event) => setCountry(event.target.value)} placeholder="India" /></label>
-                      <label className="cdb-field cdb-field-wide"><span>Service Expiration Date <b className="cdb-required">*</b></span><input className="cdb-input" value={formatServiceExpiration(serviceExpiration)} disabled placeholder="Not available" title="This date is controlled by the customer's package" /></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>Address / Service Area / Pan</span><FieldCopyButton value={basicAddress} label="Address / Service Area / Pan" /></div><input className="cdb-input" value={basicAddress} onChange={(event) => updateBasicAddress(event.target.value)} placeholder="Enter address or service area" /></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>Area</span><FieldCopyButton value={basicArea} label="Area" /></div><input className="cdb-input" value={basicArea} onChange={(event) => updateBasicArea(event.target.value)} placeholder="Enter area" /></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>State <b className="cdb-required">*</b></span><FieldCopyButton value={basicState} label="State" /></div><select className="cdb-select" value={basicState} onChange={(event) => updateBasicState(event.target.value)}><option value="">Select State</option>{INDIAN_STATES.map((item) => <option key={item}>{item}</option>)}</select></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>City <b className="cdb-required">*</b></span><FieldCopyButton value={basicCity} label="City" /></div><select className="cdb-select" value={basicCity} disabled={!basicState} onChange={(event) => updateBasicCity(event.target.value)}><option value="">{basicState ? 'Select City' : 'Select State first'}</option>{basicCityOptions.map((item) => <option key={item}>{item}</option>)}</select></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>Zip Code</span><FieldCopyButton value={zipCode} label="Zip Code" /></div><input className="cdb-input" value={zipCode} onChange={(event) => setZipCode(event.target.value)} placeholder="000000" /></label>
+                      <label className="cdb-field"><div className="cdb-field-label-row"><span>Country</span><FieldCopyButton value={country} label="Country" /></div><input className="cdb-input" value={country} onChange={(event) => setCountry(event.target.value)} placeholder="India" /></label>
+                      <label className="cdb-field cdb-field-wide"><div className="cdb-field-label-row"><span>Service Expiration Date <b className="cdb-required">*</b></span><FieldCopyButton value={formatServiceExpiration(serviceExpiration)} label="Service Expiration Date" /></div><input className="cdb-input" value={formatServiceExpiration(serviceExpiration)} disabled placeholder="Not available" title="This date is controlled by the customer's package" /></label>
                     </div>
                   </section>
 
                   <section className="cdb-additional-details-section">
                     <h3>Marketing &amp; Branding <small>Optional</small></h3>
-                    <label className="cdb-field"><span>Simple Description</span><textarea className="cdb-textarea" rows={4} value={simpleDescription} onChange={(event) => setSimpleDescription(event.target.value)} placeholder="Write a short description of the business..." maxLength={3000} /></label>
+                    <label className="cdb-field"><div className="cdb-field-label-row"><span>Simple Description</span><FieldCopyButton value={simpleDescription} label="Simple Description" /></div><textarea className="cdb-textarea" rows={4} value={simpleDescription} onChange={(event) => setSimpleDescription(event.target.value)} placeholder="Write a short description of the business..." maxLength={3000} /></label>
                   </section>
 
                   <section className="cdb-additional-details-section">
@@ -2476,12 +2559,15 @@ export function CustomerDetailsPage() {
 
                   <section className="cdb-additional-details-section">
                     <h3>Additional Instructions <small>Optional</small></h3>
-                    <label className="cdb-field" htmlFor="customer-additional-information"><span>Instructions</span><textarea id="customer-additional-information" className="cdb-textarea" rows={5} value={additionalInformation} onChange={(event) => setAdditionalInformation(event.target.value)} placeholder="Enter any other instructions about the customer or business..." maxLength={5000} /><small>{additionalInformation.length}/5000</small></label>
+                    <label className="cdb-field" htmlFor="customer-additional-information"><div className="cdb-field-label-row"><span>Instructions</span><FieldCopyButton value={additionalInformation} label="Instructions" /></div><textarea id="customer-additional-information" className="cdb-textarea" rows={5} value={additionalInformation} onChange={(event) => setAdditionalInformation(event.target.value)} placeholder="Enter any other instructions about the customer or business..." maxLength={5000} /><small>{additionalInformation.length}/5000</small></label>
                   </section>
                 </div> : null}
               </div>
               {isSharedForm ? <div className="cdb-client-remark">
-                <label htmlFor="customer-client-remark">Client Remark</label>
+                <div className="cdb-field-label-row">
+                  <label htmlFor="customer-client-remark">Client Remark</label>
+                  <FieldCopyButton value={clientRemark} label="Client Remark" />
+                </div>
                 <textarea
                   id="customer-client-remark"
                   className="cdb-textarea"
