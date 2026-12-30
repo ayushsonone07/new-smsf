@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PipelineCell, PipelinePerson } from '../../../api/sales-reports.api'
-import { NO_FILTER, add, applyFilter, assemble, groupBy, known, monthsIn, outcomes, personRows, rangeDates, scoreOf, toTable, topNames, withoutAmount, workOf } from './pipeline'
+import { NO_FILTER, add, applyFilter, assemble, byStatus, callsOf, groupBy, known, knownTalk, monthsIn, outcomes, personRows, rangeDates, scoreOf, toTable, topNames, withoutAmount, workOf } from './pipeline'
 
 const cell = (change: Partial<PipelineCell>): PipelineCell => ({
   type: 'Webinar', funnel: 'Oct', agent: 'a@x', status: 'PENDING', came: 0, called: 0, talked: 0, met: 0, won: 0, now: 0, late: 0, today: 0,
@@ -34,6 +34,21 @@ describe('sales numbers', () => {
     expect(add(applyFilter(data, { ...NO_FILTER, office: 'Bhopal' }).cells).came).toBe(5)
     expect(add(applyFilter(data, { ...NO_FILTER, office: 'Bhopal', type: 'Google' }).cells).came).toBe(2)
     expect(add(applyFilter(data, { ...NO_FILTER, office: 'Indore', agent: 'b@x' }).cells).came).toBe(0)
+  })
+
+  it('keeps a leader with everyone below them', () => {
+    const team = [person('head@x'), person('a@x', { leaders: ['head@x'] }), person('b@x', { leaders: ['other@x'] })]
+    const data = { scope: 'ALL' as const, cells, people: team, days: [], byWeek: false, targets: [] }
+    const view = applyFilter(data, { ...NO_FILTER, leader: 'head@x' })
+    expect(view.people.map(({ email }) => email)).toEqual(['head@x', 'a@x'])
+    expect(byStatus(view.cells)).toEqual({ PENDING: 10, FOLLOW_UP: 4 })
+  })
+
+  it('shows talk time of less than a minute, and a dash while it is not known', () => {
+    expect([undefined, 0, 20_000, 60_000].map(knownTalk)).toEqual(['–', knownTalk(0), '20 s', knownTalk(60_000)])
+    expect(knownTalk(0)).not.toBe('–')
+    expect(callsOf(people)).toBeUndefined()
+    expect(callsOf([person('a@x', { calls: 2, answered: 1, talkMs: 5000 }), person('b@x')])).toEqual({ calls: 2, answered: 1, talkMs: 5000 })
   })
 
   it('groups add up to the whole', () => {

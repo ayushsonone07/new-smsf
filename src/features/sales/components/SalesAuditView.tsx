@@ -15,6 +15,7 @@ import { AuditDialog } from './AuditDialog'
 import { AuditStatusBadge, SalesAuditResult, ScoreBadge } from './SalesAuditResult'
 import { SalesAuditHealthPanel } from './SalesAuditHealthPanel'
 import { SalesAuditMemoryPanel } from './SalesAuditMemoryPanel'
+import { useReportSetup } from '../pipeline/useReportSetup'
 
 type Section = 'agents' | 'calls' | 'meetings' | 'alerts' | 'memory' | 'health'
 
@@ -281,12 +282,14 @@ function SetupNotice({ isAdmin }: { isAdmin: boolean }) {
   )
 }
 
-/** Agents see their own calls and what was reported about them, a head the team, the super admin everyone and the AI memory. */
+/** Agents see their own calls and what was reported about them, a leader or head the team, the super admin everyone and the AI memory. */
 export function SalesAuditView() {
   const role = getSession()?.user.role
   const isAdmin = role === 'ADMIN'
-  const isManager = isAdmin || role === 'HEAD'
-  const [section, setSection] = useState<Section>(isManager ? 'agents' : 'calls')
+  const { data: setup } = useReportSetup()
+  const isManager = isAdmin || role === 'HEAD' || setup?.scope === 'TEAM'
+  const [chosen, setSection] = useState<Section>()
+  const section = chosen ?? (isManager ? 'agents' : 'calls')
   const [agent, setAgent] = useState<string>()
   const [openId, setOpenId] = useState<number | null>(null)
 

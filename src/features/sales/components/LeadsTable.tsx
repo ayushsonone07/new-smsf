@@ -13,6 +13,7 @@ import { known, leadNames, leadPayment, nextCall, phoneText, shortDate } from '.
 import { statusChoices, statusLabel } from '../utils/myLeads'
 import { formatLinkRemainingTime } from '../utils/paymentLinkCache'
 import { useLeadCall } from './LeadCalls'
+import { FADED, MyNumberDialog, NUMBER_NEEDED, useNumberMissing } from './MyNumber'
 import { AuditStatusBadge } from './SalesAuditResult'
 import './LeadsTable.css'
 
@@ -155,8 +156,8 @@ export function RowActions({ lead, audit, showAudit, calls, onMenu }: {
   return (
     <div className="lt-actions">
       <button
-        type="button" className="lt-icon" disabled={!known(lead.contact) || calls.busy} aria-label={`Call ${title}`}
-        title={calls.wait > 0 ? `Wait ${calls.wait} s for the next call` : 'Call'} onClick={() => calls.call(lead)}
+        type="button" className={`lt-icon ${calls.noNumber ? FADED : ''}`} disabled={!known(lead.contact) || calls.busy} aria-label={`Call ${title}`}
+        title={calls.noNumber ? NUMBER_NEEDED : calls.wait > 0 ? `Wait ${calls.wait} s for the next call` : 'Call'} onClick={() => calls.call(lead)}
       >
         {calling ? <Loader2 size={16} className="animate-spin" /> : <Phone size={16} />}
       </button>
@@ -174,11 +175,20 @@ export function useRowCalls(myPhone: string | null | undefined, onMessage: LeadR
   const wait = useAirtelCallCooldown()
   const start = useLeadCall(myPhone)
   const [pendingId, setPendingId] = useState<string | null>(null)
+  const noNumber = useNumberMissing()
+  const [asking, setAsking] = useState(false)
   return {
     wait,
+    noNumber,
+    /** Has to be on the page; it asks for the own number when it is missing. */
+    dialog: asking && <MyNumberDialog onClose={() => setAsking(false)} />,
     pendingId,
     busy: start.isPending || wait > 0,
     call: (lead: LeadInfo) => {
+      if (noNumber) {
+        setAsking(true)
+        return
+      }
       const names = leadNames(lead)
       setPendingId(lead.leadId)
       start.mutate({ ownerName: names.unnamed ? '' : names.title, businessName: names.business, contact: lead.contact ?? null }, {
@@ -341,6 +351,7 @@ export function LeadsTable({
         </tbody>
       </table>
       {menu.menu}
+      {calls.dialog}
     </div>
   )
 }

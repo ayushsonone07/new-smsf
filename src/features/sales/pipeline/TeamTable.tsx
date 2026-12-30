@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
 import { fmt } from '../../../components/dash/format'
-import { known, type PersonRow, talkTime } from '../utils/pipeline'
+import { known, knownTalk, type PersonRow } from '../utils/pipeline'
 import { percent, rupees, share } from '../utils/salesReports'
 import { Card, Meter, SearchBox, Table, type Col } from './parts'
 
 const COLS: Array<Col<PersonRow>> = [
   { key: 'name', label: 'Person', sort: (row) => row.name, cell: (row) => <><b>{row.name}</b><small>{row.office}{!row.active && ' Left the team'}</small></> },
   { key: 'came', label: 'Leads', num: true, sort: (row) => row.came, cell: (row) => fmt(row.came) },
-  { key: 'calls', label: 'Calls', num: true, sort: (row) => row.calls, cell: (row) => <>{known(row.calls)}<small>{row.calls ? talkTime(row.talkMs) : ''}</small></> },
+  { key: 'calls', label: 'Calls', num: true, sort: (row) => row.calls, cell: (row) => <>{known(row.calls)}<small>{row.calls ? `${known(row.answered)} answered` : ''}</small></> },
+  { key: 'talk', label: 'Talk time', num: true, sort: (row) => row.talkMs, cell: (row) => <b>{knownTalk(row.talkMs)}</b> },
   { key: 'meetings', label: 'Meetings', num: true, sort: (row) => row.meetings, cell: (row) => fmt(row.meetings) },
   { key: 'sales', label: 'Sales', num: true, sort: (row) => row.sales, cell: (row) => <b>{fmt(row.sales)}</b> },
   { key: 'revenue', label: 'Sale value', num: true, sort: (row) => row.revenue, cell: (row) => rupees(row.revenue) },

@@ -21,6 +21,7 @@ import {
   getServiceFlows,
   type ServiceFlowItem,
 } from '../../../api/service-flow.api'
+import { getDepartmentServiceStatuses } from '../../../api/departments.api'
 
 export interface FlowStepDetail {
   order?: number
@@ -74,6 +75,7 @@ export function ServiceFlowsDirectoryPage() {
   // Expanded row or detail modal
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [modalItem, setModalItem] = useState<ServiceFlowItem | null>(null)
+  const [inactiveDepts, setInactiveDepts] = useState<Set<string>>(() => new Set())
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -87,13 +89,28 @@ export function ServiceFlowsDirectoryPage() {
     setLoading(true)
     setError(null)
     try {
-      const res = await getServiceFlows({
-        page,
-        size,
-        serviceName: debouncedSearch.trim() || undefined,
-        departmentType: departmentFilter === 'ALL' ? undefined : departmentFilter,
-      })
-      setItems(res.data)
+      const [res, statuses] = await Promise.all([
+        getServiceFlows({
+          page,
+          size,
+          serviceName: debouncedSearch.trim() || undefined,
+          departmentType: departmentFilter === 'ALL' ? undefined : departmentFilter,
+        }),
+        getDepartmentServiceStatuses().catch(() => []),
+      ])
+      const deptMap = new Map<string, boolean>()
+      for (const st of statuses) {
+        const key = (st.departmentType ?? '').trim().toUpperCase()
+        if (!key) continue
+        deptMap.set(key, (deptMap.get(key) ?? false) || st.isActive)
+      }
+      const nextInactive = new Set(
+        Array.from(deptMap.entries())
+          .filter(([, anyActive]) => !anyActive)
+          .map(([key]) => key),
+      )
+      setInactiveDepts(nextInactive)
+      setItems(res.data.filter((item) => !nextInactive.has((item.departmentType ?? '').trim().toUpperCase())))
       setTotalElements(res.totalElements)
       setTotalPages(res.totalPage)
     } catch (err) {
@@ -107,20 +124,24 @@ export function ServiceFlowsDirectoryPage() {
     loadData()
   }, [loadData])
 
-  const departmentsList = [
-    { key: 'ALL', label: 'All Departments' },
-    { key: 'GOOGLE_DEPARTMENT', label: 'Google' },
-    { key: 'WEBSITE_DEPARTMENT', label: 'Website' },
-    { key: 'AUTOMATION_DEPARTMENT', label: 'Automation' },
-    { key: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
-    { key: 'SMO_DEPARTMENT', label: 'SMO' },
-    { key: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement' },
-    { key: 'SUPPORT_DEPARTMENT', label: 'Support' },
-    { key: 'SEO_DEPARTMENT', label: 'SEO' },
-    { key: 'SALES_DEPARTMENT', label: 'Sales' },
-    { key: 'FIELD_SALES_DEPARTMENT', label: 'Field Sales' },
-    { key: 'BILLING_DEPARTMENT', label: 'Billing' },
-  ]
+  const departmentsList = useMemo(
+    () =>
+      [
+        { key: 'ALL', label: 'All Departments' },
+        { key: 'GOOGLE_DEPARTMENT', label: 'Google' },
+        { key: 'WEBSITE_DEPARTMENT', label: 'Website' },
+        { key: 'AUTOMATION_DEPARTMENT', label: 'Automation' },
+        { key: 'AUTOWEBSION_DEPARTMENT', label: 'Autowebsion' },
+        { key: 'SMO_DEPARTMENT', label: 'SMO' },
+        { key: 'ADVERTISEMENT_DEPARTMENT', label: 'Advertisement' },
+        { key: 'SUPPORT_DEPARTMENT', label: 'Support' },
+        { key: 'SEO_DEPARTMENT', label: 'SEO' },
+        { key: 'SALES_DEPARTMENT', label: 'Sales' },
+        { key: 'FIELD_SALES_DEPARTMENT', label: 'Field Sales' },
+        { key: 'BILLING_DEPARTMENT', label: 'Billing' },
+      ].filter((d) => d.key === 'ALL' || !inactiveDepts.has(d.key)),
+    [inactiveDepts],
+  )
 
   const extractSteps = (flow?: Record<string, any> | null): Array<{ key: string; step: FlowStepDetail }> => {
     if (!flow || typeof flow !== 'object') return []

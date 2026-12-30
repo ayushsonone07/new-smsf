@@ -132,6 +132,7 @@
 
 .sp-in > .sp { padding: 0 0 24px; }
 .sp-scores > .sp-card { grid-column: auto; }
+.sp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .sp-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .sp-card {
   grid-column: span 12; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--d-line); border-radius: 12px;
@@ -197,7 +198,7 @@
 .sp-funnel__end { border-top: 1px solid var(--d-line); margin-top: 8px; padding-top: 10px; font-size: 13px; color: var(--sp-soft); }
 .sp-funnel__end b { font-size: 18px; font-weight: 650; color: var(--d-ink); }
 
-.sp-office { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.sp-office { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .sp-office b { display: block; font-size: 20px; font-weight: 650; }
 .sp-office span { font-size: 13px; color: var(--sp-soft); }
 

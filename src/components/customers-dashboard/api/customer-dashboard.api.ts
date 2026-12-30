@@ -64,9 +64,15 @@ interface ApiDepartmentServiceStatus {
 
 interface ApiDeliveryLinks {
   creativeBundle?: string | null
+  aiVideo?: string | null
   website?: string | null
+  monthlyBlogPromotion?: string | null
   googleBusinessProfileLink?: string | null
   positiveReviewQr?: string | null
+  reviewUsUsername?: string | null
+  googlePerformanceDashboard?: string | null
+  automationDashboard?: string | null
+  automationLoginId?: string | null
   invoice?: string | null
 }
 
@@ -199,11 +205,18 @@ function mapService(
   const auto = service.automationDetails
   const websiteUrl =
     (customer?.websiteLink || customer?.domain || deliveryLinks?.website || '').trim() || undefined
+  const blogLink = deliveryLinks?.monthlyBlogPromotion?.trim() || undefined
   const gmbLink =
     (customer?.gmbProfileLink || deliveryLinks?.googleBusinessProfileLink || '').trim() || undefined
   const qrLink =
     (customer?.googleReviewLink || deliveryLinks?.positiveReviewQr || '').trim() || undefined
+  const reviewUsUsername = deliveryLinks?.reviewUsUsername?.trim() || undefined
+  const performanceDashboard = deliveryLinks?.googlePerformanceDashboard?.trim() || undefined
   const creativeBundle = deliveryLinks?.creativeBundle?.trim() || undefined
+  const aiVideo = deliveryLinks?.aiVideo?.trim() || undefined
+  const automationUrl = (auto?.apiLink || deliveryLinks?.automationDashboard || '').trim() || undefined
+  const automationLoginId = (auto?.email || deliveryLinks?.automationLoginId || '').trim() || undefined
+  const automationPassword = auto?.password?.trim() || undefined
   const billUrl =
     (customer ? getBillUrl(customer.generatedBillInfo) : undefined) ||
     deliveryLinks?.invoice?.trim() ||
@@ -213,29 +226,38 @@ function mapService(
   const isGoogle = department.includes('GOOGLE')
   const isCreative = department.includes('CREATIVE') || department.includes('SMO')
   const isBilling = department.includes('BILLING') || department.includes('INVOICE')
+  const isAutomation = department.includes('AUTOMATION') || department.includes('AUTOWEBSION')
+  const isAds = department.includes('ADS') || department.includes('ADVERT') || department.includes('MARKETING')
   const credentials =
-    auto && (auto.apiLink || auto.email || auto.password)
+    (isAutomation || (auto && (auto.apiLink || auto.email || auto.password))) &&
+    (automationUrl || automationLoginId || automationPassword)
       ? {
-          url: auto.apiLink?.trim() || undefined,
-          loginId: auto.email?.trim() || undefined,
-          password: auto.password?.trim() || undefined,
+          url: automationUrl,
+          loginId: automationLoginId,
+          password: automationPassword,
         }
-      : isWebsite && websiteUrl
-        ? { url: websiteUrl }
-        : isGoogle && (gmbLink || qrLink)
-          ? { gmbLink, qrLink }
-          : isCreative && creativeBundle
-            ? { creativeBundle }
-            : isBilling && billUrl
-              ? {
-                  invoice: {
-                    url: billUrl,
-                    invoiceNo: billDetails?.invoiceNo,
-                    date: billDetails?.date,
-                    status: billDetails?.status,
-                  },
-                }
-              : undefined
+      : isWebsite && (websiteUrl || blogLink)
+        ? { url: websiteUrl, blogLink }
+        : isGoogle && (gmbLink || qrLink || reviewUsUsername)
+          ? { gmbLink, qrLink, reviewUsUsername }
+          : isAds && (performanceDashboard || auto?.email || auto?.password)
+            ? {
+                performanceDashboard,
+                loginId: auto?.email?.trim() || undefined,
+                password: auto?.password?.trim() || undefined,
+              }
+            : isCreative && (creativeBundle || aiVideo)
+              ? { creativeBundle, aiVideo }
+              : isBilling && billUrl
+                ? {
+                    invoice: {
+                      url: billUrl,
+                      invoiceNo: billDetails?.invoiceNo,
+                      date: billDetails?.date,
+                      status: billDetails?.status,
+                    },
+                  }
+                : undefined
 
   return {
     id: `${service.department || categoryName}-${index}`,
@@ -381,6 +403,7 @@ export async function fetchCustomerDashboardData(): Promise<CustomerDashboardDat
       },
     },
     meeting: undefined,
+    deliveryLinks,
     services: visibleServices.map((service, index) => mapService(service, index, customer, deliveryLinks)),
     updates: notifications.map(mapNotification),
     tickets: [],

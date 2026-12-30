@@ -253,6 +253,7 @@ export function AirtelCallsTable({
   onPageChange,
   onPageSizeChange,
   onView,
+  person,
 }: {
   calls: AirtelCallSummary[]
   loading: boolean
@@ -264,6 +265,8 @@ export function AirtelCallsTable({
   onPageChange: (page: number) => void
   onPageSizeChange: (size: number) => void
   onView: (id: number) => void
+  /** Whose calls these are, when a leader looks at them. */
+  person?: string
 }) {
   let body: ReactNode
   if (loading) {
@@ -308,7 +311,7 @@ export function AirtelCallsTable({
         </td>
         <td className="is-center">
           {c.hasRecording && c.recordingUrl ? (
-            <RecordingPlayer callId={c.id} />
+            <RecordingPlayer callId={c.id} person={person} />
           ) : (
             <span className="airtel-none" aria-label="No recording">
               —
@@ -389,6 +392,7 @@ export function AirtelCallDetailModal({
   detail,
   loading,
   onRefresh,
+  person,
 }: {
   open: boolean
   onClose: () => void
@@ -396,6 +400,7 @@ export function AirtelCallDetailModal({
   loading: boolean
   /** Shown only when a call is selected. */
   onRefresh?: () => unknown
+  person?: string
 }) {
   return (
     <Modal open={open} onClose={onClose} title="Call details" size="md">
@@ -444,12 +449,12 @@ export function AirtelCallDetailModal({
             {detail.recordingUrl ? (
               <div className="airtel-detail__rec">
                 <span>Recording</span>
-                <RecordingPlayer callId={detail.id} />
+                <RecordingPlayer callId={detail.id} person={person} />
               </div>
             ) : null}
 
             {(detail.overallCallStatus || '').toLowerCase() === 'answered' ? (
-              <CallCheck key={detail.id} callId={detail.id} hasRecording={Boolean(detail.recordingUrl)} />
+              <CallCheck key={detail.id} callId={detail.id} hasRecording={Boolean(detail.recordingUrl)} person={person} />
             ) : null}
 
             {(detail.participants?.length ?? 0) > 0 ? (

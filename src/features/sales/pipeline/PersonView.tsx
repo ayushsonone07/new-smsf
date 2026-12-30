@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, CalendarCheck, Check, Clock, IndianRupee, Percent, PhoneCall, Repeat, Trophy, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarCheck, Check, Clock, Hourglass, IndianRupee, Percent, PhoneCall, PhoneOutgoing, Repeat, Trophy, Users } from 'lucide-react'
 import type { AuditPoint, AuditPoints } from '../../../api/sales-audit.api'
 import { fetchPipelineLeads, type LeadView, type PipelineCell, type PipelineLead } from '../../../api/sales-reports.api'
 import { fmt } from '../../../components/dash/format'
 import { SalesAuditModal } from '../components/SalesAuditModal'
 import { known, leadNames, phoneText } from '../utils/leadRow'
 import { formatDue, STATUS_LABEL } from '../utils/myLeads'
-import { add, type Dates, lateText, type PersonRow, type PipelineFilter, scoreOf, workOf } from '../utils/pipeline'
+import { add, averageTalk, type Dates, knownTalk, lateText, type PersonRow, type PipelineFilter, scoreOf, workOf } from '../utils/pipeline'
 import { percent, rupees, share } from '../utils/salesReports'
 import { Card, Empty, KpiTile, Pager, SearchBox, Seg, StatusBadge, Table, Waiting, type Col } from './parts'
 import { Ring } from './Ring'
@@ -120,16 +120,18 @@ export function PersonView({ row, cells, points, dates, ready, filter, onBack }:
     <div className={isPlaceholderData ? 'sp-wait' : undefined}>
       <div className="sp-person">
         <button type="button" className="sp-btn" onClick={onBack}><ArrowLeft size={16} />All people</button>
-        <div><h2>{row.name}</h2><small>{[row.office, row.email !== row.name && row.email].filter(Boolean).join(' · ')}</small></div>
+        <div><h2>{row.name}</h2><small>{[row.level, row.office, row.email !== row.name && row.email].filter(Boolean).join(' · ')}</small></div>
         {total != null && <Ring value={total} />}
       </div>
-      <div className="sp-kpis" style={{ '--n': 4 } as React.CSSProperties}>
+      <div className="sp-kpis" style={{ '--n': 5 } as React.CSSProperties}>
         <KpiTile icon={<Users size={19} />} tone="blue" label="Total leads" value={shown('ALL')} note="Came in these dates" onClick={() => open('ALL')} />
         <KpiTile icon={<Trophy size={19} />} tone="green" label="Sales won" value={shown('WON')} note="Of these leads" onClick={() => open('WON')} />
         <KpiTile icon={<Percent size={19} />} tone="green" label="Conversion" value={count('ALL') ? percent(share(count('WON'), count('ALL'))) : '–'} note={numbers ? `${fmt(count('WON'))} won of ${fmt(count('ALL'))} leads` : ''} />
         <KpiTile icon={<IndianRupee size={19} />} tone="green" label="Payment came" value={numbers ? rupees(numbers.received) : '–'} note={numbers?.due ? `${rupees(numbers.due)} still to come` : 'From these sales'} />
+        <KpiTile icon={<PhoneOutgoing size={19} />} tone="blue" label="Calls" value={row.calls === undefined ? '–' : fmt(row.calls)} note={row.calls === undefined ? 'Through Airtel' : `${fmt(row.answered)} answered, ${fmt(row.missed)} missed`} />
+        <KpiTile icon={<Clock size={19} />} tone="blue" label="Talk time" value={knownTalk(row.talkMs)} note={row.answered ? `${averageTalk(row.talkMs, row.answered)} for a call` : 'Time on answered calls'} />
         <KpiTile icon={<Repeat size={19} />} tone="blue" label={STATUS_LABEL.FOLLOW_UP} value={shown('FOLLOW_UP')} note="Waiting for a next call" onClick={() => open('FOLLOW_UP')} />
-        <KpiTile icon={<Clock size={19} />} tone="red" label="Late" value={shown('LATE')} note="Call or meeting time passed" red={count('LATE') > 0} onClick={() => open('LATE')} />
+        <KpiTile icon={<Hourglass size={19} />} tone="red" label="Late" value={shown('LATE')} note="Call or meeting time passed" red={count('LATE') > 0} onClick={() => open('LATE')} />
         <KpiTile icon={<PhoneCall size={19} />} tone="amber" label="Call score" value={points?.callScore ?? '–'}
           note={points?.calls ? `${fmt(points.calls)} ${points.calls === 1 ? 'call' : 'calls'} checked, of 100` : 'No call checked yet'} />
         <KpiTile icon={<CalendarCheck size={19} />} tone="amber" label="Meeting score" value={points?.meetingScore ?? '–'}
