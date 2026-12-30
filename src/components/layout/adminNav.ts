@@ -182,7 +182,7 @@ export const NAV_ITEMS: NavItem[] = [
       { to: '/admin/sales-summary', label: 'Sales Summary', icon: TrendingUp },
       { to: '/admin/sales-audit', label: 'Sales Audit', icon: ClipboardList },
       { to: '/manage-customers-payment', label: 'Customer Payments', icon: Banknote },
-      { to: '/admin/lead-agents', label: 'Lead Agents', icon: UsersRound },
+      { to: '/admin/lead-agents', label: 'Sales team', icon: UsersRound },
       { to: '/admin/team-structure', label: 'Team structure', icon: Network },
     ],
   },

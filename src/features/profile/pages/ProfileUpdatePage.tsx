@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   getCurrentPhoneNumber,
   getSession,
@@ -20,6 +21,7 @@ import {
  */
 export function ProfileUpdatePage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const session = getSession()
 
   const [phone, setPhone] = useState(() => getCurrentPhoneNumber())
@@ -82,6 +84,8 @@ export function ProfileUpdatePage() {
       } else {
         await updateOwnPhoneNumber(trimmed)
         updateSessionPhoneNumber(trimmed)
+        // The call buttons of the sales pages work from now on.
+        void queryClient.invalidateQueries({ queryKey: ['sales-reports', 'setup'] })
         setSuccess('Profile updated successfully.')
       }
     } catch (err) {

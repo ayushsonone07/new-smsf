@@ -34,6 +34,13 @@ const expandedRowVariants: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.2 } },
 }
 
+/** A column of one kind of department. */
+export interface DepartmentUserColumn {
+  key: string
+  label: string
+  cell: (user: DepartmentUser) => ReactNode
+}
+
 interface DepartmentUsersTableProps {
   users: DepartmentUser[]
   onView?: (user: DepartmentUser) => void
@@ -57,6 +64,7 @@ interface DepartmentUsersTableProps {
    */
   canEditActions?: boolean
   dynamicColumns?: Array<{ key: string; label: string }>
+  extraColumns?: DepartmentUserColumn[]
   hasNextPage?: boolean
   isFetchingNextPage?: boolean
   onLoadMore?: () => void
@@ -81,6 +89,7 @@ export function DepartmentUsersTable({
   hiddenColumns,
   canEditActions = true,
   dynamicColumns = [],
+  extraColumns = [],
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
@@ -156,12 +165,14 @@ export function DepartmentUsersTable({
   const columnCount =
     visibleColumnCount +
     dynamicColumns.length +
+    extraColumns.length -
+    (extraColumns.length && visible('email') ? 1 : 0) +
     (renderExpanded ? 1 : 0) +
     (showActions ? 1 : 0)
 
   return (
     <div
-      className="table-wrapper users-table"
+      className={`table-wrapper users-table ${extraColumns.length ? 'has-extra' : ''}`}
       ref={containerRef}
       style={{ maxHeight: '720px', overflowY: 'auto' }}
     >
@@ -171,7 +182,7 @@ export function DepartmentUsersTable({
             {renderExpanded ? <th className="users-table__expand-column" aria-label="Expand" /> : null}
             {visible('name') ? <th className="users-table__name-column">Name</th> : null}
             {visible('phone') ? <th className="users-table__phone-column">Number</th> : null}
-            {visible('email') ? <th className="users-table__email-column">Email</th> : null}
+            {visible('email') && !extraColumns.length ? <th className="users-table__email-column">Email</th> : null}
             {visible('role') ? <th className="users-table__role-column">Role</th> : null}
             {visible('target') ? (
               <th className="is-center users-table__target-column">Target</th>
@@ -184,6 +195,9 @@ export function DepartmentUsersTable({
             ) : null}
             {dynamicColumns.map((column) => (
               <th key={column.key}>{column.label}</th>
+            ))}
+            {extraColumns.map((column) => (
+              <th key={column.key} className="users-table__extra-column">{column.label}</th>
             ))}
             {showActions ? (
               <th className="is-center users-table__actions-head users-table__actions-column">
@@ -235,6 +249,7 @@ export function DepartmentUsersTable({
                 showActions={showActions}
                 canEditActions={canEditActions}
                 dynamicColumns={dynamicColumns}
+                extraColumns={extraColumns}
                 onView={onView}
                 onEdit={onEdit}
                 onDelete={onDelete}
@@ -448,6 +463,7 @@ interface UserRowProps {
   showActions: boolean
   canEditActions: boolean
   dynamicColumns: Array<{ key: string; label: string }>
+  extraColumns: DepartmentUserColumn[]
   onView?: (user: DepartmentUser) => void
   onEdit?: (user: DepartmentUser) => void
   onDelete?: (user: DepartmentUser) => void
@@ -465,6 +481,7 @@ function UserRow({
   showActions,
   canEditActions,
   dynamicColumns,
+  extraColumns,
   onView,
   onEdit,
   onDelete,
@@ -519,7 +536,8 @@ function UserRow({
                 <WhiteTooltip text={user.name}>
                   <strong>{user.name}</strong>
                 </WhiteTooltip>
-                <span>Joined {user.joinedLabel}</span>
+                {/* With more columns there is no room for one of the email. */}
+                <span title={extraColumns.length && visible('email') ? user.email : undefined}>{extraColumns.length && visible('email') ? user.email : `Joined ${user.joinedLabel}`}</span>
               </div>
 
               {onLoginAs ? (
@@ -549,7 +567,7 @@ function UserRow({
           <td className="users-table__mono users-table__phone-column" data-label="Number">{user.phone}</td>
         ) : null}
 
-        {visible('email') ? (
+        {visible('email') && !extraColumns.length ? (
           <td className="users-table__email users-table__email-column" data-label="Email">
             <WhiteTooltip text={user.email}>
               <span>{user.email}</span>
@@ -595,6 +613,8 @@ function UserRow({
 
           return <td key={column.key} data-label={column.label}>{displayValue}</td>
         })}
+
+        {extraColumns.map((column) => <td key={column.key} data-label={column.label}>{column.cell(user)}</td>)}
 
         {showActions ? (
           <td className="is-center users-table__actions-column" data-label="Actions">

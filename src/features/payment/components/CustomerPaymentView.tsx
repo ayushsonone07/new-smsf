@@ -25,6 +25,7 @@ import { IconButton } from '../../../components/ui/IconButton'
 import { Button } from '../../../components/ui/Button'
 import { SearchInput } from '../../../components/ui/SearchInput'
 import { TablePagination } from '../../../components/ui/TablePagination'
+import { useReportSetup } from '../../sales/pipeline/useReportSetup'
 import './CustomerPaymentView.css'
 
 const rupees = new Intl.NumberFormat('en-IN', {
@@ -111,8 +112,9 @@ export function CustomerPaymentView() {
   const [statusFilter, setStatusFilter] = useState<StatusTab>('all')
   const [agent, setAgent] = useState('')
   const role = getSession()?.user.role
-  // A sales agent sees only their own payments, so there is nobody to choose.
-  const seesAll = role === 'ADMIN' || role === 'HEAD'
+  const { data: setup } = useReportSetup(role === 'USER')
+  // A leader chooses in their own team. A sales agent sees only their own payments, so there is nobody to choose.
+  const seesAll = role === 'ADMIN' || role === 'HEAD' || setup?.scope === 'TEAM'
   const { data: agents = [] } = useQuery({ queryKey: ['payment-agents'], queryFn: fetchPaymentAgents, enabled: seesAll, retry: false })
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)

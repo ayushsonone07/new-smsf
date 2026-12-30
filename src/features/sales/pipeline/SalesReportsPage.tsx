@@ -50,8 +50,8 @@ export const SalesReportsPage = withStatusNames(function SalesReportsPage() {
   const { data, view, filter, setFilter, error, refetch, isPlaceholderData, months, steps } = usePipeline(range)
   const points = useAuditPoints(range)
   const packages = useQuery({
-    queryKey: ['sales-reports', 'report', { ...range.dates, leadType: filter.type, city: filter.office, group: filter.group, category: filter.category }],
-    queryFn: () => fetchSalesReport({ ...range.dates, leadType: filter.type, city: filter.office, group: filter.group, category: filter.category }),
+    queryKey: ['sales-reports', 'report', { ...range.dates, leadType: filter.type, city: filter.office, manager: filter.leader, group: filter.group, category: filter.category }],
+    queryFn: () => fetchSalesReport({ ...range.dates, leadType: filter.type, city: filter.office, manager: filter.leader, group: filter.group, category: filter.category }),
     enabled: range.ready && tab === 'package',
     placeholderData: keepPreviousData,
   })

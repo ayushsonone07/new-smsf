@@ -56,6 +56,7 @@ export function LeadsBoard({ filters, status, version, myPhone, person, onOpen, 
         )
       })}
       {menu.menu}
+      {calls.dialog}
     </div>
   )
 }

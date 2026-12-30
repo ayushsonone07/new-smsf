@@ -20,6 +20,8 @@ export interface ReportSetup {
   cities: string[]
   leadTypes: string[]
   managers: Array<{ email: string; name: string }>
+  /** The own number, which Airtel rings first. Empty: none is saved. Missing: it does not say. */
+  myPhone?: string | null
 }
 
 /** Leads that came in the period, and what became of them. */
@@ -203,6 +205,10 @@ export interface PipelinePerson {
   /** Sale value for a month. */
   target?: number | null
   auditScore?: number | null
+  /** Name of their level, such as Manager. */
+  level?: string | null
+  /** Emails of the leaders who have this person in their team. */
+  leaders?: string[]
   /** Airtel calls; missing while they are not known. */
   calls?: number
   answered?: number
@@ -371,6 +377,8 @@ export interface SalesMeetings {
 
 export interface PeopleFilter {
   office?: string
+  /** This person and everyone below. */
+  leader?: string
   agent?: string
 }
 

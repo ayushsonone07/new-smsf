@@ -26,7 +26,7 @@ const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'airtel-calls', label: 'Calls', icon: 'phone', group: WORK },
   { slug: 'sales-meetings', label: 'Meetings', icon: 'calendar', group: WORK },
   { slug: 'customer-payments', label: 'Customer Payments', icon: 'creditCard', group: WORK },
-  { slug: 'lead-agents', label: 'Lead Agents', icon: 'users', group: MANAGE },
+  { slug: 'users', label: 'Sales team', icon: 'users', group: MANAGE },
   { slug: 'sales-setup', label: 'Offices and targets', icon: 'settings', group: MANAGE },
   { slug: 'sales-settings', label: 'Sales settings', icon: 'layers', group: MANAGE },
   { slug: 'salary-management', label: 'Salary Management', icon: 'trend', group: MANAGE },
@@ -43,10 +43,10 @@ const AGENT_SCREENS: SalesScreen[] = [
   { slug: 'my-target', label: 'Target', icon: 'trend', group: ACCOUNT },
 ]
 
-/** City head, manager and team leader: the pages of an agent, and those about the team. */
+/** City head, manager and team leader: the pages of the head with their own team in them, and their own target. */
 const LEADER_SCREENS: SalesScreen[] = [
-  ...HEAD_SCREENS.filter(({ slug }) => ['team-performance', 'work-in-time', 'sales-reports'].includes(slug)),
-  ...AGENT_SCREENS.filter(({ slug }) => slug !== 'work-in-time'),
+  ...HEAD_SCREENS.filter(({ slug, group }) => group !== MANAGE && slug !== 'sales-dashboard'),
+  ...AGENT_SCREENS.filter(({ slug }) => slug === 'my-target'),
 ]
 
 /** A leader whose level adds people. */
@@ -57,6 +57,9 @@ const screensOf = (isUser: boolean, leads: boolean, addsPeople = false) =>
 
 export const SALES_SCREENS = ['team-performance', 'work-in-time', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'sales-settings', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
 
+/** The Sales team page under the names the admin can give it. */
+const TEAM_PAGES = ['users', 'department-user', 'department-users']
+
 /** Older pages whose numbers are now on the sales pages. Their address still works. */
 const REPLACED = ['analytics', 'sales-analytics', 'member-performance']
 
@@ -65,7 +68,7 @@ const LEADS = ['manage-leads', 'leads', 'sales-leads']
 /** Adds the sales pages to what the admin has turned on for the department. */
 export function withSalesScreens(features: FeaturePermission[], departmentId: string, isUser: boolean, isOff: (slug: string) => boolean, leads = false, addsPeople = false): FeaturePermission[] {
   const added = screensOf(isUser, leads, addsPeople)
-    .filter(({ slug }) => !isOff(slug) && !features.some((feature) => feature.slug === slug))
+    .filter(({ slug }) => !isOff(slug) && !features.some((feature) => feature.slug === slug || (slug === 'users' && TEAM_PAGES.includes(feature.slug))))
     .map(({ slug, label, icon }, index): FeaturePermission => ({
       id: `sales-feat-${slug}`,
       departmentId,
@@ -85,16 +88,16 @@ export function withSalesScreens(features: FeaturePermission[], departmentId: st
   return [...features, ...added]
 }
 
-const LABELS: Record<string, string> = { users: 'Sales team', 'department-user': 'Sales team', attendance: 'Attendance', 'field-tracking': 'Field Sales' }
+const LABELS: Record<string, string> = { ...Object.fromEntries(TEAM_PAGES.map((slug) => [slug, 'Sales team'])), attendance: 'Attendance', 'field-tracking': 'Field Sales' }
 
 function place(slug: string, isUser: boolean, leads: boolean): { group?: string; order: number } {
   if (slug === 'dashboard') return { order: 0 }
   if (LEADS.includes(slug)) return { order: 1 }
+  if (TEAM_PAGES.includes(slug)) return { group: isUser ? ACCOUNT : MANAGE, order: 0 }
   const screens = screensOf(isUser, leads, true)
   const index = screens.findIndex((screen) => screen.slug === slug)
   if (index >= 0) return { group: screens[index].group, order: index }
   if (slug === 'attendance') return { group: isUser ? ACCOUNT : MANAGE, order: 1 }
-  if (slug === 'users' || slug === 'department-user') return { group: isUser ? ACCOUNT : MANAGE, order: 0 }
   return { group: WORK, order: 50 }
 }
 

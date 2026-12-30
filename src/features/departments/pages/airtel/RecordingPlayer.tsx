@@ -5,10 +5,10 @@ import { fetchCallRecording } from '../../../../api/airtel.api'
 import './CallCheck.css'
 
 /** The recording of a call. The sound comes with the login of the person, and only once they press play. */
-export function RecordingPlayer({ callId, leadId, length }: { callId: number | string; leadId?: string; length?: string }) {
+export function RecordingPlayer({ callId, leadId, person, length }: { callId: number | string; leadId?: string; person?: string; length?: string }) {
   const [sound, setSound] = useState<string | null>(null)
   const load = useMutation({
-    mutationFn: () => fetchCallRecording(callId, leadId),
+    mutationFn: () => fetchCallRecording(callId, leadId, person),
     onSuccess: (blob) => setSound(URL.createObjectURL(blob)),
   })
   useEffect(() => () => { if (sound) URL.revokeObjectURL(sound) }, [sound])
