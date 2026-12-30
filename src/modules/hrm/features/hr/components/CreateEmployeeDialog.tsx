@@ -13,6 +13,7 @@ import { hrService } from "../services";
 
 import { Select } from "@hrm/components/ui/select";
 import { RefreshButton } from "@/components/ui/RefreshButton";
+import { AlternateLaptopListInput } from "./AlternateLaptopListInput";
 
 import type { Candidate, CreateEmployeeInput, EmploymentType, UserRole } from "../types";
 
@@ -84,9 +85,11 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
       Boolean(values.designationId) ||
       Boolean(values.managerId) ||
       Boolean(values.laptopSerialNumber) ||
+      Boolean(values.alternateLaptopSerialNumbers) ||
       Boolean(values.laptopType) ||
       Boolean(values.isCompanySim) ||
       Boolean(values.companyPhoneNumber) ||
+      Boolean(values.alternateCompanyPhoneNumbers) ||
       Boolean(values.isIdCard) ||
       Boolean(values.idCardNumber) ||
       Boolean(values.isVisitingCard) ||
@@ -135,9 +138,11 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
       designationId: values.designationId || null,
       managerId: values.managerId || null,
       laptopSerialNumber: values.laptopSerialNumber?.trim() || "",
+      alternateLaptopSerialNumbers: values.alternateLaptopSerialNumbers?.trim() || "",
       laptopType: values.laptopType?.trim() || "",
       isCompanySim: Boolean(values.isCompanySim),
       companyPhoneNumber: values.isCompanySim ? (values.companyPhoneNumber?.trim() || "") : "",
+      alternateCompanyPhoneNumbers: values.isCompanySim ? (values.alternateCompanyPhoneNumbers?.trim() || "") : "",
       isIdCard: Boolean(values.isIdCard),
       idCardNumber: values.isIdCard ? (values.idCardNumber?.trim() || "") : "",
       isVisitingCard: Boolean(values.isVisitingCard),
@@ -387,7 +392,7 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
             />
             <Field
               id="emp-laptop"
-              label="Laptop serial number"
+              label="Primary laptop serial number"
               input={
                 <input
                   id="emp-laptop"
@@ -401,7 +406,7 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
             />
             <Field
               id="emp-laptop-type"
-              label="Laptop type"
+              label="Primary laptop type"
               input={
                 <input
                   id="emp-laptop-type"
@@ -413,6 +418,19 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
                 />
               }
             />
+            <div className="sm:col-span-2">
+              <Field
+                id="emp-laptop-alt"
+                label="Alternate laptop(s) (Serial & Type)"
+                input={
+                  <AlternateLaptopListInput
+                    value={values.alternateLaptopSerialNumbers || ""}
+                    onChange={(next) => update("alternateLaptopSerialNumbers", next)}
+                    disabled={mutation.isPending}
+                  />
+                }
+              />
+            </div>
             <Field
               id="emp-company-sim"
               label="Company SIM"
@@ -425,6 +443,7 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
                     update("isCompanySim", isYes);
                     if (!isYes) {
                       update("companyPhoneNumber", "");
+                      update("alternateCompanyPhoneNumbers", "");
                     }
                   }}
                   className={fieldClass()}
@@ -436,23 +455,40 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
               }
             />
             {values.isCompanySim ? (
-              <Field
-                id="emp-company-phone"
-                label="Company mobile number"
-                required
-                error={errors.companyPhoneNumber}
-                input={
-                  <input
-                    id="emp-company-phone"
-                    type="tel"
-                    value={values.companyPhoneNumber || ""}
-                    onChange={(e) => update("companyPhoneNumber", e.target.value)}
-                    placeholder="e.g. +91 98765 43210"
-                    className={fieldClass(errors.companyPhoneNumber)}
-                    disabled={mutation.isPending}
-                  />
-                }
-              />
+              <>
+                <Field
+                  id="emp-company-phone"
+                  label="Company mobile number"
+                  required
+                  error={errors.companyPhoneNumber}
+                  input={
+                    <input
+                      id="emp-company-phone"
+                      type="tel"
+                      value={values.companyPhoneNumber || ""}
+                      onChange={(e) => update("companyPhoneNumber", e.target.value)}
+                      placeholder="e.g. +91 98765 43210"
+                      className={fieldClass(errors.companyPhoneNumber)}
+                      disabled={mutation.isPending}
+                    />
+                  }
+                />
+                <Field
+                  id="emp-company-phone-alt"
+                  label="Alternate company SIM(s)"
+                  input={
+                    <input
+                      id="emp-company-phone-alt"
+                      type="text"
+                      value={values.alternateCompanyPhoneNumbers || ""}
+                      onChange={(e) => update("alternateCompanyPhoneNumbers", e.target.value)}
+                      placeholder="e.g. 9876543211, 9876543212 (optional)"
+                      className={fieldClass()}
+                      disabled={mutation.isPending}
+                    />
+                  }
+                />
+              </>
             ) : null}
 
             <Field
@@ -565,9 +601,11 @@ function emptyValues(candidate: Candidate | null): CreateEmployeeInput {
     designationId: null,
     managerId: null,
     laptopSerialNumber: "",
+    alternateLaptopSerialNumbers: "",
     laptopType: "",
     isCompanySim: false,
     companyPhoneNumber: "",
+    alternateCompanyPhoneNumbers: "",
     isIdCard: false,
     idCardNumber: "",
     isVisitingCard: false,
