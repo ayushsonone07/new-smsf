@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Mail } from 'lucide-react'
+import { Loader2, Mail, MessageSquare } from 'lucide-react'
 import { fetchSalesPackages } from '../../../api/leads.api'
 import {
   previewProposal, sendProposal, type DiscountType, type ProposalPayload, type SentProposal,
@@ -78,6 +78,8 @@ export function SendProposalModal({ lead, onClose, onSent }: {
 
   const [registerPlan, setRegisterPlan] = useState('')
   const [city, setCity] = useState<ProposalPayload['onboardingCity']>('Jabalpur')
+  const [sendEmail, setSendEmail] = useState(true)
+  const [sendWhatsApp, setSendWhatsApp] = useState(true)
 
   const plan = [...packages, ...plans].find((item) => item.id === chosen)
   const price = plan?.priceIsMinimum && Number(askedPrice) > plan.price ? Number(askedPrice) : plan?.price ?? 0
@@ -92,6 +94,7 @@ export function SendProposalModal({ lead, onClose, onSent }: {
   const payload: ProposalPayload | null = offer && {
     offer, ownerName: ownerName.trim(), businessName: businessName.trim(), customerEmail: email.trim(), customerPhone: phone,
     registerPlanId: (plan?.packageKey && registerPlan) || undefined, onboardingCity: city,
+    sendEmail, sendWhatsApp,
   }
   const settled = useSettled(JSON.stringify(payload))
   const preview = useQuery({
@@ -115,8 +118,9 @@ export function SendProposalModal({ lead, onClose, onSent }: {
   const missing = !plan ? 'Choose a plan.'
     : type !== 'NONE' && !value.trim() ? (type === 'COUPON' ? 'Enter the coupon code.' : 'Enter the discount.')
       : !ownerName.trim() ? 'Enter the customer’s name.'
-        : !EMAIL.test(email.trim()) ? 'Enter the customer’s email.'
-          : !PHONE.test(phone) ? 'Enter a 10-digit mobile number.' : ''
+        : sendEmail && !EMAIL.test(email.trim()) ? 'Enter the customer’s email.'
+          : !PHONE.test(phone) ? 'Enter a 10-digit mobile number.'
+            : !sendEmail && !sendWhatsApp ? 'Select Email or WhatsApp to send.' : ''
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -200,10 +204,20 @@ export function SendProposalModal({ lead, onClose, onSent }: {
             )}
           </div>
           {(send.error || preview.error) && <p role="alert" className="pay-note is-bad">{(send.error ?? preview.error)!.message}</p>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 10 }}>
+            <label style={{ display: 'inline-flex', flexDirection: 'row', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} style={{ width: 'auto' }} />
+              <Mail size={14} /> Send proposal on Email
+            </label>
+            <label style={{ display: 'inline-flex', flexDirection: 'row', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+              <input type="checkbox" checked={sendWhatsApp} onChange={(e) => setSendWhatsApp(e.target.checked)} style={{ width: 'auto' }} />
+              <MessageSquare size={14} /> Send proposal on WhatsApp
+            </label>
+          </div>
           <div className="sp-row">
             <button type="submit" className="sp-btn is-primary" disabled={Boolean(missing) || !checked || send.isPending}>
               {send.isPending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
-              {send.isPending ? 'Sending...' : 'Send proposal mail'}
+              {send.isPending ? 'Sending...' : 'Send proposal'}
             </button>
             <span className="pay-note">{missing || 'The customer gets a page with the plan, their details and the payment. It works for 24 hours.'}</span>
           </div>
