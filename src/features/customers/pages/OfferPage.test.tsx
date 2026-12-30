@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../api/client'
 import { checkOfferPaid, fetchOffer, startOfferPayment, type OfferPage as Offer } from '../../../api/lead-offer.api'
@@ -55,7 +55,9 @@ it('saves the details, opens the payment, and shows it only once the server know
   await waitFor(() => expect(opened).toMatchObject({ order_id: 'order_1', amount: 1062000 }))
   expect(startOfferPayment).toHaveBeenCalledWith('t1', { ...customer, address: '12 Ring Road', state: 'Gujarat' })
   expect(checkOfferPaid).not.toHaveBeenCalled()
-  opened!.handler()
+  act(() => {
+    opened!.handler()
+  })
   expect(await screen.findByText('Payment received')).toBeInTheDocument()
   expect(screen.getByText('pay_1')).toBeInTheDocument()
 })
@@ -67,7 +69,9 @@ it('lets the customer pay again after closing the payment window', async () => {
   await screen.findByLabelText(/Your name/)
   fireEvent.click(payButton())
   await waitFor(() => expect(opened).toBeDefined())
-  opened!.modal.ondismiss()
+  act(() => {
+    opened!.modal.ondismiss()
+  })
   expect(await screen.findByRole('alert')).toHaveTextContent('Your details are saved')
   expect(payButton()).toBeEnabled()
 })
