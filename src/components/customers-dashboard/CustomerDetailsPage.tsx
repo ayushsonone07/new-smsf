@@ -37,6 +37,7 @@ export interface OfferItem {
   description: string
 }
 
+/** Not a real button: inside a label that would take the place of the field, so a click on the name would copy. */
 function FieldCopyButton({
   value,
   label,
@@ -47,7 +48,7 @@ function FieldCopyButton({
   const [copied, setCopied] = useState(false)
   const text = String(value ?? '').trim()
 
-  async function handleCopy(event: ReactMouseEvent<HTMLButtonElement>) {
+  async function handleCopy(event: ReactMouseEvent | ReactKeyboardEvent) {
     event.preventDefault()
     event.stopPropagation()
     if (!text) return
@@ -68,17 +69,21 @@ function FieldCopyButton({
   }
 
   return (
-    <button
-      type="button"
+    <span
+      role="button"
+      tabIndex={text ? 0 : -1}
       className={`cdb-field-copy-btn${copied ? ' is-copied' : ''}`}
       onClick={(e) => void handleCopy(e)}
-      disabled={!text}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') void handleCopy(e)
+      }}
+      aria-disabled={!text}
       title={text ? (copied ? 'Copied!' : `Copy ${label}`) : `No ${label.toLowerCase()} to copy`}
       aria-label={`Copy ${label}`}
     >
       {copied ? <Check size={11} strokeWidth={2.5} /> : <Copy size={11} strokeWidth={2} />}
       <span>{copied ? 'Copied' : 'Copy'}</span>
-    </button>
+    </span>
   )
 }
 

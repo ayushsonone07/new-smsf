@@ -54,6 +54,9 @@ import {
   Image as ImageIcon,
   Video,
   MapPin,
+  Clock,
+  MessageSquare,
+  ArrowRight,
 } from 'lucide-react'
 
 // Optional link shown next to the Terms & Conditions checkbox
@@ -220,6 +223,22 @@ function formatTimeAgo(dateStr?: string | null) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
+function formatElapsedSince(dateStr?: string | null) {
+  if (!dateStr) return ''
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return ''
+  const diffMs = Math.max(0, Date.now() - d.getTime())
+  const totalMins = Math.floor(diffMs / 60000)
+  if (totalMins < 1) return 'Just now'
+  if (totalMins < 60) return `${totalMins}m elapsed`
+  const totalHours = Math.floor(totalMins / 60)
+  const remMins = totalMins % 60
+  if (totalHours < 24) return remMins > 0 ? `${totalHours}h ${remMins}m elapsed` : `${totalHours}h elapsed`
+  const days = Math.floor(totalHours / 24)
+  const remHours = totalHours % 24
+  return remHours > 0 ? `${days}d ${remHours}h elapsed` : `${days}d elapsed`
+}
+
 function formatDate(dateStr?: string | null): string {
   if (!dateStr) return 'Invalid Date'
   try {
@@ -326,7 +345,11 @@ export function CustomerHelpSupportView() {
   const [ticketsList, setTicketsList] = useState<CustomerTicketItem[]>([])
   const [summary, setSummary] = useState<HelpCenterStatusSummary | null>(null)
   const [ticketDetailsMap, setTicketDetailsMap] = useState<Record<string, CustomerTicketItem>>({})
-  const [expandedTickets, setExpandedTickets] = useState<Set<string>>(new Set())
+  const [selectedDrawerTicketNumber, setSelectedDrawerTicketNumber] = useState<string | null>(null)
+  const [drawerTab, setDrawerTab] = useState<'details' | 'history'>('details')
+  const [drawerHistoryEntries, setDrawerHistoryEntries] = useState<TicketHistoryEntry[]>([])
+  const [drawerHistoryLoading, setDrawerHistoryLoading] = useState(false)
+  const [hoveredSubjectTicket, setHoveredSubjectTicket] = useState<string | null>(null)
 
   // Pagination & Filters
   const [search, setSearch] = useState('')
@@ -624,22 +647,33 @@ export function CustomerHelpSupportView() {
     loadData(0)
   }, [statusFilter, priorityFilter])
 
-  // Toggle Accordion View
-  const toggleTicketView = (ticketNumber: string) => {
-    setExpandedTickets((prev) => {
-      const next = new Set(prev)
-      if (next.has(ticketNumber)) {
-        next.delete(ticketNumber)
-      } else {
-        next.add(ticketNumber)
-        if (!ticketDetailsMap[ticketNumber]) {
-          fetchCustomerTicketDetails(ticketNumber, customerEmail).then((res) => {
-            if (res) setTicketDetailsMap((m) => ({ ...m, [ticketNumber]: res }))
-          })
-        }
-      }
-      return next
-    })
+  // Open / Close Side Half-Page Ticket Details Drawer
+  const loadDrawerHistory = async (ticketNumber: string) => {
+    setDrawerHistoryLoading(true)
+    try {
+      const entries = await fetchCustomerTicketHistory(ticketNumber, 0, 20)
+      setDrawerHistoryEntries(entries)
+    } catch {
+      setDrawerHistoryEntries([])
+    } finally {
+      setDrawerHistoryLoading(false)
+    }
+  }
+
+  const openTicketDrawer = (ticketNumber: string, initialTab: 'details' | 'history' = 'details') => {
+    setSelectedDrawerTicketNumber(ticketNumber)
+    setDrawerTab(initialTab)
+    setDrawerHistoryEntries([])
+    if (!ticketDetailsMap[ticketNumber]) {
+      fetchCustomerTicketDetails(ticketNumber, customerEmail).then((res) => {
+        if (res) setTicketDetailsMap((m) => ({ ...m, [ticketNumber]: res }))
+      })
+    }
+    void loadDrawerHistory(ticketNumber)
+  }
+
+  const closeTicketDrawer = () => {
+    setSelectedDrawerTicketNumber(null)
   }
 
   // View History
@@ -830,13 +864,8 @@ export function CustomerHelpSupportView() {
       await loadData(0)
     }
 
-    // Expand this ticket
-    setExpandedTickets((prev) => new Set(prev).add(ticketNumber))
-    if (!ticketDetailsMap[ticketNumber]) {
-      fetchCustomerTicketDetails(ticketNumber, customerEmail).then((res) => {
-        if (res) setTicketDetailsMap((m) => ({ ...m, [ticketNumber]: res }))
-      })
-    }
+    // Open this ticket in the side drawer
+    openTicketDrawer(ticketNumber)
 
     setTimeout(() => {
       ticketsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -1577,7 +1606,7 @@ export function CustomerHelpSupportView() {
           </div>
         </div>
 
-        {/* Tickets Cards List */}
+        {/* Tickets Table (Row Form) */}
         {loading ? (
           <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-slate-500)' }}>
             <Loader2 size={28} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
@@ -1593,239 +1622,235 @@ export function CustomerHelpSupportView() {
           </div>
         ) : (
           <div>
-            {ticketsList.map((ticket) => {
-              const isExpanded = expandedTickets.has(ticket.ticketNumber)
-              const detail = ticketDetailsMap[ticket.ticketNumber]
-              const rawDept = detail?.department?.name || ticket.departmentName || 'General Support'
-              const deptMeta = getDeptMeta(rawDept)
-              const DeptIconComp = deptMeta.icon
-              const timeAgo = formatTimeAgo(detail?.updatedAt || detail?.createdAt)
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: '820px', tableLayout: 'fixed', borderCollapse: 'collapse', textAlign: 'left' }}>
+                <colgroup>
+                  <col style={{ width: '145px' }} />
+                  <col style={{ width: '250px' }} />
+                  <col style={{ width: '210px' }} />
+                  <col style={{ width: '105px' }} />
+                  <col style={{ width: '165px' }} />
+                  <col style={{ width: '96px' }} />
+                </colgroup>
+                <thead>
+                  <tr style={{ background: 'var(--color-slate-50)', borderBottom: '1px solid var(--color-slate-200)' }}>
+                    <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                      Ticket
+                    </th>
+                    <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      Subject
+                    </th>
+                    <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                      Department &amp; Assigned To
+                    </th>
+                    <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                      Priority
+                    </th>
+                    <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
+                      Status &amp; Updated
+                    </th>
+                    <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: 700, color: 'var(--color-slate-500)', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      View
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ticketsList.map((ticket) => {
+                    const detail = ticketDetailsMap[ticket.ticketNumber]
+                    const rawDept = detail?.department?.name || ticket.departmentName || 'General Support'
+                    const deptMeta = getDeptMeta(rawDept)
+                    const DeptIconComp = deptMeta.icon
+                    const timeAgo = formatTimeAgo(detail?.updatedAt || detail?.createdAt)
+                    const assignedTo = detail?.assignedToName || detail?.assignedTo || 'Unassigned'
+                    const isSelected = selectedDrawerTicketNumber === ticket.ticketNumber
+                    const subjectText = ticket.subject || '(no subject)'
 
-              return (
-                <div key={ticket.ticketNumber} style={{ borderBottom: '1px solid var(--color-slate-100)' }}>
-                  {/* Ticket Front Row */}
-                  <div
-                    style={{
-                      padding: '16px 20px',
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '14px',
-                      flexWrap: 'wrap',
-                      transition: 'background 0.15s ease',
-                    }}
-                  >
-                    {/* Icon Box */}
-                    <div
-                      style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '10px',
-                        background: deptMeta.iconBg,
-                        color: deptMeta.iconColor,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <DeptIconComp size={18} />
-                    </div>
-
-                    {/* Title and tags */}
-                    <div style={{ flex: 1, minWidth: '220px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
-                          {ticket.subject || '(no subject)'}
-                        </span>
-                        <span className={deptMeta.tagClass}>{rawDept}</span>
-                        <PriorityPill priority={detail?.priority || ticket.priority} />
-                        <StatusPill status={detail?.status || ticket.status} />
-                      </div>
-
-                      <div style={{ fontSize: '11px', color: 'var(--color-slate-400)', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span>{ticket.ticketNumber}</span>
-                        {timeAgo && (
-                          <>
-                            <span>·</span>
-                            <span>Updated {timeAgo}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Action buttons */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                      <button
-                        onClick={() => toggleTicketView(ticket.ticketNumber)}
+                    return (
+                      <tr
+                        key={ticket.ticketNumber}
+                        onClick={() => openTicketDrawer(ticket.ticketNumber, 'details')}
                         style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--color-slate-300)',
-                          background: 'var(--color-slate-50)',
-                          color: 'var(--color-slate-700)',
-                          fontSize: '12px',
-                          fontWeight: 600,
+                          borderBottom: '1px solid var(--color-slate-100)',
+                          background: isSelected ? '#f8faff' : '#ffffff',
                           cursor: 'pointer',
+                          transition: 'background 0.15s ease',
                         }}
                       >
-                        {isExpanded ? <EyeOff size={13} /> : <Eye size={13} />}
-                        {isExpanded ? 'Hide' : 'View'}
-                      </button>
-
-                      <button
-                        onClick={() =>
-                          handleOpenHistory(
-                            ticket.ticketNumber,
-                            detail?.priority || ticket.priority,
-                            detail?.status || ticket.status
-                          )
-                        }
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--color-slate-300)',
-                          background: 'var(--color-slate-50)',
-                          color: 'var(--color-slate-700)',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <History size={13} /> History
-                      </button>
-
-                      <button
-                        onClick={() => copyToClipboard(ticket.ticketNumber)}
-                        title="Copy ticket ID"
-                        style={{
-                          padding: '7px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--color-slate-200)',
-                          background: '#ffffff',
-                          color: copiedTicketId === ticket.ticketNumber ? '#0e7490' : 'var(--color-slate-400)',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        {copiedTicketId === ticket.ticketNumber ? <Check size={14} /> : <Copy size={14} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Collapsible Expanded Details (Image 1) */}
-                  <div className={`ticket-view ${isExpanded ? 'open' : ''}`} style={{ background: 'var(--color-slate-50)', borderTop: '1px solid var(--color-slate-100)' }}>
-                    <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                      {/* Description Box */}
-                      <div>
-                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
-                          DESCRIPTION
-                        </span>
-                        <div style={{ background: '#ffffff', borderRadius: '8px', border: '1px solid var(--color-slate-300)', padding: '12px 14px' }}>
-                          <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-slate-700)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-                            {detail?.description || 'Only for Help Center Testing'}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Business name + attachments (customer form, V26) */}
-                      {detail?.businessName && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--color-slate-700)' }}>
-                          <Building2 size={13} color="#5f6f84" />
-                          <span style={{ fontWeight: 700 }}>Business:</span> {detail.businessName}
-                        </div>
-                      )}
-                      <TicketAttachmentsView attachments={detail?.attachments} />
-
-                      {/* 6-Item Meta Grid */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
-                        {/* Raised by */}
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-                            RAISED BY
-                          </span>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
-                            {detail?.userDto?.name || customerName}
+                        {/* Ticket */}
+                        <td style={{ padding: '14px 16px', verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--color-slate-800)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {ticket.ticketNumber}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                copyToClipboard(ticket.ticketNumber)
+                              }}
+                              title="Copy ticket ID"
+                              style={{
+                                padding: '4px',
+                                borderRadius: '6px',
+                                border: '1px solid var(--color-slate-200)',
+                                background: '#ffffff',
+                                color: copiedTicketId === ticket.ticketNumber ? '#0e7490' : 'var(--color-slate-400)',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                              }}
+                            >
+                              {copiedTicketId === ticket.ticketNumber ? <Check size={12} /> : <Copy size={12} />}
+                            </button>
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--color-slate-500)' }}>
-                            {detail?.userDto?.email || customerEmail}
-                          </div>
-                        </div>
+                        </td>
 
-                        {/* Assigned to */}
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-                            ASSIGNED TO
-                          </span>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
-                            {detail?.assignedToName || detail?.assignedTo || 'Unassigned'}
-                          </div>
-                        </div>
-
-                        {/* Full Ticket ID */}
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-                            FULL TICKET ID
-                          </span>
+                        {/* Subject (fixed width + full hover tooltip) */}
+                        <td
+                          style={{ padding: '14px 16px', verticalAlign: 'middle', position: 'relative' }}
+                          onMouseEnter={() => setHoveredSubjectTicket(ticket.ticketNumber)}
+                          onMouseLeave={() => setHoveredSubjectTicket((prev) => (prev === ticket.ticketNumber ? null : prev))}
+                        >
                           <div
+                            title={subjectText}
                             style={{
-                              display: 'inline-block',
-                              background: '#ffffff',
-                              border: '1px solid var(--color-slate-300)',
-                              borderRadius: '6px',
-                              padding: '4px 10px',
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: '12px',
+                              fontSize: '13px',
                               fontWeight: 700,
-                              color: 'var(--color-slate-700)',
+                              color: 'var(--color-slate-900)',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
                             }}
                           >
-                            {ticket.ticketNumber}
+                            {subjectText}
                           </div>
-                        </div>
+                          {hoveredSubjectTicket === ticket.ticketNumber && subjectText.length > 26 && (
+                            <div
+                              style={{
+                                position: 'absolute',
+                                left: '16px',
+                                top: 'calc(100% - 4px)',
+                                zIndex: 40,
+                                maxWidth: '340px',
+                                background: '#0f172a',
+                                color: '#ffffff',
+                                fontSize: '12px',
+                                fontWeight: 500,
+                                lineHeight: 1.45,
+                                padding: '8px 11px',
+                                borderRadius: '8px',
+                                boxShadow: '0 8px 20px rgba(15, 23, 42, 0.22)',
+                                whiteSpace: 'normal',
+                                wordBreak: 'break-word',
+                                pointerEvents: 'none',
+                              }}
+                            >
+                              {subjectText}
+                            </div>
+                          )}
+                        </td>
 
-                        {/* Created */}
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-                            CREATED
-                          </span>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-600)' }}>
-                            {formatDate(detail?.createdAt)}
+                        {/* Department & Assigned To */}
+                        <td style={{ padding: '14px 16px', verticalAlign: 'middle', overflow: 'hidden' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                            <span
+                              style={{
+                                width: '28px',
+                                height: '28px',
+                                borderRadius: '8px',
+                                background: deptMeta.iconBg,
+                                color: deptMeta.iconColor,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <DeptIconComp size={14} />
+                            </span>
+                            <div style={{ minWidth: 0 }}>
+                              <div title={rawDept} style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-800)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {rawDept}
+                              </div>
+                              <div title={assignedTo} style={{ fontSize: '11px', color: 'var(--color-slate-500)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {assignedTo}
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        </td>
 
-                        {/* Resolved */}
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-                            RESOLVED
-                          </span>
-                          <div style={{ fontSize: '12px', fontWeight: 700, color: '#0e7490' }}>
-                            {formatDate(detail?.resolvedAt)}
-                          </div>
-                        </div>
+                        {/* Priority */}
+                        <td style={{ padding: '14px 16px', verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                          <PriorityPill priority={detail?.priority || ticket.priority} />
+                        </td>
 
-                        {/* Last Updated */}
-                        <div>
-                          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-                            LAST UPDATED
-                          </span>
-                          <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-600)' }}>
-                            {formatDate(detail?.updatedAt)}
+                        {/* Status & Update Time */}
+                        <td style={{ padding: '14px 16px', verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+                            <StatusPill status={detail?.status || ticket.status} />
+                            <span style={{ fontSize: '11px', color: 'var(--color-slate-400)' }}>
+                              {timeAgo ? `Updated ${timeAgo}` : formatDate(detail?.updatedAt || detail?.createdAt)}
+                            </span>
                           </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
+                        </td>
+
+                        {/* View & History Actions */}
+                        <td style={{ padding: '14px 16px', verticalAlign: 'middle', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openTicketDrawer(ticket.ticketNumber, 'details')
+                              }}
+                              title="View ticket details"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '8px',
+                                border: '1px solid var(--color-slate-300)',
+                                background: isSelected && drawerTab === 'details' ? '#eef4ff' : 'var(--color-slate-50)',
+                                color: isSelected && drawerTab === 'details' ? '#1d4ed8' : 'var(--color-slate-700)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Eye size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openTicketDrawer(ticket.ticketNumber, 'history')
+                              }}
+                              title="View ticket history"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '8px',
+                                border: '1px solid var(--color-slate-300)',
+                                background: isSelected && drawerTab === 'history' ? '#eef4ff' : 'var(--color-slate-50)',
+                                color: isSelected && drawerTab === 'history' ? '#1d4ed8' : 'var(--color-slate-700)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <History size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
@@ -1870,6 +1895,809 @@ export function CustomerHelpSupportView() {
           </div>
         )}
       </div>
+
+      {/* ────────────────────────────────────────────────────────────── */}
+      {/* SIDE HALF-PAGE TICKET DETAILS DRAWER */}
+      {/* ────────────────────────────────────────────────────────────── */}
+      {selectedDrawerTicketNumber && (() => {
+        const baseTicket = ticketsList.find((t) => t.ticketNumber === selectedDrawerTicketNumber)
+        const detail = ticketDetailsMap[selectedDrawerTicketNumber]
+        const rawDept = detail?.department?.name || baseTicket?.departmentName || 'General Support'
+        const deptMeta = getDeptMeta(rawDept)
+        const DeptIconComp = deptMeta.icon
+        const ticketStatus = detail?.status || baseTicket?.status || 'OPEN'
+        const ticketPriority = detail?.priority || baseTicket?.priority
+        const ticketSubject = detail?.subject || baseTicket?.subject || '(no subject)'
+        const elapsedFromCreated = formatElapsedSince(detail?.createdAt)
+
+        const normalizeStatusCode = (raw?: string) => {
+          const s = (raw || '').trim().toUpperCase()
+          if (s === 'SOLVED') return 'RESOLVED'
+          if (s === 'PENDING') return 'OPEN'
+          if (s === 'ON PROCESS' || s === 'IN PROGRESS') return 'IN_PROGRESS'
+          return s
+        }
+
+        const normalizedCurrent = normalizeStatusCode(ticketStatus)
+        const historyCodes = drawerHistoryEntries.map((e) => normalizeStatusCode(e.status)).filter(Boolean)
+        const hasEscalated = normalizedCurrent === 'ESCALATED' || historyCodes.includes('ESCALATED')
+
+        const baseSteps = [
+          { code: 'OPEN', name: 'Open' },
+          { code: 'IN_PROGRESS', name: 'In Progress' },
+          { code: 'WAITING_ON_CUSTOMER', name: 'Waiting on Customer' },
+          ...(hasEscalated ? [{ code: 'ESCALATED', name: 'Escalated' }] : []),
+          { code: 'RESOLVED', name: 'Resolved' },
+          { code: 'CLOSED', name: 'Closed' },
+        ]
+        const baseCodeSet = new Set(baseSteps.map((s) => s.code))
+        const extraHistorySteps: { code: string; name: string }[] = []
+        for (const code of [...historyCodes, normalizedCurrent]) {
+          if (code && !baseCodeSet.has(code) && !extraHistorySteps.some((s) => s.code === code)) {
+            const matched = activeStatuses.find((st) => st.code.toUpperCase() === code)
+            const label = matched?.name || code.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+            extraHistorySteps.push({ code, name: label })
+          }
+        }
+        const statusSteps = [
+          ...baseSteps.slice(0, baseSteps.length - 2),
+          ...extraHistorySteps,
+          ...baseSteps.slice(baseSteps.length - 2),
+        ]
+        const currentStepIdx = statusSteps.findIndex((s) => s.code === normalizedCurrent)
+
+        return (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 990,
+              background: 'rgba(15, 23, 42, 0.45)',
+              display: 'flex',
+              justifyContent: 'flex-end',
+            }}
+            onClick={closeTicketDrawer}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: 'min(52vw, 680px)',
+                minWidth: 'min(100vw, 380px)',
+                height: '100vh',
+                background: '#ffffff',
+                boxShadow: '-12px 0 36px rgba(15, 23, 42, 0.16)',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                animation: 'chsDrawerSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
+            >
+              <style>{`
+                @keyframes chsDrawerSlideIn {
+                  from { transform: translateX(28px); opacity: 0.6; }
+                  to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes chsTimelineFadeUp {
+                  from { transform: translateY(8px); opacity: 0; }
+                  to { transform: translateY(0); opacity: 1; }
+                }
+                @keyframes chsStepPop {
+                  0% { transform: scale(0.5); opacity: 0; }
+                  70% { transform: scale(1.12); opacity: 1; }
+                  100% { transform: scale(1); opacity: 1; }
+                }
+                @keyframes chsLineFill {
+                  from { transform: scaleX(0); }
+                  to { transform: scaleX(1); }
+                }
+                @keyframes chsVerticalLineGrow {
+                  from { transform: scaleY(0); }
+                  to { transform: scaleY(1); }
+                }
+                @keyframes chsPulseRing {
+                  0%, 100% { box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.18); }
+                  50% { box-shadow: 0 0 0 6px rgba(29, 78, 216, 0.06); }
+                }
+              `}</style>
+              {/* Drawer Header: Ticket Number, Priority, Elapsed Time from Created */}
+              <div
+                style={{
+                  padding: '18px 24px 16px',
+                  borderBottom: '1px solid var(--color-slate-200)',
+                  background: '#ffffff',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0 }}>
+                    <div
+                      style={{
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '10px',
+                        background: deptMeta.iconBg,
+                        color: deptMeta.iconColor,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <DeptIconComp size={18} />
+                    </div>
+                    <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '4px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--color-slate-900)' }}>
+                        {selectedDrawerTicketNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(selectedDrawerTicketNumber)}
+                        title="Copy ticket ID"
+                        style={{
+                          padding: '4px 6px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--color-slate-200)',
+                          background: '#ffffff',
+                          color: copiedTicketId === selectedDrawerTicketNumber ? '#0e7490' : 'var(--color-slate-400)',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                        }}
+                      >
+                        {copiedTicketId === selectedDrawerTicketNumber ? <Check size={12} /> : <Copy size={12} />}
+                      </button>
+                      {ticketPriority && <PriorityPill priority={ticketPriority} />}
+                      {elapsedFromCreated && (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            padding: '4px 10px',
+                            borderRadius: '999px',
+                            background: '#eef4ff',
+                            border: '1px solid #bfdbfe',
+                            color: '#1d4ed8',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                          }}
+                          title={detail?.createdAt ? `Created: ${new Date(detail.createdAt).toLocaleString()}` : undefined}
+                        >
+                          <Clock size={12} />
+                          <span>{elapsedFromCreated}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={closeTicketDrawer}
+                    aria-label="Close ticket details"
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--color-slate-200)',
+                      background: 'var(--color-slate-50)',
+                      color: 'var(--color-slate-600)',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* All Statuses Progress Bar */}
+                <div style={{ marginTop: '14px', padding: '12px 14px', borderRadius: '10px', background: 'var(--color-slate-50)', border: '1px solid var(--color-slate-200)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    {statusSteps.map((step, idx) => {
+                      const isCompleted = currentStepIdx >= 0 && idx < currentStepIdx
+                      const isCurrent = idx === currentStepIdx
+                      const isResolvedStep = step.code === 'RESOLVED' || step.code === 'SOLVED'
+                      const isClosedStep = step.code === 'CLOSED'
+                      const isEscalatedStep = step.code === 'ESCALATED'
+
+                      const dotBg = isCurrent
+                        ? isResolvedStep
+                          ? '#0e7490'
+                          : isClosedStep
+                            ? '#334155'
+                            : isEscalatedStep
+                              ? '#dc2626'
+                              : '#1d4ed8'
+                        : isCompleted
+                          ? isEscalatedStep
+                            ? '#fee2e2'
+                            : '#cfe9ef'
+                          : '#e2e8f0'
+                      const dotColor = isCurrent
+                        ? '#ffffff'
+                        : isCompleted
+                          ? isEscalatedStep
+                            ? '#b91c1c'
+                            : '#0e7490'
+                          : '#64748b'
+                      const lineBg = isCompleted ? '#0e7490' : '#e2e8f0'
+
+                      return (
+                        <React.Fragment key={step.code}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              minWidth: 0,
+                              flex: '0 0 auto',
+                              animation: 'chsTimelineFadeUp 260ms ease-out both',
+                              animationDelay: `${idx * 70}ms`,
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '50%',
+                                background: dotBg,
+                                color: dotColor,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                boxShadow: isCurrent ? '0 0 0 3px rgba(29, 78, 216, 0.16)' : 'none',
+                                animation: isCurrent
+                                  ? `chsStepPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) ${idx * 70}ms both, chsPulseRing 2.2s ease-in-out ${idx * 70 + 320}ms infinite`
+                                  : `chsStepPop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) ${idx * 70}ms both`,
+                              }}
+                            >
+                              {isCompleted ? (
+                                isEscalatedStep ? <AlertCircle size={12} /> : <Check size={12} strokeWidth={3} />
+                              ) : isCurrent ? (
+                                isResolvedStep ? <Check size={12} strokeWidth={3} /> : isClosedStep ? <Lock size={11} /> : isEscalatedStep ? <AlertCircle size={12} /> : <CircleDot size={12} />
+                              ) : (
+                                idx + 1
+                              )}
+                            </div>
+                            <span
+                              style={{
+                                marginTop: '4px',
+                                fontSize: '10px',
+                                fontWeight: isCurrent ? 700 : 500,
+                                color: isCurrent ? '#111c33' : isCompleted ? '#0e7490' : '#64748b',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {step.name}
+                            </span>
+                          </div>
+                          {idx < statusSteps.length - 1 && (
+                            <div style={{ flex: 1, height: '2px', background: '#e2e8f0', marginBottom: '16px', minWidth: '12px', overflow: 'hidden', borderRadius: '999px' }}>
+                              {isCompleted && (
+                                <div
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    background: lineBg,
+                                    transformOrigin: 'left center',
+                                    animation: `chsLineFill 260ms ease-out ${idx * 70 + 60}ms both`,
+                                  }}
+                                />
+                              )}
+                            </div>
+                          )}
+                        </React.Fragment>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Two Tabs: Details & History */}
+                <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerTab('details')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: drawerTab === 'details' ? '1px solid #1d4ed8' : '1px solid var(--color-slate-200)',
+                      background: drawerTab === 'details' ? '#eef4ff' : '#ffffff',
+                      color: drawerTab === 'details' ? '#1d4ed8' : 'var(--color-slate-600)',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <FileText size={14} />
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerTab('history')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: drawerTab === 'history' ? '1px solid #1d4ed8' : '1px solid var(--color-slate-200)',
+                      background: drawerTab === 'history' ? '#eef4ff' : '#ffffff',
+                      color: drawerTab === 'history' ? '#1d4ed8' : 'var(--color-slate-600)',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <History size={14} />
+                    History
+                    {drawerHistoryEntries.length > 0 && (
+                      <span style={{ fontSize: '11px', padding: '1px 6px', borderRadius: '999px', background: drawerTab === 'history' ? '#1d4ed8' : '#e2e8f0', color: drawerTab === 'history' ? '#ffffff' : '#475569' }}>
+                        {drawerHistoryEntries.length}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Drawer Scrollable Body */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px', background: 'var(--color-slate-50)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {drawerTab === 'details' ? (
+                  <>
+                    {/* Description Box */}
+                    <div>
+                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
+                        DESCRIPTION
+                      </span>
+                      <div style={{ background: '#ffffff', borderRadius: '10px', border: '1px solid var(--color-slate-200)', padding: '14px 16px' }}>
+                        <p style={{ margin: 0, fontSize: '13px', color: 'var(--color-slate-700)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                          {detail?.description || 'Loading details...'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Business name + attachments */}
+                    {detail?.businessName && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', background: '#ffffff', borderRadius: '10px', border: '1px solid var(--color-slate-200)', fontSize: '13px', color: 'var(--color-slate-700)' }}>
+                        <Building2 size={15} color="#5f6f84" />
+                        <span style={{ fontWeight: 700 }}>Business:</span>
+                        <span>{detail.businessName}</span>
+                      </div>
+                    )}
+
+                    <TicketAttachmentsView attachments={detail?.attachments} />
+
+                    {/* Remaining Details Grid */}
+                    <div style={{ background: '#ffffff', borderRadius: '10px', border: '1px solid var(--color-slate-200)', padding: '16px 18px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          RAISED BY
+                        </span>
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
+                          {detail?.userDto?.name || customerName}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--color-slate-500)' }}>
+                          {detail?.userDto?.email || customerEmail}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          DEPARTMENT
+                        </span>
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
+                          {rawDept}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          ASSIGNED TO
+                        </span>
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-slate-900)' }}>
+                          {detail?.assignedToName || detail?.assignedTo || 'Unassigned'}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          FULL TICKET ID
+                        </span>
+                        <div
+                          style={{
+                            display: 'inline-block',
+                            background: 'var(--color-slate-50)',
+                            border: '1px solid var(--color-slate-200)',
+                            borderRadius: '6px',
+                            padding: '4px 10px',
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            color: 'var(--color-slate-700)',
+                          }}
+                        >
+                          {selectedDrawerTicketNumber}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          CREATED
+                        </span>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-600)' }}>
+                          {formatDate(detail?.createdAt)}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          RESOLVED
+                        </span>
+                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#0e7490' }}>
+                          {formatDate(detail?.resolvedAt)}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
+                          LAST UPDATED
+                        </span>
+                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-600)' }}>
+                          {formatDate(detail?.updatedAt)}
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  /* History Journey Tab */
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-slate-600)' }}>
+                        Journey from Create to Resolve / Close
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void loadDrawerHistory(selectedDrawerTicketNumber)}
+                        disabled={drawerHistoryLoading}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '5px 10px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--color-slate-300)',
+                          background: '#ffffff',
+                          color: 'var(--color-slate-700)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <RefreshCw size={12} className={drawerHistoryLoading ? 'animate-spin' : ''} />
+                        Refresh
+                      </button>
+                    </div>
+
+                    {drawerHistoryLoading ? (
+                      <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-slate-500)' }}>
+                        <Loader2 size={24} className="animate-spin" style={{ margin: '0 auto 8px', display: 'block', color: '#4f46e5' }} />
+                        <span>Loading journey...</span>
+                      </div>
+                    ) : (() => {
+                      const creatorName = detail?.userDto?.name || customerName
+                      const assigneeName = detail?.assignedToName || detail?.assignedTo || ''
+                      const hasAssignee = Boolean(assigneeName && assigneeName.toUpperCase() !== 'UNASSIGNED')
+                      const hasCreatedEntry = drawerHistoryEntries.some(
+                        (e) => !e.previousStatus && ['OPEN', 'PENDING'].includes((e.status || '').toUpperCase()),
+                      )
+                      const hasAssignEntry = drawerHistoryEntries.some(
+                        (e) => Boolean(e.assignedTo) || (e.remark || '').toLowerCase().includes('assign'),
+                      )
+
+                      const timelineEntries: (TicketHistoryEntry & { _label?: string })[] = [...drawerHistoryEntries]
+
+                      if (hasAssignee && !hasAssignEntry) {
+                        timelineEntries.push({
+                          id: -2,
+                          ticketNumber: selectedDrawerTicketNumber,
+                          status: 'IN_PROGRESS',
+                          previousStatus: 'OPEN',
+                          remark: `Ticket assigned to ${assigneeName} (${rawDept})`,
+                          updatedBy: 'System',
+                          assignedTo: assigneeName,
+                          updatedAt: detail?.updatedAt || detail?.createdAt || new Date().toISOString(),
+                          _label: 'Assigned',
+                        })
+                      }
+
+                      if (!hasCreatedEntry && detail?.createdAt) {
+                        timelineEntries.push({
+                          id: -1,
+                          ticketNumber: selectedDrawerTicketNumber,
+                          status: 'OPEN',
+                          remark: `Ticket created by ${creatorName}${ticketSubject ? ` — "${ticketSubject}"` : ''}`,
+                          updatedBy: creatorName,
+                          assignedTo: hasAssignee ? assigneeName : undefined,
+                          updatedAt: detail.createdAt,
+                          _label: 'Created',
+                        })
+                      }
+
+                      if (timelineEntries.length === 0) {
+                        return (
+                          <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--color-slate-400)', background: '#ffffff', borderRadius: '12px', border: '1px solid var(--color-slate-200)' }}>
+                            <History size={32} style={{ margin: '0 auto 8px', display: 'block' }} />
+                            <p style={{ margin: 0, fontSize: '13px' }}>No status changes recorded yet.</p>
+                          </div>
+                        )
+                      }
+
+                      return (
+                      <div style={{ position: 'relative', paddingLeft: '32px' }}>
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: '11px',
+                            top: '12px',
+                            bottom: '12px',
+                            width: '2px',
+                            background: 'var(--color-slate-200)',
+                            transformOrigin: 'top center',
+                            animation: 'chsVerticalLineGrow 380ms ease-out both',
+                          }}
+                        />
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {timelineEntries.map((entry, idx) => {
+                            const s = (entry.status || '').toUpperCase()
+                            const isResolved = s === 'RESOLVED' || s === 'SOLVED'
+                            const isClosed = s === 'CLOSED'
+                            const isWaiting = s === 'WAITING_ON_CUSTOMER'
+                            const isOpen = s === 'OPEN' || s === 'PENDING'
+                            const isEscalated = s === 'ESCALATED'
+
+                            const nodeBg = isResolved
+                              ? '#cfe9ef'
+                              : isClosed
+                                ? '#e2e8f0'
+                                : isEscalated
+                                  ? '#fee2e2'
+                                  : isWaiting
+                                    ? '#fff3d6'
+                                    : '#d3e2fd'
+                            const nodeColor = isResolved
+                              ? '#155e75'
+                              : isClosed
+                                ? '#334155'
+                                : isEscalated
+                                  ? '#b91c1c'
+                                  : isWaiting
+                                    ? '#7a4b00'
+                                    : '#1d4ed8'
+
+                            return (
+                              <div
+                                key={`${entry.id}-${idx}`}
+                                style={{
+                                  position: 'relative',
+                                  animation: 'chsTimelineFadeUp 260ms ease-out both',
+                                  animationDelay: `${Math.min(idx * 45, 360)}ms`,
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    position: 'absolute',
+                                    left: '-32px',
+                                    top: '4px',
+                                    width: '24px',
+                                    height: '24px',
+                                    borderRadius: '50%',
+                                    background: nodeBg,
+                                    color: nodeColor,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: '0 0 0 4px var(--color-slate-50)',
+                                  }}
+                                >
+                                  {isResolved ? (
+                                    <Check size={12} strokeWidth={3} />
+                                  ) : isClosed ? (
+                                    <Lock size={11} />
+                                  ) : isEscalated ? (
+                                    <AlertCircle size={12} />
+                                  ) : isWaiting ? (
+                                    <Hourglass size={12} />
+                                  ) : isOpen ? (
+                                    <CircleDot size={12} />
+                                  ) : (
+                                    <RefreshCw size={12} />
+                                  )}
+                                </div>
+
+                                <div
+                                  style={{
+                                    background: '#ffffff',
+                                    borderRadius: '12px',
+                                    border: '1px solid var(--color-slate-200)',
+                                    padding: '16px 18px',
+                                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                                    transition: 'box-shadow 180ms ease, border-color 180ms ease',
+                                  }}
+                                >
+                                  {/* Card Header: Status + Timestamp */}
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', paddingBottom: '10px', borderBottom: '1px solid var(--color-slate-100)' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                      <StatusPill status={entry.status} />
+                                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-slate-400)' }}>
+                                        #{timelineEntries.length - idx}
+                                      </span>
+                                    </div>
+                                    <div
+                                      style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '5px',
+                                        fontSize: '11px',
+                                        fontWeight: 600,
+                                        color: 'var(--color-slate-500)',
+                                        background: 'var(--color-slate-50)',
+                                        padding: '4px 8px',
+                                        borderRadius: '6px',
+                                        border: '1px solid var(--color-slate-200)',
+                                      }}
+                                    >
+                                      <Clock size={11} color="#64748b" />
+                                      <span>
+                                        {new Date(entry.updatedAt).toLocaleString(undefined, {
+                                          month: 'short',
+                                          day: '2-digit',
+                                          year: 'numeric',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                        })}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Status Transition */}
+                                  <div style={{ marginTop: '12px' }}>
+                                    <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
+                                      Status Transition
+                                    </span>
+                                    {entry.previousStatus ? (
+                                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                                        <span
+                                          style={{
+                                            fontSize: '11px',
+                                            fontWeight: 700,
+                                            padding: '3px 9px',
+                                            borderRadius: '6px',
+                                            background: 'var(--color-slate-100)',
+                                            color: 'var(--color-slate-700)',
+                                            textTransform: 'uppercase',
+                                          }}
+                                        >
+                                          {entry.previousStatus.replace(/_/g, ' ')}
+                                        </span>
+                                        <ArrowRight size={13} color="#94a3b8" />
+                                        <span
+                                          style={{
+                                            fontSize: '11px',
+                                            fontWeight: 700,
+                                            padding: '3px 9px',
+                                            borderRadius: '6px',
+                                            background: nodeBg,
+                                            color: nodeColor,
+                                            textTransform: 'uppercase',
+                                          }}
+                                        >
+                                          {entry.status.replace(/_/g, ' ')}
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-700)' }}>
+                                        Ticket created with status <strong style={{ color: nodeColor }}>{entry.status.replace(/_/g, ' ')}</strong>
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {/* Remark */}
+                                  <div style={{ marginTop: '12px' }}>
+                                    <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--color-slate-400)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '5px', marginBottom: '6px' }}>
+                                      <MessageSquare size={11} />
+                                      Remark
+                                    </span>
+                                    {entry.remark ? (
+                                      <div
+                                        style={{
+                                          background: 'var(--color-slate-50)',
+                                          borderRadius: '8px',
+                                          border: '1px solid var(--color-slate-200)',
+                                          padding: '10px 12px',
+                                          fontSize: '13px',
+                                          color: 'var(--color-slate-800)',
+                                          lineHeight: 1.5,
+                                          whiteSpace: 'pre-wrap',
+                                        }}
+                                      >
+                                        {entry.remark}
+                                      </div>
+                                    ) : (
+                                      <div style={{ fontSize: '12px', fontStyle: 'italic', color: 'var(--color-slate-400)' }}>
+                                        No remark added
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Footer: Updated By */}
+                                  <div
+                                    style={{
+                                      marginTop: '12px',
+                                      paddingTop: '10px',
+                                      borderTop: '1px solid var(--color-slate-100)',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '6px',
+                                      fontSize: '12px',
+                                    }}
+                                  >
+                                    <UserCircle2 size={14} color="#2563eb" style={{ flexShrink: 0 }} />
+                                    <span style={{ color: 'var(--color-slate-500)', flexShrink: 0 }}>Updated by:</span>
+                                    <strong style={{ color: 'var(--color-slate-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                      {entry.updatedBy || 'System'}
+                                    </strong>
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                      )
+                    })()}
+                  </div>
+                )}
+              </div>
+
+              {/* Drawer Footer */}
+              <div
+                style={{
+                  padding: '14px 24px',
+                  borderTop: '1px solid var(--color-slate-200)',
+                  background: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: '10px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={closeTicketDrawer}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#1d4ed8',
+                    color: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* ────────────────────────────────────────────────────────────── */}
       {/* TICKET HISTORY MODAL (Matching Image 2 1:1) */}

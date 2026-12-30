@@ -17,7 +17,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 const BLOCK = 'space-y-3 border-b border-slate-100 p-4'
 
-function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: Notify }) {
+function LeadTimeForm({ saved, onNotify, officeLocked }: { saved: LeadTimeConfig; onNotify: Notify; officeLocked: boolean }) {
   const client = useQueryClient()
   const [form, setForm] = useState(saved)
   const change = (part: Partial<LeadTimeConfig>) => setForm({ ...form, ...part })
@@ -35,7 +35,7 @@ function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: No
     change({ limits: [...form.limits.filter((row) => row.rule !== rule || row.level !== level), ...(limit ? [{ rule, level, ...limit }] : [])] })
   const time = (key: 'dayStart' | 'dayEnd' | 'evening', label: string) => (
     <label className="text-xs text-slate-600">{label}
-      <input type="time" required className={`${INPUT} mt-1 block w-40`} value={form[key]} onChange={(event) => change({ [key]: event.target.value })} />
+      <input type="time" required className={`${INPUT} mt-1 block w-[160px]`} value={form[key]} onChange={(event) => change({ [key]: event.target.value })} />
     </label>
   )
   return (
@@ -59,8 +59,10 @@ function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: No
         rules={RULES} levels={form.levels} owner="Who has the lead" back="Lead goes back" limits={form.limits} onChange={setLimit}
       />
 
+      <fieldset disabled={officeLocked} className="min-w-0">
       <div className={BLOCK}>
         <h3 className="text-xs font-semibold text-slate-800">Office time</h3>
+        {officeLocked && <p className="text-xs text-slate-500">Office time and holidays count for all departments, so only an admin changes them.</p>}
         <div className="flex flex-wrap items-end gap-3">
           {time('dayStart', 'Opens')}
           {time('dayEnd', 'Closes')}
@@ -90,27 +92,29 @@ function LeadTimeForm({ saved, onNotify }: { saved: LeadTimeConfig; onNotify: No
             <div key={index} className="flex flex-wrap items-center gap-2">
               <input type="date" required aria-label={`Holiday ${index + 1}: day`} className={INPUT} value={holiday.day} onChange={(event) => edit({ day: event.target.value })} />
               <input required maxLength={100} aria-label={`Holiday ${index + 1}: name`} placeholder="Name" className={`${INPUT} w-52`} value={holiday.name} onChange={(event) => edit({ name: event.target.value })} />
-              <button type="button" className={PLAIN} aria-label={`Remove holiday ${index + 1}`} onClick={() => change({ holidays: form.holidays.filter((_, at) => at !== index) })}><X className="h-3.5 w-3.5" /></button>
+              {!officeLocked && <button type="button" className={PLAIN} aria-label={`Remove holiday ${index + 1}`} onClick={() => change({ holidays: form.holidays.filter((_, at) => at !== index) })}><X className="h-3.5 w-3.5" /></button>}
             </div>
           )
         })}
-        <button type="button" className={PLAIN} onClick={() => change({ holidays: [...form.holidays, { day: '', name: '' }] })}><Plus className="h-3.5 w-3.5" /> Add holiday</button>
+        {officeLocked ? form.holidays.length === 0 && <p className="text-xs text-slate-500">No holidays are set.</p>
+          : <button type="button" className={PLAIN} onClick={() => change({ holidays: [...form.holidays, { day: '', name: '' }] })}><Plus className="h-3.5 w-3.5" /> Add holiday</button>}
       </div>
+      </fieldset>
     </form>
   )
 }
 
-/** Super admin only: how long a lead may wait, and which level is told when. */
-export function LeadTimeTab({ onNotify }: { onNotify: Notify }) {
+/** Admin and sales head: how long a lead may wait, and which level is told when. */
+export function LeadTimeTab({ onNotify, officeLocked = false }: { onNotify: Notify; officeLocked?: boolean }) {
   const { data, error, refetch } = useQuery({ queryKey: KEY, queryFn: fetchLeadTime, refetchOnWindowFocus: false })
   return (
-    <section className="max-w-6xl rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section className="max-w-[1152px] rounded-2xl border border-slate-200 bg-white shadow-sm">
       <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
         When a lead waits too long, the person who has it is told first, then each leader above. Only office time counts.
         If nobody is at the highest level, the department head is told. A lead that goes back is moved to the next leader above,
         and the same limits start again for them. The highest leader keeps it.
       </p>
-      {data ? <LeadTimeForm saved={data} onNotify={onNotify} />
+      {data ? <LeadTimeForm saved={data} onNotify={onNotify} officeLocked={officeLocked} />
         : error ? (
           <p role="alert" className="p-4 text-xs text-rose-600">
             {error.message} <button type="button" className="cursor-pointer font-semibold underline" onClick={() => void refetch()}>Try again</button>

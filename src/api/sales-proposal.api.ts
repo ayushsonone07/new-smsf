@@ -65,6 +65,7 @@ export async function sendSalesWhatsAppProposal(payload: {
   packageKey: string
   amount: number | null
   paymentLink: string
+  secretKey: string
 }): Promise<string> {
   const result = await salesRequest<string>('/send-whatsapp-proposal', payload)
   if (!result.success) throw new Error(result.message || 'Could not send WhatsApp proposal')

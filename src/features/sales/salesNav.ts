@@ -28,6 +28,7 @@ const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'customer-payments', label: 'Customer Payments', icon: 'creditCard', group: WORK },
   { slug: 'lead-agents', label: 'Lead Agents', icon: 'users', group: MANAGE },
   { slug: 'sales-setup', label: 'Offices and targets', icon: 'settings', group: MANAGE },
+  { slug: 'sales-settings', label: 'Sales settings', icon: 'layers', group: MANAGE },
   { slug: 'salary-management', label: 'Salary Management', icon: 'trend', group: MANAGE },
 ]
 
@@ -54,7 +55,7 @@ const MY_TEAM: SalesScreen = { slug: 'team-structure', label: 'My team', icon: '
 const screensOf = (isUser: boolean, leads: boolean, addsPeople = false) =>
   !isUser ? HEAD_SCREENS : !leads ? AGENT_SCREENS : addsPeople ? [...LEADER_SCREENS, MY_TEAM] : LEADER_SCREENS
 
-export const SALES_SCREENS = ['team-performance', 'work-in-time', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
+export const SALES_SCREENS = ['team-performance', 'work-in-time', 'ai-audit', 'sales-reports', 'follow-ups', 'sales-meetings', 'sales-setup', 'sales-settings', 'my-target', 'sales-dashboard', 'sales-summary', 'customer-payments', 'lead-agents']
 
 /** Older pages whose numbers are now on the sales pages. Their address still works. */
 const REPLACED = ['analytics', 'sales-analytics', 'member-performance']

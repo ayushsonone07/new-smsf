@@ -70,6 +70,9 @@ describe('BuyPlanModal flow', () => {
       if (url.includes('/api/sales/send-proposal')) {
         return Response.json({ success: true, message: 'Email sent to rohan@example.com' })
       }
+      if (url.includes('/api/sales/send-whatsapp-proposal')) {
+        return Response.json({ success: true, message: 'Payment link queued on WhatsApp' })
+      }
       return new Response('{}', { status: 404 })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -116,9 +119,14 @@ describe('BuyPlanModal flow', () => {
       }),
     ).toBeChecked()
 
+    await userEvent.click(screen.getByRole('checkbox', { name: /on WhatsApp to the customer/i }))
     await userEvent.click(screen.getByRole('button', { name: 'Generate Payment Link' }))
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    const whatsAppCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/sales/send-whatsapp-proposal'))
+    expect(JSON.parse(String(whatsAppCall?.[1]?.body))).toMatchObject({
+      customerPhone: '9876543210', paymentLink: 'https://rzp.io/l/buy-plan-101', secretKey: 'verified-test-key',
+    })
     expect(window.sessionStorage.getItem(storageKey)).toBeNull()
 
     const verifyCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/sales/verify-key'))
