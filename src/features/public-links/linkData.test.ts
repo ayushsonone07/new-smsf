@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { gatewayOfAddress, readDeliveryLink, readExpiry, readFaceEnrollLink, readPaymentLink } from './linkData'
 import { makeLink } from './testLinks'
 
@@ -26,7 +26,12 @@ describe('payment link data', () => {
 
   it.each(['', '?data=', '?data=%%%', '?data=bm90LWpzb24=', makeLink([1]), makeLink({ leadId: 'L1' }), makeLink({ amount: -5 })])(
     'refuses missing or broken data: %s', (search) => {
-      expect(readPaymentLink(search, 'RAZORPAY')).toBeNull()
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      try {
+        expect(readPaymentLink(search, 'RAZORPAY')).toBeNull()
+      } finally {
+        errorSpy.mockRestore()
+      }
     })
 
   it('ignores the "Not Found" the old site wrote for missing values', () => {

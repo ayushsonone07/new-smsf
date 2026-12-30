@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fetchAssignableUsers, fetchPaidLeadPaymentLinks, getLeads, updateLeadDetails, updateLeadStatus, type LeadInfo } from '../../../api/leads.api'
 import { setSession } from '../../../app/auth/session'
 import { fetchLeadHistory, fetchMyLeads } from '../../../api/my-leads.api'
@@ -40,6 +40,10 @@ const loginAgent = (departmentType: string) =>
     token: 'test', refreshToken: 'test', issuedAt: new Date().toISOString(),
     user: { id: '1', name: 'Agent', email: 'agent@example.test', username: 'agent@example.test', role: 'USER', departmentType },
   } as never)
+
+beforeEach(() => {
+  vi.mocked(fetchMyTeam).mockResolvedValue({ scope: 'NONE', mayAssign: false, people: [] })
+})
 
 afterEach(() => {
   window.localStorage.clear()
