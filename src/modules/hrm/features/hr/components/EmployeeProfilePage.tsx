@@ -295,6 +295,13 @@ function EmployeeEditForm({
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (values.isCompanySim && (values.companyPhoneNumber?.trim().length ?? 0) > 30) {
+      toast.error(
+        "Primary company mobile number is too long",
+        "Keep only 1 primary number here (max 30 chars) and put extra numbers in Alternate company SIM(s).",
+      );
+      return;
+    }
     void dispatch(updateEmployee({ id: employee.id, input: values })).then((result) => {
       if (updateEmployee.fulfilled.match(result)) {
         onDone();
