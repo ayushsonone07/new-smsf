@@ -12,6 +12,7 @@ export function useUpdateDepartmentStatus() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: departmentsQueryKey }),
         queryClient.invalidateQueries({ queryKey: ['department-service-statuses'] }),
+        queryClient.invalidateQueries({ queryKey: ['department-types'] }),
       ])
     },
   })
