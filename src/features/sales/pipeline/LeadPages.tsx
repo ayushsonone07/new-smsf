@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CustomerPaymentView } from '../../payment/components/CustomerPaymentView'
-import { LeadAgentsView } from '../components/LeadAgentsView'
+import { SalesTeamView } from '../components/SalesTeamView'
 import { SalesDashboardView } from '../components/SalesDashboardView'
 import { SalesSummaryView } from '../components/SalesSummaryView'
 import { withStatusNames } from '../components/StatusNames'
@@ -11,4 +11,4 @@ const Sheet = ({ children }: { children: ReactNode }) => <div className="space-y
 export const SalesNumbersPage = withStatusNames(() => <Sheet><SalesDashboardView /></Sheet>)
 export const SalesSummaryPage = withStatusNames(() => <Sheet><SalesSummaryView /></Sheet>)
 export const CustomerPaymentsPage = () => <Sheet><CustomerPaymentView /></Sheet>
-export const LeadAgentsPage = () => <Sheet><LeadAgentsView /></Sheet>
+export const LeadAgentsPage = () => <Sheet><SalesTeamView /></Sheet>

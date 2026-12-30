@@ -90,7 +90,8 @@ export const SCREEN_REGISTRY: Record<HeadScreenKey, ScreenEntry> = {
   'customer-payments': { component: salesScreen('CustomerPaymentsPage'), title: 'Customer Payments' },
   'customer-payment': { component: salesScreen('CustomerPaymentsPage'), title: 'Customer Payments' },
   'sales-dashboard': { component: salesScreen('SalesNumbersPage'), title: 'Sales Dashboard' },
-  'lead-agents': { component: salesScreen('LeadAgentsPage'), title: 'Lead Agents' },
+  // The page before it became part of the Sales team page.
+  'lead-agents': { component: DepartmentUsersPage, title: 'Sales team' },
   'team-performance': { component: salesScreen('TeamPerformancePage'), title: 'Team performance' },
   'ai-audit': { component: salesScreen('SalesAuditPage'), title: 'AI audit' },
   'sales-reports': { component: salesScreen('SalesReportsPage'), title: 'Reports' },

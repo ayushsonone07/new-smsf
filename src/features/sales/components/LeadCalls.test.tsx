@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchCallRecording, getLeadCalls, initiateAirtelClickToCall, useAirtelCallCooldown } from '../../../api/airtel.api'
 import type { MyLead } from '../../../api/my-leads.api'
 import { LeadCallButton, LeadCalls } from './LeadCalls'
 
+const setup = vi.hoisted(() => ({ myPhone: undefined as string | undefined }))
+const saveNumber = vi.hoisted(() => vi.fn())
+vi.mock('../../../api/sales-reports.api', async (original) => ({ ...(await original<object>()), fetchReportSetup: async () => ({ scope: 'OWN', ...setup }) }))
+vi.mock('../../../api/department-users.api', () => ({ updateOwnPhoneNumber: saveNumber }))
 vi.mock('../../../api/airtel.api', () => ({
   getLeadCalls: vi.fn(),
   getCallAnalysis: vi.fn().mockResolvedValue({ status: 'DONE', score: 72, summary: 'Asked for the price', goodPoints: ['Greeted'], notDone: ['No next date'] }),
@@ -20,6 +24,7 @@ const show = (node: React.ReactNode) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  setup.myPhone = undefined
   vi.mocked(useAirtelCallCooldown).mockReturnValue(0)
 })
 
@@ -35,6 +40,24 @@ it('calls the customer through Airtel', async () => {
     contextType: 'DEPARTMENT', customerName: 'Asha', fromNumberOverride: '9000077999',
   })
   expect(screen.getByRole('button', { name: 'Call Asha' })).toBeDisabled()
+})
+
+it('asks for the own number in place of calling while none is saved', async () => {
+  setup.myPhone = ''
+  show(<LeadCallButton lead={lead} />)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Call Asha' })).toHaveAttribute('title', 'Update your number so you can place the call.'))
+  fireEvent.click(screen.getByRole('button', { name: 'Call Asha' }))
+  expect(screen.getByRole('dialog', { name: 'Update your number so you can place the call.' })).toBeInTheDocument()
+  expect(initiateAirtelClickToCall).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByLabelText(/Your mobile number/), { target: { value: '12345' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save number' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('10-digit')
+  setup.myPhone = '9000077999'
+  fireEvent.change(screen.getByLabelText(/Your mobile number/), { target: { value: '9000077999' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save number' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(saveNumber).toHaveBeenCalledWith('9000077999')
+  expect(screen.getByRole('button', { name: 'Call Asha' })).not.toHaveAttribute('title')
 })
 
 it('shows why a call did not start', async () => {
@@ -71,7 +94,7 @@ it('lists every call both ways and names a missed one', async () => {
   vi.mocked(fetchCallRecording).mockRejectedValue(new Error('Airtel has not given this recording yet.'))
   fireEvent.click(within(rows[0]).getByRole('button', { name: 'Play recording' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Airtel has not given this recording yet.')
-  expect(fetchCallRecording).toHaveBeenCalledWith(1, 'l1')
+  expect(fetchCallRecording).toHaveBeenCalledWith(1, 'l1', undefined)
   fireEvent.click(screen.getByRole('button', { name: /Show more \(8 older\)/ }))
   expect(getLeadCalls).toHaveBeenCalledWith('l1', 20)
 })

@@ -7,6 +7,7 @@ import { CallCheck, CallScore, isWaiting } from '../../departments/pages/airtel/
 import { RecordingPlayer } from '../../departments/pages/airtel/RecordingPlayer'
 import { Badge } from '../pipeline/parts'
 import { formatDue, leadCall, leadTitle } from '../utils/myLeads'
+import { FADED, MyNumberDialog, NUMBER_NEEDED, useNumberMissing } from './MyNumber'
 import './Proposal.css'
 
 type Callable = Pick<MyLead, 'ownerName' | 'businessName' | 'contact'>
@@ -30,15 +31,18 @@ export function useLeadCall(myPhone?: string | null) {
 export function LeadCallButton({ lead, myPhone }: { lead: Callable; myPhone?: string | null }) {
   const wait = useAirtelCallCooldown()
   const call = useLeadCall(myPhone)
+  const noNumber = useNumberMissing()
+  const [asking, setAsking] = useState(false)
   return (
     <div className="space-y-1 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button
           type="button"
           disabled={call.isPending || wait > 0}
-          onClick={() => call.mutate(lead)}
+          onClick={() => (noNumber ? setAsking(true) : call.mutate(lead))}
+          title={noNumber ? NUMBER_NEEDED : undefined}
           aria-label={`Call ${leadTitle(lead)}`}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 ${noNumber ? FADED : ''}`}
         >
           {call.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Phone className="h-3.5 w-3.5" />}
           {call.isPending ? 'Calling…' : wait > 0 ? `Wait ${wait}s` : 'Call'}
@@ -47,6 +51,7 @@ export function LeadCallButton({ lead, myPhone }: { lead: Callable; myPhone?: st
       </div>
       {call.isSuccess && wait > 0 && <p role="status" className="text-emerald-700">Your phone will ring first.</p>}
       {call.error && <p role="alert" className="text-rose-600">{call.error.message}</p>}
+      {asking && <MyNumberDialog onClose={() => setAsking(false)} />}
     </div>
   )
 }

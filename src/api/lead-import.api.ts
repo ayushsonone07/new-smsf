@@ -79,6 +79,7 @@ export interface OldSheetResult {
 export interface LeadAgent {
   email: string
   name?: string | null
+  phone?: string | null
   department?: string | null
   available: boolean
   autoAssign: boolean

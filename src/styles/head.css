@@ -1721,6 +1721,22 @@
   width: 12.5%;
 }
 
+/* With more columns: the email stands under the name, and the others make room. On a phone the rows are cards. */
+@media (min-width: 769px) {
+  .users-table.has-extra table { min-width: 1120px; }
+  .users-table.has-extra .user-cell__text { flex: 1; min-width: 0; }
+  .users-table.has-extra .user-cell__text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .users-table.has-extra .users-table__name-column { width: 20%; }
+  .users-table.has-extra .users-table__phone-column { width: 9%; }
+  .users-table.has-extra .users-table__role-column { width: 12%; }
+  .users-table.has-extra .users-table__target-column { width: 6%; }
+  .users-table.has-extra .users-table__achieved-column { width: 8%; }
+  .users-table.has-extra .users-table__attendance-column { width: 10%; }
+  .users-table.has-extra .users-table__actions-column { width: 11%; }
+  .users-table.has-extra .users-table__extra-column { width: 8%; }
+  .users-table.has-extra .users-table__extra-column + .users-table__extra-column { width: 13%; }
+}
+
 .users-table .is-right {
   text-align: right;
 }

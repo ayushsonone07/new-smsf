@@ -1,24 +1,36 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
-import {
-  fetchLeadAgents,
-  fetchLeadChoices,
-  fetchLeadImports,
-  saveLeadAgent,
-  type LeadAgent,
-} from '../../../api/lead-import.api'
+import { Loader2, Pencil } from 'lucide-react'
+import { fetchLeadChoices, fetchLeadImports, saveLeadAgent, type LeadAgent } from '../../../api/lead-import.api'
+import { TablePagination } from '../../../components/ui/TablePagination'
 import { uniqueNames, useCrmLists } from '../utils/crmLists'
-import { INPUT, PRIMARY } from '../utils/formStyles'
+import { INPUT } from '../utils/formStyles'
 import { splitList } from '../utils/leadImport'
 import { formatAuditTime } from '../utils/salesAudit'
 import { AuditDialog } from './AuditDialog'
-import { OldSheetModal } from './OldSheetModal'
-import { TablePagination } from '../../../components/ui/TablePagination'
 
-const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
-const TD = 'px-4 py-3 text-xs text-slate-700'
+export const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
+export const TD = 'px-4 py-3 text-xs text-slate-700'
 const KIND = { LEADS: 'New leads', ATTENDANCE: 'Attendance', OLD_SHEET: 'Old Google Sheet' }
+
+/** On or off, with the cities, groups and today's leads. A click changes them. */
+export function AutoLeads({ agent, onEdit }: { agent: LeadAgent; onEdit: () => void }) {
+  const on = agent.autoAssign && agent.available
+  const limits = [agent.cities.join(', ') || 'Any city', agent.leadGroups.join(', ') || 'all groups'].join(' · ')
+  return (
+    <button type="button" onClick={onEdit} aria-label={`Change automatic leads of ${agent.name || agent.email}`}
+      className="group flex w-44 max-w-full cursor-pointer flex-col items-start gap-0.5 text-left text-xs text-slate-500">
+      <span className="flex items-center gap-1.5">
+        <span className={`rounded-full px-2.5 py-0.5 font-semibold ${on ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+          {!agent.autoAssign ? 'Off' : agent.available ? 'On' : 'On, absent today'}
+        </span>
+        <Pencil size={13} aria-hidden="true" className="text-slate-400 group-hover:text-blue-600" />
+      </span>
+      {agent.autoAssign && <span className="w-full truncate" title={limits}>{limits}</span>}
+      <span className="tabular-nums">{agent.leadsToday}{agent.dailyLimit ? ` of ${agent.dailyLimit}` : ''} leads today</span>
+    </button>
+  )
+}
 
 /** A text box for several values, with the ones already used on leads as buttons under it. */
 function ListField({ label, hint, value, known, onChange }: {
@@ -65,7 +77,8 @@ function ListField({ label, hint, value, known, onChange }: {
   )
 }
 
-function AgentForm({ agent, onClose }: { agent: LeadAgent; onClose: () => void }) {
+/** Which leads this person gets by themselves. */
+export function AutoLeadsDialog({ agent, onClose }: { agent: LeadAgent; onClose: () => void }) {
   const client = useQueryClient()
   const { data: choices } = useQuery({ queryKey: ['lead-import', 'choices'], queryFn: fetchLeadChoices })
   const lists = useCrmLists()
@@ -146,7 +159,8 @@ function AgentForm({ agent, onClose }: { agent: LeadAgent; onClose: () => void }
   )
 }
 
-function RecentImports() {
+/** The files that were imported last. Nothing while there are none. */
+export function RecentImports() {
   const { data } = useQuery({ queryKey: ['lead-import', 'history'], queryFn: fetchLeadImports })
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(10)
@@ -192,123 +206,5 @@ function RecentImports() {
         />
       )}
     </section>
-  )
-}
-
-/** Admins and heads: which agent gets which leads automatically, and what was imported. */
-export function LeadAgentsView() {
-  const { data, isLoading, error } = useQuery({ queryKey: ['lead-import', 'agents'], queryFn: fetchLeadAgents })
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(10)
-  const [editing, setEditing] = useState<LeadAgent | null>(null)
-  const [oldSheet, setOldSheet] = useState(false)
-  const term = search.trim().toLowerCase()
-  const agents = (data ?? []).filter((agent) =>
-    [agent.name, agent.email, ...agent.cities, ...agent.leadGroups].some((text) => text?.toLowerCase().includes(term)),
-  )
-  const totalPages = Math.max(1, Math.ceil(agents.length / pageSize))
-  const safePage = Math.min(page, totalPages - 1)
-  const pagedAgents = agents.slice(safePage * pageSize, (safePage + 1) * pageSize)
-  const active = data?.filter((agent) => agent.autoAssign).length ?? 0
-
-  return (
-    <div className="space-y-4">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-        <div>
-          <h2 className="text-sm font-bold text-slate-900">Old Google Sheet</h2>
-          <p className="mt-0.5 text-xs text-slate-500">Bring the sheet's leads over with their dates, status and sales.</p>
-        </div>
-        <button type="button" className={PRIMARY} onClick={() => setOldSheet(true)}>Import the sheet</button>
-      </section>
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Automatic leads</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {active === 0 ? 'No agent is turned on yet.' : `${active} of ${data?.length} agents get leads automatically.`}
-            </p>
-          </div>
-          <input
-            type="search"
-            aria-label="Search agents"
-            placeholder="Search name, city or group"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setPage(0)
-            }}
-            className="w-64 max-w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-          />
-        </div>
-        {agents.length === 0 ? (
-          <p className="p-6 text-xs text-slate-500" role={error ? 'alert' : undefined}>
-            {isLoading ? 'Loading...' : error ? error.message || 'Could not load.' : 'No agents found.'}
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px]">
-              <thead>
-                <tr className="border-b border-slate-100">
-                  {['Agent', 'Automatic', 'Cities', 'Lead groups', 'Leads today', ''].map((name) => (
-                    <th key={name} className={TH}>{name}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {pagedAgents.map((agent) => (
-                  <tr key={agent.email}>
-                    <td className={TD}>
-                      <span className="block font-semibold text-slate-900">{agent.name || agent.email}</span>
-                      <span className="block text-slate-500">{agent.email}</span>
-                    </td>
-                    <td className={TD}>
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 font-semibold ${
-                          agent.autoAssign && agent.available ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {!agent.autoAssign ? 'Off' : agent.available ? 'On' : 'On, absent today'}
-                      </span>
-                    </td>
-                    <td className={TD}>{agent.cities.join(', ') || 'Any'}</td>
-                    <td className={TD}>{agent.leadGroups.join(', ') || 'All'}</td>
-                    <td className={`${TD} tabular-nums`}>
-                      {agent.leadsToday}{agent.dailyLimit ? ` of ${agent.dailyLimit}` : ''}
-                    </td>
-                    <td className={`${TD} sticky right-0 bg-white text-right`}>
-                      <button
-                        type="button"
-                        onClick={() => setEditing(agent)}
-                        aria-label={`Edit ${agent.name || agent.email}`}
-                        className="cursor-pointer font-semibold text-blue-600 hover:underline"
-                      >
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {agents.length > 0 && (
-          <TablePagination
-            page={safePage}
-            pageSize={pageSize}
-            totalResults={agents.length}
-            onPageChange={setPage}
-            onPageSizeChange={(size) => {
-              setPageSize(size)
-              setPage(0)
-            }}
-            pageSizeOptions={[10, 20, 50, 100]}
-          />
-        )}
-      </section>
-      <RecentImports />
-      {oldSheet && <OldSheetModal agents={data ?? []} onClose={() => setOldSheet(false)} />}
-      {editing && <AgentForm agent={editing} onClose={() => setEditing(null)} />}
-    </div>
   )
 }
