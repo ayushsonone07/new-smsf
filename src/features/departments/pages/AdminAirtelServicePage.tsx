@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../hooks/useDebounce'
@@ -42,6 +42,7 @@ import {
 import { RefreshButton } from '../../../components/ui/RefreshButton'
 import { Button } from '../../../components/ui/Button'
 import { DashCard, DashHeader } from '../../../components/dash/Dash'
+import { getDepartmentServiceStatuses } from '../../../api/departments.api'
 import {
   AirtelCallDetailModal,
   AirtelCallsTable,
@@ -130,6 +131,39 @@ export function AdminAirtelServicePage() {
   const [permMessage, setPermMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [promptDraft, setPromptDraft] = useState<ClickToCallPromptsData | null>(null)
   const [promptMessage, setPromptMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const { data: deptServiceStatuses = [] } = useQuery({
+    queryKey: ['department-service-statuses'],
+    queryFn: () => getDepartmentServiceStatuses().catch(() => []),
+    staleTime: 120_000,
+  })
+
+  const inactiveDepts = useMemo(() => {
+    const deptMap = new Map<string, boolean>()
+    for (const item of deptServiceStatuses) {
+      const key = (item.departmentType ?? '').trim().toUpperCase()
+      if (!key) continue
+      deptMap.set(key, (deptMap.get(key) ?? false) || item.isActive)
+    }
+    return new Set(
+      Array.from(deptMap.entries())
+        .filter(([, anyActive]) => !anyActive)
+        .map(([key]) => key),
+    )
+  }, [deptServiceStatuses])
+
+  const activeDepartmentBoxes = useMemo(
+    () => DEPARTMENT_BOXES.filter((d) => !inactiveDepts.has(d.type)),
+    [inactiveDepts],
+  )
+  const activeOtherDepartments = useMemo(
+    () => OTHER_DEPARTMENT_TYPES.filter((d) => !inactiveDepts.has(d.type)),
+    [inactiveDepts],
+  )
+  const activeAllDepartments = useMemo(
+    () => [...activeDepartmentBoxes, ...activeOtherDepartments],
+    [activeDepartmentBoxes, activeOtherDepartments],
+  )
+
   const [testDept, setTestDept] = useState<string>(ALL_DEPARTMENTS[0]?.type ?? 'SALES_DEPARTMENT')
   const [testMode, setTestMode] = useState<'audio' | 'script'>('audio')
   const [testPrompt, setTestPrompt] = useState('')
@@ -250,7 +284,7 @@ export function AdminAirtelServicePage() {
   const resolvedPermissions: Record<string, boolean> = (() => {
     const server = permissionsQuery.data?.permissions ?? {}
     const out: Record<string, boolean> = {}
-    for (const d of ALL_DEPARTMENTS) {
+    for (const d of activeAllDepartments) {
       out[d.type] = permDraft?.[d.type] ?? server[d.type] ?? true
     }
     return out
@@ -259,7 +293,7 @@ export function AdminAirtelServicePage() {
   const resolvedAuditPermissions: Record<string, boolean> = (() => {
     const server = auditPermissionsQuery.data ?? {}
     const out: Record<string, boolean> = {}
-    for (const d of ALL_DEPARTMENTS) {
+    for (const d of activeAllDepartments) {
       out[d.type] = auditPermDraft?.[d.type] ?? server[d.type] ?? true
     }
     return out
@@ -422,27 +456,27 @@ export function AdminAirtelServicePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Departments</span>
-              <div className="mt-1 text-2xl font-bold text-slate-900">{ALL_DEPARTMENTS.length}</div>
+              <div className="mt-1 text-2xl font-bold text-slate-900">{activeAllDepartments.length}</div>
               <span className="text-[11px] text-slate-500">Configured for Click-to-Call</span>
             </div>
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Click-to-Call ON</span>
               <div className="mt-1 text-2xl font-bold text-indigo-600">
-                {ALL_DEPARTMENTS.filter((d) => resolvedPermissions[d.type] ?? true).length}
+                {activeAllDepartments.filter((d) => resolvedPermissions[d.type] ?? true).length}
               </div>
               <span className="text-[11px] text-slate-500">Calling active</span>
             </div>
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">AI Call Audit ON</span>
               <div className="mt-1 text-2xl font-bold text-emerald-600">
-                {ALL_DEPARTMENTS.filter((d) => resolvedAuditPermissions[d.type] ?? true).length}
+                {activeAllDepartments.filter((d) => resolvedAuditPermissions[d.type] ?? true).length}
               </div>
               <span className="text-[11px] text-slate-500">Transcription &amp; AI scoring</span>
             </div>
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Custom AI Prompts</span>
               <div className="mt-1 text-2xl font-bold text-amber-600">
-                {ALL_DEPARTMENTS.filter((d) => Boolean(resolvedPrompts.departmentPrompts[d.type]?.trim())).length}
+                {activeAllDepartments.filter((d) => Boolean(resolvedPrompts.departmentPrompts[d.type]?.trim())).length}
               </div>
               <span className="text-[11px] text-slate-500">
                 {resolvedPrompts.defaultPrompt.trim() ? 'Global fallback set' : 'Built-in rules fallback'}
@@ -527,7 +561,7 @@ export function AdminAirtelServicePage() {
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {ALL_DEPARTMENTS.map((dept) => {
+                {activeAllDepartments.map((dept) => {
                   const enabled = resolvedPermissions[dept.type] ?? true
                   const auditEnabled = resolvedAuditPermissions[dept.type] ?? true
                   return (
@@ -656,7 +690,7 @@ export function AdminAirtelServicePage() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {ALL_DEPARTMENTS.map((dept) => (
+                {activeAllDepartments.map((dept) => (
                   <div key={dept.type} className="rounded-xl border border-slate-200 bg-white p-3.5">
                     <label className="block text-xs font-semibold text-slate-800">
                       <span>{dept.label}</span>
@@ -727,7 +761,7 @@ export function AdminAirtelServicePage() {
                     }}
                     className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                   >
-                    {ALL_DEPARTMENTS.map((d) => (
+                    {activeAllDepartments.map((d) => (
                       <option key={d.type} value={d.type}>
                         {d.label} ({d.type})
                       </option>
@@ -866,7 +900,7 @@ export function AdminAirtelServicePage() {
 
             <DashCard title="Departments">
               <div className="airtel-scope">
-                {DEPARTMENT_BOXES.map(({ type, label }) => (
+                {activeDepartmentBoxes.map(({ type, label }) => (
                   <button key={type} type="button" onClick={() => selectScope(type)} className="airtel-scope__btn">
                     <span>{label}</span>
                     <ChevronRight size={16} aria-hidden="true" />
@@ -889,7 +923,7 @@ export function AdminAirtelServicePage() {
                   <option value="" disabled>
                     Select a department…
                   </option>
-                  {OTHER_DEPARTMENT_TYPES.map((d) => (
+                  {activeOtherDepartments.map((d) => (
                     <option key={d.type} value={d.type}>
                       {d.label}
                     </option>

@@ -78,7 +78,7 @@ function departmentLabel(type: string): string {
 export function DepartmentManagementPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
   const [viewMode, setViewMode] = useState<'TABLE' | 'ANALYTICS'>('TABLE')
   const [analyticsAnimKey, setAnalyticsAnimKey] = useState(0)
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null)
@@ -309,7 +309,7 @@ export function DepartmentManagementPage() {
 
     return enrichedList.filter((item) => {
       // Status filter
-      if (item.status !== statusFilter) {
+      if (statusFilter !== 'ALL' && item.status !== statusFilter) {
         return false
       }
 
@@ -516,6 +516,22 @@ export function DepartmentManagementPage() {
 
               {/* Status Filter Pills */}
               <div className="dept-status-pills">
+                <button
+                  type="button"
+                  className={`dept-pill-btn ${statusFilter === 'ALL' ? 'is-active' : ''}`}
+                  onClick={() => setStatusFilter('ALL')}
+                >
+                  {statusFilter === 'ALL' ? (
+                    <motion.span
+                      layoutId="dept-status-pill"
+                      className="dept-pill-slider"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  ) : null}
+                  <span className="dept-pill-label">
+                    All <span className="dept-pill-count">{enrichedList.length}</span>
+                  </span>
+                </button>
                 <button
                   type="button"
                   className={`dept-pill-btn ${statusFilter === 'ACTIVE' ? 'is-active' : ''}`}
