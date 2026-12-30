@@ -190,6 +190,7 @@ export interface EmployeeListItem {
   /** When onboarding was verified/completed; null until VERIFIED. */
   onboardedAt: string | null;
   laptopSerialNumber?: string | null;
+  alternateLaptopSerialNumbers?: string | null;
   laptopType?: string | null;
   laptopStatus?: "WORKING" | "IDLE" | "DAMAGED" | "NOT_ASSIGNED" | null;
   laptopAssignedDate?: string | null;
@@ -199,6 +200,7 @@ export interface EmployeeListItem {
   returnRemarks?: string;
   isCompanySim?: boolean | null;
   companyPhoneNumber?: string | null;
+  alternateCompanyPhoneNumbers?: string | null;
   forceSimTransfer?: boolean;
   simReturnCondition?: string;
   simReturnRemarks?: string;
@@ -227,11 +229,13 @@ export interface CreateEmployeeInput {
   designationId?: number | null;
   managerId?: number | null;
   laptopSerialNumber?: string;
+  alternateLaptopSerialNumbers?: string;
   laptopType?: string;
   laptopStatus?: string | null;
   laptopAssignedDate?: string | null;
   isCompanySim?: boolean;
   companyPhoneNumber?: string;
+  alternateCompanyPhoneNumbers?: string;
   isIdCard?: boolean;
   idCardNumber?: string;
   isVisitingCard?: boolean;
@@ -251,6 +255,7 @@ export interface UpdateEmployeeInput {
   designationId: number | null;
   managerId: number | null;
   laptopSerialNumber?: string | null;
+  alternateLaptopSerialNumbers?: string | null;
   laptopType?: string | null;
   laptopStatus?: "WORKING" | "IDLE" | "DAMAGED" | "NOT_ASSIGNED" | null;
   laptopAssignedDate?: string | null;
@@ -260,6 +265,7 @@ export interface UpdateEmployeeInput {
   returnRemarks?: string;
   isCompanySim?: boolean | null;
   companyPhoneNumber?: string | null;
+  alternateCompanyPhoneNumbers?: string | null;
   forceSimTransfer?: boolean;
   simReturnCondition?: string;
   simReturnRemarks?: string;
