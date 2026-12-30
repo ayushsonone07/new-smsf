@@ -6,6 +6,7 @@ import {
 } from '../../../api/daily-report.api'
 import { departmentName } from '../teamTree'
 import { CHECK, INPUT, PLAIN, PRIMARY } from './limitStyles'
+import { RoundCheck } from './RoundCheck'
 import { LoadFailed } from './TabState'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
@@ -19,6 +20,127 @@ const yesterday = () => {
   const date = new Date()
   date.setDate(date.getDate() - 1)
   return isoDay(date)
+}
+
+interface ReportPair {
+  key: string
+  value: string
+  details?: Array<{ key: string; value: string }>
+}
+
+interface ReportSection {
+  title: string
+  pairs: ReportPair[]
+}
+
+const capitalize = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text)
+
+const splitTopLevel = (text: string) => {
+  const parts: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]
+    if (ch === '(') depth += 1
+    else if (ch === ')') depth = Math.max(0, depth - 1)
+    else if (ch === ',' && depth === 0 && text[i + 1] === ' ' && /[A-Za-z]/.test(text[i + 2] ?? '')) {
+      parts.push(text.slice(start, i).trim())
+      start = i + 2
+      i += 1
+    }
+  }
+  const rest = text.slice(start).trim()
+  if (rest) parts.push(rest)
+  return parts
+}
+
+const parsePair = (raw: string): ReportPair | null => {
+  const detailMatch = /^([^(]+?)\s*\(([^)]+)\)$/.exec(raw.trim())
+  const main = detailMatch ? detailMatch[1].trim() : raw.trim()
+  const valueMatch = /^(.+?)\s+((?:Rs\s*)?[\d,]+(?:\.\d+)?)$/.exec(main)
+  if (!valueMatch) return null
+  const details = detailMatch
+    ? splitTopLevel(detailMatch[2])
+        .map((item) => {
+          const inner = /^(.+?)\s+((?:Rs\s*)?[\d,]+(?:\.\d+)?)$/.exec(item)
+          return inner ? { key: capitalize(inner[1].trim()), value: inner[2].trim() } : null
+        })
+        .filter((item): item is { key: string; value: string } => item !== null)
+    : undefined
+  return {
+    key: capitalize(valueMatch[1].trim()),
+    value: valueMatch[2].trim(),
+    ...(details && details.length > 0 ? { details } : {}),
+  }
+}
+
+/** Parse the single-line WhatsApp summary into titled key–value sections. */
+function parseWhatsAppLine(line: string): ReportSection[] | null {
+  const cleaned = line.trim().replace(/\.+$/, '')
+  if (!cleaned) return null
+  const sentences = cleaned.split(/\.\s+/).map((s) => s.trim()).filter(Boolean)
+  const sections: ReportSection[] = []
+  for (const sentence of sentences) {
+    const titled = /^([^:]+):\s*(.+)$/.exec(sentence)
+    const body = titled ? titled[2].trim() : sentence
+    const pairs = splitTopLevel(body).map(parsePair)
+    if (pairs.length === 0 || pairs.some((pair) => pair === null)) return null
+    const title = titled
+      ? capitalize(titled[1].trim())
+      : /^New leads\b/i.test(body)
+        ? 'Today'
+        : 'Work'
+    sections.push({ title, pairs: pairs as ReportPair[] })
+  }
+  return sections.length > 0 ? sections : null
+}
+
+function WhatsAppSummary({ line }: { line: string }) {
+  const sections = parseWhatsAppLine(line)
+  if (!sections) {
+    return (
+      <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-600">
+        <span className="font-bold text-slate-900">WhatsApp:</span> {line}
+      </p>
+    )
+  }
+  return (
+    <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+      <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">WhatsApp</div>
+      <dl className="divide-y divide-slate-200/70">
+        {sections.map((section) => (
+          <div key={section.title} className="grid gap-2 py-2 first:pt-0 last:pb-0 sm:grid-cols-[136px_1fr] sm:items-start">
+            <dt className="text-xs font-bold text-slate-800">{section.title}</dt>
+            <dd className="space-y-1.5">
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                {section.pairs.map((pair) => (
+                  <div
+                    key={pair.key}
+                    className="inline-flex items-baseline gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs"
+                  >
+                    <span className="font-bold text-slate-900">{pair.key}:</span>
+                    <span className="font-medium tabular-nums text-slate-600">{pair.value}</span>
+                  </div>
+                ))}
+              </div>
+              {section.pairs.some((pair) => pair.details?.length) && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-1 text-[11px] text-slate-600">
+                  {section.pairs.flatMap((pair) =>
+                    (pair.details ?? []).map((detail) => (
+                      <span key={`${pair.key}-${detail.key}`} className="inline-flex items-baseline gap-1">
+                        <span className="font-bold text-slate-700">{detail.key}:</span>
+                        <span className="tabular-nums text-slate-600">{detail.value}</span>
+                      </span>
+                    )),
+                  )}
+                </div>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
 }
 
 function ReportForm({ saved, onNotify }: { saved: DailyReportConfig; onNotify: Notify }) {
@@ -45,7 +167,7 @@ function ReportForm({ saved, onNotify }: { saved: DailyReportConfig; onNotify: N
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-slate-100 p-4">
         <button type="submit" disabled={save.isPending} className={PRIMARY}>{save.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save</button>
         <label className={`${CHECK} font-semibold`}>
-          <input type="checkbox" className="h-4 w-4" checked={form.enabled} onChange={(event) => change({ enabled: event.target.checked })} />
+          <RoundCheck checked={form.enabled} onChange={(checked) => change({ enabled: checked })} />
           Send the report every day
         </label>
         <label className="flex items-center gap-2 text-xs text-slate-700">
@@ -63,15 +185,15 @@ function ReportForm({ saved, onNotify }: { saved: DailyReportConfig; onNotify: N
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
             {form.levels.map((level) => (
               <label key={level.code} className={CHECK}>
-                <input
-                  type="checkbox" className="h-4 w-4" checked={level.gets}
-                  onChange={(event) => change({ levels: form.levels.map((one) => (one.code === level.code ? { ...one, gets: event.target.checked } : one)) })}
+                <RoundCheck
+                  checked={level.gets}
+                  onChange={(checked) => change({ levels: form.levels.map((one) => (one.code === level.code ? { ...one, gets: checked } : one)) })}
                 />
                 {level.name}
               </label>
             ))}
             <label className={CHECK}>
-              <input type="checkbox" className="h-4 w-4" checked={form.toHeads} onChange={(event) => change({ toHeads: event.target.checked })} />
+              <RoundCheck checked={form.toHeads} onChange={(checked) => change({ toHeads: checked })} />
               Department head
             </label>
           </div>
@@ -82,9 +204,9 @@ function ReportForm({ saved, onNotify }: { saved: DailyReportConfig; onNotify: N
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
             {form.departments.map((department) => (
               <label key={department.code} className={CHECK}>
-                <input
-                  type="checkbox" className="h-4 w-4" checked={department.counts}
-                  onChange={(event) => change({ departments: form.departments.map((one) => (one.code === department.code ? { ...one, counts: event.target.checked } : one)) })}
+                <RoundCheck
+                  checked={department.counts}
+                  onChange={(checked) => change({ departments: form.departments.map((one) => (one.code === department.code ? { ...one, counts: checked } : one)) })}
                 />
                 {departmentName(department.code)}
               </label>
@@ -143,7 +265,7 @@ function Preview({ onNotify }: { onNotify: Notify }) {
               No leader gets a report yet. Give people a level and a leader in People and Teams &gt; Team Structure, then choose the levels above.
             </p>
           )}
-          <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-600"><b>WhatsApp:</b> {data.line}</p>
+          <WhatsAppSummary line={data.line} />
           {/* No scripts and no access to this page: it is only shown. */}
           <iframe title={data.subject} sandbox="" srcDoc={data.html} className="h-[70vh] w-full rounded-b-2xl bg-white" />
         </>
