@@ -941,10 +941,6 @@ const customerServicesRoute = createRoute({
   getParentRoute: () => customerLayoutRoute,
   path: '/customers/services',
   component: CustomerServicesPage,
-  // Bug list: hidden from customers for now.
-  beforeLoad: () => {
-    throw redirect({ to: '/customers', replace: true })
-  },
 })
 
 const customerBillingRoute = createRoute({

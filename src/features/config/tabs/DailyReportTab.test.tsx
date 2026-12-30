@@ -61,3 +61,30 @@ it('says what to do when no leader is set up, and when it could not be loaded', 
   show()
   expect(await screen.findByText('The daily report could not be loaded')).toBeInTheDocument()
 })
+
+it('renders the WhatsApp summary as bold key-value pairs and falls back for plain text', async () => {
+  vi.mocked(fetchDailyReportPreview).mockResolvedValue({
+    ...report,
+    line: 'New leads 1, worked 0, calls today 0, late calls 4,671, sales 0, received Rs 0. This month: sales 13, received Rs 36,917, accounts delivered 2, pending 11. All departments: New 0, finished 0, this month 15, pending 38,832 (not started 30,601, working 7,908, waiting for customer 323).',
+  })
+  const { unmount } = render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <DailyReportTab onNotify={vi.fn()} />
+    </QueryClientProvider>,
+  )
+  expect(await screen.findByText('Late calls:')).toBeInTheDocument()
+  expect(screen.getByText('4,671')).toBeInTheDocument()
+  expect(screen.getByText('This month')).toBeInTheDocument()
+  expect(screen.getByText('Rs 36,917')).toBeInTheDocument()
+  expect(screen.getByText('All departments')).toBeInTheDocument()
+  expect(screen.getByText('38,832')).toBeInTheDocument()
+  expect(screen.getByText('Not started:')).toBeInTheDocument()
+  expect(screen.getByText('30,601')).toBeInTheDocument()
+  expect(screen.getByText('Waiting for customer:')).toBeInTheDocument()
+  expect(screen.getByText('323')).toBeInTheDocument()
+  unmount()
+
+  vi.mocked(fetchDailyReportPreview).mockResolvedValue({ ...report, line: 'Nothing yet.' })
+  show()
+  expect(await screen.findByText('Nothing yet.')).toBeInTheDocument()
+})

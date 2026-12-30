@@ -9,14 +9,37 @@ async function staffed() {
   return [...counts.filter((row) => row.userCount > 0), ...heads.data]
 }
 
-/** The departments of the database: those that have a service or people. */
+/** The departments of the database: those that have an active service or people (excluding toggled-off departments). */
 export function useDepartmentTypes(enabled = true) {
   const isAdmin = getSession()?.user?.role === 'ADMIN'
   return useQuery({
     queryKey: ['department-types', isAdmin],
     queryFn: async () => {
-      const rows = (await Promise.all([getDepartmentServiceStatuses(), isAdmin ? staffed() : []])).flat()
-      return [...new Set(rows.map((row) => (row.departmentType ?? '').trim()).filter(Boolean))].sort()
+      const [serviceStatuses, staffedRows] = await Promise.all([
+        getDepartmentServiceStatuses(),
+        isAdmin ? staffed() : Promise.resolve([]),
+      ])
+
+      const deptStatusMap = new Map<string, boolean>()
+      for (const item of serviceStatuses) {
+        const key = (item.departmentType ?? '').trim().toUpperCase()
+        if (!key) continue
+        deptStatusMap.set(key, (deptStatusMap.get(key) ?? false) || item.isActive)
+      }
+
+      const inactiveDepts = new Set(
+        Array.from(deptStatusMap.entries())
+          .filter(([, anyActive]) => !anyActive)
+          .map(([key]) => key),
+      )
+
+      const rows = [
+        ...serviceStatuses.filter((item) => item.isActive),
+        ...staffedRows,
+      ]
+      return [...new Set(rows.map((row) => (row.departmentType ?? '').trim()).filter(Boolean))]
+        .filter((dept) => !inactiveDepts.has(dept.toUpperCase()))
+        .sort()
     },
     staleTime: 300_000,
     enabled,
