@@ -12,7 +12,7 @@ import type {
 } from '../../../api/sales-reports.api'
 import { share } from './salesReports'
 
-export type Range = '7D' | '30D' | '90D' | '1Y' | 'ALL' | 'CUSTOM'
+export type Range = 'TODAY' | '7D' | '30D' | '90D' | '1Y' | 'ALL' | 'CUSTOM'
 
 export const RANGES: Array<{ value: Range; label: string; title: string }> = [
   { value: '7D', label: '7D', title: 'Last 7 days' },
@@ -23,7 +23,10 @@ export const RANGES: Array<{ value: Range; label: string; title: string }> = [
   { value: 'CUSTOM', label: 'Custom', title: 'Chosen dates' },
 ]
 
-const RANGE_DAYS: Partial<Record<Range, number>> = { '7D': 7, '30D': 30, '90D': 90, '1Y': 365 }
+/** Only for pages where one day is a useful time. */
+export const TODAY: (typeof RANGES)[number] = { value: 'TODAY', label: 'Today', title: 'Today' }
+
+const RANGE_DAYS: Partial<Record<Range, number>> = { TODAY: 1, '7D': 7, '30D': 30, '90D': 90, '1Y': 365 }
 
 export type Dates = Pick<ReportFilter, 'from' | 'to'>
 
@@ -49,6 +52,7 @@ export const shortDay = (day: string) =>
   new Date(`${day}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
 export function rangeText(range: Range, dates: Dates): string {
+  if (range === 'TODAY') return TODAY.title
   if (range !== 'CUSTOM') return RANGES.find(({ value }) => value === range)!.title
   return dates.from && dates.to ? `${shortDay(dates.from)} to ${shortDay(dates.to)}` : 'Choose dates'
 }

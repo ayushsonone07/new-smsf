@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Loader2,
 import type { MyLeadStatus } from '../../../api/my-leads.api'
 import { fmt } from '../../../components/dash/format'
 import { STATUS_LABEL } from '../utils/myLeads'
-import { RANGES, rangeDates, type Dates, type Range } from '../utils/pipeline'
+import { RANGES, TODAY, rangeDates, type Dates, type Range } from '../utils/pipeline'
 import './pipeline.css'
 
 export type Tone = 'blue' | 'green' | 'amber' | 'red' | 'grey'
@@ -111,11 +111,11 @@ export function useRange(start: Range = '90D') {
   return { range, dates, ready, change, setCustom }
 }
 
-export function RangePicker({ value }: { value: ReturnType<typeof useRange> }) {
+export function RangePicker({ value, today }: { value: ReturnType<typeof useRange>; today?: boolean }) {
   const { range, dates, change, setCustom } = value
   return (
     <>
-      <Seg label="Dates" value={range} onChange={change} options={RANGES} />
+      <Seg label="Dates" value={range} onChange={change} options={today ? [TODAY, ...RANGES] : RANGES} />
       {range === 'CUSTOM' && (
         <>
           <input type="date" aria-label="From" value={dates.from ?? ''} max={dates.to} onChange={(event) => setCustom({ ...dates, from: event.target.value })} />
