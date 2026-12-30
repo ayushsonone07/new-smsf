@@ -4,9 +4,11 @@ import type { DepartmentUserRole } from '../../../features/departments/head/type
 
 interface RolePillProps {
   role: DepartmentUserRole
+  /** Shown in place of the role. */
+  label?: string
 }
 
-export function RolePill({ role }: RolePillProps) {
+export function RolePill({ role, label }: RolePillProps) {
   const meta = ROLE_META[role] || {
     label: (String(role || 'User')).replace(/_/g, ' '),
     tone: 'info' as const,
@@ -14,7 +16,7 @@ export function RolePill({ role }: RolePillProps) {
 
   return (
     <Pill tone={meta.tone ?? 'info'} className="role-pill">
-      {meta.label}
+      {label ?? meta.label}
     </Pill>
   )
 }

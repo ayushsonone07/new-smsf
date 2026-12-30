@@ -1,4 +1,4 @@
-import type { OrgLevel, OrgPerson, OrgStructure } from '../../api/org.api'
+import type { MyTeam, OrgLevel, OrgPerson, OrgStructure } from '../../api/org.api'
 
 export interface TreeRow {
   person: OrgPerson
@@ -16,6 +16,14 @@ export const teamOf = (department: string) => SAME_TEAM[department] ?? departmen
 export const teamName = (department: string) => departmentName(teamOf(department))
 export const departmentName = (department: string) =>
   department.replace(/_DEPARTMENT$/, '').split('_').map((word) => word.charAt(0) + word.slice(1).toLowerCase()).join(' ')
+
+/** Finds the level and office of a person by email, from the structure a head gets or the list a leader gets. */
+export function teamLevels(org?: OrgStructure, team?: MyTeam): (email: string) => { name: string; office?: string | null } {
+  const known = new Map(org
+    ? org.people.map((person) => [key(person.email), { name: person.head ? 'Department head' : levelOf(org.levels, person.level)?.name ?? '—', office: person.office }])
+    : (team?.people ?? []).map((person) => [key(person.email), { name: person.level ?? 'Department head', office: person.office }]))
+  return (email) => known.get(key(email)) ?? { name: '—' }
+}
 
 export const levelOf = (levels: OrgLevel[], code: string) => levels.find((level) => level.code === code)
 
