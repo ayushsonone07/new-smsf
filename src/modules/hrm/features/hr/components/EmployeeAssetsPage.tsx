@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  AlternateLaptopListInput,
+  parseAlternateLaptopEntries,
+} from "./AlternateLaptopListInput";
 
 import {
   AlertCircle,
@@ -125,9 +129,11 @@ export function EmployeeAssetsPage() {
   const [editingEmployee, setEditingEmployee] = useState<EmployeeListItem | null>(null);
   const [laptopType, setLaptopType] = useState("");
   const [laptopSerialNumber, setLaptopSerialNumber] = useState("");
+  const [alternateLaptopSerialNumbers, setAlternateLaptopSerialNumbers] = useState("");
   const [laptopStatus, setLaptopStatus] = useState<"WORKING" | "DAMAGED">("WORKING");
   const [isCompanySim, setIsCompanySim] = useState(false);
   const [companyPhoneNumber, setCompanyPhoneNumber] = useState("");
+  const [alternateCompanyPhoneNumbers, setAlternateCompanyPhoneNumbers] = useState("");
   const [isIdCard, setIsIdCard] = useState(false);
   const [isVisitingCard, setIsVisitingCard] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -518,9 +524,11 @@ export function EmployeeAssetsPage() {
     setEditingEmployee(emp);
     setLaptopType(emp.laptopType ?? "");
     setLaptopSerialNumber(emp.laptopSerialNumber ?? "");
+    setAlternateLaptopSerialNumbers(emp.alternateLaptopSerialNumbers ?? "");
     setLaptopStatus(emp.laptopStatus === "DAMAGED" ? "DAMAGED" : "WORKING");
     setIsCompanySim(focus === "sim" ? true : Boolean(emp.isCompanySim));
     setCompanyPhoneNumber(emp.companyPhoneNumber ?? "");
+    setAlternateCompanyPhoneNumbers(emp.alternateCompanyPhoneNumbers ?? "");
     setIsIdCard(Boolean(emp.isIdCard));
     setIsVisitingCard(Boolean(emp.isVisitingCard));
   }
@@ -573,10 +581,12 @@ export function EmployeeAssetsPage() {
           input: {
             laptopType: cleanSerial ? laptopType.trim() : "",
             laptopSerialNumber: cleanSerial,
+            alternateLaptopSerialNumbers: alternateLaptopSerialNumbers.trim(),
             laptopStatus: cleanSerial ? laptopStatus : null,
             forceTransfer,
             isCompanySim,
             companyPhoneNumber: isCompanySim ? cleanPhone || null : null,
+            alternateCompanyPhoneNumbers: isCompanySim ? alternateCompanyPhoneNumbers.trim() : "",
             forceSimTransfer,
             isIdCard,
             idCardNumber: null,
@@ -765,9 +775,13 @@ export function EmployeeAssetsPage() {
       if (query) {
         const matchesName = emp.name.toLowerCase().includes(query);
         const matchesCode = (emp.employeeCode || "").toLowerCase().includes(query);
-        const matchesSerial = (emp.laptopSerialNumber || "").toLowerCase().includes(query);
+        const matchesSerial =
+          (emp.laptopSerialNumber || "").toLowerCase().includes(query) ||
+          (emp.alternateLaptopSerialNumbers || "").toLowerCase().includes(query);
         const matchesLaptopType = (emp.laptopType || "").toLowerCase().includes(query);
-        const matchesSim = (emp.companyPhoneNumber || "").toLowerCase().includes(query);
+        const matchesSim =
+          (emp.companyPhoneNumber || "").toLowerCase().includes(query) ||
+          (emp.alternateCompanyPhoneNumbers || "").toLowerCase().includes(query);
         const matchesPersonalPhone = (emp.phone || "").toLowerCase().includes(query);
         const matchesDept = (emp.departmentName || "").toLowerCase().includes(query);
 
@@ -1333,6 +1347,30 @@ export function EmployeeAssetsPage() {
                                 </button>
                               ) : null}
 
+                              {emp.alternateLaptopSerialNumbers
+                                ? parseAlternateLaptopEntries(emp.alternateLaptopSerialNumbers).map(
+                                    ({ serial: altSerial, type: altType }) => (
+                                      <span key={altSerial} className="inline-flex items-center gap-1">
+                                        <span className="inline-flex items-center font-mono text-[11px] font-medium text-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/80">
+                                          Alt S/N: {altSerial}
+                                          {altType ? ` · ${altType}` : ""}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            openHistoryModal(altSerial, altType || emp.laptopType)
+                                          }
+                                          title={`View history for ${altSerial}`}
+                                          className="inline-flex items-center gap-1 rounded border border-border bg-card px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition hover:border-primary/50 hover:bg-surface-hover hover:text-foreground"
+                                        >
+                                          <History className="h-3 w-3 text-primary" />
+                                          <span>History</span>
+                                        </button>
+                                      </span>
+                                    )
+                                  )
+                                : null}
+
                               {/* Return Laptop Inline */}
                               <button
                                 type="button"
@@ -1410,6 +1448,29 @@ export function EmployeeAssetsPage() {
                                   <span>History</span>
                                 </button>
                               ) : null}
+
+                              {emp.alternateCompanyPhoneNumbers
+                                ? emp.alternateCompanyPhoneNumbers
+                                    .split(/[,;/\n]+/)
+                                    .map((s) => s.trim())
+                                    .filter(Boolean)
+                                    .map((altSim) => (
+                                      <span key={altSim} className="inline-flex items-center gap-1">
+                                        <span className="inline-flex items-center gap-1 rounded-lg border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+                                          Alt: {altSim}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => openSimHistoryModal(altSim)}
+                                          title={`View SIM history for ${altSim}`}
+                                          className="inline-flex items-center gap-1 rounded border border-border bg-card px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition hover:border-primary/50 hover:bg-surface-hover hover:text-foreground"
+                                        >
+                                          <History className="h-3 w-3 text-primary" />
+                                          <span>History</span>
+                                        </button>
+                                      </span>
+                                    ))
+                                : null}
 
                               {/* Return SIM Inline */}
                               <button
@@ -2490,43 +2551,58 @@ export function EmployeeAssetsPage() {
             {/* Laptop Brand / Model & Serial (hidden if picked cleanly from stock, or shown for manual/existing) */}
             {!(laptopSerialNumber && availableLaptops.some((l) => l.identifier === laptopSerialNumber)) && (
               <>
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-semibold text-foreground">
-                    Laptop Brand / Model
-                  </label>
-                  <input
-                    type="text"
-                    value={laptopType}
-                    onChange={(e) => setLaptopType(e.target.value)}
-                    placeholder="e.g. Dell Latitude 3420, Lenovo ThinkPad, HP..."
-                    className="block h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground shadow focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-semibold text-foreground">
+                      Primary Laptop Serial Number
+                    </label>
+                    <input
+                      type="text"
+                      value={laptopSerialNumber}
+                      onChange={(e) => setLaptopSerialNumber(e.target.value)}
+                      placeholder="e.g. SN-89472301"
+                      className="block h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground shadow focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                    />
+                    {duplicateOwner && (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
+                        <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+                        <div className="space-y-0.5">
+                          <p className="font-semibold text-amber-800 dark:text-amber-300">
+                            Already Assigned to {duplicateOwner.name} ({duplicateOwner.employeeCode})
+                          </p>
+                          <p className="text-amber-700/90 dark:text-amber-400">
+                            Saving will prompt to transfer this laptop to {editingEmployee.name}.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-sm font-semibold text-foreground">
+                      Primary Laptop Brand / Model
+                    </label>
+                    <input
+                      type="text"
+                      value={laptopType}
+                      onChange={(e) => setLaptopType(e.target.value)}
+                      placeholder="e.g. Dell / MacBook / Lenovo..."
+                      className="block h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground shadow focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="block text-sm font-semibold text-foreground">
-                    Laptop Serial Number
+                    Alternate Laptop(s) — Serial &amp; Type
                   </label>
-                  <input
-                    type="text"
-                    value={laptopSerialNumber}
-                    onChange={(e) => setLaptopSerialNumber(e.target.value)}
-                    placeholder="e.g. SN-89472301"
-                    className="block h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground shadow focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                  <AlternateLaptopListInput
+                    value={alternateLaptopSerialNumbers}
+                    onChange={setAlternateLaptopSerialNumbers}
                   />
-                  {duplicateOwner && (
-                    <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
-                      <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-                      <div className="space-y-0.5">
-                        <p className="font-semibold text-amber-800 dark:text-amber-300">
-                          Already Assigned to {duplicateOwner.name} ({duplicateOwner.employeeCode})
-                        </p>
-                        <p className="text-amber-700/90 dark:text-amber-400">
-                          Saving will prompt to transfer this laptop to {editingEmployee.name}.
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                  <p className="text-[11px] text-muted-foreground">
+                    Add extra laptops with their own serial number and type; each one is tracked in laptop history.
+                  </p>
                 </div>
               </>
             )}
@@ -2683,6 +2759,22 @@ export function EmployeeAssetsPage() {
                       />
                     </div>
                   )}
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-muted-foreground">
+                      Alternate Company SIM(s)
+                    </label>
+                    <input
+                      type="text"
+                      value={alternateCompanyPhoneNumbers}
+                      onChange={(e) => setAlternateCompanyPhoneNumbers(e.target.value)}
+                      placeholder="e.g. 9876543211, 9876543212 (comma-separated)"
+                      className="block h-10 w-full rounded-xl border border-border bg-card px-3 font-mono text-sm text-foreground shadow focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Add extra company SIM numbers separated by commas; each number is tracked in SIM history.
+                    </p>
+                  </div>
                   {duplicateSimOwner && (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
                       <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
