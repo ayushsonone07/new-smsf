@@ -33,6 +33,7 @@ import { notifyCustomerAssigned } from '../../../../api/notification-factory'
 import { ErrorState } from '../../../../components/ui/ErrorState'
 import { TablePagination } from '../../../../components/ui/TablePagination'
 import { RefreshButton } from '../../../../components/ui/RefreshButton'
+import { useLiveTopic } from '../../../../app/realtime/useLiveTopic'
 import { CustomersListModal } from '../../../../components/head/customers-list/CustomersListModal'
 import { StatusDropdown } from '../../../../components/head/customers-list/StatusDropdown'
 import { ExportDropdownButton } from '../../../../components/head/customers-list/ExportDropdownButton'
@@ -476,6 +477,13 @@ export function AutowebisionCustomersPage({
   const effectiveAssignee = isDepartmentUser
     ? userEmail
     : (selectedAssignee !== 'all' ? selectedAssignee : undefined)
+
+  // Real-time WebSocket refresh: when an automatic/email acknowledgment or status change commits,
+  // immediately refresh both the customer rows and the All/Website/Automation/status counts.
+  useLiveTopic('/topic/customers/autowebision', () => {
+    void queryClient.invalidateQueries({ queryKey: ['autowebisionCustomers'] })
+    void queryClient.invalidateQueries({ queryKey: ['autowebisionCustomerListCounts'] })
+  }, 400)
 
   // 1. Fetch lightweight customers list for Autowebsion: GET /api/autowebision/customers/light?page=0&size=10
   const customersQuery = useQuery({

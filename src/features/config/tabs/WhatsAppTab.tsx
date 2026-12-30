@@ -12,6 +12,7 @@ import {
   type WhatsAppMetaTemplateItem,
 } from '../../../api/config.api'
 import { LoadFailed } from './TabState'
+import { RoundCheck } from './RoundCheck'
 
 interface WhatsAppTabProps {
   onNotify: (msg: string, type?: 'success' | 'error') => void
@@ -381,17 +382,15 @@ export function WhatsAppTab({ onNotify }: WhatsAppTabProps) {
                         </label>
                       )}
                       <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
-                        <input
-                          type="checkbox"
+                        <RoundCheck
                           checked={tpl.enabled}
-                          onChange={(e) =>
+                          onChange={(checked) =>
                             setMetaTemplates((prev) =>
                               prev.map((item) =>
-                                item.key === tpl.key ? { ...item, enabled: e.target.checked } : item,
+                                item.key === tpl.key ? { ...item, enabled: checked } : item,
                               ),
                             )
                           }
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                         />
                         <span>{tpl.enabled ? 'Active' : 'Paused'}</span>
                       </label>
