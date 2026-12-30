@@ -42,9 +42,11 @@ interface Props {
   feature?: FeaturePermission
   /** Only the list, for these dates: the page around it has the dates and the totals. */
   dates?: { from?: string; to?: string }
+  /** Email of one person of the sales team: their calls, for those who lead them. */
+  person?: string
 }
 
-export function MyAirtelCallsPage({ dates }: Props) {
+export function MyAirtelCallsPage({ dates, person }: Props) {
   const session = getSession()
   const user = session?.user
   const isHead = user?.role === 'HEAD' || user?.role === 'ADMIN'
@@ -85,7 +87,7 @@ export function MyAirtelCallsPage({ dates }: Props) {
 
   useEffect(() => {
     setPage((p) => (p === 0 ? p : 0))
-  }, [debouncedSearch, status, callType, fromDate, toDate])
+  }, [debouncedSearch, status, callType, fromDate, toDate, person])
 
   const callsQuery = useQuery({
     queryKey: [
@@ -100,6 +102,7 @@ export function MyAirtelCallsPage({ dates }: Props) {
       toDate,
       page,
       pageSize,
+      person,
     ],
     queryFn: () => {
       const q: AirtelCallsQuery = {
@@ -114,6 +117,7 @@ export function MyAirtelCallsPage({ dates }: Props) {
         sortDir: 'desc',
         contextType: 'DEPARTMENT',
       }
+      if (person) return getMyAirtelCalls({ ...q, person })
       return isHead && departmentType
         ? getDepartmentAirtelCalls(q, departmentType)
         : getMyAirtelCalls(q)
@@ -170,7 +174,7 @@ export function MyAirtelCallsPage({ dates }: Props) {
   const loadDetail = (id: number) => {
     setDetailLoading(true)
     setDetail(null)
-    return getAirtelCallDetail(id)
+    return getAirtelCallDetail(id, person)
       .then((res) => setDetail(res))
       .catch(() => setDetail(null))
       .finally(() => setDetailLoading(false))
@@ -235,6 +239,7 @@ export function MyAirtelCallsPage({ dates }: Props) {
           setPage(0)
         }}
         onView={openDetail}
+        person={person}
       />
 
       <AirtelCallDetailModal
@@ -242,6 +247,7 @@ export function MyAirtelCallsPage({ dates }: Props) {
         onClose={() => setDetailOpen(false)}
         detail={detail}
         loading={detailLoading}
+        person={person}
         onRefresh={detailId !== null ? () => loadDetail(detailId) : undefined}
       />
     </div>

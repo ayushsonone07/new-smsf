@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { BadgeCheck, MessagesSquare, PhoneCall, PhoneOutgoing, Target, UserPlus } from 'lucide-react'
+import { BadgeCheck, Clock, MessagesSquare, PhoneCall, PhoneOutgoing, Target, UserPlus } from 'lucide-react'
 import { fetchMyLeads } from '../../../api/my-leads.api'
 import { fetchMyMonth } from '../../../api/sales-reports.api'
 import { fmt } from '../../../components/dash/format'
-import { add, groupBy, known, shortRupees, talkTime, trend as trendPoints, withoutAmount } from '../utils/pipeline'
+import { add, averageTalk, groupBy, known, knownTalk, shortRupees, trend as trendPoints, withoutAmount } from '../utils/pipeline'
 import { percent, rupees, share } from '../utils/salesReports'
 import { CallNow } from './CallNow'
 import { DayBars, Funnels, OutcomeDonut } from './charts'
@@ -38,16 +38,18 @@ export function SalesAgentDashboard() {
   return (
     <Page loading={isPlaceholderData} actions={<RangePicker value={range} />}>
       <FollowUpLine />
-      <div className="sp-kpis">
+      <div className="sp-kpis" style={{ ['--n' as string]: 7 }}>
         <KpiTile icon={<PhoneOutgoing size={19} />} tone="amber" label="Calls due" value={fmt(all.late + all.today)} red={all.late > 0}
           note={all.late ? `${fmt(all.late)} are late` : 'None are late'} onClick={() => go('manage-leads')} />
         <KpiTile icon={<UserPlus size={19} />} tone="red" label="New leads" value={fmt(fresh)} note="Not called yet" onClick={() => go('manage-leads')} />
         <KpiTile icon={<PhoneCall size={19} />} tone="blue" label="My calls" value={known(me?.calls)}
-          note={me?.calls ? `${known(me.answered)} answered, ${talkTime(me.talkMs)}` : 'Through Airtel, in this period'} onClick={() => go('airtel-calls')} />
-        <KpiTile icon={<MessagesSquare size={19} />} tone="blue" label="Meetings done" value={fmt(all.meetings)}
+          note={me?.calls ? `${known(me.answered)} answered` : 'Through Airtel, in this period'} onClick={() => go('airtel-calls')} />
+        <KpiTile icon={<Clock size={19} />} tone="blue" label="My talk time" value={knownTalk(me?.talkMs)}
+          note={me?.answered ? `${averageTalk(me.talkMs, me.answered)} for a call` : 'Time on answered calls'} onClick={() => go('airtel-calls')} />
+        <KpiTile icon={<MessagesSquare size={19} />} tone="blue" label="Meetings" value={fmt(all.meetings)}
           note={`${fmt(meetings.now - meetings.late)} coming up`} onClick={() => go('sales-meetings')} />
         <KpiTile icon={<BadgeCheck size={19} />} tone="green" label="Sales won" value={fmt(all.sales)} note={[all.revenue ? rupees(all.revenue) : '', withoutAmount(all)].filter(Boolean).join(', ') || 'In this period'} />
-        <KpiTile icon={<Target size={19} />} tone="green" label="Target this month"
+        <KpiTile icon={<Target size={19} />} tone="green" label="Target"
           value={month?.target ? percent(share(month.revenue, month.target)) : month ? shortRupees(month.revenue) : '–'}
           note={month?.target ? `${rupees(month.revenue)} of ${rupees(month.target)}` : month ? 'Sold. No target is set.' : ''} onClick={() => go('my-target')} />
       </div>

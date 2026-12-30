@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
 import {
-  BadgeCheck, ChevronRight, Hourglass, IndianRupee, MapPin, MessagesSquare, PhoneOff, Table2, Target, Users, Workflow,
+  BadgeCheck, ChevronRight, Clock, Hourglass, IndianRupee, MapPin, MessagesSquare, PhoneOff, Table2, Target, Users, Workflow,
 } from 'lucide-react'
 import { fmt } from '../../../components/dash/format'
 import {
-  add, expected, groupBy, type GroupBy, known, NO_OFFICE, officesOf, personRows, shortRupees, trend as trendPoints, withoutAmount,
+  add, averageTalk, callsOf, expected, groupBy, type GroupBy, known, knownTalk, NO_OFFICE, officesOf, personRows, shortRupees, trend as trendPoints, withoutAmount,
 } from '../utils/pipeline'
 import { average, percent, rupees, share } from '../utils/salesReports'
 import { CallNow } from './CallNow'
@@ -50,11 +50,12 @@ export function SalesHeadDashboard() {
   const meetings = status('MEETING_SCHEDULED_AT')
   const unassigned = add(data.cells.filter((cell) => cell.agent === '' && cell.status === 'PENDING')).now
   // A lead target is for the whole department.
-  const wanted = filter.office || filter.agent || filter.funnel || filter.group || filter.category || data.scope !== 'ALL'
+  const wanted = filter.office || filter.leader || filter.agent || filter.funnel || filter.group || filter.category || data.scope !== 'ALL'
     ? []
     : expected(cells, data.targets.filter((row) => !filter.type || row.leadType === filter.type), months)
   const goal = wanted.reduce((sum, row) => sum + (row.goal ?? 0), 0)
   const offices = officesOf(view.people)
+  const calls = callsOf(view.people)
   const officeNumbers = new Map(groupBy(cells, 'office', data.people).map((group) => [group.key, group]))
   const open = all.now - status('DONE').now - status('NOT_INTERESTED').now
   const path = [
@@ -85,12 +86,14 @@ export function SalesHeadDashboard() {
         {all.came > 0 && <Band counts={path.map(([, value]) => value)} />}</Part>
       </section>
 
-      <div className="sp-kpis">
+      <div className="sp-kpis" style={{ ['--n' as string]: 7 }}>
         <KpiTile icon={<Users size={19} />} tone="blue" label="Leads came" value={fmt(all.came)}
           note={goal ? all.came >= goal ? `Target ${fmt(goal)} reached` : `Target ${fmt(goal)}` : 'In this period'} />
-        <KpiTile icon={<PhoneOff size={19} />} tone="red" label="Not called yet" value={fmt(fresh)} note="As of now" />
-        <KpiTile icon={<Hourglass size={19} />} tone="amber" label="Late follow-ups" value={fmt(all.late)} note={`${fmt(all.today)} more due today`} onClick={() => go('follow-ups')} />
-        <KpiTile icon={<MessagesSquare size={19} />} tone="blue" label="Meetings done" value={fmt(all.meetings)}
+        <KpiTile icon={<PhoneOff size={19} />} tone="red" label="Not called" value={fmt(fresh)} note="As of now" />
+        <KpiTile icon={<Clock size={19} />} tone="blue" label="Talk time" value={knownTalk(calls?.talkMs)}
+          note={calls ? `${averageTalk(calls.talkMs, calls.answered)} for a call` : 'Airtel calls in this period'} onClick={() => go('airtel-calls')} />
+        <KpiTile icon={<Hourglass size={19} />} tone="amber" label="Late" value={fmt(all.late)} note={`${fmt(all.today)} more due today`} onClick={() => go('follow-ups')} />
+        <KpiTile icon={<MessagesSquare size={19} />} tone="blue" label="Meetings" value={fmt(all.meetings)}
           note={`${fmt(meetings.now - meetings.late)} coming up`} onClick={() => go('sales-meetings')} />
         <KpiTile icon={<BadgeCheck size={19} />} tone="green" label="Sales won" value={fmt(all.sales)} note="In this period" />
         <KpiTile icon={<IndianRupee size={19} />} tone="green" label="Sale value" value={shortRupees(all.revenue)}
@@ -181,13 +184,13 @@ export function SalesHeadDashboard() {
 
         {offices.filter((office) => office.name !== NO_OFFICE || officeNumbers.get(office.name)?.came).map((office) => {
           const group = officeNumbers.get(office.name)
-          const calls = view.people.filter((person) => (person.office || NO_OFFICE) === office.name)
-            .reduce<number | undefined>((sum, person) => (person.calls === undefined ? sum : (sum ?? 0) + person.calls), undefined)
+          const calls = callsOf(view.people.filter((person) => (person.office || NO_OFFICE) === office.name))
           return (
             <Card key={office.name} className="sp-6" title={<span className="sp-row"><MapPin size={16} />{office.name}</span>} note={`${fmt(office.people)} people`}>
               <div className="sp-office">
                 <div><b>{fmt(group?.came)}</b><span>Leads</span></div>
-                <div><b>{known(calls)}</b><span>Calls</span></div>
+                <div><b>{known(calls?.calls)}</b><span>Calls</span></div>
+                <div><b>{knownTalk(calls?.talkMs)}</b><span>Talk time</span></div>
                 <div><b>{fmt(group?.sales)}</b><span>Sales</span></div>
                 <div><b>{shortRupees(group?.revenue ?? 0)}</b><span>Sale value</span></div>
                 <div><b>{percent(share(group?.won ?? 0, group?.came))}</b><span>Leads to sale</span></div>

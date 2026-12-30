@@ -57,6 +57,8 @@ export interface PipelineFilter {
   office: string
   type: string
   funnel: string
+  /** Email of a leader: only their team. */
+  leader: string
   /** Email of one person. */
   agent: string
   /** The server filters by these two, so the numbers come again. */
@@ -64,7 +66,7 @@ export interface PipelineFilter {
   category: string
 }
 
-export const NO_FILTER: PipelineFilter = { office: '', type: '', funnel: '', agent: '', group: '', category: '' }
+export const NO_FILTER: PipelineFilter = { office: '', type: '', funnel: '', leader: '', agent: '', group: '', category: '' }
 
 type Counts = Omit<PipelineCell, 'type' | 'funnel' | 'agent' | 'status'>
 
@@ -132,13 +134,18 @@ export function officesOf(people: PipelinePerson[]): Array<{ name: string; peopl
     .sort((a, b) => Number(a.name === NO_OFFICE) - Number(b.name === NO_OFFICE) || a.name.localeCompare(b.name))
 }
 
+/** The leader and everyone below. */
+export const inTeamOf = (person: PipelinePerson, leader: string) => person.email === leader || Boolean(person.leaders?.includes(leader))
+
 /** The part of the numbers the filters leave. The server already kept what this person may not see. */
 export function applyFilter(data: Pipeline, filter: PipelineFilter) {
   const office = officeOf(data.people)
+  const team = new Set(filter.leader ? data.people.filter((person) => inTeamOf(person, filter.leader)).map((person) => person.email) : [])
   const keep = (row: { type: string; funnel: string; agent: string }) =>
     (!filter.type || row.type === filter.type) &&
     (!filter.funnel || row.funnel === filter.funnel) &&
     (!filter.agent || row.agent === filter.agent) &&
+    (!filter.leader || team.has(row.agent)) &&
     (!filter.office || (row.agent !== '' && office(row.agent) === filter.office))
   return {
     cells: data.cells.filter(keep),
@@ -146,6 +153,7 @@ export function applyFilter(data: Pipeline, filter: PipelineFilter) {
     people: data.people.filter(
       (person) =>
         (!filter.agent || person.email === filter.agent) &&
+        (!filter.leader || team.has(person.email)) &&
         (!filter.office || (person.office || NO_OFFICE) === filter.office),
     ),
   }
@@ -234,6 +242,13 @@ export function workOf(cells: PipelineCell[]) {
   }
 }
 
+/** Leads that came in the dates, by the status they have now. */
+export function byStatus(cells: PipelineCell[]): Partial<Record<string, number>> {
+  const counts: Partial<Record<string, number>> = {}
+  cells.forEach((cell) => { counts[cell.status] = (counts[cell.status] ?? 0) + cell.came })
+  return counts
+}
+
 /** The names with the most leads: "Webinar 999 (12), Google (4), 2 more". */
 export function topNames(cells: PipelineCell[], by: 'type' | 'funnel', shown = 2): string {
   const groups = groupBy(cells, by, []).filter((group) => group.came)
@@ -314,10 +329,29 @@ export function shortRupees(value: number): string {
   return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 }
 
+/** Seconds only for less than a minute, so that a short talk is not shown as nothing. */
 export function talkTime(ms = 0): string {
+  if (ms > 0 && ms < 60_000) return `${Math.max(1, Math.round(ms / 1000))} s`
   const minutes = Math.round(ms / 60_000)
   return minutes < 60 ? `${minutes} min` : `${(minutes / 60).toLocaleString('en-IN', { maximumFractionDigits: 1 })} h`
 }
+
+/** The Airtel calls of these people together; nothing while the call service has not answered. */
+export function callsOf(people: PipelinePerson[]) {
+  const known = people.filter((person) => person.calls !== undefined)
+  if (known.length === 0) return undefined
+  const sum = (field: 'calls' | 'answered' | 'talkMs') => known.reduce((total, person) => total + (person[field] ?? 0), 0)
+  return { calls: sum('calls'), answered: sum('answered'), talkMs: sum('talkMs') }
+}
+
+/** "3 min 20 s" for one answered call. */
+export function averageTalk(talkMs = 0, answered = 0): string {
+  const seconds = answered ? Math.round(talkMs / answered / 1000) : 0
+  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+}
+
+/** Talk time, or a dash while it is not known. */
+export const knownTalk = (talkMs: number | undefined) => (talkMs === undefined ? '–' : talkTime(talkMs))
 
 /** A number that another service has to answer. */
 export const known = (value: number | undefined) => (value === undefined ? '–' : fmt(value))

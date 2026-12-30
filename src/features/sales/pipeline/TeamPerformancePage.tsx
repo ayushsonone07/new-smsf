@@ -3,16 +3,17 @@ import { AlertTriangle, Check } from 'lucide-react'
 import type { AuditPoints } from '../../../api/sales-audit.api'
 import { fmt } from '../../../components/dash/format'
 import { WideOnly } from '../../../components/ui/WideOnly'
-import { add, known, NO_OFFICE, officesOf, type PersonRow, personRows, type Score, scoreOf, shortRupees, talkTime, topNames, workOf } from '../utils/pipeline'
+import { add, known, knownTalk, NO_OFFICE, officesOf, type PersonRow, personRows, type Score, scoreOf, shortRupees, topNames, workOf } from '../utils/pipeline'
 import { percent, rupees, share } from '../utils/salesReports'
 import { Ring } from './Ring'
 import { useAuditPoints, usePipeline, useSalesPages } from './data'
 import { Filters } from './Filters'
 import { PersonView } from './PersonView'
+import { StatusTables } from './StatusTables'
 import { withStatusNames } from '../components/StatusNames'
 import { Card, Empty, Meter, Page, RangePicker, SearchBox, Table, Tabs, Waiting, scoreTone, useRange, type Col } from './parts'
 
-type Tab = 'scores' | 'table' | 'effort' | 'followups'
+type Tab = 'scores' | 'statuses' | 'table' | 'effort' | 'followups'
 type Row = PersonRow & ReturnType<typeof workOf> & { score: Score; types: string; funnels: string; points?: AuditPoints }
 
 const PAGE = 12
@@ -29,6 +30,7 @@ const TABLE: Array<Col<Row>> = [
   { key: 'meetings', label: 'Meetings', num: true, sort: (row) => row.meetings, cell: (row) => fmt(row.meetings) },
   { key: 'received', label: 'Payment came', num: true, sort: (row) => row.received, cell: (row) => <><b>{rupees(row.received)}</b><small>from {fmt(row.paid)}</small></> },
   { key: 'due', label: 'Still to come', num: true, sort: (row) => row.due, cell: (row) => <><span className={row.due ? 'is-late' : undefined}>{rupees(row.due)}</span><small>from {fmt(row.unpaid)}</small></> },
+  { key: 'talk', label: 'Talk time', num: true, sort: (row) => row.talkMs, cell: (row) => <><b>{knownTalk(row.talkMs)}</b><small>{row.calls ? `${fmt(row.calls)} calls` : ''}</small></> },
   { key: 'types', label: 'Lead types, funnel types', cell: (row) => <div className="sp-text">{row.types || '–'}<small>{row.funnels}</small></div> },
   { key: 'info', label: 'Company info told', num: true, sort: (row) => row.points?.coverage, cell: (row) => <>{row.points?.coverage == null ? '–' : percent(row.points.coverage)}<small>{row.points && `Mistakes: ${fmt(row.points.mistakes)}`}</small></> },
 ]
@@ -38,7 +40,7 @@ const EFFORT: Array<Col<Row>> = [
   { key: 'called', label: 'Leads called', num: true, sort: (row) => (row.came ? share(row.called, row.came) : null), cell: (row) => <>{fmt(row.called)}<small>{row.came ? percent(share(row.called, row.came)) : ''}</small></> },
   { key: 'calls', label: 'Airtel calls', num: true, sort: (row) => row.calls, cell: (row) => known(row.calls) },
   { key: 'answered', label: 'Answered', num: true, sort: (row) => row.answered, cell: (row) => <>{known(row.answered)}<small>{row.calls ? percent(share(row.answered ?? 0, row.calls)) : ''}</small></> },
-  { key: 'talk', label: 'Talk time', num: true, sort: (row) => row.talkMs, cell: (row) => (row.talkMs === undefined ? '–' : talkTime(row.talkMs)) },
+  { key: 'talk', label: 'Talk time', num: true, sort: (row) => row.talkMs, cell: (row) => <b>{knownTalk(row.talkMs)}</b> },
   { key: 'meetings', label: 'Meetings', num: true, sort: (row) => row.meetings, cell: (row) => fmt(row.meetings) },
   { key: 'audit', label: 'Call audit', num: true, sort: (row) => row.auditScore, cell: (row) => (row.auditScore == null ? 'No audit' : `${row.auditScore} of 100`) },
 ]
@@ -73,10 +75,13 @@ function ScoreCard({ row, rank, onOpen }: { row: Row; rank: number; onOpen: () =
       </ul>
       <div className="sp-boxes">
         <div>Sales<b>{fmt(row.sales)}</b>{row.goal ? `${rupees(row.revenue)} of ${rupees(row.goal)}` : rupees(row.revenue)}</div>
+        <div>Calls<b>{known(row.calls)}</b>{known(row.answered)} answered</div>
+        <div>Talk time<b>{knownTalk(row.talkMs)}</b>in these dates</div>
         <div>Leads<b>{fmt(row.now)}</b>now</div>
         <div>Late<b className={row.late ? 'is-red' : undefined}>{fmt(row.late)}</b>now</div>
         <div>Payment came<b>{shortRupees(row.received)}</b>from {fmt(row.paid)}</div>
         <div>To come<b className={row.due ? 'is-red' : undefined}>{shortRupees(row.due)}</b>from {fmt(row.unpaid)}</div>
+        <div>Meetings<b>{fmt(row.meetings)}</b>done</div>
         <div>Info told<b>{row.points?.coverage == null ? '–' : percent(row.points.coverage)}</b>of company</div>
       </div>
       {row.points && (
@@ -133,13 +138,19 @@ export const TeamPerformancePage = withStatusNames(function TeamPerformancePage(
       ) : (
         <>
           <Tabs<Tab> label="Team performance" value={tab} onChange={setTab}
-            tabs={[{ value: 'scores', label: 'Score cards' }, { value: 'table', label: 'Table' }, { value: 'effort', label: 'Effort' }, { value: 'followups', label: 'Follow-ups' }]} />
+            tabs={[{ value: 'scores', label: 'Score cards' }, { value: 'statuses', label: 'All statuses' }, { value: 'table', label: 'Table' }, { value: 'effort', label: 'Effort' }, { value: 'followups', label: 'Follow-ups' }]} />
           <div className="sp-tools">
             <SearchBox label="Search sales person or city" value={search} onChange={setSearch} />
             {noCities && <span>No one has a city yet. <button type="button" className="sp-link" onClick={() => go('sales-setup')}>Set the cities</button> to filter by city.</span>}
           </div>
           {!data ? <Card><Waiting error={error} onRetry={() => void refetch()} /></Card>
             : !steps.ready && tab !== 'followups' ? <Card><Waiting error={steps.error} onRetry={steps.retry} /></Card>
+            : tab === 'statuses' && view ? (
+              <WideOnly>
+                <StatusTables cells={view.cells} people={view.people} search={search} onPerson={setOpen}
+                  onTeam={(leader) => setFilter((current) => ({ ...current, leader, agent: '' }))} />
+              </WideOnly>
+            )
             : found.length === 0 ? <Card><Empty title={words ? 'Nobody matches this search' : 'Nobody has numbers in this view'}>{!words && 'Give leads to the team, or clear the filters.'}</Empty></Card>
               : tab === 'scores' ? (
                 <>
@@ -147,7 +158,7 @@ export const TeamPerformancePage = withStatusNames(function TeamPerformancePage(
                   {found.length > shown && <button type="button" className="sp-btn" onClick={() => setShown(shown + PAGE)}>Show more ({fmt(found.length - shown)} left)</button>}
                   <p className="sp-pager">The score is the average of the lines on the card. A line is left out when there is nothing to count, for example without a target.</p>
                 </>
-              ) : (
+              ) : tab !== 'statuses' && (
                 <WideOnly>
                   <Card {...HEAD[tab]}>
                     <Table key={tab} rows={found} cols={cols[tab]} rowKey={(row) => row.email} first={tab === 'followups' ? 'late' : 'came'} pageSize={25} />

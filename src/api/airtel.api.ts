@@ -29,6 +29,8 @@ export interface AirtelCallsQuery {
   contextType?: CallContextType
   ticketNumber?: string
   customerId?: number | string
+  /** Sales leaders only: the calls of this person of the team. */
+  person?: string
 }
 
 export type CallContextType = 'DEPARTMENT' | 'TICKET'
@@ -204,18 +206,20 @@ export async function getAirtelAnalytics(query: AirtelCallsQuery): Promise<Airte
   return 'data' in response ? response.data : response
 }
 
-export async function getAirtelCallDetail(id: number): Promise<AirtelCallDetail> {
+const inNameOf = (person?: string) => (person ? `?person=${encodeURIComponent(person)}` : '')
+
+export async function getAirtelCallDetail(id: number, person?: string): Promise<AirtelCallDetail> {
   const response = await authedApiRequest<AirtelCallDetail | { data: AirtelCallDetail }>(
-    `${AIRTEL_API_BASE}/calls/${id}`,
+    `${AIRTEL_API_BASE}/calls/${id}${inNameOf(person)}`,
   )
   return 'id' in response ? response : response.data
 }
 
 /** The AI check of one call; null when the call was never checked. With a lead: also a colleague's call with that lead. */
-export async function getCallAnalysis(id: number | string, leadId?: string): Promise<CallAnalysis | null> {
+export async function getCallAnalysis(id: number | string, leadId?: string, person?: string): Promise<CallAnalysis | null> {
   const calls = leadId ? `/api/my-leads/${encodeURIComponent(leadId)}/calls` : `${AIRTEL_API_BASE}/calls`
   const response = await authedApiRequest<{ data?: CallAnalysis | [] | null }>(
-    `${calls}/${encodeURIComponent(String(id))}/analysis`,
+    `${calls}/${encodeURIComponent(String(id))}/analysis${leadId ? '' : inNameOf(person)}`,
   )
   // While the notification service is down the gateway answers with an empty list.
   if (Array.isArray(response?.data)) throw new Error('The call service is not available right now.')
@@ -223,14 +227,14 @@ export async function getCallAnalysis(id: number | string, leadId?: string): Pro
 }
 
 /** The sound of a call. The app fetches it itself, so the address of the call service is not needed. */
-export async function fetchCallRecording(id: number | string, leadId?: string): Promise<Blob> {
+export async function fetchCallRecording(id: number | string, leadId?: string, person?: string): Promise<Blob> {
   const calls = leadId ? `/api/my-leads/${encodeURIComponent(leadId)}/calls` : `${AIRTEL_API_BASE}/calls`
-  return (await authedFileRequest(`${calls}/${encodeURIComponent(String(id))}/recording`)).blob
+  return (await authedFileRequest(`${calls}/${encodeURIComponent(String(id))}/recording${leadId ? '' : inNameOf(person)}`)).blob
 }
 
-export async function requestCallAnalysis(id: number | string): Promise<CallAnalysis | null> {
+export async function requestCallAnalysis(id: number | string, person?: string): Promise<CallAnalysis | null> {
   const response = await authedApiRequest<{ data?: CallAnalysis | null }>(
-    `${AIRTEL_API_BASE}/calls/${encodeURIComponent(String(id))}/analysis`,
+    `${AIRTEL_API_BASE}/calls/${encodeURIComponent(String(id))}/analysis${inNameOf(person)}`,
     { method: 'POST' },
   )
   return response?.data ?? null
@@ -321,7 +325,7 @@ export async function initiateAirtelClickToCall(
   }
 
   if (!fromNumber) {
-    throw new Error('Your agent phone number is not on file. Please contact your admin.')
+    throw new Error('Update your number in Profile so you can place the call.')
   }
 
   const body: Record<string, unknown> = {
