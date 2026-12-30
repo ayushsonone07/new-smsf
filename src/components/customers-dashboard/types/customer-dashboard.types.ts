@@ -12,9 +12,13 @@ export interface ServiceCredentials {
   loginId?: string
   password?: string
   url?: string
+  blogLink?: string
   gmbLink?: string
   qrLink?: string
+  reviewUsUsername?: string
+  performanceDashboard?: string
   creativeBundle?: string
+  aiVideo?: string
   invoice?: {
     url?: string
     invoiceNo?: string
@@ -100,6 +104,19 @@ export interface CustomerDashboardData {
     amount?: string
     status: string
   }
+  deliveryLinks?: {
+    invoice?: string | null
+    googleBusinessProfileLink?: string | null
+    googlePerformanceDashboard?: string | null
+    creativeBundle?: string | null
+    aiVideo?: string | null
+    website?: string | null
+    automationDashboard?: string | null
+    automationLoginId?: string | null
+    monthlyBlogPromotion?: string | null
+    positiveReviewQr?: string | null
+    reviewUsUsername?: string | null
+  } | null
   meeting?: UpcomingMeeting
   services: CustomerServiceItem[]
   updates: RecentUpdate[]

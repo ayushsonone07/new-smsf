@@ -156,45 +156,75 @@ export function DepartmentManagementTab({ onNotify }: DepartmentManagementTabPro
       ) : filteredDepts.length === 0 ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">No department matches this search.</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white overflow-hidden">
           {filteredDepts.map((dept) => {
             const isSaving = savingKey === dept
             const saved = completionConfigs[dept]
             const active = !!saved
 
             return (
-              <div
+              <li
                 key={dept}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex items-center justify-between gap-3"
+                className="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-slate-50/70 transition-colors"
               >
-                <div>
-                  <h4 className="text-xs font-bold text-slate-800">{departmentName(dept)}</h4>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">
-                    {saved === undefined ? 'Not set yet' : active ? 'On' : 'Off'}
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`shrink-0 rounded-lg p-2 ${
+                      active ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    <Building2 size={18} />
                   </span>
+                  <div className="min-w-0">
+                    <h4 className="truncate text-sm font-bold text-slate-900">{departmentName(dept)}</h4>
+                    <span
+                      className={`text-xs block mt-0.5 ${
+                        saved === undefined
+                          ? 'text-slate-400'
+                          : active
+                            ? 'font-medium text-emerald-600'
+                            : 'text-slate-500'
+                      }`}
+                    >
+                      {saved === undefined ? 'Not set yet' : active ? 'Completion mail is On' : 'Completion mail is Off'}
+                    </span>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={isSaving}
-                  role="switch"
-                  aria-checked={active}
-                  aria-label={`Completion mail for ${departmentName(dept)}`}
-                  onClick={() => void handleToggleCompletion(dept)}
-                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                    active ? 'bg-blue-600' : 'bg-slate-200'
-                  } disabled:opacity-50`}
-                >
+                <div className="flex shrink-0 items-center gap-3">
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                      active ? 'translate-x-5' : 'translate-x-0'
+                    className={`hidden sm:inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      saved === undefined
+                        ? 'bg-slate-100 text-slate-500'
+                        : active
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-slate-200 text-slate-600'
                     }`}
-                  />
-                </button>
-              </div>
+                  >
+                    {saved === undefined ? 'Not set' : active ? 'On' : 'Off'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    role="switch"
+                    aria-checked={active}
+                    aria-label={`Completion mail for ${departmentName(dept)}`}
+                    onClick={() => void handleToggleCompletion(dept)}
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
+                      active ? 'bg-blue-600' : 'bg-slate-200'
+                    } disabled:opacity-50`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                        active ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </div>
   )

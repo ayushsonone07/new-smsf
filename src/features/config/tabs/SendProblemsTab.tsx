@@ -38,23 +38,27 @@ export function SendProblemsTab({ onNotify }: { onNotify: (msg: string, type?: '
     return error ? <p role="alert" className="text-sm text-rose-700">{error.message}</p> : <Loader2 className="h-5 w-5 animate-spin text-slate-400" aria-label="Loading" />
   }
   return (
-    <div className="max-w-5xl rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="w-full rounded-2xl border border-slate-200 bg-white shadow-sm">
       <Emails saved={data.emails} onNotify={onNotify} />
       {data.problems.length === 0 ? <p className="p-4 text-sm text-slate-600">Every message of the last 7 days went out.</p> : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600">
-              <tr>{['What', 'To', 'Message', 'Reason', 'When', 'Now'].map((name) => <th key={name} className="px-4 py-2 font-medium">{name}</th>)}</tr>
+              <tr>{['What', 'To', 'Message', 'Reason', 'When', 'Now'].map((name) => <th key={name} className="px-4 py-2 font-medium whitespace-nowrap">{name}</th>)}</tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 align-top">
+            <tbody className="divide-y divide-slate-100 align-middle">
               {data.problems.map((problem) => (
-                <tr key={problem.id}>
-                  <td className="px-4 py-2">{CHANNEL[problem.channel]}</td>
-                  <td className="px-4 py-2 break-all">{problem.recipient}</td>
-                  <td className="px-4 py-2">{problem.subject}</td>
-                  <td className="max-w-80 px-4 py-2 text-xs break-words text-slate-600">{problem.reason}</td>
-                  <td className="px-4 py-2 whitespace-nowrap">{formatDue(problem.lastAt)}{problem.times > 1 && <small className="block text-slate-500">{problem.times} times</small>}</td>
-                  <td className={`px-4 py-2 whitespace-nowrap ${problem.solvedAt ? 'text-emerald-700' : 'text-rose-700'}`}>{problem.solvedAt ? 'Sent later' : 'Not sent'}</td>
+                <tr key={problem.id} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-2.5 whitespace-nowrap">{CHANNEL[problem.channel]}</td>
+                  <td className="px-4 py-2.5 whitespace-nowrap font-medium text-slate-800">{problem.recipient}</td>
+                  <td className="min-w-[160px] max-w-[240px] px-4 py-2.5">{problem.subject}</td>
+                  <td className="max-w-[260px] px-4 py-2.5 text-xs text-slate-600">
+                    <div className="truncate cursor-help" title={problem.reason}>
+                      {problem.reason}
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">{formatDue(problem.lastAt)}{problem.times > 1 && <small className="block text-slate-500">{problem.times} times</small>}</td>
+                  <td className={`px-4 py-2.5 whitespace-nowrap font-medium ${problem.solvedAt ? 'text-emerald-700' : 'text-rose-700'}`}>{problem.solvedAt ? 'Sent later' : 'Not sent'}</td>
                 </tr>
               ))}
             </tbody>

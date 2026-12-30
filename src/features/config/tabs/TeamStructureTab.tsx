@@ -1,14 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Loader2, Plus, UserPlus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Loader2, Plus, UserPlus } from 'lucide-react'
 import {
   ORG_KEY, fetchOrg, placePeople, saveLevels, saveOffices,
   type LevelSees, type OrgLevel, type OrgOffice, type OrgPerson, type OrgPlacement, type OrgStructure,
 } from '../../../api/org.api'
-import { leadersFor, levelOf, levelsFor, placeOf, seesText, teamName, teamOf, teamTree } from '../teamTree'
+import { leadersFor, levelOf, levelsFor, placeOf, seesText, teamName, teamOf } from '../teamTree'
 import { AddPersonDialog } from './AddPersonDialog'
 import { RemovePeopleDialog } from './RemovePeopleDialog'
-import { TablePagination } from '../../../components/ui/TablePagination'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
 type Section = 'PEOPLE' | 'LEVELS' | 'OFFICES'
@@ -131,51 +130,232 @@ function Offices({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
 
 const KEEP = '__keep'
 
+const emailKey = (email?: string | null) => (email ?? '').trim().toLowerCase()
+
+const initialsOf = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0] ?? '')
+    .join('')
+    .toUpperCase() || '?'
+
+function levelStyle(person: OrgPerson, levels: OrgLevel[]) {
+  if (person.head) {
+    return {
+      label: 'Department head',
+      access: 'Sees the whole department',
+      tone: 'bg-blue-600 text-white',
+    }
+  }
+  const lvl = levelOf(levels, person.level)
+  const tone =
+    lvl?.sees === 'OFFICE'
+      ? 'bg-indigo-100 text-indigo-800'
+      : lvl?.sees === 'TEAM'
+        ? 'bg-teal-100 text-teal-800'
+        : 'bg-slate-100 text-slate-600'
+  return {
+    label: lvl?.name || 'Team member',
+    access: lvl ? seesText(lvl) : 'Sees only their own work',
+    tone,
+  }
+}
+
 function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   const teams = [...new Set(data.people.map((person) => teamOf(person.department)))].sort((one, other) => teamName(one).localeCompare(teamName(other)))
   const [team, setTeam] = useState(teams.includes('SALES_DEPARTMENT') ? 'SALES_DEPARTMENT' : teams[0] ?? '')
   const [office, setOffice] = useState('')
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(15)
+  const [closed, setClosed] = useState<Set<string>>(() => new Set())
   const [picked, setPicked] = useState<string[]>([])
   const [dialog, setDialog] = useState<'ADD' | 'REMOVE'>()
   const [change, setChange] = useState({ office: KEEP, level: KEEP, reportsTo: KEEP })
-  const clear = () => { setPicked([]); setPage(0); setChange({ office: KEEP, level: KEEP, reportsTo: KEEP }) }
+  const clear = () => { setPicked([]); setChange({ office: KEEP, level: KEEP, reportsTo: KEEP }) }
   const save = useSave((placement: OrgPlacement) => placePeople(placement), 'Team saved.', onNotify, clear)
 
-  const inTeam = data.people.filter((person) => teamOf(person.department) === team)
-  const names = new Map(data.people.map((person) => [person.email.toLowerCase(), person.name]))
+  const inTeam = useMemo(
+    () => data.people.filter((person) => teamOf(person.department) === team),
+    [data.people, team],
+  )
+
+  const { roots, unassigned, children } = useMemo(() => {
+    const ids = new Set(inTeam.map((person) => emailKey(person.email)))
+    const map = new Map<string, OrgPerson[]>()
+    const rootList: OrgPerson[] = []
+    const looseList: OrgPerson[] = []
+
+    const rank = (person: OrgPerson) => (person.head ? 0 : levelOf(data.levels, person.level)?.order ?? 999)
+    const sortPeople = (list: OrgPerson[]) =>
+      [...list].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+
+    for (const person of inTeam) {
+      const parentKey = emailKey(person.reportsTo)
+      const selfKey = emailKey(person.email)
+      if (parentKey && parentKey !== selfKey && ids.has(parentKey)) {
+        map.set(parentKey, [...(map.get(parentKey) ?? []), person])
+      } else if (person.head || person.email === data.leader) {
+        rootList.push(person)
+      } else {
+        looseList.push(person)
+      }
+    }
+
+    map.forEach((list, k) => map.set(k, sortPeople(list)))
+    return {
+      roots: sortPeople(rootList),
+      unassigned: sortPeople(looseList),
+      children: map,
+    }
+  }, [inTeam, data.levels, data.leader])
+
   const term = search.trim().toLowerCase()
-  const shown = teamTree(inTeam, data.levels).filter(({ person }) =>
-    (!office || (office === 'NONE' ? !person.office : person.office === office))
-    && (!term || `${person.name} ${person.email}`.toLowerCase().includes(term)))
-  const safePage = Math.min(page, Math.max(0, Math.ceil(shown.length / pageSize) - 1))
-  const pagedShown = shown.slice(safePage * pageSize, (safePage + 1) * pageSize)
+  const filtering = Boolean(term || office)
+  const matches = (person: OrgPerson) =>
+    (!office || (office === 'NONE' ? !person.office : person.office === office)) &&
+    (!term || `${person.name} ${person.email}`.toLowerCase().includes(term))
+
+  // Keep a leader visible when anyone below them matches (guard against cycles).
+  const isVisible = (person: OrgPerson, seen = new Set<string>()): boolean => {
+    const k = emailKey(person.email)
+    if (seen.has(k)) return false
+    if (matches(person)) return true
+    const nextSeen = new Set(seen).add(k)
+    return (children.get(k) ?? []).some((child) => isVisible(child, nextSeen))
+  }
+
   // A leader changes the people below, not the own place.
   const fixed = (person: OrgPerson) => person.head || person.email === data.leader
-  const choosable = shown.filter(({ person }) => !fixed(person)).map(({ person }) => person.email)
-  const all = choosable.length > 0 && choosable.every((email) => picked.includes(email))
+  const choosable = inTeam.filter((person) => !fixed(person) && matches(person)).map((person) => person.email)
+  const allSelected = choosable.length > 0 && choosable.every((email) => picked.includes(email))
   const unset = inTeam.filter((person) => !fixed(person) && (!person.office || !person.reportsTo)).length
+
+  const toggleClosed = (id: string) => {
+    setClosed((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const togglePicked = (email: string) => {
+    setPicked((prev) => (prev.includes(email) ? prev.filter((item) => item !== email) : [...prev, email]))
+  }
+
   const submit = () => {
     const sent = (value: string) => (value === KEEP ? undefined : value)
     save.mutate({ emails: picked, office: sent(change.office), level: sent(change.level), reportsTo: sent(change.reportsTo) })
   }
+
+  const renderCard = (person: OrgPerson, allKids: OrgPerson[]) => {
+    const style = levelStyle(person, data.levels)
+    const key = emailKey(person.email)
+    const open = filtering || !closed.has(key)
+    const isPicked = picked.includes(person.email)
+    const isFixed = fixed(person)
+
+    return (
+      <div
+        className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
+          isPicked ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white hover:border-slate-300'
+        } ${filtering && !matches(person) ? 'opacity-50' : ''}`}
+      >
+        <input
+          type="checkbox"
+          aria-label={`Select ${person.name}`}
+          checked={isPicked}
+          disabled={isFixed}
+          onChange={() => togglePicked(person.email)}
+          className={`h-4 w-4 shrink-0 cursor-pointer accent-blue-600 ${isFixed ? 'invisible' : ''}`}
+        />
+        <button
+          type="button"
+          onClick={() => toggleClosed(key)}
+          disabled={!allKids.length || filtering}
+          aria-expanded={allKids.length ? open : undefined}
+          aria-label={`${open ? 'Collapse' : 'Expand'} ${person.name}'s team`}
+          className={`flex w-5 shrink-0 cursor-pointer items-center justify-center text-slate-500 hover:text-slate-800 disabled:cursor-default ${
+            allKids.length ? '' : 'invisible'
+          }`}
+        >
+          {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${style.tone}`}>
+          {initialsOf(person.name)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-slate-900">{person.name}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${style.tone}`}>{style.label}</span>
+            {allKids.length > 0 && <span className="text-xs text-slate-500">{allKids.length} direct</span>}
+          </div>
+          <div className="truncate text-xs text-slate-500">{person.email}</div>
+        </div>
+        <div className="hidden w-64 shrink-0 text-xs text-slate-500 md:block">{style.access}</div>
+        <div className="w-24 shrink-0 text-right text-sm text-slate-600">{person.office || (person.head ? 'All' : '—')}</div>
+      </div>
+    )
+  }
+
+  const renderNode = (person: OrgPerson, isLast: boolean, isRoot: boolean, seen = new Set<string>()): ReactNode => {
+    const key = emailKey(person.email)
+    if (seen.has(key)) return null
+    const allKids = children.get(key) ?? []
+    const nextSeen = new Set(seen).add(key)
+    const visibleKids = allKids.filter((child) => isVisible(child, nextSeen))
+    const open = filtering || !closed.has(key)
+
+    return (
+      <li key={person.email} className="relative" style={{ paddingLeft: isRoot ? 0 : 32, paddingTop: 8 }}>
+        {!isRoot && (
+          <>
+            <span className="absolute bg-slate-300" style={{ left: 14, top: 0, width: 2, height: isLast ? 36 : '100%' }} />
+            <span className="absolute bg-slate-300" style={{ left: 14, top: 35, width: 18, height: 2 }} />
+          </>
+        )}
+        {renderCard(person, allKids)}
+        {open && visibleKids.length > 0 && (
+          <ul>{visibleKids.map((child, idx) => renderNode(child, idx === visibleKids.length - 1, false, nextSeen))}</ul>
+        )}
+      </li>
+    )
+  }
+
+  const shownRoots = roots.filter((person) => isVisible(person))
+  const loose = unassigned.filter((person) => isVisible(person))
+  const control = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
-        {teams.length > 1 && <select aria-label="Department" className={`${INPUT} sm:w-44`} value={team} onChange={(event) => { setTeam(event.target.value); clear() }}>
-          {teams.map((id) => <option key={id} value={id}> {teamName(id)}</option>)}
-        </select>}
-        {!data.leader && <select aria-label="Office" className={`${INPUT} sm:w-40`} value={office} onChange={(event) => { setOffice(event.target.value); setPage(0) }}>
-          <option value="">All offices</option>
-          {data.offices.map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
-          <option value="NONE">No office yet</option>
-        </select>}
-        <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${INPUT} sm:w-56`} value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
+        {teams.length > 1 && (
+          <select aria-label="Department" className={`${control} sm:w-44`} value={team} onChange={(event) => { setTeam(event.target.value); clear(); setClosed(new Set()) }}>
+            {teams.map((id) => <option key={id} value={id}>{teamName(id)}</option>)}
+          </select>
+        )}
+        {!data.leader && (
+          <select aria-label="Office" className={`${control} sm:w-40`} value={office} onChange={(event) => setOffice(event.target.value)}>
+            <option value="">All offices</option>
+            {data.offices.map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
+            <option value="NONE">No office yet</option>
+          </select>
+        )}
+        <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${control} sm:w-56`} value={search} onChange={(event) => setSearch(event.target.value)} />
+        <button type="button" className={`${control} cursor-pointer hover:bg-slate-50`} onClick={() => setClosed(new Set())}>Expand all</button>
+        <button type="button" className={`${control} cursor-pointer hover:bg-slate-50`} onClick={() => setClosed(new Set(children.keys()))}>Collapse all</button>
+        {choosable.length > 0 && (
+          <button type="button" className={`${control} cursor-pointer hover:bg-slate-50`} onClick={() => setPicked(allSelected ? [] : choosable)}>
+            {allSelected ? 'Clear selection' : 'Select all'}
+          </button>
+        )}
         <span className="text-xs text-slate-500">{unset > 0 ? `${unset} without an office or a leader` : 'Everyone has a place'}</span>
-        <button type="button" className={`${PRIMARY} sm:ml-auto`} onClick={() => setDialog('ADD')}><UserPlus className="h-3.5 w-3.5" /> Add person</button>
+        <button type="button" className={`${PRIMARY} sm:ml-auto`} onClick={() => setDialog('ADD')}>
+          <UserPlus className="h-3.5 w-3.5" /> Add person
+        </button>
       </div>
+
       {picked.length > 0 && (
         <form className="flex flex-wrap items-end gap-2 border-b border-blue-100 bg-blue-50 p-4" onSubmit={(event) => { event.preventDefault(); submit() }}>
           <b className="w-full text-xs text-slate-800">{picked.length} selected</b>
@@ -212,57 +392,28 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
           {!data.leader && <button type="button" className="cursor-pointer rounded-lg border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 sm:ml-auto" onClick={() => setDialog('REMOVE')}>Remove</button>}
         </form>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-xs">
-          <thead className="border-b border-slate-100 text-slate-500">
-            <tr>
-              <th className="w-10 px-4 py-2"><input type="checkbox" aria-label="Select everyone shown" className="h-4 w-4" checked={all} onChange={() => setPicked(all ? [] : choosable)} /></th>
-              <th className="px-2 py-2 font-semibold">Name</th>
-              <th className="px-2 py-2 font-semibold">Level</th>
-              <th className="px-2 py-2 font-semibold">Office</th>
-              <th className="px-2 py-2 font-semibold">Reports to</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {pagedShown.map(({ person, depth, below }) => (
-              <tr key={person.email} className={picked.includes(person.email) ? 'bg-blue-50/60' : undefined}>
-                <td className="px-4 py-2">
-                  {!fixed(person) && (
-                    <input
-                      type="checkbox" aria-label={`Select ${person.name}`} className="h-4 w-4" checked={picked.includes(person.email)}
-                      onChange={() => setPicked(picked.includes(person.email) ? picked.filter((email) => email !== person.email) : [...picked, person.email])}
-                    />
-                  )}
-                </td>
-                <td className="px-2 py-2">
-                  <div className={depth > 0 ? 'border-l-2 border-slate-200 pl-2' : undefined} style={{ marginLeft: `${Math.max(0, depth - 1) * 20}px` }}>
-                    <span className="font-semibold text-slate-800">{person.name}</span>
-                    {below > 0 && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{below} below</span>}
-                    <span className="block text-slate-500">{person.email}</span>
-                  </div>
-                </td>
-                <td className="px-2 py-2 text-slate-700">
-                  {person.head ? 'Department head' : levelOf(data.levels, person.level)?.name}
-                  <span className="block text-slate-500">{person.head ? 'Sees the whole department' : levelOf(data.levels, person.level) && seesText(levelOf(data.levels, person.level)!)}</span>
-                </td>
-                <td className="px-2 py-2 text-slate-700">{person.office || '—'}</td>
-                <td className="px-2 py-2 text-slate-700">{person.reportsTo ? names.get(person.reportsTo.toLowerCase()) ?? `${person.reportsTo} (left)` : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {shown.length === 0 && <p className="p-4 text-xs text-slate-500">Nobody found.</p>}
+
+      <div className="bg-slate-50/70 p-4">
+        {shownRoots.length > 0 && (
+          <ul className="space-y-1">{shownRoots.map((root) => renderNode(root, true, true))}</ul>
+        )}
+
+        {loose.length > 0 && (
+          <section className={`${shownRoots.length > 0 ? 'mt-6' : ''} rounded-xl border border-dashed border-amber-400 bg-amber-50 p-3`}>
+            <h2 className="mb-1 text-sm font-semibold text-amber-900">
+              Not assigned to a leader ({loose.length})
+            </h2>
+            <ul>{loose.map((person) => renderNode(person, true, true))}</ul>
+          </section>
+        )}
+
+        {!shownRoots.length && !loose.length && (
+          <p className="py-8 text-center text-sm text-slate-500">
+            No one matches. Clear the search or pick another office.
+          </p>
+        )}
       </div>
-      {shown.length > pageSize && (
-        <TablePagination
-          page={safePage}
-          pageSize={pageSize}
-          totalResults={shown.length}
-          onPageChange={setPage}
-          onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
-          pageSizeOptions={[10, 15, 25, 50]}
-        />
-      )}
+
       {dialog === 'ADD' && (
         <AddPersonDialog
           org={data} team={inTeam.find((person) => person.department === team)?.department ?? inTeam[0]?.department ?? team}
