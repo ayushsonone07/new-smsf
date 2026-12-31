@@ -375,6 +375,39 @@ export interface SalesMeetings {
   wonTotal: number
 }
 
+/** HELD: Zoho has a recording, or at least two people came. ALONE: only one came. NOT_KNOWN: Zoho told nothing. */
+export type MeetingState = 'COMING' | 'NOW' | 'CHECKING' | 'HELD' | 'ALONE' | 'NOT_KNOWN' | 'CANCELLED'
+
+/** One Zoho meeting, what became of it and how well it was held. */
+export interface ReportMeeting {
+  id: number
+  leadId: string
+  customer?: string | null
+  contact?: string | null
+  agentEmail: string
+  agent: string
+  office?: string | null
+  startsAt: string
+  endsAt: string
+  state: MeetingState
+  /** How long people were in it, or the length of the recordings. */
+  seconds: number
+  /** The next status of the lead; nothing while nobody has written it. */
+  result?: MyLeadStatus | null
+  /** Only of a sale. */
+  revenue?: number | null
+  score?: number | null
+  /** Percent of the needed company information that the customer was told. */
+  coverage?: number | null
+  mistakes?: number | null
+}
+
+export interface MeetingReport {
+  /** False: there are more meetings than one answer holds. */
+  complete: boolean
+  meetings: ReportMeeting[]
+}
+
 export interface PeopleFilter {
   office?: string
   /** This person and everyone below. */
@@ -431,6 +464,8 @@ export const fetchFollowUps = () => request<FollowUpsToday>('/follow-ups')
 export const fetchSalesMeetings = (
   filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter & { limit?: number },
 ) => request<SalesMeetings>(`/meetings${search(filter)}`)
+export const fetchMeetingReport = (filter: Pick<ReportFilter, 'from' | 'to'> & PeopleFilter) =>
+  request<MeetingReport>(`/meetings/report${search(filter)}`)
 /** Zero takes the target away. */
 export const saveLeadTarget = (target: LeadTarget) =>
   request<LeadTarget[]>('/lead-targets', { method: 'PUT', body: JSON.stringify(target) })

@@ -2,11 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchOrg, placePeople, saveLevels, saveOffices, type OrgStructure } from '../../../api/org.api'
+import { fetchLeadAgents } from '../../../api/lead-import.api'
+import { fetchSalesCalls } from '../../../api/sales-reports.api'
 import { TeamStructureTab } from './TeamStructureTab'
 
 vi.mock('../../../api/org.api', () => ({
   ORG_KEY: ['org'], fetchOrg: vi.fn(), placePeople: vi.fn(), saveLevels: vi.fn(), saveOffices: vi.fn(),
 }))
+
+vi.mock('../../../api/lead-import.api', async (load) => ({ ...(await load<object>()), fetchLeadAgents: vi.fn() }))
+vi.mock('../../../api/sales-reports.api', async (load) => ({ ...(await load<object>()), fetchSalesCalls: vi.fn() }))
 
 const org: OrgStructure = {
   admin: true,
@@ -66,4 +71,21 @@ it('shows why an office cannot be turned off', async () => {
   fireEvent.click(screen.getByLabelText('Can be chosen'))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(notify).toHaveBeenCalledWith('1 people are in Delhi. Move them first.', 'error'))
+})
+
+const agent = { email: 'Amit@x', name: 'Amit', phone: '9000000001', available: true, autoAssign: false, cities: [], leadGroups: [], leadsToday: 3, target: 8, achieved: 25 }
+
+it('shows a leader the numbers of the own team, without a way to change automatic leads', async () => {
+  vi.mocked(fetchOrg).mockResolvedValue({ ...org, admin: false, leader: 'mina@x', people: org.people.slice(0, 3) })
+  vi.mocked(fetchLeadAgents).mockResolvedValue([agent])
+  vi.mocked(fetchSalesCalls).mockResolvedValue({ complete: true, people: [{ email: 'amit@x', calls: 4, talkMs: 120000 }] } as never)
+  await open()
+  for (const text of ['9000000001', '25%', '1 P', '0 A', '4 calls', '3 leads today']) expect(await screen.findByText(text)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /automatic leads/i })).not.toBeInTheDocument()
+})
+
+it('asks for no numbers in the structure of an admin', async () => {
+  await open()
+  expect(fetchLeadAgents).not.toHaveBeenCalled()
+  expect(fetchSalesCalls).not.toHaveBeenCalled()
 })

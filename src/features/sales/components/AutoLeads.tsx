@@ -13,21 +13,27 @@ export const TH = 'px-4 py-2.5 text-left text-xs font-semibold text-slate-500'
 export const TD = 'px-4 py-3 text-xs text-slate-700'
 const KIND = { LEADS: 'New leads', ATTENDANCE: 'Attendance', OLD_SHEET: 'Old Google Sheet' }
 
-/** On or off, with the cities, groups and today's leads. A click changes them. */
-export function AutoLeads({ agent, onEdit }: { agent: LeadAgent; onEdit: () => void }) {
+/** On or off, with the cities, groups and today's leads. A click changes them, for those who may. */
+export function AutoLeads({ agent, onEdit }: { agent: LeadAgent; onEdit?: () => void }) {
   const on = agent.autoAssign && agent.available
   const limits = [agent.cities.join(', ') || 'Any city', agent.leadGroups.join(', ') || 'all groups'].join(' · ')
-  return (
-    <button type="button" onClick={onEdit} aria-label={`Change automatic leads of ${agent.name || agent.email}`}
-      className="group flex w-44 max-w-full cursor-pointer flex-col items-start gap-0.5 text-left text-xs text-slate-500">
+  const content = (
+    <>
       <span className="flex items-center gap-1.5">
         <span className={`rounded-full px-2.5 py-0.5 font-semibold ${on ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
           {!agent.autoAssign ? 'Off' : agent.available ? 'On' : 'On, absent today'}
         </span>
-        <Pencil size={13} aria-hidden="true" className="text-slate-400 group-hover:text-blue-600" />
+        {onEdit && <Pencil size={13} aria-hidden="true" className="text-slate-400 group-hover:text-blue-600" />}
       </span>
       {agent.autoAssign && <span className="w-full truncate" title={limits}>{limits}</span>}
       <span className="tabular-nums">{agent.leadsToday}{agent.dailyLimit ? ` of ${agent.dailyLimit}` : ''} leads today</span>
+    </>
+  )
+  const box = 'flex w-44 max-w-full flex-col items-start gap-0.5 text-left text-xs text-slate-500'
+  if (!onEdit) return <div className={box}>{content}</div>
+  return (
+    <button type="button" onClick={onEdit} aria-label={`Change automatic leads of ${agent.name || agent.email}`} className={`group cursor-pointer ${box}`}>
+      {content}
     </button>
   )
 }

@@ -1364,6 +1364,42 @@ function CustomerRow({
                 </span>
               </button>
             )}
+
+            {(() => {
+              const pkgText = String(
+                customer.packageName ||
+                  customer.rawCustomer?.packageName ||
+                  customer.rawCustomer?.planName ||
+                  (Array.isArray(customer.rawCustomer?.plans)
+                    ? customer.rawCustomer.plans.join(', ')
+                    : '') ||
+                  '',
+              )
+                .trim()
+                .toLowerCase()
+              if (pkgText !== 'only google') return null
+              return (
+                <span
+                  title="Package: Only Google — already assigned to department"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    borderRadius: '9999px',
+                    border: '1px solid #a7f3d0',
+                    backgroundColor: '#ecfdf5',
+                    padding: '2px 8px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    color: '#047857',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Icon name="done" size={11} strokeWidth={2.4} />
+                  <span>Already Assign to Department</span>
+                </span>
+              )
+            })()}
           </div>
 
           <div className="cl-biz-meta" title={`${customer.contactName} · ${formatIfDate(String(customer.contactDate ?? ''))}`}>

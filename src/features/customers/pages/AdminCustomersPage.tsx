@@ -94,6 +94,18 @@ function valueOf(customer: AdminCustomer, key: string): string {
     : ''
 }
 
+function isOnlyGooglePackage(customer: AdminCustomer): boolean {
+  const pkgStr = valueOf(customer, 'packageName') || valueOf(customer, 'plan')
+  if (pkgStr.trim().toLowerCase() === 'only google') return true
+  if (Array.isArray(customer.plans)) {
+    const normalized = customer.plans
+      .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+      .map((p) => p.trim().toLowerCase())
+    return normalized.length > 0 && normalized.every((p) => p === 'only google')
+  }
+  return false
+}
+
 function customerActionKey(customer: AdminCustomer): string {
   return String(
     customer.id ??
@@ -164,6 +176,25 @@ const buildBaseColumns = (onShowFamily: (query: string) => void): DataTableColum
           <strong>{displayName(customer)}</strong>
           <span>{customer.username || 'Customer account'}</span>
           <FamilyBadge customer={customer} onShowFamily={onShowFamily} />
+          {isOnlyGooglePackage(customer) ? (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                marginTop: 4,
+                padding: '2px 8px',
+                borderRadius: 999,
+                fontSize: 11,
+                fontWeight: 600,
+                background: '#ecfdf5',
+                color: '#047857',
+                border: '1px solid #a7f3d0',
+                width: 'fit-content',
+              }}
+            >
+              Already Assign to Department
+            </span>
+          ) : null}
         </div>
       </div>
     ),
