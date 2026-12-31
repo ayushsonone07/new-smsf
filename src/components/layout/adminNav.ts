@@ -174,7 +174,7 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) =>
       pathname.startsWith('/manage-leads') ||
       pathname.startsWith('/leads') ||
-      ['/manage-customers-payment', '/admin/team-performance', '/admin/sales-', '/admin/lead-agents', '/admin/team-structure'].some((path) => pathname.startsWith(path)) ||
+      ['/manage-customers-payment', '/admin/team-performance', '/admin/follow-up-load', '/admin/sales-', '/admin/lead-agents', '/admin/team-structure'].some((path) => pathname.startsWith(path)) ||
       pathname.startsWith('/admin/payments'),
     children: [
       { to: '/manage-leads', label: 'All leads', icon: Target },

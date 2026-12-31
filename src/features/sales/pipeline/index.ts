@@ -1,5 +1,6 @@
 export { SalesDashboardPage } from './SalesDashboardPage'
 export { FollowUpsPage } from './FollowUpsPage'
+export { FollowUpLoadPage } from './FollowUpLoadPage'
 export { WorkInTimePage } from './WorkInTimePage'
 export { SalesMeetingsPage } from './SalesMeetingsPage'
 export { TeamPerformancePage } from './TeamPerformancePage'

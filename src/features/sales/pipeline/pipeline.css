@@ -78,6 +78,22 @@
 .sp-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--d-line); margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
 .sp .sp-tabs button { min-height: 42px; font-weight: 500; color: var(--sp-soft); border-bottom: 2px solid transparent; white-space: nowrap; flex: none; }
 .sp .sp-tabs button.is-on { color: var(--d-sky6); border-color: var(--d-sky); font-weight: 600; }
+/* Boxes of one size with one count each: two rows of six. */
+.sp-totals { grid-column: span 12; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.sp .sp-totals > * { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 8px 12px; background: #fff; border: 1px solid var(--d-line); border-radius: 10px; text-align: left; }
+.sp .sp-totals > button:hover { border-color: var(--d-sky); }
+.sp-totals > * > span:first-child { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--sp-soft); }
+.sp-totals > * > b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sp-totals small { font-size: 12px; font-weight: 500; color: var(--sp-soft); }
+@media (max-width: 900px) { .sp-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .sp-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The calendar opens below the date buttons. */
+.sp-dates .cl-range-picker--embedded { width: 100%; }
+.sp-dates .cl-range-picker--embedded .cl-date-picker { top: 8px; right: 0; }
+/* Tabs with a search box at the end of their line. */
+.sp-tabrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0 16px; border-bottom: 1px solid var(--d-line); margin-bottom: 12px; }
+.sp-tabrow .sp-tabs { border-bottom: 0; margin-bottom: 0; min-width: 0; max-width: 100%; }
+.sp-tabrow .sp-search { margin: 0 0 6px auto; }
 
 .sp select, .sp input:not([type="checkbox"]):not([type="radio"]), .sp textarea {
   height: 40px; border: 1px solid #cbd5e3; border-radius: 10px; background-color: #fff; color: var(--d-ink); padding: 0 12px; font: inherit; max-width: 100%;
