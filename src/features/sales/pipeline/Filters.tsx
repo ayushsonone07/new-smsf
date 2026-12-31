@@ -10,12 +10,14 @@ import { Choice } from './parts'
 const names = (values: string[]) => uniqueNames(values).sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value }))
 
 /** Office, city head, manager, lead type, funnel type, lead group, business category and person. They change every number on the page. */
-export function Filters({ data, filter, onChange, people: onlyPeople }: {
+export function Filters({ data, filter, onChange, people: onlyPeople, noPerson }: {
   data: Pipeline
   filter: PipelineFilter
   onChange: (filter: PipelineFilter) => void
   /** Only office, city head, manager and person. */
   people?: boolean
+  /** For a page where a person is opened by their name in a table. */
+  noPerson?: boolean
 }) {
   const lists = useCrmLists()
   // The admin may rename the levels, so their names come from the team structure.
@@ -58,7 +60,7 @@ export function Filters({ data, filter, onChange, people: onlyPeople }: {
           <Choice label="Business category" all="All categories" value={filter.category} onChange={(category) => set({ category })} options={names(lists.filters.categories)} />
         </>
       )}
-      {data.scope !== 'OWN' && (
+      {data.scope !== 'OWN' && !noPerson && (
         <Choice label="Sales person" all="All people" value={filter.agent} onChange={(agent) => set({ agent })}
           options={people.map((person) => ({ value: person.email, label: person.name }))} />
       )}

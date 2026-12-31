@@ -9,12 +9,12 @@ import { fmt } from '../../../components/dash/format'
 import { STATUS_LABEL } from '../utils/myLeads'
 import { NO_HIERARCHY, hierarchyLists } from '../utils/hierarchy'
 import { PERIODS, average, percent, periodDates, rupees, share, type Period } from '../utils/salesReports'
-import { AgingTable, ConversionTable, PendingTable, SalesTables, TeamTable } from './SalesReportTables'
+import { AgingTable, ConversionTable, PendingTable, TeamTable } from './SalesReportTables'
 import { SalesAlertsPanel } from './SalesAlertsPanel'
 import { SalesTeamPanel } from './SalesTeamPanel'
 import './SalesDashboardView.css'
 
-type Section = 'overview' | 'team' | 'conversion' | 'sales' | 'pending' | 'setup' | 'alerts'
+type Section = 'overview' | 'team' | 'conversion' | 'pending' | 'setup' | 'alerts'
 
 const FUNNEL: MyLeadStatus[] = [
   'PENDING', 'NOT_CONNECTED', 'CONNECTED', 'FOLLOW_UP', 'MEETING_SCHEDULED_AT', 'DONE', 'NOT_INTERESTED',
@@ -113,7 +113,6 @@ export function SalesDashboardView() {
     { value: 'overview', label: 'Overview' },
     { value: 'team', label: 'Team' },
     { value: 'conversion', label: 'Conversion' },
-    { value: 'sales', label: 'Sales' },
     { value: 'pending', label: 'Needs action' },
     ...(setup?.scope === 'ALL' ? [{ value: 'setup' as const, label: 'Team setup' }, { value: 'alerts' as const, label: 'Alerts' }] : []),
   ]
@@ -205,7 +204,6 @@ export function SalesDashboardView() {
                 <TeamTable rows={data.team} seesSalary={Boolean(setup?.seesSalary)} onManager={setManager} />
               )}
               {section === 'conversion' && data && <ConversionTable report={data} />}
-              {section === 'sales' && data && <SalesTables report={data} />}
             </div>
           )}
         </>

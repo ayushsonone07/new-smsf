@@ -41,7 +41,7 @@ export function FollowUpLoadPage() {
   ]
 
   return (
-    <Page loading={isPlaceholderData} filters={data && <Filters data={data} filter={filter} onChange={setFilter} />}>
+    <Page loading={isPlaceholderData} filters={data && <Filters noPerson data={data} filter={filter} onChange={setFilter} />}>
       <div className="sp-tools">
         <button type="button" className="sp-btn" onClick={() => back()}><ArrowLeft size={15} />Team performance</button>
         <SearchBox label="Search sales person or city" value={search} onChange={setSearch} />

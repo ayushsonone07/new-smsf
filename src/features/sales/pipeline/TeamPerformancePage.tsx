@@ -100,7 +100,7 @@ export const TeamPerformancePage = withStatusNames(function TeamPerformancePage(
   const noCities = data && user?.role === 'HEAD' && officesOf(data.people).every((office) => office.name === NO_OFFICE)
 
   return (
-    <Page loading={isPlaceholderData} filters={data && <Filters data={data} filter={filter} onChange={setFilter} />} actions={<RangePicker value={range} calendar />}>
+    <Page loading={isPlaceholderData} filters={data && <Filters noPerson data={data} filter={filter} onChange={setFilter} />} actions={<RangePicker value={range} calendar />}>
       {opened && view ? (
         <PersonView key={opened.email} row={opened} cells={view.cells} points={byPerson.get(opened.email)} dates={range.dates} ready={range.ready} filter={filter} onBack={() => setOpen('')} />
       ) : (
