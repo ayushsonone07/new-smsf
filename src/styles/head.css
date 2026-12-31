@@ -1726,9 +1726,10 @@
   .users-table.has-extra table { min-width: 1120px; }
   .users-table.has-extra .user-cell__text { flex: 1; min-width: 0; }
   .users-table.has-extra .user-cell__text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .users-table.has-extra .users-table__name-column { width: 20%; }
+  .users-table.has-extra .users-table__name-column { width: 19%; }
   .users-table.has-extra .users-table__phone-column { width: 9%; }
-  .users-table.has-extra .users-table__role-column { width: 12%; }
+  .users-table.has-extra .users-table__role-column { width: 13%; }
+  .users-table.has-extra .role-pill { padding-inline: 8px; }
   .users-table.has-extra .users-table__target-column { width: 6%; }
   .users-table.has-extra .users-table__achieved-column { width: 8%; }
   .users-table.has-extra .users-table__attendance-column { width: 10%; }

@@ -8,6 +8,7 @@ import {
 import { leadersFor, levelOf, levelsFor, placeOf, seesText, teamName, teamOf } from '../teamTree'
 import { AddPersonDialog } from './AddPersonDialog'
 import { RemovePeopleDialog } from './RemovePeopleDialog'
+import { FiguresCells, FiguresHead, useTeamFigures } from './TeamFigures'
 
 type Notify = (msg: string, type?: 'success' | 'error') => void
 type Section = 'PEOPLE' | 'LEVELS' | 'OFFICES'
@@ -166,6 +167,7 @@ function levelStyle(person: OrgPerson, levels: OrgLevel[]) {
 function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   const teams = [...new Set(data.people.map((person) => teamOf(person.department)))].sort((one, other) => teamName(one).localeCompare(teamName(other)))
   const [team, setTeam] = useState(teams.includes('SALES_DEPARTMENT') ? 'SALES_DEPARTMENT' : teams[0] ?? '')
+  const figuresOf = useTeamFigures(Boolean(data.leader) && team === 'SALES_DEPARTMENT')
   const [office, setOffice] = useState('')
   const [search, setSearch] = useState('')
   const [closed, setClosed] = useState<Set<string>>(() => new Set())
@@ -255,10 +257,11 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
     const open = filtering || !closed.has(key)
     const isPicked = picked.includes(person.email)
     const isFixed = fixed(person)
+    const pill = <span title={style.access} className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${style.tone}`}>{style.label}</span>
 
     return (
       <div
-        className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
+        className={`flex items-center ${figuresOf ? 'flex-wrap gap-2 md:flex-nowrap' : 'gap-3'} rounded-lg border px-3 py-2 transition-colors ${
           isPicked ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white hover:border-slate-300'
         } ${filtering && !matches(person) ? 'opacity-50' : ''}`}
       >
@@ -288,13 +291,17 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-slate-900">{person.name}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${style.tone}`}>{style.label}</span>
+            {!figuresOf && pill}
             {allKids.length > 0 && <span className="text-xs text-slate-500">{allKids.length} direct</span>}
           </div>
           <div className="truncate text-xs text-slate-500">{person.email}</div>
         </div>
-        <div className="hidden w-64 shrink-0 text-xs text-slate-500 md:block">{style.access}</div>
-        <div className="w-24 shrink-0 text-right text-sm text-slate-600">{person.office || (person.head ? 'All' : '—')}</div>
+        {figuresOf ? <FiguresCells figures={figuresOf(person.email)} role={pill} /> : (
+          <>
+            <div className="hidden w-64 shrink-0 text-xs text-slate-500 md:block">{style.access}</div>
+            <div className="w-24 shrink-0 text-right text-sm text-slate-600">{person.office || (person.head ? 'All' : '—')}</div>
+          </>
+        )}
       </div>
     )
   }
@@ -393,7 +400,9 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         </form>
       )}
 
-      <div className="bg-slate-50/70 p-4">
+      <div className="overflow-x-auto bg-slate-50/70 p-4">
+      <div className={figuresOf ? 'md:min-w-[940px]' : undefined}>
+        {figuresOf && shownRoots.length > 0 && <FiguresHead />}
         {shownRoots.length > 0 && (
           <ul className="space-y-1">{shownRoots.map((root) => renderNode(root, true, true))}</ul>
         )}
@@ -403,6 +412,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
             <h2 className="mb-1 text-sm font-semibold text-amber-900">
               Not assigned to a leader ({loose.length})
             </h2>
+            {figuresOf && <FiguresHead />}
             <ul>{loose.map((person) => renderNode(person, true, true))}</ul>
           </section>
         )}
@@ -412,6 +422,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
             No one matches. Clear the search or pick another office.
           </p>
         )}
+      </div>
       </div>
 
       {dialog === 'ADD' && (
@@ -437,7 +448,7 @@ export function TeamStructureTab({ onNotify }: { onNotify: Notify; wide?: boolea
   const totalPeople = data?.people.length ?? 0
   const activeOffices = data?.offices.filter((o) => o.active).length ?? 0
   const activeLevels = data?.levels.filter((l) => l.active).length ?? 0
-  const unsetCount = data?.people.filter((p) => !p.head && (!p.office || !p.reportsTo)).length ?? 0
+  const unsetCount = data?.people.filter((p) => !p.head && p.email !== data.leader && (!p.office || !p.reportsTo)).length ?? 0
   return (
     <div className="w-full space-y-4">
       {data && (

@@ -87,6 +87,9 @@ export interface LeadAgent {
   leadGroups: string[]
   dailyLimit?: number | null
   leadsToday: number
+  target?: number
+  /** Won leads in percent of the target. */
+  achieved?: number
 }
 
 export interface LeadImportLog {
@@ -139,6 +142,7 @@ export const importOldSheet = (
 
 export const fetchLeadChoices = () => request<{ cities: string[]; leadGroups: string[] }>('/choices')
 
+/** Everyone for an admin or a head; a leader gets the own team. */
 export const fetchLeadAgents = () => request<LeadAgent[]>('/agents')
 
 export const fetchLeadImports = () => request<LeadImportLog[]>('')

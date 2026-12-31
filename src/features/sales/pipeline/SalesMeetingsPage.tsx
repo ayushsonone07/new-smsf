@@ -13,9 +13,10 @@ import { withStatusNames } from '../components/StatusNames'
 import { useAuditPoints, useSalesPages, usePipeline } from './data'
 import { Filters } from './Filters'
 import { meetingName, useMeetings } from './MeetingList'
+import { MeetingReport } from './MeetingReport'
 import { Card, KpiTile, Page, RangePicker, SearchBox, StatusBadge, Table, Tabs, Waiting, useRange, type Col } from './parts'
 
-type Tab = 'done' | 'next' | 'waiting'
+type Tab = 'done' | 'next' | 'waiting' | 'report'
 
 type Row = PersonRow & { next: number; waiting: number; points?: AuditPoints }
 
@@ -83,7 +84,7 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
 
   return (
     <Page filters={team && team.scope !== 'OWN' && <Filters people data={team} filter={filter} onChange={setFilter} />} loading={isFetching && Boolean(data)}
-      actions={<><RangePicker value={range} /><button type="button" className="sp-btn" onClick={() => go('follow-ups')}>Today's follow-ups</button>{!isHead && <button type="button" className="sp-btn is-primary" onClick={() => go('manage-leads')}>Plan a meeting</button>}</>}>
+      actions={<><RangePicker value={range} today /><button type="button" className="sp-btn" onClick={() => go('follow-ups')}>Today's follow-ups</button>{!isHead && <button type="button" className="sp-btn is-primary" onClick={() => go('manage-leads')}>Plan a meeting</button>}</>}>
       <div className="sp-kpis" style={{ ['--n' as string]: 6 }}>
         <KpiTile icon={<CalendarDays size={19} />} tone="blue" label="All meetings" value={fmt(data && data.doneTotal + data.comingUpTotal + data.waitingTotal)} note="Done, planned and open" />
         <KpiTile icon={<CalendarCheck size={19} />} tone="blue" label="Meetings done" value={fmt(data?.doneTotal)} note="In this period" onClick={() => setTab('done')} />
@@ -93,8 +94,16 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
         <KpiTile icon={<FileText size={19} />} tone="amber" label="Transcripts audited" value={fmt(audited)} note="In this period" />
       </div>
       <Tabs<Tab> label="Meetings" value={tab} onChange={setTab}
-        tabs={[{ value: 'next', label: 'Coming up' }, { value: 'waiting', label: 'No result written' }, { value: 'done', label: 'Done' }]} />
-      <Card>
+        tabs={[{ value: 'next', label: 'Coming up' }, { value: 'waiting', label: 'No result written' }, { value: 'done', label: 'Done' }, { value: 'report', label: 'Zoho meeting report' }]} />
+      {tab === 'report' && (
+        <>
+          <div className="sp-tools"><SearchBox label="Search customer or person" value={search} onChange={setSearch} /></div>
+          <MeetingReport dates={range.dates} ready={range.ready} filter={filter} search={search}
+            people={team && team.scope !== 'OWN' ? view?.people : undefined}
+            onOpen={(row) => setOpen({ leadId: row.leadId, name: row.customer, contact: row.contact, agentEmail: row.agentEmail, agent: row.agent, at: row.startsAt, result: row.result })} />
+        </>
+      )}
+      {tab !== 'report' && <Card>
         <div className="sp-tools"><SearchBox label="Search customer or person" value={search} onChange={setSearch} /></div>
         {!data ? <Waiting error={error} onRetry={() => void refetch()} /> : (
           <Table key={tab} rows={rows} cols={cols} rowKey={(row) => `${row.leadId}-${row.at}`} empty={
@@ -104,8 +113,8 @@ export const SalesMeetingsPage = withStatusNames(function SalesMeetingsPage() {
         {total > listed && (
           <p className="sp-pager">Only {tab === 'done' ? 'the last' : 'the first'} {fmt(listed)} of {fmt(total)} are listed. {tab === 'done' ? 'Choose shorter dates' : 'Choose one person'} for the others.</p>
         )}
-      </Card>
-      {team && team.scope !== 'OWN' && (
+      </Card>}
+      {tab !== 'report' && team && team.scope !== 'OWN' && (
         <div className="sp-grid" style={{ marginTop: 12 }}>
           <Card title="By person" note="Done and audited in this period; the others as of now.">
             <Table rows={people} cols={PEOPLE} rowKey={(row) => row.email} first="meetings" empty="Nobody has a meeting in these dates" hint="Set a lead to Meeting and choose the time." />

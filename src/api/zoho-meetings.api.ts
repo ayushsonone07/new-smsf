@@ -45,6 +45,12 @@ export interface MeetingPlan {
   remark?: string
 }
 
+/**
+ * OWN: ready for own meetings. NO_LICENCE: in Zoho, but without a licence. SHARED: several people use this Zoho user,
+ * so only one of them can hold a meeting at a time. OTHER: uses the Zoho user of another email alone.
+ */
+export type ZohoState = 'OWN' | 'NO_LICENCE' | 'SHARED' | 'OTHER' | 'NONE'
+
 export interface ZohoPerson {
   email: string
   name: string
@@ -52,6 +58,7 @@ export interface ZohoPerson {
   zohoUserId?: string | null
   /** Chosen by the admin; otherwise found by the email. */
   byHand: boolean
+  state: ZohoState
 }
 
 export interface ZohoPeople {
