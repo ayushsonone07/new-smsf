@@ -83,6 +83,10 @@ export interface FetchLeadsParams {
   startDate?: string | null
   endDate?: string | null
   assignedUser?: string | null
+  /** The office of the sales person, not the city of the customer. */
+  office?: string
+  /** The email of a leader: their leads and those of everyone below. */
+  leader?: string
   leadGroup?: string
   category?: string
   view?: LeadTableView
@@ -180,6 +184,8 @@ export async function getLeads(params: FetchLeadsParams = {}): Promise<{
   if (params.startDate) query.set('startDate', params.startDate)
   if (params.endDate) query.set('endDate', params.endDate)
   if (params.assignedUser && params.assignedUser !== 'all') query.set('assignedUser', params.assignedUser)
+  if (params.office) query.set('office', params.office)
+  if (params.leader) query.set('leader', params.leader)
   if (params.view && params.view !== 'ALL') query.set('view', params.view)
   if (params.payment) query.set('payment', params.payment)
   if (params.sort) {

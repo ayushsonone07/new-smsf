@@ -19,7 +19,6 @@ const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'team-performance', label: 'Team performance', icon: 'perf', group: TEAM },
   { slug: 'work-in-time', label: 'Work in time', icon: 'clock', group: TEAM },
   { slug: 'ai-audit', label: 'AI audit', icon: 'bot', group: TEAM },
-  { slug: 'sales-reports', label: 'Reports', icon: 'book', group: TEAM },
   { slug: 'sales-dashboard', label: 'Sales Dashboard', icon: 'bar', group: TEAM },
   { slug: 'sales-summary', label: 'Sales Summary', icon: 'trend', group: TEAM },
   { slug: 'follow-ups', label: "Today's follow-ups", icon: 'clock', group: WORK },
@@ -61,7 +60,7 @@ export const SALES_SCREENS = ['team-performance', 'work-in-time', 'ai-audit', 's
 const TEAM_PAGES = ['users', 'department-user', 'department-users']
 
 /** Older pages whose numbers are now on the sales pages. Their address still works. */
-const REPLACED = ['analytics', 'sales-analytics', 'member-performance']
+const REPLACED = ['analytics', 'sales-analytics', 'member-performance', 'sales-reports']
 
 const LEADS = ['manage-leads', 'leads', 'sales-leads']
 

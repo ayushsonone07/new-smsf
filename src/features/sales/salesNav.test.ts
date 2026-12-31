@@ -21,9 +21,10 @@ describe('sales menu', () => {
   it('gives a leader the pages about the team as well', () => {
     const features = withSalesScreens([], '1', true, () => false, true)
     const menu = salesMenu(features.map(({ slug, name }) => item(slug, name)), true, true)
-    expect(menu.slice(0, 4).map(({ key, group }) => [key, group])).toEqual([
-      ['team-performance', 'Team and reports'], ['work-in-time', 'Team and reports'], ['ai-audit', 'Team and reports'], ['sales-reports', 'Team and reports'],
+    expect(menu.slice(0, 3).map(({ key, group }) => [key, group])).toEqual([
+      ['team-performance', 'Team and reports'], ['work-in-time', 'Team and reports'], ['ai-audit', 'Team and reports'],
     ])
+    expect(menu.map(({ key }) => key)).not.toContain('sales-reports')
     expect(menu.map(({ key }) => key)).not.toContain('sales-setup')
     expect(menu.map(({ key }) => key)).not.toContain('sales-settings')
   })
@@ -40,9 +41,15 @@ describe('sales menu', () => {
   it('keeps the pages the admin added and orders them in groups', () => {
     const menu = salesMenu([item('history'), item('sales-reports'), item('users'), item('manage-leads'), item('dashboard'), item('analytics')], false)
     expect(menu.map(({ key, label, group }) => [key, label, group])).toEqual([
-      ['dashboard', 'dashboard', undefined], ['manage-leads', 'All leads', undefined], ['sales-reports', 'sales-reports', 'Team and reports'],
+      ['dashboard', 'dashboard', undefined], ['manage-leads', 'All leads', undefined],
       ['history', 'history', 'Daily work'], ['users', 'Sales team', 'Manage'],
     ])
+  })
+
+  it('no longer lists the Reports page, which is now in Team performance', () => {
+    const heads = withSalesScreens([], '1', false, () => false).map(({ slug }) => slug)
+    expect(heads).not.toContain('sales-reports')
+    expect(salesMenu([{ key: 'sales-reports' }].map(({ key }) => item(key)), false)).toEqual([])
   })
 
   it('gives My team only to a leader who adds people', () => {

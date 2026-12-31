@@ -243,3 +243,39 @@ it('lets a team leader give a lead to someone else in the team, but not change i
   const amit = await screen.findByText('amit@example.test')
   expect(amit).toBeInTheDocument()
 })
+
+it('narrows the leads and the user list by city and leader', async () => {
+  setSession({
+    token: 'test', refreshToken: 'test', issuedAt: new Date().toISOString(),
+    user: { id: '1', name: 'Boss', email: 'boss@example.test', username: 'boss@example.test', role: 'ADMIN' },
+  } as never)
+  mockOneLead()
+  vi.mocked(fetchLatestAudits).mockResolvedValue([])
+  vi.mocked(fetchMyTeam).mockResolvedValue({
+    scope: 'ALL', mayAssign: true, people: [
+      { email: 'mina@example.test', name: 'Mina', level: 'Manager', office: 'Delhi', step: 2, leaders: [] },
+      { email: 'lata@example.test', name: 'Lata', level: 'Team leader', office: 'Delhi', step: 3, leaders: ['mina@example.test'] },
+      { email: 'jon@example.test', name: 'Jon', level: 'Manager', office: 'Jabalpur', step: 2, leaders: [] },
+    ],
+  })
+  renderLeads()
+
+  fireEvent.change(await screen.findByLabelText('City'), { target: { value: 'Delhi' } })
+  expect(within(screen.getByLabelText('Manager')).queryByText('Jon')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Manager'), { target: { value: 'mina@example.test' } })
+  fireEvent.change(screen.getByLabelText('Team leader'), { target: { value: 'lata@example.test' } })
+  await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(expect.objectContaining({ office: 'Delhi', leader: 'lata@example.test', page: 0 })))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+  await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(expect.objectContaining({ office: undefined, leader: undefined })))
+})
+
+it('does not show the hierarchy to someone without a team', async () => {
+  loginAgent('SALES_DEPARTMENT')
+  mockOneLead()
+  vi.mocked(fetchMyTeam).mockResolvedValue({ scope: 'OWN', mayAssign: false, people: [{ email: 'agent@example.test', name: 'Agent', office: 'Delhi' }] })
+  renderLeads()
+
+  await screen.findByText('Audit Customer')
+  expect(screen.queryByLabelText('City')).toBeNull()
+})

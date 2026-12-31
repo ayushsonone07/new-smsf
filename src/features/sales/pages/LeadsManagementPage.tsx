@@ -68,11 +68,12 @@ import { SalesAuditModal } from '../components/SalesAuditModal'
 import { withStatusNames } from '../components/StatusNames'
 import { STATUS_LABEL, statusChoices } from '../utils/myLeads'
 import { fetchLatestAudits, isAuditRunning } from '../../../api/sales-audit.api'
-import { LeadsBoard } from '../components/LeadsBoard'
 import { LeadsTable, type LeadRowActions } from '../components/LeadsTable'
 import { LeadNameDialog } from '../components/LeadNameDialog'
 import { fetchMyTeam } from '../../../api/org.api'
 import { leadNames } from '../utils/leadRow'
+import { HierarchyFilter } from '../components/HierarchyFilter'
+import { leaderOf, NO_HIERARCHY, peopleIn } from '../utils/hierarchy'
 import { CRM_LISTS_KEY, uniqueNames, useCrmLists } from '../utils/crmLists'
 import { fmt } from '../../../components/dash/format'
 import { Choice, Empty, Pager, SearchBox, Seg, Waiting } from '../pipeline/parts'
@@ -994,9 +995,6 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const [payment, setPayment] = useState<LeadPaymentFilter | ''>('')
   const [sort, setSort] = useState<{ by: LeadSort; down: boolean }>()
   const [viewCounts, setViewCounts] = useState<Partial<Record<LeadTableView, number>>>()
-  const [layout, setLayout] = useState<'LIST' | 'BOARD'>('LIST')
-  /** The board loads again when this changes. */
-  const [version, setVersion] = useState(0)
   const lastLoad = useRef(0)
 
   const [loading, setLoading] = useState(true)
@@ -1014,6 +1012,9 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const [category, setCategory] = useState('all')
   const [selectedFunnels, setSelectedFunnels] = useState<string[]>([])
   const [selectedDepartmentUser, setSelectedDepartmentUser] = useState('all')
+  const [hierarchy, setHierarchy] = useState(NO_HIERARCHY)
+  const leader = leaderOf(hierarchy)
+  const inHierarchy = Boolean(hierarchy.office || leader)
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const funnels = useMemo<FunnelItem[]>(() => lists.funnels.map((name) => ({ funnelName: name })), [lists.funnels])
@@ -1049,7 +1050,12 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
 
     return list.sort((a, b) => a.label.localeCompare(b.label))
   }, [assignableUsers])
-
+  /** The user filter offers only the people of the chosen city and leader. Giving a lead away is not limited by it. */
+  const userFilterOptions = useMemo(() => {
+    if (!inHierarchy) return cleanAssignableOptions
+    const chosen = new Set(peopleIn(myTeam?.people ?? [], hierarchy).map((person) => person.email.trim().toLowerCase()))
+    return cleanAssignableOptions.filter((option) => chosen.has(option.value.toLowerCase()))
+  }, [cleanAssignableOptions, inHierarchy, myTeam, hierarchy])
 
   // Selection
   const [selectedLeads, setSelectedLeads] = useState<string[]>([])
@@ -1234,6 +1240,8 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     category,
     funnelType: selectedFunnels.join(','),
     assignedUser: selectedDepartmentUser,
+    office: hierarchy.office || undefined,
+    leader: leader || undefined,
     startDate: startDate ? `${startDate}T00:00:00` : undefined,
     endDate: endDate ? `${endDate}T23:59:59` : undefined,
     view,
@@ -1242,7 +1250,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     down: sort?.down,
   }), [
     debouncedSearch, selectedLeadStatus, selectedTelecallerStatus, selectedLeadType, leadGroup, category, selectedFunnels, selectedDepartmentUser,
-    startDate, endDate, view, payment, sort,
+    hierarchy.office, leader, startDate, endDate, view, payment, sort,
   ])
 
   const loadLeads = useCallback(async (isManualRefresh = false) => {
@@ -1295,9 +1303,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     }
   }, [currentPage, pageSize, filters])
 
-  /** After a change, or when asked: the board loads again too. */
   const fetchLeadsData = (isManualRefresh = false) => {
-    setVersion((current) => current + 1)
     return loadLeads(isManualRefresh)
   }
 
@@ -1363,6 +1369,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     category !== 'all' ||
     selectedFunnels.length > 0 ||
     selectedDepartmentUser !== 'all' ||
+    inHierarchy ||
     view !== 'ALL' ||
     payment !== '' ||
     Boolean(startDate) ||
@@ -1385,6 +1392,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     setCategory('all')
     setSelectedFunnels([])
     setSelectedDepartmentUser('all')
+    setHierarchy(NO_HIERARCHY)
     setStartDate('')
     setEndDate('')
     setView('ALL')
@@ -1504,19 +1512,16 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
           <section className="sp-card lt-card" aria-label="Leads">
             <div className="lt-filters">
               <SearchBox label="Search name, business or phone" value={searchTerm} onChange={setSearchTerm} />
-              <div className="lt-filter">
-                <FunnelFilterSelect value={selectedFunnels} options={cleanFunnelOptions} onChange={(val) => { setSelectedFunnels(val); setCurrentPage(0) }} />
-              </div>
-              <div className="lt-filter">
-                <FilterDropdownSelect
-                  value={selectedLeadStatus} options={salesStatusFilterOptions()} allLabel="All statuses"
-                  onChange={(val) => { setSelectedLeadStatus(val); setCurrentPage(0) }}
+              {(!isAgent || leadsTeam) && (
+                <HierarchyFilter
+                  people={myTeam?.people ?? []} me={user?.email} value={hierarchy}
+                  onChange={(next) => { setHierarchy(next); setSelectedDepartmentUser('all'); setCurrentPage(0) }}
                 />
-              </div>
+              )}
               {(!isAgent || leadsTeam) && (
                 <div className="lt-filter">
                   <DepartmentUserFilterSelect
-                    value={selectedDepartmentUser} options={cleanAssignableOptions}
+                    value={selectedDepartmentUser} options={userFilterOptions}
                     onChange={(val) => { setSelectedDepartmentUser(val); setCurrentPage(0) }}
                   />
                 </div>
@@ -1527,14 +1532,19 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
                   onChange={(val) => { setPayment(val as LeadPaymentFilter | ''); setCurrentPage(0) }}
                 />
               </div>
+              <div className="lt-filter">
+                <FunnelFilterSelect value={selectedFunnels} options={cleanFunnelOptions} onChange={(val) => { setSelectedFunnels(val); setCurrentPage(0) }} />
+              </div>
+              <div className="lt-filter">
+                <FilterDropdownSelect
+                  value={selectedLeadStatus} options={salesStatusFilterOptions()} allLabel="All statuses"
+                  onChange={(val) => { setSelectedLeadStatus(val); setCurrentPage(0) }}
+                />
+              </div>
               <button type="button" className="sp-btn" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
                 <SlidersHorizontal size={16} />More filters{moreFiltersCount > 0 && <em>{moreFiltersCount}</em>}
               </button>
               {hasActiveFilters && <button type="button" className="sp-link" onClick={clearAllFilters}>Clear all</button>}
-              <Seg<'LIST' | 'BOARD'>
-                label="Show as" value={layout} onChange={setLayout}
-                options={[{ value: 'LIST', label: 'List' }, { value: 'BOARD', label: 'Board' }]}
-              />
             </div>
 
             {showFilters && (
@@ -1615,14 +1625,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
             )}
 
             {error ? <Waiting error={new Error(error)} onRetry={() => void fetchLeadsData(true)} />
-              : layout === 'BOARD' ? (
-                <LeadsBoard
-                  {...rowActions} filters={filters} status={selectedLeadStatus === 'all' ? undefined : selectedLeadStatus} version={version}
-                  myPhone={mine?.phoneNumber} person={personName}
-                  onOpen={(status) => { setSelectedLeadStatus(status); setLayout('LIST'); setCurrentPage(0) }}
-                />
-              )
-                : leads.length === 0 ? (
+              : leads.length === 0 ? (
                   loading ? <Waiting onRetry={() => {}} /> : (
                     <Empty title="No leads found">
                       {hasActiveFilters ? 'Change the search or the filters.' : 'Add a lead, or bring in your sheet with Import Leads.'}
