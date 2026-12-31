@@ -17,7 +17,6 @@ const ACCOUNT = 'My account'
 /** Pages every sales department has. The admin can still turn one off with a route of the same name. */
 const HEAD_SCREENS: SalesScreen[] = [
   { slug: 'team-performance', label: 'Team performance', icon: 'perf', group: TEAM },
-  { slug: 'work-in-time', label: 'Work in time', icon: 'clock', group: TEAM },
   { slug: 'ai-audit', label: 'AI audit', icon: 'bot', group: TEAM },
   { slug: 'sales-reports', label: 'Reports', icon: 'book', group: TEAM },
   { slug: 'sales-dashboard', label: 'Sales Dashboard', icon: 'bar', group: TEAM },

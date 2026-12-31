@@ -59,13 +59,19 @@ const COUNTS: Array<Col<Row>> = [
   count('open', 'Not done now'),
 ]
 
-/** Who works on the leads in the time the admin allows: each person, team and office. */
-export function WorkInTimePage() {
-  const range = useRange('30D')
+const useLeadTimeReport = ({ dates, ready }: ReturnType<typeof useRange>) => useQuery({
+  queryKey: ['lead-time', 'report', dates], queryFn: () => fetchLeadTimeReport(dates), enabled: ready, placeholderData: keepPreviousData,
+})
+
+/**
+ * Who works on the leads in the time the admin allows: each person, team and office.
+ * `keep` leaves out the people the page around it has filtered away.
+ */
+export function WorkInTime({ range, keep }: { range: ReturnType<typeof useRange>; keep?: (person: LeadTimeReport['people'][number]) => boolean }) {
   const [by, setBy] = useState(PERSON)
-  const { data, error, refetch, isPlaceholderData } = useQuery({
-    queryKey: ['lead-time', 'report', range.dates], queryFn: () => fetchLeadTimeReport(range.dates), enabled: range.ready, placeholderData: keepPreviousData,
-  })
+  const query = useLeadTimeReport(range)
+  const { error, refetch } = query
+  const data = useMemo(() => (query.data && keep ? { ...query.data, people: query.data.people.filter(keep) } : query.data), [query.data, keep])
   const rows = useMemo(() => (data ? rowsOf(data, by) : []), [data, by])
   const all = useMemo(() => sum((data?.people ?? []).map((one) => one.counts)), [data])
   const own = data?.scope === 'OWN'
@@ -80,28 +86,32 @@ export function WorkInTimePage() {
     [cols[0].label, by === PERSON ? 'Office' : 'People', ...COUNTS.map((col) => col.label), 'First call in time %'],
     ...rows.map((row) => [row.name, row.note ?? '', ...COUNTS.map((col) => row.counts[col.key as keyof LeadTimeCounts]), Math.round(inTime(row.counts) ?? 0)]),
   ])
-  if (!data) return <Page><Card><Waiting error={error} onRetry={() => void refetch()} /></Card></Page>
+  if (!data) return <Card><Waiting error={error} onRetry={() => void refetch()} /></Card>
   const part = inTime(all)
   return (
-    <Page loading={isPlaceholderData} actions={(
-      <>
-        <RangePicker value={range} />
-        <button type="button" className="sp-btn" title="Download" aria-label="Download" disabled={!rows.length} onClick={download}><Download size={15} /><span>Download</span></button>
-      </>
-    )}>
+    <>
       <div className="sp-kpis" style={{ ['--n' as string]: 4 }}>
         <KpiTile icon={<UsersRound size={19} />} tone="blue" label="Leads given" value={fmt(all.given)} note={all.waiting ? `${fmt(all.waiting)} still have time` : 'In these dates'} />
         <KpiTile icon={<PhoneCall size={19} />} tone="green" label="First call in time" value={part === null ? '–' : percent(part)} note={`${fmt(all.late)} not in time`} red={all.late > 0} />
         <KpiTile icon={<Hourglass size={19} />} tone="amber" label="Not done now" value={fmt(all.open)} note="As of now, all dates" />
         <KpiTile icon={<Undo2 size={19} />} tone="red" label="Taken back" value={fmt(all.takenBack)} note="Moved to the leader" />
       </div>
-      {!own && <Tabs label="Work in time" value={by} onChange={setBy} tabs={tabs} />}
+      <div className="sp-tools">
+        {!own && <Tabs label="Work in time" value={by} onChange={setBy} tabs={tabs} />}
+        <button type="button" className="sp-btn" title="Download" aria-label="Download" disabled={!rows.length} onClick={download}><Download size={15} /><span>Download</span></button>
+      </div>
       <WideOnly><Card>
         <Table key={by} rows={rows} cols={cols} rowKey={(row) => row.key} first="given" pageSize={25}
           empty={data.on || data.since ? 'Nobody was given a lead in these dates' : 'The admin has not turned the time limits on'}
           hint={data.on || data.since ? 'Give leads to a person in All leads; they are counted from then on.' : 'An admin turns them on in Settings > Lead Time Limits, the sales head in Sales settings. Leads given after that are counted here.'} />
         {data.since && <p className="sp-pager">Counted since {formatDue(data.since)}{data.on ? '' : '. The time limits are off now'}. A lead that came back to a leader is not counted as given to them.</p>}
       </Card></WideOnly>
-    </Page>
+    </>
   )
+}
+
+export function WorkInTimePage() {
+  const range = useRange('30D')
+  const { isPlaceholderData } = useLeadTimeReport(range)
+  return <Page loading={isPlaceholderData} actions={<RangePicker value={range} />}><WorkInTime range={range} /></Page>
 }

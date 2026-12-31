@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { getSession } from '../../../app/auth/session'
@@ -6,6 +6,11 @@ import { fetchAuditPoints } from '../../../api/sales-audit.api'
 import { fetchFurther, fetchPipeline, fetchSalesCalls, fetchTrend } from '../../../api/sales-reports.api'
 import { buildDepartmentRoute } from '../../departments/head/utils/routeUtils'
 import { NO_FILTER, applyFilter, assemble, monthsIn, type Dates, type PipelineFilter } from '../utils/pipeline'
+
+let carried: PipelineFilter | undefined
+
+/** The filters the next sales page starts with, when one page sends the reader to another. */
+export const carryFilter = (filter: PipelineFilter) => { carried = filter }
 
 /** Whether a part of the numbers that comes on its own is here. */
 export interface PartState {
@@ -19,7 +24,8 @@ export interface PartState {
  * got (`steps`) and the numbers by day (`trend`, only when asked for) come on their own, so the page does not wait.
  */
 export function usePipeline({ dates, ready }: { dates: Dates; ready: boolean }, parts: { steps?: boolean; trend?: boolean } = {}) {
-  const [filter, setFilter] = useState<PipelineFilter>(NO_FILTER)
+  const [filter, setFilter] = useState<PipelineFilter>(() => carried ?? NO_FILTER)
+  useEffect(() => { carried = undefined }, [])
   const asked = { ...dates, group: filter.group, category: filter.category }
   const query = useQuery({
     queryKey: ['sales-reports', 'pipeline', asked],

@@ -22,7 +22,7 @@ describe('sales menu', () => {
     const features = withSalesScreens([], '1', true, () => false, true)
     const menu = salesMenu(features.map(({ slug, name }) => item(slug, name)), true, true)
     expect(menu.slice(0, 4).map(({ key, group }) => [key, group])).toEqual([
-      ['team-performance', 'Team and reports'], ['work-in-time', 'Team and reports'], ['ai-audit', 'Team and reports'], ['sales-reports', 'Team and reports'],
+      ['team-performance', 'Team and reports'], ['ai-audit', 'Team and reports'], ['sales-reports', 'Team and reports'], ['sales-summary', 'Team and reports'],
     ])
     expect(menu.map(({ key }) => key)).not.toContain('sales-setup')
     expect(menu.map(({ key }) => key)).not.toContain('sales-settings')
