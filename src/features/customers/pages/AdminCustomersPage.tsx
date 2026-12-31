@@ -94,6 +94,18 @@ function valueOf(customer: AdminCustomer, key: string): string {
     : ''
 }
 
+function isOnlyGooglePackage(customer: AdminCustomer): boolean {
+  const pkgStr = valueOf(customer, 'packageName') || valueOf(customer, 'plan')
+  if (pkgStr.trim().toLowerCase() === 'only google') return true
+  if (Array.isArray(customer.plans)) {
+    const normalized = customer.plans
+      .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+      .map((p) => p.trim().toLowerCase())
+    return normalized.length > 0 && normalized.every((p) => p === 'only google')
+  }
+  return false
+}
+
 function customerActionKey(customer: AdminCustomer): string {
   return String(
     customer.id ??
@@ -270,16 +282,38 @@ export function AdminCustomersPage() {
       render: (customer) => {
         const actionKey = customerActionKey(customer)
         return (
-        <div className="admin-customer-actions">
-          <button
-            type="button"
-            className="admin-customer-view-button"
-            onClick={() => setSelectedCustomer(customer)}
-            title={`View ${displayName(customer)}`}
-            aria-label={`View details for ${displayName(customer)}`}
-          >
-            <Icon name="eye" size={17} />
-          </button>
+        <div className="admin-customer-actions" style={{ alignItems: 'flex-start' }}>
+          <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <button
+              type="button"
+              className="admin-customer-view-button"
+              onClick={() => setSelectedCustomer(customer)}
+              title={`View ${displayName(customer)}`}
+              aria-label={`View details for ${displayName(customer)}`}
+            >
+              <Icon name="eye" size={17} />
+            </button>
+            {isOnlyGooglePackage(customer) ? (
+              <span
+                title="Warning: Only Google Plan — Already Assign to Department"
+                aria-label="Warning: Only Google Plan — Already Assign to Department"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 22,
+                  height: 22,
+                  borderRadius: 999,
+                  border: '1px solid #fcd34d',
+                  backgroundColor: '#fffbeb',
+                  color: '#d97706',
+                  cursor: 'help',
+                }}
+              >
+                <Icon name="alert" size={13} strokeWidth={2.3} />
+              </span>
+            ) : null}
+          </div>
           <button
             type="button"
             className="admin-customer-view-button"

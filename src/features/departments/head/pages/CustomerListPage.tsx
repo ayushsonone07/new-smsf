@@ -603,6 +603,12 @@ export function CustomerListPage() {
             (c.customerDetails as any)?.onboardingLink ||
             '',
           serviceType: c.serviceType || serviceFallback,
+          packageName:
+            (c as any).packageName ||
+            (c as any).planName ||
+            (c.customerDetails as any)?.packageName ||
+            (Array.isArray((c as any).plans) ? (c as any).plans.join(', ') : '') ||
+            undefined,
           callStatus: 'connected',
           status: localStatusMap[id] !== undefined ? localStatusMap[id] : status,
           assigneeId: assigned,
@@ -697,6 +703,11 @@ export function CustomerListPage() {
             getCustomerFormUrl(c.phoneNumber || c.contact, hasDuplicates) ||
             c.onboardingLink ||
             '',
+          packageName:
+            (c as any).packageName ||
+            (c as any).planName ||
+            (Array.isArray((c as any).plans) ? (c as any).plans.join(', ') : '') ||
+            undefined,
           callStatus: 'connected',
           status:
             localStatusMap[id] !== undefined
