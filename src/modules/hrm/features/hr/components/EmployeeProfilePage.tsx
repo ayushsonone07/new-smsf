@@ -389,13 +389,25 @@ function EmployeeEditForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="emp-laptop-serial" className="block text-xs font-medium text-muted-foreground">
-              Laptop serial number
+              Primary laptop serial number
             </label>
             <input
               id="emp-laptop-serial"
               value={values.laptopSerialNumber || ""}
               onChange={(e) => update("laptopSerialNumber", e.target.value)}
               placeholder="e.g. LPT-982341 (optional)"
+              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="emp-laptop-type" className="block text-xs font-medium text-muted-foreground">
+              Primary laptop type
+            </label>
+            <input
+              id="emp-laptop-type"
+              value={values.laptopType || ""}
+              onChange={(e) => update("laptopType", e.target.value)}
+              placeholder="e.g. Dell / MacBook / Lenovo (optional)"
               className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
             />
           </div>
@@ -407,18 +419,6 @@ function EmployeeEditForm({
               value={values.alternateLaptopSerialNumbers || ""}
               onChange={(next) => update("alternateLaptopSerialNumbers", next)}
               compact
-            />
-          </div>
-          <div>
-            <label htmlFor="emp-laptop-type" className="block text-xs font-medium text-muted-foreground">
-              Laptop type
-            </label>
-            <input
-              id="emp-laptop-type"
-              value={values.laptopType || ""}
-              onChange={(e) => update("laptopType", e.target.value)}
-              placeholder="e.g. Dell / MacBook / Lenovo (optional)"
-              className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
             />
           </div>
           <div>
