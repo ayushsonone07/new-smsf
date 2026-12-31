@@ -176,25 +176,6 @@ const buildBaseColumns = (onShowFamily: (query: string) => void): DataTableColum
           <strong>{displayName(customer)}</strong>
           <span>{customer.username || 'Customer account'}</span>
           <FamilyBadge customer={customer} onShowFamily={onShowFamily} />
-          {isOnlyGooglePackage(customer) ? (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                marginTop: 4,
-                padding: '2px 8px',
-                borderRadius: 999,
-                fontSize: 11,
-                fontWeight: 600,
-                background: '#ecfdf5',
-                color: '#047857',
-                border: '1px solid #a7f3d0',
-                width: 'fit-content',
-              }}
-            >
-              Already Assign to Department
-            </span>
-          ) : null}
         </div>
       </div>
     ),
@@ -301,16 +282,38 @@ export function AdminCustomersPage() {
       render: (customer) => {
         const actionKey = customerActionKey(customer)
         return (
-        <div className="admin-customer-actions">
-          <button
-            type="button"
-            className="admin-customer-view-button"
-            onClick={() => setSelectedCustomer(customer)}
-            title={`View ${displayName(customer)}`}
-            aria-label={`View details for ${displayName(customer)}`}
-          >
-            <Icon name="eye" size={17} />
-          </button>
+        <div className="admin-customer-actions" style={{ alignItems: 'flex-start' }}>
+          <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <button
+              type="button"
+              className="admin-customer-view-button"
+              onClick={() => setSelectedCustomer(customer)}
+              title={`View ${displayName(customer)}`}
+              aria-label={`View details for ${displayName(customer)}`}
+            >
+              <Icon name="eye" size={17} />
+            </button>
+            {isOnlyGooglePackage(customer) ? (
+              <span
+                title="Warning: Only Google Plan — Already Assign to Department"
+                aria-label="Warning: Only Google Plan — Already Assign to Department"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 22,
+                  height: 22,
+                  borderRadius: 999,
+                  border: '1px solid #fcd34d',
+                  backgroundColor: '#fffbeb',
+                  color: '#d97706',
+                  cursor: 'help',
+                }}
+              >
+                <Icon name="alert" size={13} strokeWidth={2.3} />
+              </span>
+            ) : null}
+          </div>
           <button
             type="button"
             className="admin-customer-view-button"
