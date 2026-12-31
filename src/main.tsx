@@ -11,6 +11,7 @@ import './styles/design-shell.css'
 import { installStaleChunkReload } from './app/staleChunkReload'
 import { getHealthCheckUrl, isServerAnswer, publishServiceDown } from './api/client'
 import { LiveUpdates } from './app/realtime/LiveUpdates'
+import { isLive } from './app/realtime/liveSocket'
 
 installStaleChunkReload()
 
@@ -37,7 +38,8 @@ const checkApi = async () => {
 }
 void checkApi()
 window.setInterval(() => {
-  if (!document.hidden) void checkApi()
+  // An open live connection already proves that the server is there.
+  if (!document.hidden && !isLive()) void checkApi()
 }, 30_000)
 
 createRoot(document.getElementById('root')!).render(

@@ -14,8 +14,11 @@ import {
   type SalesAuditTopic,
 } from '../../../api/sales-audit.api'
 import { formatAuditTime } from '../utils/salesAudit'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 const POLL_MS = 5000
+/** The server says when a check or a translation is ready; this is for a signal that got lost. */
+const POLL_LIVE_MS = 60_000
 
 /** Everything except the open results themselves. */
 const refreshAuditLists = (queryClient: QueryClient) =>
@@ -170,6 +173,7 @@ function RemoveTranscript({ auditId, onRemoved }: { auditId: number; onRemoved?:
 function Transcript({ auditId, text, english }: { auditId: number; text: string; english?: string | null }) {
   const queryClient = useQueryClient()
   const [wanted, setWanted] = useState(false)
+  const pollMs = usePoll(POLL_MS, POLL_LIVE_MS)
   const translation = useQuery({
     queryKey: ['sales-audit', 'english', auditId],
     queryFn: async () => {
@@ -183,7 +187,7 @@ function Transcript({ auditId, text, english }: { auditId: number; text: string;
     enabled: wanted && !english,
     retry: false,
     refetchOnWindowFocus: false,
-    refetchInterval: (query) => (query.state.data === null && !query.state.error ? POLL_MS : false),
+    refetchInterval: (query) => (query.state.data === null && !query.state.error ? pollMs : false),
   })
   const waiting = wanted && !english && !translation.error
   return (
@@ -214,6 +218,7 @@ function Transcript({ auditId, text, english }: { auditId: number; text: string;
 export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRemoved?: () => void }) {
   const queryClient = useQueryClient()
   const [showTranscript, setShowTranscript] = useState(false)
+  const pollMs = usePoll(POLL_MS, POLL_LIVE_MS)
   const { data, error, isLoading } = useQuery({
     queryKey: ['sales-audit', 'detail', auditId],
     queryFn: async () => {
@@ -223,7 +228,7 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
       if (isAuditRunning(previous?.audit) && !isAuditRunning(latest.audit)) void refreshAuditLists(queryClient)
       return latest
     },
-    refetchInterval: (query) => (isAuditRunning(query.state.data?.audit) ? POLL_MS : false),
+    refetchInterval: (query) => (isAuditRunning(query.state.data?.audit) ? pollMs : false),
   })
   const retry = useMutation({
     mutationFn: () => retryAudit(auditId),
@@ -299,7 +304,25 @@ export function SalesAuditResult({ auditId, onRemoved }: { auditId: number; onRe
         <p role="alert" className="text-xs text-rose-600">{(retry.error as Error).message}</p>
       )}
 
-      {isAuditRunning(audit) && (
+      {isAuditRunning(audit) && audit.errorMessage && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" /> {audit.errorMessage.replace(/\.$/, '')}. It is tried again by itself in a few minutes.
+          </span>
+          {audit.status === 'PENDING' && (
+            <button
+              type="button"
+              disabled={retry.isPending}
+              onClick={() => retry.mutate()}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 font-semibold hover:bg-amber-100 disabled:opacity-60"
+            >
+              <RotateCcw className="h-3 w-3" /> Try now
+            </button>
+          )}
+          {retry.error && <span role="alert" className="w-full">{(retry.error as Error).message}</span>}
+        </div>
+      )}
+      {isAuditRunning(audit) && !audit.errorMessage && (
         <p className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800">
           The AI is checking this {audit.meeting ? 'meeting' : 'call'}. It usually takes a minute or two. You can close this window; the result is saved.
         </p>

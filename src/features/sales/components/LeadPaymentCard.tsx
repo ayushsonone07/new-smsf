@@ -6,6 +6,7 @@ import { fullAddress } from '../../customers/gstAutofill'
 import { Badge } from '../pipeline/parts'
 import { STATUS_LABEL } from '../utils/myLeads'
 import { whatsAppLink } from '../utils/proposal'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 export const leadPaymentKey = (leadId: string) => ['my-leads', 'payment', leadId]
 
@@ -96,10 +97,11 @@ export function LeadPaymentCard({ leadId, contact, name, onProposal }: {
   name?: string | null
   onProposal?: () => void
 }) {
+  const pollMs = usePoll(20_000, 60_000)
   const { data: payment, error } = useQuery({
     queryKey: leadPaymentKey(leadId),
     queryFn: () => fetchLeadPayment(leadId),
-    refetchInterval: ({ state: { data } }) => (data?.status === 'OPEN' || data?.progress?.registration === 'RUNNING' ? 20_000 : false),
+    refetchInterval: ({ state: { data } }) => (data?.status === 'OPEN' || data?.progress?.registration === 'RUNNING' ? pollMs : false),
     retry: false,
   })
   if (error) return <p role="alert" className="pay-note is-bad">The payment could not be loaded.</p>
