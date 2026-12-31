@@ -1364,42 +1364,6 @@ function CustomerRow({
                 </span>
               </button>
             )}
-
-            {(() => {
-              const pkgText = String(
-                customer.packageName ||
-                  customer.rawCustomer?.packageName ||
-                  customer.rawCustomer?.planName ||
-                  (Array.isArray(customer.rawCustomer?.plans)
-                    ? customer.rawCustomer.plans.join(', ')
-                    : '') ||
-                  '',
-              )
-                .trim()
-                .toLowerCase()
-              if (pkgText !== 'only google') return null
-              return (
-                <span
-                  title="Package: Only Google — already assigned to department"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    borderRadius: '9999px',
-                    border: '1px solid #a7f3d0',
-                    backgroundColor: '#ecfdf5',
-                    padding: '2px 8px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    color: '#047857',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <Icon name="done" size={11} strokeWidth={2.4} />
-                  <span>Already Assign to Department</span>
-                </span>
-              )
-            })()}
           </div>
 
           <div className="cl-biz-meta" title={`${customer.contactName} · ${formatIfDate(String(customer.contactDate ?? ''))}`}>
@@ -2157,15 +2121,51 @@ function CustomerRow({
 
       {/* View customer */}
       <td className="cl-td cl-td--view" data-label="View">
-        <button
-          type="button"
-          className="cl-row-view"
-          title="View customer detail"
-          aria-label={`View ${customer.businessName}`}
-          onClick={() => onOpenDetail()}
-        >
-          <Icon name="eye" size={16} strokeWidth={1.8} />
-        </button>
+        <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+          <button
+            type="button"
+            className="cl-row-view"
+            title="View customer detail"
+            aria-label={`View ${customer.businessName}`}
+            onClick={() => onOpenDetail()}
+          >
+            <Icon name="eye" size={16} strokeWidth={1.8} />
+          </button>
+          {(() => {
+            const pkgText = String(
+              customer.packageName ||
+                customer.rawCustomer?.packageName ||
+                customer.rawCustomer?.planName ||
+                (Array.isArray(customer.rawCustomer?.plans)
+                  ? customer.rawCustomer.plans.join(', ')
+                  : '') ||
+                '',
+            )
+              .trim()
+              .toLowerCase()
+            if (pkgText !== 'only google') return null
+            return (
+              <span
+                title="Warning: Only Google Plan — Already Assign to Department"
+                aria-label="Warning: Only Google Plan — Already Assign to Department"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '22px',
+                  height: '22px',
+                  borderRadius: '9999px',
+                  border: '1px solid #fcd34d',
+                  backgroundColor: '#fffbeb',
+                  color: '#d97706',
+                  cursor: 'help',
+                }}
+              >
+                <Icon name="alert" size={13} strokeWidth={2.3} />
+              </span>
+            )
+          })()}
+        </div>
       </td>
 
       {/* Optional Updated */}
