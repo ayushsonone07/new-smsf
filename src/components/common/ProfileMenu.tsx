@@ -77,16 +77,6 @@ export function ProfileMenu({ onNavigate, variant = 'light' }: ProfileMenuProps)
     })
   }
 
-  // My Airtel Calls — HEAD + USER only (SMSF hides for SUPERADMIN/CUSTOMER)
-  if (role === 'HEAD' || role === 'USER') {
-    entries.push({
-      icon: '☎',
-      label: 'My Airtel Calls',
-      description: 'Your personal call history',
-      to: buildDepartmentRoute('airtel-calls', departmentType, role),
-    })
-  }
-
   // Salary Management — everyone except CUSTOMER (SMSF reference)
   entries.push({
     icon: '₹',
