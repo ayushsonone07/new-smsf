@@ -6,6 +6,7 @@ import type {
   PolicyAcceptanceInput,
   PolicyAcknowledgmentsSummary,
   PolicyStatus,
+  PublishCompanyPolicyInput,
 } from "../types";
 
 function unwrap<T>(envelope: HrApiEnvelope<T>): T {
@@ -31,5 +32,10 @@ export const policyService = {
 
   async getAcknowledgments(): Promise<PolicyAcknowledgmentsSummary> {
     return hrApiGet<PolicyAcknowledgmentsSummary>("/api/v1/policies/acknowledgments");
+  },
+
+  async publishPolicy(input: PublishCompanyPolicyInput): Promise<CompanyPolicy> {
+    const { data } = await http.post<HrApiEnvelope<CompanyPolicy>>("/api/v1/policies/publish", input);
+    return unwrap(data);
   },
 };

@@ -5,6 +5,7 @@ import type {
   PolicyAcceptanceInput,
   PolicyAcknowledgmentsSummary,
   PolicyStatus,
+  PublishCompanyPolicyInput,
 } from "../types";
 
 export const policyKeys = {
@@ -46,6 +47,17 @@ export function useAcceptPolicy() {
     mutationFn: (input) => policyService.acceptPolicy(input),
     onSuccess: (data) => {
       qc.setQueryData(policyKeys.myStatus, data);
+      void qc.invalidateQueries({ queryKey: policyKeys.all });
+    },
+  });
+}
+
+export function usePublishPolicy() {
+  const qc = useQueryClient();
+  return useMutation<CompanyPolicy, Error, PublishCompanyPolicyInput>({
+    mutationFn: (input) => policyService.publishPolicy(input),
+    onSuccess: (data) => {
+      qc.setQueryData(policyKeys.current, data);
       void qc.invalidateQueries({ queryKey: policyKeys.all });
     },
   });

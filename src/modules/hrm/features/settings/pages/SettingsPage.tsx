@@ -12,6 +12,8 @@ import {
   X,
   Wifi,
   Loader2,
+  Pencil,
+  Save,
 } from "lucide-react";
 
 import { env } from "@config/env";
@@ -27,9 +29,12 @@ import {
   useCompanyProfile,
   useUpdateCompanyProfile,
   useWorkingHours,
+  useUpdateWorkingHours,
   useNotifications,
+  useUpdateNotifications,
   useSecuritySettings,
   useLanguageSettings,
+  useUpdateLanguage,
 } from "../hooks";
 
 import type {
@@ -186,25 +191,30 @@ function SectionCard({
   children,
   query,
   refreshLabel,
+  headerAction,
 }: {
   title: string;
   children: React.ReactNode;
   /** The query behind this section; adds a refresh button that reloads only it. */
   query?: SectionQuery;
   refreshLabel?: string;
+  headerAction?: React.ReactNode;
 }) {
   const refreshing = Boolean(query && query.isFetching && !query.isLoading);
   return (
     <Card padding="md">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="text-base font-semibold text-card-foreground">{title}</h3>
-        {query ? (
-          <RefreshButton
-            onRefresh={() => query.refetch()}
-            isRefreshing={query.isFetching}
-            label={refreshLabel ?? title.toLowerCase()}
-          />
-        ) : null}
+        <div className="flex items-center gap-2">
+          {headerAction}
+          {query ? (
+            <RefreshButton
+              onRefresh={() => query.refetch()}
+              isRefreshing={query.isFetching}
+              label={refreshLabel ?? title.toLowerCase()}
+            />
+          ) : null}
+        </div>
       </div>
       <div
         className={cn("transition-opacity", refreshing && "pointer-events-none opacity-60")}
@@ -237,24 +247,217 @@ function BoolBadge({ value }: { value: boolean }) {
   );
 }
 
+const WEEKDAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
+const INPUT_CLASS =
+  "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
+function EditButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted"
+    >
+      <Pencil size={13} />
+      Edit
+    </button>
+  );
+}
+
 function CompanySection() {
+  const { role } = useAuth();
+  const canEdit = role === "ADMIN" || role === "HR_HEAD";
+  const toast = useToast();
   const query = useCompanyProfile();
+  const updateMutation = useUpdateCompanyProfile();
   const { data, isLoading } = query;
-  if (isLoading) return <CardSkeleton count={1} />;
   const profile = data ?? (DEMO_ENABLED ? COMPANY_DEMO : null);
+
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({
+    companyName: "",
+    email: "",
+    phone: "",
+    website: "",
+    address: "",
+    timezone: "",
+    currency: "",
+  });
+
+  useEffect(() => {
+    if (!profile) return;
+    setForm({
+      companyName: profile.companyName ?? "",
+      email: profile.email ?? "",
+      phone: profile.phone ?? "",
+      website: profile.website ?? "",
+      address: profile.address ?? "",
+      timezone: profile.timezone ?? "",
+      currency: profile.currency ?? "",
+    });
+  }, [profile]);
+
+  if (isLoading) return <CardSkeleton count={1} />;
   if (!profile) return <ErrorDisplay message="Company profile could not be loaded from the server." />;
+
+  const handleCancel = () => {
+    setForm({
+      companyName: profile.companyName ?? "",
+      email: profile.email ?? "",
+      phone: profile.phone ?? "",
+      website: profile.website ?? "",
+      address: profile.address ?? "",
+      timezone: profile.timezone ?? "",
+      currency: profile.currency ?? "",
+    });
+    setEditing(false);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.companyName.trim()) {
+      toast.error("Validation Error", "Company name is required.");
+      return;
+    }
+    updateMutation.mutate(
+      {
+        companyName: form.companyName.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        website: form.website.trim(),
+        address: form.address.trim(),
+        timezone: form.timezone.trim(),
+        currency: form.currency.trim(),
+      },
+      {
+        onSuccess: () => {
+          toast.success("Company Updated", "Company profile saved successfully.");
+          setEditing(false);
+        },
+        onError: () => {
+          toast.error("Update Failed", "Could not update company profile.");
+        },
+      },
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <SectionCard title="Company Profile" query={query} refreshLabel="company profile">
-        <div className="space-y-3">
-          <Field label="Company Name" value={profile.companyName} />
-          <Field label="Email" value={profile.email} />
-          <Field label="Phone" value={profile.phone} />
-          <Field label="Website" value={profile.website} />
-          <Field label="Address" value={profile.address} />
-          <Field label="Timezone" value={profile.timezone} />
-          <Field label="Currency" value={profile.currency} />
-        </div>
+      <SectionCard
+        title="Company Profile"
+        query={query}
+        refreshLabel="company profile"
+        headerAction={canEdit && !editing ? <EditButton onClick={() => setEditing(true)} /> : null}
+      >
+        {editing ? (
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Company Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.companyName}
+                  onChange={(e) => setForm((f) => ({ ...f, companyName: e.target.value }))}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Email</label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Phone</label>
+                <input
+                  type="text"
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Website</label>
+                <input
+                  type="text"
+                  value={form.website}
+                  onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))}
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Timezone</label>
+                <input
+                  type="text"
+                  value={form.timezone}
+                  onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))}
+                  placeholder="Asia/Kolkata"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">Currency</label>
+                <input
+                  type="text"
+                  value={form.currency}
+                  onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value }))}
+                  placeholder="INR"
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-xs font-semibold text-muted-foreground">Address</label>
+                <textarea
+                  rows={2}
+                  value={form.address}
+                  onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={updateMutation.isPending}
+                className="cursor-pointer rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={updateMutation.isPending}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow transition hover:opacity-90 disabled:opacity-50"
+              >
+                {updateMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                {updateMutation.isPending ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="space-y-3">
+            <Field label="Company Name" value={profile.companyName || "—"} />
+            <Field label="Email" value={profile.email || "—"} />
+            <Field label="Phone" value={profile.phone || "—"} />
+            <Field label="Website" value={profile.website || "—"} />
+            <Field label="Address" value={profile.address || "—"} />
+            <Field label="Timezone" value={profile.timezone || "—"} />
+            <Field label="Currency" value={profile.currency || "—"} />
+          </div>
+        )}
       </SectionCard>
       <IpRestrictionCard profile={profile} />
     </div>
@@ -401,27 +604,201 @@ function IpRestrictionCard({ profile }: { profile: CompanyProfile }) {
 }
 
 function WorkingHoursSection() {
+  const { role } = useAuth();
+  const canEdit = role === "ADMIN" || role === "HR_HEAD";
+  const toast = useToast();
   const query = useWorkingHours();
+  const updateMutation = useUpdateWorkingHours();
   const { data, isLoading } = query;
-  if (isLoading) return <CardSkeleton count={1} />;
   const hours = data ?? (DEMO_ENABLED ? HOURS_DEMO : null);
+
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({
+    workingDays: [] as string[],
+    startTime: "10:00",
+    endTime: "19:00",
+    gracePeriodMinutes: 15,
+    breakDurationMinutes: 60,
+    weeklyOffDays: [] as string[],
+  });
+
+  useEffect(() => {
+    if (!hours) return;
+    setForm({
+      workingDays: hours.workingDays ?? [],
+      startTime: (hours.startTime ?? "10:00").slice(0, 5),
+      endTime: (hours.endTime ?? "19:00").slice(0, 5),
+      gracePeriodMinutes: hours.gracePeriodMinutes ?? 0,
+      breakDurationMinutes: hours.breakDurationMinutes ?? 0,
+      weeklyOffDays: hours.weeklyOffDays ?? [],
+    });
+  }, [hours]);
+
+  if (isLoading) return <CardSkeleton count={1} />;
   if (!hours) return <ErrorDisplay message="Working-hours settings could not be loaded from the server." />;
+
+  const toggleWorkingDay = (day: string) => {
+    setForm((prev) => {
+      const exists = prev.workingDays.includes(day);
+      const nextWorking = exists
+        ? prev.workingDays.filter((d) => d !== day)
+        : WEEKDAYS.filter((d) => d === day || prev.workingDays.includes(d));
+      const nextOff = WEEKDAYS.filter((d) => !nextWorking.includes(d));
+      return { ...prev, workingDays: [...nextWorking], weeklyOffDays: [...nextOff] };
+    });
+  };
+
+  const handleCancel = () => {
+    setForm({
+      workingDays: hours.workingDays ?? [],
+      startTime: (hours.startTime ?? "10:00").slice(0, 5),
+      endTime: (hours.endTime ?? "19:00").slice(0, 5),
+      gracePeriodMinutes: hours.gracePeriodMinutes ?? 0,
+      breakDurationMinutes: hours.breakDurationMinutes ?? 0,
+      weeklyOffDays: hours.weeklyOffDays ?? [],
+    });
+    setEditing(false);
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.startTime || !form.endTime) {
+      toast.error("Validation Error", "Start time and end time are required.");
+      return;
+    }
+    updateMutation.mutate(
+      {
+        workingDays: form.workingDays,
+        startTime: form.startTime,
+        endTime: form.endTime,
+        gracePeriodMinutes: Number(form.gracePeriodMinutes) || 0,
+        breakDurationMinutes: Number(form.breakDurationMinutes) || 0,
+        weeklyOffDays: form.weeklyOffDays,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Working Hours Updated", "Working hours saved successfully.");
+          setEditing(false);
+        },
+        onError: () => {
+          toast.error("Update Failed", "Could not update working hours.");
+        },
+      },
+    );
+  };
+
   return (
-    <SectionCard title="Working Hours" query={query} refreshLabel="working hours">
-      <div className="space-y-3">
-        <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
-          <span className="w-44 shrink-0 text-sm font-medium text-muted-foreground">Working Days</span>
-          <span className="text-sm text-card-foreground">{hours.workingDays.join(", ") || "—"}</span>
+    <SectionCard
+      title="Working Hours"
+      query={query}
+      refreshLabel="working hours"
+      headerAction={canEdit && !editing ? <EditButton onClick={() => setEditing(true)} /> : null}
+    >
+      {editing ? (
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-muted-foreground">Working Days</label>
+            <div className="flex flex-wrap gap-2">
+              {WEEKDAYS.map((day) => {
+                const active = form.workingDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => toggleWorkingDay(day)}
+                    className={cn(
+                      "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold transition",
+                      active
+                        ? "border-primary bg-primary-soft text-primary"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    {day.slice(0, 3)}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Weekly Off: {form.weeklyOffDays.length > 0 ? form.weeklyOffDays.join(", ") : "None"}
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Start Time *</label>
+              <input
+                type="time"
+                required
+                value={form.startTime}
+                onChange={(e) => setForm((f) => ({ ...f, startTime: e.target.value }))}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">End Time *</label>
+              <input
+                type="time"
+                required
+                value={form.endTime}
+                onChange={(e) => setForm((f) => ({ ...f, endTime: e.target.value }))}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Grace Period (minutes)</label>
+              <input
+                type="number"
+                min={0}
+                value={form.gracePeriodMinutes}
+                onChange={(e) => setForm((f) => ({ ...f, gracePeriodMinutes: Number(e.target.value) }))}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-muted-foreground">Break Duration (minutes)</label>
+              <input
+                type="number"
+                min={0}
+                value={form.breakDurationMinutes}
+                onChange={(e) => setForm((f) => ({ ...f, breakDurationMinutes: Number(e.target.value) }))}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={updateMutation.isPending}
+              className="cursor-pointer rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={updateMutation.isPending}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow transition hover:opacity-90 disabled:opacity-50"
+            >
+              {updateMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+              {updateMutation.isPending ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
+            <span className="w-44 shrink-0 text-sm font-medium text-muted-foreground">Working Days</span>
+            <span className="text-sm text-card-foreground">{hours.workingDays.join(", ") || "—"}</span>
+          </div>
+          <Field label="Start Time" value={hours.startTime} />
+          <Field label="End Time" value={hours.endTime} />
+          <Field label="Grace Period" value={`${hours.gracePeriodMinutes} min`} />
+          <Field label="Break Duration" value={`${hours.breakDurationMinutes} min`} />
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
+            <span className="w-44 shrink-0 text-sm font-medium text-muted-foreground">Weekly Off Days</span>
+            <span className="text-sm text-card-foreground">{hours.weeklyOffDays.join(", ") || "—"}</span>
+          </div>
         </div>
-        <Field label="Start Time" value={hours.startTime} />
-        <Field label="End Time" value={hours.endTime} />
-        <Field label="Grace Period" value={`${hours.gracePeriodMinutes} min`} />
-        <Field label="Break Duration" value={`${hours.breakDurationMinutes} min`} />
-        <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
-          <span className="w-44 shrink-0 text-sm font-medium text-muted-foreground">Weekly Off Days</span>
-          <span className="text-sm text-card-foreground">{hours.weeklyOffDays.join(", ") || "—"}</span>
-        </div>
-      </div>
+      )}
     </SectionCard>
   );
 }
@@ -450,29 +827,133 @@ function HolidaysSection() {
   );
 }
 
+function ToggleRow({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-muted/20 px-4 py-3 transition hover:bg-muted/40">
+      <div>
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </div>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 accent-primary"
+      />
+    </label>
+  );
+}
+
 function NotificationSection() {
+  const toast = useToast();
   const query = useNotifications();
+  const updateMutation = useUpdateNotifications();
   const { data, isLoading } = query;
-  if (isLoading) return <CardSkeleton count={1} />;
   const notifications = data ?? (DEMO_ENABLED ? NOTIFICATIONS_DEMO : null);
+
+  const [form, setForm] = useState<NotificationSetting>({
+    emailNotifications: true,
+    pushNotifications: true,
+    smsNotifications: false,
+    leaveReminders: true,
+    attendanceAlerts: true,
+  });
+
+  useEffect(() => {
+    if (!notifications) return;
+    setForm({
+      emailNotifications: Boolean(notifications.emailNotifications),
+      pushNotifications: Boolean(notifications.pushNotifications),
+      smsNotifications: Boolean(notifications.smsNotifications),
+      leaveReminders: Boolean(notifications.leaveReminders),
+      attendanceAlerts: Boolean(notifications.attendanceAlerts),
+    });
+  }, [notifications]);
+
+  if (isLoading) return <CardSkeleton count={1} />;
   if (!notifications) return <ErrorDisplay message="Notification preferences could not be loaded from the server." />;
+
+  const isDirty =
+    form.emailNotifications !== Boolean(notifications.emailNotifications) ||
+    form.pushNotifications !== Boolean(notifications.pushNotifications) ||
+    form.smsNotifications !== Boolean(notifications.smsNotifications) ||
+    form.leaveReminders !== Boolean(notifications.leaveReminders) ||
+    form.attendanceAlerts !== Boolean(notifications.attendanceAlerts);
+
+  const handleSave = () => {
+    updateMutation.mutate(form, {
+      onSuccess: () => {
+        toast.success("Preferences Saved", "Notification preferences updated.");
+      },
+      onError: () => {
+        toast.error("Save Failed", "Could not update notification preferences.");
+      },
+    });
+  };
+
   return (
     <SectionCard title="Notification Preferences" query={query} refreshLabel="notification preferences">
-      <div className="space-y-4">
-        <div>
-          <p className="mb-2 text-sm font-medium text-card-foreground">Channels</p>
-          <div className="flex flex-wrap gap-3">
-            <BoolBadge value={notifications.emailNotifications} /> <span className="text-sm text-muted-foreground">Email</span>
-            <BoolBadge value={notifications.pushNotifications} /> <span className="text-sm text-muted-foreground">Push</span>
-            <BoolBadge value={notifications.smsNotifications} /> <span className="text-sm text-muted-foreground">SMS</span>
+      <div className="space-y-5">
+        <div className="space-y-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Channels</p>
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            <ToggleRow
+              label="Email"
+              description="Receive updates via email"
+              checked={form.emailNotifications}
+              onChange={(v) => setForm((f) => ({ ...f, emailNotifications: v }))}
+            />
+            <ToggleRow
+              label="Push"
+              description="Browser & in-app alerts"
+              checked={form.pushNotifications}
+              onChange={(v) => setForm((f) => ({ ...f, pushNotifications: v }))}
+            />
+            <ToggleRow
+              label="SMS"
+              description="Text message alerts"
+              checked={form.smsNotifications}
+              onChange={(v) => setForm((f) => ({ ...f, smsNotifications: v }))}
+            />
           </div>
         </div>
-        <div>
-          <p className="mb-2 text-sm font-medium text-card-foreground">Alerts</p>
-          <div className="flex flex-wrap gap-3">
-            <BoolBadge value={notifications.leaveReminders} /> <span className="text-sm text-muted-foreground">Leave Reminders</span>
-            <BoolBadge value={notifications.attendanceAlerts} /> <span className="text-sm text-muted-foreground">Attendance Alerts</span>
+        <div className="space-y-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Alerts</p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <ToggleRow
+              label="Leave Reminders"
+              description="Approvals and pending leave alerts"
+              checked={form.leaveReminders}
+              onChange={(v) => setForm((f) => ({ ...f, leaveReminders: v }))}
+            />
+            <ToggleRow
+              label="Attendance Alerts"
+              description="Check-in/out and late arrival alerts"
+              checked={form.attendanceAlerts}
+              onChange={(v) => setForm((f) => ({ ...f, attendanceAlerts: v }))}
+            />
           </div>
+        </div>
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!isDirty || updateMutation.isPending}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {updateMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+            {updateMutation.isPending ? "Saving..." : "Save Preferences"}
+          </button>
         </div>
       </div>
     </SectionCard>
@@ -527,18 +1008,126 @@ function SecuritySection() {
 
 
 
+const LANGUAGE_OPTIONS = ["en", "English (India)", "English (US)", "Hindi"];
+const TIMEZONE_OPTIONS = [
+  "Asia/Kolkata",
+  "Asia/Kolkata (IST)",
+  "UTC",
+  "Asia/Dubai",
+  "Europe/London",
+  "America/New_York",
+];
+const DATE_FORMAT_OPTIONS = ["DD/MM/YYYY", "DD MMM YYYY", "YYYY-MM-DD", "MM/DD/YYYY"];
+
 function LanguageSection() {
+  const toast = useToast();
   const query = useLanguageSettings();
+  const updateMutation = useUpdateLanguage();
   const { data, isLoading } = query;
-  if (isLoading) return <CardSkeleton count={1} />;
   const language = data ?? (DEMO_ENABLED ? LANGUAGE_DEMO : null);
+
+  const [form, setForm] = useState<LanguageSettings>({
+    language: "en",
+    timezone: "Asia/Kolkata",
+    dateFormat: "DD/MM/YYYY",
+  });
+
+  useEffect(() => {
+    if (!language) return;
+    setForm({
+      language: language.language || "en",
+      timezone: language.timezone || "Asia/Kolkata",
+      dateFormat: language.dateFormat || "DD/MM/YYYY",
+    });
+  }, [language]);
+
+  if (isLoading) return <CardSkeleton count={1} />;
   if (!language) return <ErrorDisplay message="Language settings could not be loaded from the server." />;
+
+  const isDirty =
+    form.language !== (language.language || "en") ||
+    form.timezone !== (language.timezone || "Asia/Kolkata") ||
+    form.dateFormat !== (language.dateFormat || "DD/MM/YYYY");
+
+  const handleSave = () => {
+    updateMutation.mutate(form, {
+      onSuccess: () => {
+        toast.success("Language Updated", "Language & region preferences saved.");
+      },
+      onError: () => {
+        toast.error("Save Failed", "Could not update language preferences.");
+      },
+    });
+  };
+
+  const langOpts = LANGUAGE_OPTIONS.includes(form.language)
+    ? LANGUAGE_OPTIONS
+    : [form.language, ...LANGUAGE_OPTIONS];
+  const tzOpts = TIMEZONE_OPTIONS.includes(form.timezone)
+    ? TIMEZONE_OPTIONS
+    : [form.timezone, ...TIMEZONE_OPTIONS];
+  const dfOpts = DATE_FORMAT_OPTIONS.includes(form.dateFormat)
+    ? DATE_FORMAT_OPTIONS
+    : [form.dateFormat, ...DATE_FORMAT_OPTIONS];
+
   return (
     <SectionCard title="Language & Region" query={query} refreshLabel="language settings">
-      <div className="space-y-3">
-        <Field label="Language" value={language.language} />
-        <Field label="Timezone" value={language.timezone} />
-        <Field label="Date Format" value={language.dateFormat} />
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-muted-foreground">Language</label>
+            <select
+              value={form.language}
+              onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
+              className={INPUT_CLASS}
+            >
+              {langOpts.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-muted-foreground">Timezone</label>
+            <select
+              value={form.timezone}
+              onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))}
+              className={INPUT_CLASS}
+            >
+              {tzOpts.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-muted-foreground">Date Format</label>
+            <select
+              value={form.dateFormat}
+              onChange={(e) => setForm((f) => ({ ...f, dateFormat: e.target.value }))}
+              className={INPUT_CLASS}
+            >
+              {dfOpts.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!isDirty || updateMutation.isPending}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {updateMutation.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+            {updateMutation.isPending ? "Saving..." : "Save Preferences"}
+          </button>
+        </div>
       </div>
     </SectionCard>
   );
