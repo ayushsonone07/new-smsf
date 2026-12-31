@@ -5,15 +5,14 @@ import {
   fetchPendingLeads,
   type ReportFilter,
   type ReportLine,
-  type ReportSale,
   type SalesReport,
   type TeamRow,
 } from '../../../api/sales-reports.api'
-import { BarList, Chip, DashCard, Meter, Segmented } from '../../../components/dash/Dash'
+import { Chip, DashCard, Meter, Segmented } from '../../../components/dash/Dash'
 import { fmt } from '../../../components/dash/format'
 import { formatLeadPrice } from '../utils/leadImport'
 import { STATUS_LABEL, formatDue } from '../utils/myLeads'
-import { average, percent, pivot, rupees, share, totalsByName } from '../utils/salesReports'
+import { average, percent, rupees, share } from '../utils/salesReports'
 
 export interface Column<T> {
   title: string
@@ -209,64 +208,6 @@ export function ConversionTable({ report }: { report: SalesReport }) {
       />
       <p className="sales-rep__note">Leads that came in this period, and what those same leads brought so far.</p>
     </DashCard>
-  )
-}
-
-// ==================== Sales ====================
-
-function SalesTable({ title, sales, value }: { title: string; sales: ReportSale[]; value: 'won' | 'revenue' }) {
-  const table = pivot(sales, value)
-  const show = value === 'won' ? fmt : rupees
-  return (
-    <DashCard title={title}>
-      <ReportTable
-        rows={table.rows}
-        rowKey={(row) => row.agent}
-        empty="No sales in this period."
-        columns={[
-          { title: 'Agent', text: true, strong: true, cell: (row) => row.agent },
-          { title: 'Total', strong: true, cell: (row) => show(row.total) },
-          ...table.columns.map((name, index) => ({
-            title: name,
-            cell: (row: (typeof table.rows)[number]) => (row.values[index] ? show(row.values[index]) : '—'),
-          })),
-        ]}
-      />
-    </DashCard>
-  )
-}
-
-function SalesBars({ title, sales, aside }: { title: string; sales: ReportSale[]; aside?: ReactNode }) {
-  return (
-    <DashCard title={title} aside={aside}>
-      <BarList
-        empty="No sales in this period."
-        rows={totalsByName(sales).map((row) => ({
-          key: row.name,
-          label: row.name,
-          sub: `${fmt(row.won)} sold`,
-          value: row.revenue,
-          display: rupees(row.revenue),
-        }))}
-      />
-    </DashCard>
-  )
-}
-
-export function SalesTables({ report }: { report: SalesReport }) {
-  return (
-    <>
-      <div className="dash-grid-2">
-        <SalesBars title="Revenue by lead type" sales={report.salesByType} />
-        <SalesBars
-          title="Revenue by package"
-          sales={report.salesByPackage}
-          aside={report.withoutPackage > 0 ? <span>{fmt(report.withoutPackage)} sales of all time have no package name</span> : null}
-        />
-      </div>
-      <SalesTable title="Revenue by agent and lead type" sales={report.salesByType} value="revenue" />
-      <SalesTable title="Packages sold by agent" sales={report.salesByPackage} value="won" />
-    </>
   )
 }
 
