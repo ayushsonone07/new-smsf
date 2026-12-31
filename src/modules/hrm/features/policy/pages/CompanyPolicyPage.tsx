@@ -12,20 +12,27 @@ import {
   Globe,
   Lock,
   MapPin,
+  Pencil,
+  Plus,
   Printer,
+  Save,
   Search,
   Shield,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   UserCheck,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 
 import { useAuth } from "@features/auth";
+import { useToast } from "@shared/components/feedback";
+import { getApiErrorMessage } from "@shared/lib";
 import { Card } from "@shared/components/ui";
 
-import { useCurrentPolicy, useMyPolicyStatus, usePolicyAcknowledgments } from "../hooks";
+import { useCurrentPolicy, useMyPolicyStatus, usePolicyAcknowledgments, usePublishPolicy } from "../hooks";
 import type { EmployeePolicyAcknowledgmentItem, PolicySection } from "../types";
 
 const SECTION_ICONS: Record<number, any> = {
@@ -48,15 +55,72 @@ const SECTION_ICONS: Record<number, any> = {
 
 export function CompanyPolicyPage() {
   const { role } = useAuth();
+  const toast = useToast();
   const canManage = role === "ADMIN" || role === "HR" || role === "HR_HEAD" || role === "SUB_HR";
 
-  const [activeTab, setActiveTab] = useState<"document" | "acknowledgments">("document");
+  const [activeTab, setActiveTab] = useState<"document" | "acknowledgments" | "editor">("document");
   const { data: policy, isLoading: isPolicyLoading } = useCurrentPolicy();
   const { data: myStatus } = useMyPolicyStatus();
   const { data: acksSummary, isLoading: isAcksLoading } = usePolicyAcknowledgments(canManage);
+  const publishMutation = usePublishPolicy();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACCEPTED" | "PENDING">("ALL");
+
+  // Policy Editor state (Admin / HR)
+  const [editCompanyName, setEditCompanyName] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editEffectiveDate, setEditEffectiveDate] = useState("");
+  const [editChangeSummary, setEditChangeSummary] = useState("");
+  const [editSections, setEditSections] = useState<Array<{ sectionNumber: number; title: string; points: string[] }>>([]);
+
+  function openEditor() {
+    setEditCompanyName(policy?.companyName || "MBG CARD INDIA PVT. LTD.");
+    setEditTitle(policy?.title || "EMPLOYEE POLICIES & CODE OF CONDUCT");
+    setEditEffectiveDate(new Date().toISOString().slice(0, 10));
+    setEditChangeSummary("");
+    setEditSections(
+      (policy?.sections ?? []).map((s, idx) => ({
+        sectionNumber: idx + 1,
+        title: s.title,
+        points: [...s.points],
+      })),
+    );
+    setActiveTab("editor");
+  }
+
+  async function handlePublishPolicy() {
+    if (!editTitle.trim()) {
+      toast.error("Policy title is required.");
+      return;
+    }
+    const cleanSections = editSections
+      .map((sec, idx) => ({
+        sectionNumber: idx + 1,
+        title: sec.title.trim(),
+        points: sec.points.map((p) => p.trim()).filter(Boolean),
+      }))
+      .filter((sec) => sec.title.length > 0 && sec.points.length > 0);
+
+    if (cleanSections.length === 0) {
+      toast.error("Add at least one section with one policy point.");
+      return;
+    }
+
+    try {
+      const updated = await publishMutation.mutateAsync({
+        companyName: editCompanyName.trim() || "MBG CARD INDIA PVT. LTD.",
+        title: editTitle.trim(),
+        effectiveDate: editEffectiveDate || undefined,
+        changeSummary: editChangeSummary.trim() || undefined,
+        sections: cleanSections,
+      });
+      toast.success(`Published ${updated.version}! All employees will be prompted to accept on login.`);
+      setActiveTab("document");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to publish policy."));
+    }
+  }
 
   const sections: PolicySection[] = policy?.sections ?? [];
 
@@ -118,8 +182,23 @@ export function CompanyPolicyPage() {
             }`}
           >
             <FileText className="h-4 w-4" />
-            Policy Document (15 Sections)
+            Policy Document ({sections.length} Sections)
           </button>
+
+          {canManage && (
+            <button
+              type="button"
+              onClick={openEditor}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition ${
+                activeTab === "editor"
+                  ? "bg-primary text-primary-foreground shadow"
+                  : "text-muted-foreground hover:bg-surface-elevated hover:text-foreground"
+              }`}
+            >
+              <Pencil className="h-4 w-4" />
+              Edit &amp; Publish Policy
+            </button>
+          )}
 
           <button
             type="button"
@@ -240,6 +319,208 @@ export function CompanyPolicyPage() {
                 );
               })
             )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: HR / Admin Policy Editor & Publisher */}
+      {canManage && activeTab === "editor" && (
+        <div className="space-y-5">
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+              <div>
+                <h3 className="text-base font-bold text-foreground">
+                  Edit &amp; Publish Company Policy
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Current active version: <strong>{policy?.version || "v1.0"}</strong>. Publishing automatically creates a new version and requires all employees to re-acknowledge on next login.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("document")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePublishPolicy}
+                  disabled={publishMutation.isPending}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow hover:opacity-95 disabled:opacity-50"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {publishMutation.isPending ? "Publishing..." : "Publish New Version"}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground">Company Name</label>
+                <input
+                  type="text"
+                  value={editCompanyName}
+                  onChange={(e) => setEditCompanyName(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground">Policy Title</label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground">Effective Date</label>
+                <input
+                  type="date"
+                  value={editEffectiveDate}
+                  onChange={(e) => setEditEffectiveDate(e.target.value)}
+                  className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-muted-foreground">
+                What Changed? (Shown to employees in the login popup)
+              </label>
+              <input
+                type="text"
+                value={editChangeSummary}
+                onChange={(e) => setEditChangeSummary(e.target.value)}
+                placeholder="e.g. Added work-from-home guidelines & updated notice period rule"
+                className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-3 text-xs font-medium text-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+          </Card>
+
+          <div className="space-y-4">
+            {editSections.map((sec, sIdx) => (
+              <Card key={sIdx} className="p-5 space-y-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">
+                    {sIdx + 1}
+                  </span>
+                  <input
+                    type="text"
+                    value={sec.title}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditSections((prev) =>
+                        prev.map((item, idx) => (idx === sIdx ? { ...item, title: val } : item)),
+                      );
+                    }}
+                    placeholder="Section title"
+                    className="h-9 flex-1 rounded-lg border border-border bg-surface px-3 text-sm font-bold text-foreground focus:border-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditSections((prev) => prev.filter((_, idx) => idx !== sIdx))
+                    }
+                    title="Delete section"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface-elevated text-muted-foreground hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-2 pl-2">
+                  {sec.points.map((pt, pIdx) => (
+                    <div key={pIdx} className="flex items-start gap-2">
+                      <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                      <textarea
+                        rows={2}
+                        value={pt}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setEditSections((prev) =>
+                            prev.map((item, idx) =>
+                              idx === sIdx
+                                ? {
+                                    ...item,
+                                    points: item.points.map((p, j) => (j === pIdx ? val : p)),
+                                  }
+                                : item,
+                            ),
+                          );
+                        }}
+                        placeholder="Enter policy point..."
+                        className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditSections((prev) =>
+                            prev.map((item, idx) =>
+                              idx === sIdx
+                                ? { ...item, points: item.points.filter((_, j) => j !== pIdx) }
+                                : item,
+                            ),
+                          )
+                        }
+                        title="Remove point"
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border bg-surface-elevated text-muted-foreground hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditSections((prev) =>
+                        prev.map((item, idx) =>
+                          idx === sIdx ? { ...item, points: [...item.points, ""] } : item,
+                        ),
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border bg-surface-muted/60 px-3 py-1.5 text-xs font-semibold text-foreground hover:border-primary/50"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-primary" />
+                    Add Point
+                  </button>
+                </div>
+              </Card>
+            ))}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setEditSections((prev) => [
+                    ...prev,
+                    {
+                      sectionNumber: prev.length + 1,
+                      title: `New Policy Section ${prev.length + 1}`,
+                      points: [""],
+                    },
+                  ])
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-primary/50 bg-primary/5 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/10"
+              >
+                <Plus className="h-4 w-4" />
+                Add New Section
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePublishPolicy}
+                disabled={publishMutation.isPending}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow hover:opacity-95 disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" />
+                {publishMutation.isPending ? "Publishing..." : "Publish New Version"}
+              </button>
+            </div>
           </div>
         </div>
       )}
