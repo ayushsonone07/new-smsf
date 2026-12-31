@@ -384,6 +384,7 @@ export function HeadSidebar({
                 style={popoverStyle}
               >
                 <ProfileMenu
+                  inSideMenu={items.map((item) => item.key)}
                   onNavigate={() => setPanelOpen(false)}
                 />
               </div>,

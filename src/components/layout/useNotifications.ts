@@ -4,6 +4,7 @@ import type { HeadNotification } from '../../features/departments/head/types/hea
 import type { SuperAdminNotification } from '../../api/superadmin-notifications.api'
 import { getSession } from '../../app/auth/session'
 import { fetchNotifications, fetchUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.api'
+import { usePoll } from '../../app/realtime/usePoll'
 
 /** Each role has the page at its own address, so the bell opens it below the one that is open now. */
 const page = (path: string) => `/${window.location.pathname.split('/')[1]}/${path}`
@@ -47,7 +48,7 @@ export function useNotifications() {
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => fetchUnreadNotificationCount(personal),
-    refetchInterval: 45_000,
+    refetchInterval: usePoll(45_000),
     staleTime: 45_000,
     refetchOnWindowFocus: false,
   })

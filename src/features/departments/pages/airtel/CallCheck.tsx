@@ -8,6 +8,7 @@ import {
 } from '../../../../api/airtel.api'
 import { Chip, Meter, type DashTone } from '../../../../components/dash/Dash'
 import { Button } from '../../../../components/ui/Button'
+import { usePoll } from '../../../../app/realtime/usePoll'
 import './CallCheck.css'
 
 /* How a connected call went: outcome, score, how the agent talked and what to improve. */
@@ -53,10 +54,11 @@ export function CallScore({ call }: { call: AirtelCallSummary }) {
 export function CallCheck({ callId, hasRecording, leadId, person }: { callId: number | string; hasRecording: boolean; leadId?: string; person?: string }) {
   const client = useQueryClient()
   const key = ['call-analysis', String(callId)]
+  const pollMs = usePoll(10_000, 30_000)
   const query = useQuery({
     queryKey: key,
     queryFn: () => getCallAnalysis(callId, leadId, person),
-    refetchInterval: (q) => (isWaiting(q.state.data?.status) ? 10_000 : false),
+    refetchInterval: (q) => (isWaiting(q.state.data?.status) ? pollMs : false),
   })
   const check = useMutation({
     mutationFn: () => requestCallAnalysis(callId, person),

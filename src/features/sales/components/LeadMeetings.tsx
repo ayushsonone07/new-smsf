@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, Loader2, MessageCircle, Video } from 'lucide-react'
 import {
@@ -14,6 +14,7 @@ import { meetingChat, minutesOf } from '../utils/leadMeetings'
 import { formatDue, toServerTime } from '../utils/myLeads'
 import { Badge } from '../pipeline/parts'
 import { MeetingRecordings } from './MeetingRecordings'
+import { usePoll } from '../../../app/realtime/usePoll'
 import './Proposal.css'
 
 const LENGTHS = [15, 30, 45, 60, 90, 120]
@@ -65,6 +66,16 @@ function CopyButton({ link }: { link: string }) {
   )
 }
 
+/** The time, twice a minute: the buttons depend on it. */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return now
+}
+
 /** The Zoho meetings of one lead. A meeting belongs to this lead by Zoho's own number, so nothing gets mixed up. */
 export function LeadMeetings({ leadId, contact, name, closed = false, onPlanned }: {
   leadId: string
@@ -78,11 +89,11 @@ export function LeadMeetings({ leadId, contact, name, closed = false, onPlanned 
   const queryClient = useQueryClient()
   const [form, setForm] = useState<'new' | 'move' | 'cancel' | null>(null)
   const key = ['my-leads', 'meetings', leadId]
-  const { data, error, dataUpdatedAt: now } = useQuery({
+  const now = useNow()
+  const { data, error } = useQuery({
     queryKey: key,
     queryFn: () => fetchLeadMeetings(leadId),
-    // The buttons depend on the time.
-    refetchInterval: 60_000,
+    refetchInterval: usePoll(60_000),
     retry: false,
   })
   const keep = (view: LeadMeetingsView, plan?: MeetingPlan) => {

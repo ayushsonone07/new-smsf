@@ -12,7 +12,8 @@ import { Chip, DashCard, Meter, Segmented } from '../../../components/dash/Dash'
 import { fmt } from '../../../components/dash/format'
 import { formatLeadPrice } from '../utils/leadImport'
 import { STATUS_LABEL, formatDue } from '../utils/myLeads'
-import { average, percent, rupees, share } from '../utils/salesReports'
+import { average, percent, pivot, rupees, share, totalsByName } from '../utils/salesReports'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 export interface Column<T> {
   title: string
@@ -219,7 +220,7 @@ export function PendingTable({ filter }: { filter: ReportFilter }) {
     queryKey: ['sales-reports', 'pending', filter.city, filter.leadType, filter.manager, page],
     queryFn: () => fetchPendingLeads(filter, page),
     placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
+    refetchInterval: usePoll(60_000),
   })
   const pages = data ? Math.ceil(data.total / data.size) : 0
   return (

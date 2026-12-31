@@ -320,7 +320,7 @@ export function AnnouncementBanner() {
     queryKey: ACTIVE_ANNOUNCEMENTS_QUERY_KEY,
     queryFn: fetchActiveAnnouncements,
     staleTime: 10_000,
-    refetchInterval: 30_000,
+    refetchInterval: usePoll(30_000),
     refetchOnWindowFocus: true,
     retry: 1,
   })

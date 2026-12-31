@@ -78,6 +78,7 @@ import { CRM_LISTS_KEY, uniqueNames, useCrmLists } from '../utils/crmLists'
 import { fmt } from '../../../components/dash/format'
 import { Choice, Empty, Pager, SearchBox, Seg, Waiting } from '../pipeline/parts'
 import { ScrollableSelect } from '../../../components/ui/ScrollableSelect'
+import { usePoll } from '../../../app/realtime/usePoll'
 import '../../customers/pages/AdminCustomersPage.css'
 
 const TELECALLER_STATUS_OPTIONS = [
@@ -1084,13 +1085,14 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const [auditLead, setAuditLead] = useState<{ id: string; name: string } | null>(null)
   const leadIds = useMemo(() => leads.map((lead) => lead.leadId), [leads])
   // Refused (403) for departments outside sales: they simply do not get the audit column and tab.
+  const auditPollMs = usePoll(10_000, 60_000)
   const { data: latestAudits } = useQuery({
     queryKey: ['sales-audit', 'latest', leadIds],
     queryFn: () => fetchLatestAudits(leadIds),
     enabled: activeMainTab === 'leads' && !(loading && leadIds.length === 0),
     retry: false,
     placeholderData: (previous) => previous,
-    refetchInterval: (query) => (query.state.data?.some(isAuditRunning) ? 10_000 : false),
+    refetchInterval: (query) => (query.state.data?.some(isAuditRunning) ? auditPollMs : false),
   })
   const auditByLead = useMemo(
     () => new Map((latestAudits ?? []).map((audit) => [audit.leadId, audit])),
@@ -1127,6 +1129,7 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
   const [paymentNowMs, setPaymentNowMs] = useState(() => Date.now())
   const [paidPaymentLinks, setPaidPaymentLinks] = useState<Set<string>>(() => new Set())
 
+  const paidPollMs = usePoll(30_000, 60_000)
   const pendingPaymentLinks = useMemo(() => {
     const links = new Map<string, number | null>()
     for (const lead of leads) {
@@ -1165,14 +1168,14 @@ function LeadsManagement(_props: LeadsManagementPageProps) {
     }
 
     void refreshPaidLinks()
-    const refreshTimer = window.setInterval(refreshPaidLinks, 30_000)
+    const refreshTimer = window.setInterval(refreshPaidLinks, paidPollMs)
     document.addEventListener('visibilitychange', refreshPaidLinks)
     return () => {
       cancelled = true
       window.clearInterval(refreshTimer)
       document.removeEventListener('visibilitychange', refreshPaidLinks)
     }
-  }, [activeMainTab, pendingPaymentLinks])
+  }, [activeMainTab, pendingPaymentLinks, paidPollMs])
 
   const buyPlanLead = selectedLeadForBuyPlan
     ? leads.find((lead) => lead.leadId === selectedLeadForBuyPlan.leadId) ?? selectedLeadForBuyPlan
