@@ -15,6 +15,8 @@ import {
   type AnnouncementTone,
 } from '../../../api/announcements.api'
 import { AnnouncementStrip } from '../../../components/head/layout/AnnouncementBanner'
+import { Crackers } from '../../../components/head/layout/Crackers'
+import { hasCrackers } from '../../../components/head/layout/hasCrackers'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { PageLayout } from '../../../components/layout/PageLayout'
 import { Button } from '../../../components/ui/Button'
@@ -293,7 +295,8 @@ export function AnnouncementsPage() {
                 item.audience === 'CUSTOMERS' ? 'CUSTOMERS' : 'USERS'
 
               return (
-                <article className="announcements-item" key={item.id}>
+                <article className={`announcements-item${hasCrackers(item) ? ' has-crackers' : ''}`} key={item.id}>
+                  {hasCrackers(item) ? <Crackers /> : null}
                   <div className="announcements-item__main">
                     <div className="announcements-item__top">
                       <span className={`announcements-pill announcements-pill--${toneKey}`}>

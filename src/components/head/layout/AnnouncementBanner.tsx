@@ -7,6 +7,8 @@ import {
   type Announcement,
   type AnnouncementTone,
 } from '../../../api/announcements.api'
+import { Crackers } from './Crackers'
+import { hasCrackers } from './hasCrackers'
 import './AnnouncementBanner.css'
 
 const TONE_LABELS: Record<AnnouncementTone, string> = {
@@ -119,13 +121,16 @@ export function AnnouncementStrip({ items, className, festive, onDismiss }: Anno
 
   const primary = items[0]
   const isFestive = festive ?? isFestiveAnnouncement(primary)
+  const crackers = hasCrackers(primary)
+  // Festive and New Year messages scroll; the sleigh stays for Christmas only.
+  const scrolling = isFestive || crackers
   const singleLineMessage = primary ? primary.message.replace(/\s+/g, ' ').trim() : ''
 
   useLayoutEffect(() => {
-    if (!isFestive) return
+    if (!scrolling) return
     const w = copyRef.current?.offsetWidth ?? 0
     if (w > 0) setDur(Math.max(12, w / 60))
-  }, [singleLineMessage, isFestive])
+  }, [singleLineMessage, scrolling])
 
   useEffect(() => {
     if (items.length === 0 || !isFestive) return
@@ -163,17 +168,19 @@ export function AnnouncementStrip({ items, className, festive, onDismiss }: Anno
 
   return (
     <div
-      className={`announcement-strip announcement-strip--${tone}${className ? ` ${className}` : ''}`}
+      className={`announcement-strip announcement-strip--${tone}${crackers ? ' has-crackers' : ''}${className ? ` ${className}` : ''}`}
       role="region"
       aria-label="Announcements"
       tabIndex={0}
     >
+      {crackers ? <Crackers celebrate year={primary.title?.match(/\b20\d\d\b/)?.[0]} /> : null}
+
       <span className="announcement-strip__badge">
         <Megaphone size={13} strokeWidth={2.3} aria-hidden="true" />
         {label}
       </span>
 
-      {isFestive ? (
+      {scrolling ? (
         <>
           {primary.title ? (
             <span className="announcement-strip__title">
