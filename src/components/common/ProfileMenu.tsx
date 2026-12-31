@@ -13,6 +13,8 @@ interface ProfileMenuProps {
   onNavigate?: () => void
   /** 'dark' for the admin sidebar, 'light' everywhere else. */
   variant?: 'dark' | 'light'
+  /** Pages of the side menu, by their slug. Sales does not get them a second time here. */
+  inSideMenu?: string[]
 }
 
 interface MenuEntry {
@@ -27,7 +29,7 @@ interface MenuEntry {
  * Config, My Airtel Calls, Manage Services, Airtel Service, Salary Management.
  * Visibility mirrors SMSF's Sidebar settingsMenuItems.
  */
-export function ProfileMenu({ onNavigate, variant = 'light' }: ProfileMenuProps) {
+export function ProfileMenu({ onNavigate, variant = 'light', inSideMenu = [] }: ProfileMenuProps) {
   const navigate = useNavigate()
   const session = getSession()
   const role = session?.user.role
@@ -57,6 +59,7 @@ export function ProfileMenu({ onNavigate, variant = 'light' }: ProfileMenuProps)
     return null
   }
 
+  const isTwice = (slug: string) => /SALES/i.test(departmentType ?? '') && inSideMenu.includes(slug)
   const entries: MenuEntry[] = []
 
   // Profile Update — everyone except CUSTOMER (SMSF reference)
@@ -77,16 +80,28 @@ export function ProfileMenu({ onNavigate, variant = 'light' }: ProfileMenuProps)
     })
   }
 
+  // My Airtel Calls — HEAD + USER only (SMSF hides for SUPERADMIN/CUSTOMER)
+  if ((role === 'HEAD' || role === 'USER') && !isTwice('airtel-calls')) {
+    entries.push({
+      icon: '☎',
+      label: 'My Airtel Calls',
+      description: 'Your personal call history',
+      to: buildDepartmentRoute('airtel-calls', departmentType, role),
+    })
+  }
+
   // Salary Management — everyone except CUSTOMER (SMSF reference)
-  entries.push({
-    icon: '₹',
-    label: 'Salary Management',
-    description: 'Manage employee salaries',
-    to:
-      role === 'ADMIN'
-        ? '/admin/salary-management'
-        : buildDepartmentRoute('salary-management', departmentType, role),
-  })
+  if (!isTwice('salary-management')) {
+    entries.push({
+      icon: '₹',
+      label: 'Salary Management',
+      description: 'Manage employee salaries',
+      to:
+        role === 'ADMIN'
+          ? '/admin/salary-management'
+          : buildDepartmentRoute('salary-management', departmentType, role),
+    })
+  }
 
   function handleSelect(to: string) {
     onNavigate?.()

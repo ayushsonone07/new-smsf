@@ -14,6 +14,7 @@ import { FollowUpMeter } from './FollowUps'
 import { CameBackTable, LateLeadTable } from './LateLeadTable'
 import { Card, Choice, KpiTile, Page, Pager, SearchBox, StatusBadge, Table, Tabs, Waiting, type Col } from './parts'
 import { followUpTotals, useFollowUps } from './useFollowUps'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 type Tab = 'DUE_TODAY' | 'FROM_BEFORE' | 'LATER' | 'DONE' | 'NOT_IN_TIME' | 'CAME_BACK'
 
@@ -59,7 +60,7 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
   const { data: mine } = useQuery({
     queryKey: ['my-leads', 'list', 'TODAY', '', 0], queryFn: () => fetchMyLeads({ view: 'TODAY', search: '', page: 0 }), enabled: own,
   })
-  const inTime = useQuery({ queryKey: ['lead-time', 'late'], queryFn: fetchLateLeads, retry: false, refetchInterval: 60_000 })
+  const inTime = useQuery({ queryKey: ['lead-time', 'late'], queryFn: fetchLateLeads, retry: false, refetchInterval: usePoll(60_000) })
   const paged = tab === 'DUE_TODAY' || tab === 'FROM_BEFORE' || tab === 'LATER'
   const list = { view: paged ? tab : 'DUE_TODAY' as const, search, agent, page, size: 25 }
   const leads = useQuery({
@@ -67,7 +68,7 @@ export const FollowUpsPage = withStatusNames(function FollowUpsPage() {
     queryFn: () => fetchPipelineLeads(list),
     enabled: paged,
     placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
+    refetchInterval: usePoll(60_000),
   })
   const again = () => {
     void client.invalidateQueries({ queryKey: ['sales-reports'] })
