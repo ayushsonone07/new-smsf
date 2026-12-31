@@ -26,6 +26,10 @@ export interface FetchSalesHeadSummaryParams {
   startDate?: string
   endDate?: string
   funnelType?: string
+  /** City (office) of the sales people. */
+  office?: string
+  /** Email of a leader: that leader's team. */
+  leader?: string
 }
 
 /**
@@ -49,6 +53,13 @@ export async function fetchSalesHeadSummary(
   }
   if (params.funnelType && params.funnelType !== 'all') {
     query.set('funnelType', params.funnelType)
+  }
+
+  if (params.office) {
+    query.set('office', params.office)
+  }
+  if (params.leader) {
+    query.set('leader', params.leader)
   }
 
   const qs = query.toString()

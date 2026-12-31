@@ -5,7 +5,7 @@ import {
   fetchPendingLeads, fetchReportSetup, fetchSalesReport, fetchSalesTeam, saveTeamMember,
   type SalesReport, type TeamMember, type TeamRow,
 } from '../../../api/sales-reports.api'
-import { fetchOrg, type OrgLevel } from '../../../api/org.api'
+import { fetchMyTeam, fetchOrg, type OrgLevel } from '../../../api/org.api'
 import { SalesDashboardView } from './SalesDashboardView'
 
 vi.mock('../../../api/sales-reports.api', () => ({
@@ -16,7 +16,7 @@ vi.mock('../../../api/sales-reports.api', () => ({
   saveTeamMember: vi.fn(),
 }))
 
-vi.mock('../../../api/org.api', () => ({ ORG_KEY: ['org'], fetchOrg: vi.fn() }))
+vi.mock('../../../api/org.api', () => ({ ORG_KEY: ['org'], fetchOrg: vi.fn(), fetchMyTeam: vi.fn() }))
 
 const AGENT: OrgLevel = { code: 'AGENT', name: 'Team member', order: 2, sees: 'OWN', mayAssign: false, mayAdd: false, active: true }
 const MANAGER: OrgLevel = { code: 'MANAGER', name: 'Manager', order: 1, sees: 'TEAM', mayAssign: true, mayAdd: false, active: true }
@@ -57,6 +57,23 @@ beforeEach(() => {
   vi.mocked(fetchSalesTeam).mockResolvedValue([member('Mina', { role: MANAGER }), member('Amit', { salary: 20000 })])
   vi.mocked(fetchOrg).mockResolvedValue({ admin: true, levels: [MANAGER, AGENT], offices: [{ id: 1, name: 'Delhi', active: true }], people: [] })
   vi.mocked(saveTeamMember).mockResolvedValue(member('Amit', {}))
+  vi.mocked(fetchMyTeam).mockResolvedValue({
+    scope: 'ALL', mayAssign: true,
+    people: [
+      { email: 'mina@x', name: 'Mina', level: 'Manager', step: 2, leaders: [] },
+      { email: 'tia@x', name: 'Tia', level: 'Team leader', step: 3, leaders: ['mina@x'] },
+      { email: 'tom@x', name: 'Tom', level: 'Team leader', step: 3, leaders: ['other@x'] },
+    ],
+  })
+})
+
+it('shows the team of the team leader chosen, among those of the manager', async () => {
+  await open()
+  const leader = await screen.findByLabelText('Team leader')
+  fireEvent.change(screen.getByLabelText('Manager'), { target: { value: 'mina@x' } })
+  await waitFor(() => expect(within(leader).queryByRole('option', { name: 'Tom' })).toBeNull())
+  fireEvent.change(leader, { target: { value: 'tia@x' } })
+  await waitFor(() => expect(vi.mocked(fetchSalesReport).mock.lastCall?.[0].manager).toBe('tia@x'))
 })
 
 it('starts with this month and shows the target', async () => {

@@ -5,14 +5,39 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  background: var(--dash-surface);
+}
+.sales-sum__filters .lt-filter {
+  display: inline-flex;
+  align-items: center;
+}
+.sales-sum__filters .lt-filter select {
+  height: 34px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: var(--dash-surface);
+  color: var(--dash-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+.sales-sum__filters .lt-filter select:hover,
+.sales-sum__filters .lt-filter select:focus {
+  border-color: hsl(var(--border-strong, 214 32% 86%));
+  color: var(--dash-ink);
 }
 .sales-sum__own { color: var(--dash-ink-3); font-size: 13px; }
-.sales-sum .sales-sum__refresh { width: 34px; height: 34px; margin-left: auto; }
+.sales-sum .sales-sum__refresh { width: 34px; height: 34px; margin-left: auto; flex-shrink: 0; }
 .sales-sum .sales-sum__date {
-  flex: 0 1 200px;
-  width: 200px;
-  min-width: 0;
+  flex: 0 1 185px;
+  width: 185px;
+  min-width: 160px;
   z-index: 30;
 }
 .sales-sum .leads-filter-date-picker .cl-range-picker__trigger {
@@ -27,13 +52,15 @@
 }
 .sales-sum__alltime {
   height: 34px;
-  padding: 0 11px;
+  padding: 0 12px;
   border: 1px solid var(--dash-line);
   border-radius: 8px;
   background: var(--dash-surface);
   color: var(--dash-ink-2);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 .sales-sum__alltime:hover { color: var(--dash-ink); border-color: hsl(var(--border-strong, 214 32% 86%)); }
