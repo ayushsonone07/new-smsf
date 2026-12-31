@@ -1,14 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchPipeline } from '../../../api/sales-reports.api'
 import { fetchSalesHeadSummary } from '../../../api/sales-summary.api'
+import { fetchMyTeam } from '../../../api/org.api'
 import { SalesSummaryView } from './SalesSummaryView'
 
 vi.mock('../utils/crmLists', () => ({ useCrmLists: () => ({ filters: { funnels: [] } }) }))
 vi.mock('../../../api/sales-reports.api', () => ({ fetchPipeline: vi.fn() }))
 vi.mock('../../../api/sales-summary.api', () => ({ fetchSalesHeadSummary: vi.fn() }))
+vi.mock('../../../api/org.api', () => ({ fetchMyTeam: vi.fn() }))
 
 const counts = {
   totalLeads: 4, pendingLeads: 3, onProcessLeads: 0, followUpLeads: 0, notInterestedLeads: 0,
@@ -20,6 +22,7 @@ const show = () =>
 
 beforeEach(() => {
   vi.mocked(fetchPipeline).mockResolvedValue({ scope: 'ALL', cells: [], people: [], targets: [] })
+  vi.mocked(fetchMyTeam).mockResolvedValue({ scope: 'OWN', mayAssign: false, people: [] })
 })
 
 it('tells an agent these are their own leads and offers no other agent', async () => {
@@ -57,4 +60,27 @@ it('shows the leads, sales and revenue of each agent', async () => {
 
   const cells = within(await screen.findByRole('row', { name: /Asha/ })).getAllByRole('cell')
   expect(cells.slice(1).map((cell) => cell.textContent)).toEqual(['4', '25%1', '0', '3', '0', '1', '₹5,000'])
+})
+
+it('counts the team of the leader chosen in the hierarchy', async () => {
+  vi.mocked(fetchMyTeam).mockResolvedValue({
+    scope: 'ALL', mayAssign: true,
+    people: [
+      { email: 'head@x', name: 'Hari', level: 'City head', office: 'Indore', step: 1, leaders: [] },
+      { email: 'tl@x', name: 'Tina', level: 'Team leader', office: 'Indore', step: 3, leaders: ['head@x'] },
+      { email: 'asha@x', name: 'Asha', level: 'Team member', office: 'Indore', leaders: ['tl@x', 'head@x'] },
+      { email: 'bob@x', name: 'Bob', level: 'Team member', office: 'Indore', leaders: ['head@x'] },
+    ],
+  })
+  vi.mocked(fetchSalesHeadSummary).mockResolvedValue({ ...counts, departmentUsers: ['asha@x', 'bob@x'] })
+  show()
+
+  fireEvent.change(await screen.findByLabelText('Team leader'), { target: { value: 'tl@x' } })
+
+  await vi.waitFor(() => expect(fetchSalesHeadSummary).toHaveBeenLastCalledWith(
+    expect.objectContaining({ leader: 'tl@x', totalSummary: true }),
+  ))
+  await userEvent.click(await screen.findByRole('button', { name: /^Agent:/ }))
+  expect(screen.getByRole('option', { name: /asha@x/ })).toBeInTheDocument()
+  expect(screen.queryByRole('option', { name: /bob@x/ })).toBeNull()
 })

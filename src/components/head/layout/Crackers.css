@@ -1,0 +1,34 @@
+/* The box around a message that gets the decoration. */
+.has-crackers { position: relative; isolation: isolate; }
+.announcement-strip.has-crackers { min-height: 46px; background: linear-gradient(90deg, #fff1f2, #fffbeb 30%, #f0f9ff 70%, #f5f3ff); border-block: 1px solid #fde68a; }
+.announcement-strip.has-crackers:hover, .announcement-strip.has-crackers:focus-within { z-index: 60; }
+.announcements-item.has-crackers { padding-inline: 58px; background: linear-gradient(135deg, #fff1f2, #fffbeb 40%, #f0f9ff 75%, #f5f3ff); }
+
+.crackers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.crackers__end { position: absolute; bottom: 4px; display: flex; align-items: flex-end; gap: 2px; }
+.crackers__end--left { left: 6px; }
+.crackers__end--right { right: 6px; }
+.crackers__end svg { width: 28px; height: 30px; }
+.crackers__end svg[viewBox="0 0 20 32"] { width: 18px; }
+.crackers__burst { position: absolute; top: 2px; width: 16px; height: 16px; opacity: 0.45; animation: crackers-burst 2.4s ease-out infinite; }
+.crackers__burst:nth-child(even) { top: auto; bottom: 2px; }
+.crackers__burst svg { display: block; width: 100%; height: 100%; }
+.crackers__party { position: absolute; top: 0; left: 0; right: 0; height: 280px; overflow: hidden; pointer-events: none; z-index: 1; }
+.crackers__sky { display: block; width: 100%; height: 100%; }
+.crackers__balloon { position: absolute; top: -70px; width: 30px; height: 37px; border-radius: 50% 50% 50% 50% / 46% 46% 54% 54%; background: radial-gradient(circle at 32% 28%, #fff 0 6%, var(--colour) 34%); opacity: 0.9; animation: crackers-fall linear infinite backwards; }
+/* The knot and the string. */
+.crackers__balloon::before { content: ''; position: absolute; left: 11px; bottom: -5px; border: 4px solid transparent; border-bottom-color: var(--colour); border-top: 0; }
+.crackers__balloon::after { content: ''; position: absolute; left: 15px; top: 100%; width: 1px; height: 26px; margin-top: 4px; background: #94a3b8; }
+@keyframes crackers-fall { 0% { translate: 0 0; rotate: -8deg; } 25% { translate: 14px 90px; rotate: 8deg; } 50% { translate: -10px 180px; rotate: -8deg; } 75% { translate: 14px 270px; rotate: 8deg; } 100% { translate: 0 360px; rotate: -8deg; } }
+.crackers__year { position: absolute; top: 48px; left: 50%; translate: -50% 0; font-size: 72px; font-weight: 800; line-height: 1; letter-spacing: 0.06em; color: transparent; background: linear-gradient(90deg, #d97706, #fbbf24, #db2777, #7c3aed); background-clip: text; -webkit-background-clip: text; filter: drop-shadow(0 2px 6px rgb(255 255 255 / 90%)); animation: crackers-year 2.4s ease-in-out infinite; }
+@keyframes crackers-year { 50% { scale: 1.12; } }
+.crackers__spark { animation: crackers-spark 0.7s steps(2, end) infinite; }
+
+@keyframes crackers-burst { 0% { transform: scale(0.2); opacity: 0; } 35% { opacity: 0.7; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes crackers-spark { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .crackers__burst, .crackers__spark { animation: none; } .crackers__balloon, .crackers__year { animation: none; } .crackers__balloon { top: 50px; } }
+@media (max-width: 640px) {
+  .announcements-item.has-crackers { padding-inline: 34px; }
+  .crackers__end svg[viewBox="0 0 20 32"] { display: none; }
+  .crackers__end svg { width: 24px; }
+}

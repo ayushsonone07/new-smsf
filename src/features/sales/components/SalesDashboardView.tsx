@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import type { MyLeadStatus } from '../../../api/my-leads.api'
+import { fetchMyTeam } from '../../../api/org.api'
 import { fetchReportSetup, fetchSalesReport, type ReportFilter, type SalesReport } from '../../../api/sales-reports.api'
 import { BarList, DashCard, Kpi, KpiRow, Segmented } from '../../../components/dash/Dash'
 import { fmt } from '../../../components/dash/format'
 import { STATUS_LABEL } from '../utils/myLeads'
+import { NO_HIERARCHY, hierarchyLists } from '../utils/hierarchy'
 import { PERIODS, average, percent, periodDates, rupees, share, type Period } from '../utils/salesReports'
 import { AgingTable, ConversionTable, PendingTable, TeamTable } from './SalesReportTables'
 import { SalesAlertsPanel } from './SalesAlertsPanel'
@@ -81,7 +83,20 @@ export function SalesDashboardView() {
   const [dates, setDates] = useState(() => periodDates('MONTH'))
   const [city, setCity] = useState('')
   const [leadType, setLeadType] = useState('')
-  const [manager, setManager] = useState('')
+  const [pickedManager, setPickedManager] = useState('')
+  const [teamLeader, setTeamLeader] = useState('')
+  const { data: myTeam } = useQuery({ queryKey: ['org', 'my-team'], queryFn: fetchMyTeam, retry: false, staleTime: 5 * 60_000 })
+  // The team leaders to choose from: only those under the manager chosen, if one is.
+  const teamLeaders = useMemo(() => {
+    const everyone = myTeam?.people ?? []
+    const level = hierarchyLists(everyone, NO_HIERARCHY).levels.find(({ name }) => /team\s*lead/i.test(name))
+    if (!level) return []
+    const above = pickedManager.trim().toLowerCase()
+    return level.people.filter((person) => !above || person.leaders?.includes(above))
+  }, [myTeam, pickedManager])
+  // The numbers are those of the lowest leader chosen.
+  const manager = teamLeader || pickedManager
+  const setManager = (email: string) => { setPickedManager(email); setTeamLeader('') }
   const filter: ReportFilter = useMemo(
     () => ({ ...(period === 'CUSTOM' ? dates : periodDates(period)), city, leadType, manager }),
     [period, dates, city, leadType, manager],
@@ -141,8 +156,11 @@ export function SalesDashboardView() {
       {choice('City', 'All cities', city, setCity, plain(setup?.cities))}
       {choice('Lead type', 'All lead types', leadType, setLeadType, plain(setup?.leadTypes))}
       {(setup?.managers.length ?? 0) > 0 &&
-        choice('Manager', 'All managers', manager, setManager,
+        choice('Manager', 'All managers', pickedManager, setManager,
           setup!.managers.map(({ email, name }) => ({ value: email, label: name })))}
+      {teamLeaders.length > 0 &&
+        choice('Team leader', 'All team leaders', teamLeader, setTeamLeader,
+          teamLeaders.map(({ email, name }) => ({ value: email, label: name })))}
       {filtered && (
         <button type="button" className="sales-rep__clear" onClick={() => { setCity(''); setLeadType(''); setManager('') }}>
           Clear filters
