@@ -170,6 +170,9 @@ const CustomerHelpSupportPage = lazy(() =>
 const AdminCustomersPage = lazy(() =>
   import('../features/customers/pages/AdminCustomersPage').then((module) => ({ default: module.AdminCustomersPage })),
 )
+const AdminDailyReportPage = lazy(() =>
+  import('../features/admin/pages/AdminDailyReportPage').then((module) => ({ default: module.AdminDailyReportPage })),
+)
 const AdminCustomerDetailsPage = lazy(() =>
   import('../features/customers/pages/AdminCustomerDetailsPage').then((module) => ({ default: module.AdminCustomerDetailsPage })),
 )
@@ -684,6 +687,13 @@ const adminDepartmentImportRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminDailyReportRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/daily-report',
+  component: AdminDailyReportPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 /** Field Sales: Lystloc field-tracking dashboard (admin view of all Field Sales employees). */
 const adminFieldSalesRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
@@ -825,13 +835,14 @@ const adminSalesAuditRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
-const salesPage = <P extends string>(path: P, name: 'TeamPerformancePage' | 'SalesNumbersPage' | 'LeadAgentsPage') => ({
+const salesPage = <P extends string>(path: P, name: 'TeamPerformancePage' | 'FollowUpLoadPage' | 'SalesNumbersPage' | 'LeadAgentsPage') => ({
   getParentRoute: () => authedLayoutRoute,
   path,
   component: lazy(async () => ({ default: (await import('../features/sales/pipeline'))[name] })),
   beforeLoad: requireRole('ADMIN'),
 })
 const adminTeamPerformanceRoute = createRoute(salesPage('/admin/team-performance', 'TeamPerformancePage'))
+const adminFollowUpLoadRoute = createRoute(salesPage('/admin/follow-up-load', 'FollowUpLoadPage'))
 const adminSalesDashboardRoute = createRoute(salesPage('/admin/sales-dashboard', 'SalesNumbersPage'))
 const adminLeadAgentsRoute = createRoute(salesPage('/admin/lead-agents', 'LeadAgentsPage'))
 
@@ -1255,6 +1266,7 @@ const routeTree = rootRoute.addChildren([
     adminCustomersRoute,
     adminCustomerDetailsRoute,
     adminDepartmentImportRoute,
+    adminDailyReportRoute,
     adminNotificationHistoryRoute,
     adminAnnouncementsRoute,
     adminFieldSalesRoute,
@@ -1298,6 +1310,7 @@ const routeTree = rootRoute.addChildren([
     adminSalesSummaryRoute,
   adminSalesAuditRoute,
   adminTeamPerformanceRoute,
+  adminFollowUpLoadRoute,
   adminSalesDashboardRoute,
   adminLeadAgentsRoute,
   adminTeamStructureRoute,

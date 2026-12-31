@@ -60,6 +60,7 @@ export type NavPath =
   | '/manage-leads'
   | '/manage-customers-payment'
   | '/admin/department-performance'
+  | '/admin/daily-report'
   | '/admin/service-flows'
   | '/admin/approvals'
   | '/admin/sales-summary'
@@ -173,7 +174,7 @@ export const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) =>
       pathname.startsWith('/manage-leads') ||
       pathname.startsWith('/leads') ||
-      ['/manage-customers-payment', '/admin/team-performance', '/admin/sales-', '/admin/lead-agents', '/admin/team-structure'].some((path) => pathname.startsWith(path)) ||
+      ['/manage-customers-payment', '/admin/team-performance', '/admin/follow-up-load', '/admin/sales-', '/admin/lead-agents', '/admin/team-structure'].some((path) => pathname.startsWith(path)) ||
       pathname.startsWith('/admin/payments'),
     children: [
       { to: '/manage-leads', label: 'All leads', icon: Target },
@@ -279,6 +280,14 @@ export const NAV_ITEMS: NavItem[] = [
       { to: '/admin/bulk-email', label: 'Bulk Email', icon: Mail },
       { to: '/admin/department-import', label: 'Department Excel Export', icon: Building2 },
     ],
+  },
+  {
+    to: '/admin/daily-report',
+    label: 'Daily Report',
+    icon: ClipboardList,
+    roles: ['ADMIN'],
+    group: 'Management',
+    isActive: (pathname) => pathname.startsWith('/admin/daily-report'),
   },
 ]
 

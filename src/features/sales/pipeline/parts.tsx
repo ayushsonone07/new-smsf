@@ -3,7 +3,8 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Loader2,
 import type { MyLeadStatus } from '../../../api/my-leads.api'
 import { fmt } from '../../../components/dash/format'
 import { STATUS_LABEL } from '../utils/myLeads'
-import { RANGES, TODAY, rangeDates, type Dates, type Range } from '../utils/pipeline'
+import { RANGES, TODAY, rangeDates, type Dates, type Range, rangeText } from '../utils/pipeline'
+import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import './pipeline.css'
 
 export type Tone = 'blue' | 'green' | 'amber' | 'red' | 'grey'
@@ -111,8 +112,28 @@ export function useRange(start: Range = '90D') {
   return { range, dates, ready, change, setCustom }
 }
 
-export function RangePicker({ value, today }: { value: ReturnType<typeof useRange>; today?: boolean }) {
+/** Today, 30 days, all time or chosen dates, with a calendar for the last one. */
+function CalendarRangePicker({ value }: { value: ReturnType<typeof useRange> }) {
   const { range, dates, change, setCustom } = value
+  const [picking, setPicking] = useState(false)
+  const chosen = range === 'CUSTOM' && dates.from && dates.to ? rangeText(range, dates) : ''
+  const options = [TODAY, ...RANGES.filter((one) => ['30D', 'ALL', 'CUSTOM'].includes(one.value))]
+    .map((one) => (one.value === 'CUSTOM' && chosen ? { ...one, label: chosen } : one))
+  return (
+    <div className="sp-dates">
+      <Seg label="Dates" value={range} options={options} onChange={(next) => { change(next); setPicking(next === 'CUSTOM') }} />
+      {picking && (
+        <DateRangePicker label="Sales" from={dates.from ?? ''} to={dates.to ?? ''} autoOpen hideTrigger
+          onChange={(from, to) => { if (from && to) setCustom({ from, to }) }}
+          onReset={() => change('30D')} onDismiss={() => setPicking(false)} />
+      )}
+    </div>
+  )
+}
+
+export function RangePicker({ value, today, calendar }: { value: ReturnType<typeof useRange>; today?: boolean; calendar?: boolean }) {
+  const { range, dates, change, setCustom } = value
+  if (calendar) return <CalendarRangePicker value={value} />
   return (
     <>
       <Seg label="Dates" value={range} onChange={change} options={today ? [TODAY, ...RANGES] : RANGES} />

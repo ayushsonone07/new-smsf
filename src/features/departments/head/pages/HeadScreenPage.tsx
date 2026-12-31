@@ -63,10 +63,13 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
       !nav.routesQuery.isMasterDisabled(FIELD_TRACKING_SLUG),
   )
 
+  // The follow-ups of the team are part of Team performance: whoever has that page may open them.
+  const followUpsOf = ready && targetSlug === 'follow-up-load' ? nav.bySlug('team-performance') : undefined
+
   // Fall back to the first enabled feature when the requested slug is unknown.
   // Redirect imperatively, once, instead of <Navigate> (see HeadIndexPage).
   let target: string | null = null
-  if (ready && !feature && !isFieldTrackingScreen) {
+  if (ready && !feature && !isFieldTrackingScreen && !followUpsOf) {
     const firstEnabledFeature = nav.features[0]
     if (firstEnabledFeature) {
       const isUser = (role?.toUpperCase() === 'USER') || (session?.user.role === 'USER')
@@ -103,6 +106,11 @@ export function HeadScreenPage({ screenOverride }: HeadScreenPageProps = {}) {
   if (isFieldTrackingScreen) {
     const FieldTrackingScreen = SCREEN_REGISTRY['field-tracking'].component
     return <FieldTrackingScreen feature={feature ?? buildFieldTrackingFeature(departmentId)} />
+  }
+
+  if (followUpsOf) {
+    const FollowUpLoad = SCREEN_REGISTRY['follow-up-load' as never] as (typeof SCREEN_REGISTRY)['custom']
+    return <FollowUpLoad.component feature={followUpsOf} />
   }
 
   if (!feature) {
