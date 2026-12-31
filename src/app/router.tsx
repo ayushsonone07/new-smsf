@@ -170,6 +170,9 @@ const CustomerHelpSupportPage = lazy(() =>
 const AdminCustomersPage = lazy(() =>
   import('../features/customers/pages/AdminCustomersPage').then((module) => ({ default: module.AdminCustomersPage })),
 )
+const AdminDailyReportPage = lazy(() =>
+  import('../features/admin/pages/AdminDailyReportPage').then((module) => ({ default: module.AdminDailyReportPage })),
+)
 const AdminCustomerDetailsPage = lazy(() =>
   import('../features/customers/pages/AdminCustomerDetailsPage').then((module) => ({ default: module.AdminCustomerDetailsPage })),
 )
@@ -681,6 +684,13 @@ const adminDepartmentImportRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/department-import',
   component: AdminDepartmentImportPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminDailyReportRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/daily-report',
+  component: AdminDailyReportPage,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -1255,6 +1265,7 @@ const routeTree = rootRoute.addChildren([
     adminCustomersRoute,
     adminCustomerDetailsRoute,
     adminDepartmentImportRoute,
+    adminDailyReportRoute,
     adminNotificationHistoryRoute,
     adminAnnouncementsRoute,
     adminFieldSalesRoute,
