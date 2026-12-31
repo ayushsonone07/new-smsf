@@ -1,34 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowRight,
-  Briefcase,
   CalendarCheck,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Flame,
-  Gift,
-  ListTodo,
-  MapPin,
-  Moon,
-  Palmtree,
-  PartyPopper,
-  Sparkles,
-  Star,
-  Sun,
-  Sunrise,
-  Sunset,
-  Timer,
-  TrendingUp,
-  UserCheck,
+  ClipboardList,
+  FileText,
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { env } from "@config/env";
 import { useAuth } from "@features/auth";
-import { BirthdayWidget } from "@features/birthdays";
+import { useBirthdaysToday, useUpcomingBirthdays } from "@features/birthdays";
 import { ErrorDisplay, StaggerContainer, StaggerItem } from "@shared/components/ui";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 
@@ -36,11 +17,12 @@ import { DashboardLayout } from "../components/DashboardLayout";
 import { EMPLOYEE_DEMO_DATA } from "../data/dashboard.demo";
 import { useEmployeeDashboard } from "../hooks/useDashboardData";
 
-function formatDuration(minutes: number | undefined): string {
-  const value = minutes ?? 0;
-  const hours = Math.floor(value / 60).toString().padStart(2, "0");
-  const mins = (value % 60).toString().padStart(2, "0");
-  return `${hours}:${mins}:00`;
+function formatDurationSeconds(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600).toString().padStart(2, "0");
+  const mins = Math.floor((safe % 3600) / 60).toString().padStart(2, "0");
+  const secs = (safe % 60).toString().padStart(2, "0");
+  return `${hours}:${mins}:${secs}`;
 }
 
 function formatHours(minutes: number | undefined): string {
@@ -48,40 +30,103 @@ function formatHours(minutes: number | undefined): string {
   return `${Math.floor(value / 60)}h ${(value % 60).toString().padStart(2, "0")}m`;
 }
 
-function shortDate(value: string): { dayName: string; dayNum: string; month: string } {
-  const d = new Date(`${value.slice(0, 10)}T00:00:00`);
-  return {
-    dayName: d.toLocaleDateString(undefined, { weekday: "short" }),
-    dayNum: d.toLocaleDateString(undefined, { day: "numeric" }),
-    month: d.toLocaleDateString(undefined, { month: "short" }),
-  };
+function getGreetingText(hour: number): string {
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  if (hour >= 17 && hour < 21) return "Good evening";
+  return "Good night";
 }
 
-function getInitials(name: string): string {
-  if (!name) return "U";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+function formatCheckInDisplay(checkIn: string | null | undefined): string {
+  if (!checkIn) return "";
+  // Accepts "HH:mm:ss", "HH:mm", or ISO timestamp
+  const timeMatch = checkIn.match(/(\d{2}):(\d{2})/);
+  if (!timeMatch) return checkIn;
+  const hour24 = Number(timeMatch[1]);
+  const min = timeMatch[2];
+  const period = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = ((hour24 % 12) || 12).toString().padStart(2, "0");
+  return `${hour12}:${min} ${period}`;
 }
 
-function getGreeting(hour: number): { text: string; icon: typeof Sun } {
-  if (hour >= 5 && hour < 12) return { text: "Good morning", icon: Sunrise };
-  if (hour >= 12 && hour < 17) return { text: "Good afternoon", icon: Sun };
-  if (hour >= 17 && hour < 21) return { text: "Good evening", icon: Sunset };
-  return { text: "Good night", icon: Moon };
+function computeElapsedSeconds(
+  checkIn: string | null | undefined,
+  checkOut: string | null | undefined,
+  workingMinutes: number | undefined,
+  now: Date,
+): number {
+  if (workingMinutes && workingMinutes > 0 && checkOut) {
+    return workingMinutes * 60;
+  }
+  if (checkIn && !checkOut) {
+    const match = checkIn.match(/(\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (match) {
+      const start = new Date(now);
+      start.setHours(Number(match[1]), Number(match[2]), Number(match[3] ?? 0), 0);
+      const diff = Math.floor((now.getTime() - start.getTime()) / 1000);
+      if (diff >= 0) return diff;
+    }
+  }
+  return (workingMinutes ?? 0) * 60;
+}
+
+function CircularRing({
+  value,
+  max,
+  color,
+  subtitle,
+}: {
+  value: number;
+  max: number;
+  color: string;
+  subtitle: string;
+}) {
+  const radius = 44;
+  const circumference = 2 * Math.PI * radius;
+  const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const strokeDashoffset = circumference * (1 - ratio);
+
+  return (
+    <div className="relative mx-auto flex h-32 w-32 items-center justify-center">
+      <svg className="h-32 w-32 -rotate-90" viewBox="0 0 108 108">
+        <circle
+          cx="54"
+          cy="54"
+          r={radius}
+          fill="none"
+          className="stroke-muted"
+          strokeWidth="10"
+        />
+        <circle
+          cx="54"
+          cy="54"
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          className="transition-all duration-500"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-2xl font-bold tracking-tight text-card-foreground tabular-nums">
+          {value}
+        </span>
+        <span className="text-[11px] font-medium text-muted-foreground">{subtitle}</span>
+      </div>
+    </div>
+  );
 }
 
 export default function EmployeeDashboardPage() {
   const { role } = useAuth();
   const dashboardQuery = useEmployeeDashboard();
   const { data, isLoading, error } = dashboardQuery;
-  const refreshButton = (
-    <RefreshButton
-      onRefresh={() => dashboardQuery.refetch()}
-      isRefreshing={dashboardQuery.isFetching}
-      label="dashboard"
-    />
-  );
+  const todayBirthdaysQuery = useBirthdaysToday();
+  const upcomingBirthdaysQuery = useUpcomingBirthdays(7);
+
   const [liveClock, setLiveClock] = useState(() => new Date());
 
   useEffect(() => {
@@ -90,6 +135,27 @@ export default function EmployeeDashboardPage() {
   }, []);
 
   const dashboardData = data ?? (env.enableDashboardDemo ? EMPLOYEE_DEMO_DATA : undefined);
+
+  const calendarCells = useMemo(() => {
+    const year = liveClock.getFullYear();
+    const month = liveClock.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    // Monday-first offset: Sun (0) -> 6, Mon (1) -> 0, ...
+    const startOffset = (firstDay.getDay() + 6) % 7;
+    const cells: Array<number | null> = [];
+    for (let i = 0; i < startOffset; i += 1) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d += 1) cells.push(d);
+    return cells;
+  }, [liveClock.getFullYear(), liveClock.getMonth()]);
+
+  const refreshButton = (
+    <RefreshButton
+      onRefresh={() => dashboardQuery.refetch()}
+      isRefreshing={dashboardQuery.isFetching}
+      label="dashboard"
+    />
+  );
 
   if (!isLoading && (!dashboardData || error)) {
     return (
@@ -109,545 +175,387 @@ export default function EmployeeDashboardPage() {
     );
   }
 
-  if (!dashboardData) return null;
-
-  const employee = dashboardData.employee;
-  const attendance = dashboardData.todayAttendance;
-  const counts = dashboardData.counts;
-  const balances = dashboardData.leaveBalances;
-  const events = dashboardData.upcomingEvents;
-  const week = dashboardData.attendanceTrend.slice(-5);
-  const isManager = role === "MANAGER";
-
-  if (isLoading) {
+  if (isLoading || !dashboardData) {
     return (
       <DashboardLayout>
         <div className="h-44 animate-pulse rounded-2xl bg-muted" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="h-20 animate-pulse rounded-2xl bg-muted" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="h-56 animate-pulse rounded-2xl bg-muted" />
+            <div key={index} className="h-64 animate-pulse rounded-2xl bg-muted" />
           ))}
         </div>
       </DashboardLayout>
     );
   }
 
-  const currentHour = liveClock.getHours();
-  const greeting = getGreeting(currentHour);
-  const GreetingIcon = greeting.icon;
+  const employee = dashboardData.employee;
+  const attendance = dashboardData.todayAttendance;
+  const counts = dashboardData.counts;
+  const balances = dashboardData.leaveBalances;
+  const events = dashboardData.upcomingEvents ?? [];
+  const isManager = role === "MANAGER";
+
+  const firstName = (employee.name ?? "Employee").trim().split(/\s+/)[0] || "Employee";
+  const greetingText = getGreetingText(liveClock.getHours());
   const isCheckedIn = Boolean(attendance?.checkIn);
   const isCheckedOut = Boolean(attendance?.checkOut);
 
+  const elapsedSeconds = computeElapsedSeconds(
+    attendance?.checkIn,
+    attendance?.checkOut,
+    attendance?.workingMinutes,
+    liveClock,
+  );
+  // 9-hour standard shift (09:30 AM -> 06:30 PM = 540 minutes)
+  const shiftProgressPct = Math.min(100, Math.max(0, Math.round((elapsedSeconds / (540 * 60)) * 100)));
+
+  const casualLeave = balances[0] ?? {
+    leaveType: "Casual leave",
+    remaining: 12,
+    total: 12,
+  };
+  const casualRemaining = casualLeave.remaining ?? 0;
+  const casualTotal = casualLeave.total || 12;
+  const casualUsed = Math.max(0, Number((casualTotal - casualRemaining).toFixed(1)));
+
+  const presentDays = counts.presentDaysThisMonth ?? 0;
+  const monthlyTarget = 22;
+  const attendanceTargetPct = Math.min(100, Math.round((presentDays / monthlyTarget) * 100));
+
+  const monthName = liveClock.toLocaleDateString(undefined, { month: "long" });
+  const shortMonth = liveClock.toLocaleDateString(undefined, { month: "short" });
+  const todayDateNum = liveClock.getDate();
+
+  const presentDayNumbers = new Set(
+    (dashboardData.attendanceTrend ?? [])
+      .filter((p) => p.status === "PRESENT" || p.status === "WORK_FROM_HOME")
+      .map((p) => {
+        const d = new Date(`${p.date.slice(0, 10)}T00:00:00`);
+        return d.getMonth() === liveClock.getMonth() && d.getFullYear() === liveClock.getFullYear()
+          ? d.getDate()
+          : -1;
+      })
+      .filter((d) => d > 0),
+  );
+  if (isCheckedIn) presentDayNumbers.add(todayDateNum);
+
+  const todayBirthdays = todayBirthdaysQuery.data ?? [];
+  const nextWeekBirthdays = (upcomingBirthdaysQuery.data ?? []).filter(
+    (b) => !todayBirthdays.some((t) => t.employeeCode === b.employeeCode),
+  );
+  const allWeekBirthdays = [...todayBirthdays, ...nextWeekBirthdays].slice(0, 3);
+
   return (
     <DashboardLayout
-      className={`space-y-6 transition-opacity ${
-        dashboardQuery.isFetching && !isLoading ? "pointer-events-none opacity-60" : ""
+      className={`space-y-5 transition-opacity ${
+        dashboardQuery.isFetching && !isLoading ? "pointer-events-none opacity-75" : ""
       }`}
     >
-      {/* 1. CLEAN WELCOME HEADER CARD */}
-      <StaggerContainer>
+      <StaggerContainer className="space-y-5">
+        {/* 1. GREETING HEADER */}
+        <StaggerItem>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                {greetingText}, {firstName}
+              </h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {liveClock.toLocaleDateString(undefined, {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}{" "}
+                · {employee.department ?? "Technology"}, Mumbai HQ
+              </p>
+            </div>
+            <div className="flex items-center gap-2">{refreshButton}</div>
+          </div>
+        </StaggerItem>
+
+        {/* 2. SYSTEM-THEMED HERO WORK HOURS CARD */}
         <StaggerItem variant="card">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-              {/* Left: Avatar, Name & Meta */}
-              <div className="flex items-start sm:items-center gap-4 min-w-0">
-                <div className="relative shrink-0">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-600 text-lg font-bold text-white shadow-xs">
-                    {getInitials(employee.name)}
-                  </div>
-                  <span
-                    className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white ${
-                      isCheckedIn ? "bg-emerald-500" : "bg-slate-400"
-                    }`}
-                    title={isCheckedIn ? "Checked In" : "Pending Check-In"}
-                  />
-                </div>
-
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1 font-semibold text-orange-600">
-                      <GreetingIcon className="h-3.5 w-3.5" />
-                      {greeting.text}
-                    </span>
-                    <span>•</span>
-                    <span>
-                      {liveClock.toLocaleDateString(undefined, {
-                        weekday: "short",
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </span>
-                    <span>•</span>
-                    <span className="font-mono font-semibold text-slate-700">
-                      {liveClock.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                    {refreshButton}
-                  </div>
-
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                      {employee.name}
-                    </h1>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                      <Briefcase size={12} />
-                      {employee.department ?? "Technology"} · Mumbai HQ
-                    </span>
-                  </div>
-
-                  {/* Subtle Stat Pills */}
-                  <div className="flex flex-wrap gap-2 pt-0.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
-                      <ListTodo size={13} className="text-blue-600" />
-                      <strong className="font-bold text-slate-900">{counts.pendingTasks ?? 0}</strong> pending task{(counts.pendingTasks ?? 0) === 1 ? "" : "s"}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
-                      <Clock size={13} className="text-amber-600" />
-                      <strong className="font-bold text-slate-900">{counts.pendingLeaveRequests ?? 0}</strong> leave requests
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
-                      <CalendarCheck size={13} className="text-emerald-600" />
-                      <strong className="font-bold text-slate-900">{counts.presentDaysThisMonth ?? 0}</strong> days present
-                    </span>
-                  </div>
-                </div>
+          <section className="rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-xs sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Today&apos;s work hours</p>
+                <p className="mt-1 font-mono text-3xl font-bold tracking-tight text-foreground sm:text-4xl tabular-nums">
+                  {formatDurationSeconds(elapsedSeconds)}
+                </p>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {isCheckedOut
+                    ? `Checked out at ${formatCheckInDisplay(attendance?.checkOut)}, Mumbai HQ`
+                    : isCheckedIn
+                    ? `Checked in at ${formatCheckInDisplay(attendance?.checkIn)}, Mumbai HQ`
+                    : "Not checked in yet · Mumbai HQ"}
+                </p>
               </div>
+            </div>
 
-              {/* Right: Primary Action Buttons */}
-              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                <Link
-                  to="/hrm/attendance"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 px-4 text-xs font-bold text-white shadow-xs transition"
-                >
-                  <Clock className="h-4 w-4" />
-                  <span>{isCheckedOut ? "View Attendance" : isCheckedIn ? "Punch Out / Check" : "Log Attendance"}</span>
-                </Link>
-
-                <Link
-                  to="/hrm/leave"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 text-xs font-bold text-slate-700 shadow-xs transition"
-                >
-                  <CalendarDays className="h-4 w-4 text-slate-500" />
-                  <span>Apply for Leave</span>
-                </Link>
+            <div className="mt-5 space-y-2">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${Math.max(isCheckedIn ? 6 : 0, shiftProgressPct)}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span>Shift starts 09:30 AM</span>
+                <span>Ends 06:30 PM</span>
               </div>
             </div>
           </section>
         </StaggerItem>
-      </StaggerContainer>
 
-      {/* 2. TOP METRIC CARDS (3 CLEAN EQUAL COLUMNS) */}
-      <StaggerContainer className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {/* CARD 1: TODAY'S SHIFT */}
-        <StaggerItem variant="card">
-          <article className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-                    <Timer size={18} />
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900">Today&apos;s Work Hours</h3>
-                </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-                    isCheckedIn
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : "bg-slate-50 text-slate-600 border-slate-200"
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${isCheckedIn ? "bg-emerald-500" : "bg-slate-400"}`} />
-                  {isCheckedIn ? "Checked In" : "Pending"}
-                </span>
-              </div>
-
-              <div className="mt-4 rounded-xl border border-border bg-surface-muted p-3.5 text-center">
-                <p className="font-mono text-2xl font-bold tracking-wider text-foreground">
-                  {formatDuration(attendance?.workingMinutes)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Shift: <span className="font-semibold text-foreground">09:30 AM – 06:30 PM</span>
-                </p>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                <span className="truncate">
-                  {attendance?.checkIn ? `Punched in at ${attendance.checkIn}` : "Not punched in yet"}
-                </span>
-                <span className="shrink-0 font-medium text-foreground">Mumbai HQ</span>
-              </div>
-            </div>
-
+        {/* 3. 4 COMPACT STAT CARDS */}
+        <StaggerItem>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Link
-              to="/hrm/attendance"
-              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary-soft text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
+              to="/hrm/tasks"
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition hover:border-primary/40"
             >
-              <span>{isCheckedOut ? "View Attendance" : isCheckedIn ? "Punch Out" : "Punch In Now"}</span>
-              <ArrowRight size={14} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning">
+                <ClipboardList size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-lg font-bold leading-tight text-card-foreground tabular-nums">
+                  {counts.pendingTasks ?? 0}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">Pending tasks</p>
+              </div>
             </Link>
-          </article>
-        </StaggerItem>
-
-        {/* CARD 2: MY LEAVE BALANCES */}
-        <StaggerItem variant="card">
-          <article className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                    <Palmtree size={18} />
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900">Leave Balances</h3>
-                </div>
-                <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                  Year {new Date().getFullYear()}
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-3">
-                {balances.slice(0, 3).map((balance) => {
-                  const percent = Math.min(100, Math.round(((balance.remaining ?? 0) / (balance.total || 1)) * 100));
-                  const used = Math.max(0, Number(((balance.total ?? 0) - (balance.remaining ?? 0)).toFixed(1)));
-
-                  return (
-                    <div key={balance.leaveType} className="space-y-2.5">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-slate-700">{balance.leaveType}</span>
-                          <span className="font-bold tabular-nums text-slate-900">
-                            {balance.remaining}{" "}
-                            <span className="font-normal text-slate-400">/ {balance.total} days</span>
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      {balances.length === 1 && (
-                        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-surface-muted p-2.5 text-center">
-                          <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Available</p>
-                            <p className="text-sm font-bold tabular-nums text-success">{balance.remaining}</p>
-                          </div>
-                          <div className="border-x border-border">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Used</p>
-                            <p className="text-sm font-bold tabular-nums text-foreground">{used}</p>
-                          </div>
-                          <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Quota</p>
-                            <p className="text-sm font-bold tabular-nums text-foreground">{balance.total}</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
 
             <Link
               to="/hrm/leave"
-              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-xs font-bold text-emerald-700 transition hover:bg-emerald-600 hover:text-white hover:border-emerald-600"
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition hover:border-primary/40"
             >
-              <span>Apply for Leave</span>
-              <ArrowRight size={14} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info">
+                <FileText size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-lg font-bold leading-tight text-card-foreground tabular-nums">
+                  {counts.pendingLeaveRequests ?? 0}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">Leave requests</p>
+              </div>
             </Link>
-          </article>
-        </StaggerItem>
-
-        {/* CARD 3: MONTHLY ATTENDANCE TRACKER */}
-        <StaggerItem variant="card">
-          <article className="flex h-full flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    <UserCheck size={18} />
-                  </span>
-                  <h3 className="text-sm font-bold text-slate-900">Attendance Log</h3>
-                </div>
-                <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
-                  {liveClock.toLocaleDateString(undefined, { month: "long" })}
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div>
-                    <p className="text-2xl font-bold tracking-tight text-slate-900">
-                      {counts.presentDaysThisMonth ?? 0}
-                      <span className="text-xs font-medium text-slate-500 ml-1.5">Days Logged</span>
-                    </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Today: <strong className="font-semibold text-slate-800">{formatHours(attendance?.workingMinutes)}</strong>
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 shrink-0">
-                    <CheckCircle2 size={12} />
-                    On Track
-                  </span>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-medium text-slate-600">
-                    <span>Monthly Target (22 Days)</span>
-                    <span className="font-bold text-blue-700">{Math.round(((counts.presentDaysThisMonth ?? 0) / 22) * 100)}%</span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-blue-600 transition-all duration-500"
-                      style={{
-                        width: `${Math.min(100, ((counts.presentDaysThisMonth ?? 0) / 22) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
 
             <Link
               to="/hrm/attendance"
-              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 text-xs font-bold text-blue-700 transition hover:bg-blue-600 hover:text-white hover:border-blue-600"
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition hover:border-primary/40"
             >
-              <span>View Detailed Log</span>
-              <ArrowRight size={14} />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success">
+                <CalendarCheck size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-lg font-bold leading-tight text-card-foreground tabular-nums">
+                  {presentDays}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">Days present</p>
+              </div>
             </Link>
-          </article>
+
+            <Link
+              to="/hrm/attendance"
+              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition hover:border-primary/40"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                <Users size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-lg font-bold leading-tight text-card-foreground">
+                  {isManager ? "Live" : isCheckedOut ? "Done" : isCheckedIn ? "Active" : "Pending"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {isManager ? "Team attendance" : "Today's status"}
+                </p>
+              </div>
+            </Link>
+          </div>
         </StaggerItem>
-      </StaggerContainer>
 
-      {/* 3. MAIN DASHBOARD CONTENT GRID (2/3 MAIN + 1/3 SIDEBAR) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* LEFT / MAIN COLUMN (2 COLUMNS WIDE) */}
-        <div className="space-y-6 lg:col-span-2">
-          {/* WEEKLY ATTENDANCE ACTIVITY (LAST 5 WORKDAYS) */}
-          <StaggerContainer>
-            <StaggerItem variant="card">
-              <section className="mbg-card p-5 sm:p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-success-soft font-bold text-success">
-                      <CalendarCheck size={18} />
-                    </span>
-                    <div>
-                      <h2 className="text-base font-black text-foreground">Attendance Activity</h2>
-                      <p className="text-xs text-muted-foreground">Log of your past {week.length} workdays</p>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-bold text-foreground">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    Standard 8h Shift Target
-                  </span>
+        {/* 4. 3 MIDDLE CARDS: CASUAL LEAVE | ATTENDANCE RING | MINI CALENDAR */}
+        <StaggerItem>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {/* Casual Leave Card */}
+            <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div>
+                <h2 className="text-sm font-semibold text-card-foreground">
+                  {casualLeave.leaveType || "Casual leave"}
+                </h2>
+                <div className="my-5">
+                  <CircularRing
+                    value={casualRemaining}
+                    max={casualTotal}
+                    color="var(--color-primary, #EA580C)"
+                    subtitle={`of ${casualTotal} days`}
+                  />
                 </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Used: {casualUsed}</span>
+                  <span>Year {liveClock.getFullYear()}</span>
+                </div>
+              </div>
+              <Link
+                to="/hrm/leave"
+                className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-xl border border-border bg-surface-muted text-xs font-semibold text-foreground transition hover:bg-muted"
+              >
+                Apply for leave
+              </Link>
+            </article>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
-                  {week.map((day) => {
-                    const dateInfo = shortDate(day.date);
-                    const isPresent = day.status === "PRESENT";
-                    const isWfh = day.status === "WORK_FROM_HOME";
-                    const percent = Math.min(100, Math.round(((day.workingMinutes ?? 0) / 480) * 100));
+            {/* Monthly Attendance Card */}
+            <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div>
+                <h2 className="text-sm font-semibold text-card-foreground">
+                  Attendance, {monthName}
+                </h2>
+                <div className="my-5">
+                  <CircularRing
+                    value={presentDays}
+                    max={monthlyTarget}
+                    color="#2563EB"
+                    subtitle={`of ${monthlyTarget} days`}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Today: {formatHours(attendance?.workingMinutes)}</span>
+                  <span>{attendanceTargetPct}% of target</span>
+                </div>
+              </div>
+              <Link
+                to="/hrm/attendance"
+                className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-xl border border-border bg-surface-muted text-xs font-semibold text-foreground transition hover:bg-muted"
+              >
+                View detailed log
+              </Link>
+            </article>
 
+            {/* Mini Monthly Calendar Card */}
+            <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div>
+                <h2 className="text-sm font-semibold text-card-foreground">
+                  {monthName} {liveClock.getFullYear()}
+                </h2>
+                <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted-foreground">
+                  {["M", "T", "W", "T", "F", "S", "S"].map((d, idx) => (
+                    <span key={`${d}-${idx}`} className="py-1">
+                      {d}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-1 grid grid-cols-7 gap-1 text-center text-xs">
+                  {calendarCells.map((dayNum, idx) => {
+                    if (dayNum === null) {
+                      return <span key={`empty-${idx}`} className="h-7" />;
+                    }
+                    const isToday = dayNum === todayDateNum;
+                    const isPresent = presentDayNumbers.has(dayNum);
                     return (
-                      <div
-                        key={day.date}
-                        className="flex flex-col justify-between rounded-xl border border-border bg-surface-muted p-3.5 transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-md"
+                      <span
+                        key={dayNum}
+                        className={`flex h-7 items-center justify-center rounded-lg tabular-nums ${
+                          isToday
+                            ? "bg-primary font-bold text-primary-foreground"
+                            : isPresent
+                            ? "bg-primary-soft font-semibold text-primary"
+                            : "text-muted-foreground"
+                        }`}
                       >
-                        <div>
-                          {/* Day & Date */}
-                          <div className="flex items-baseline justify-between border-b border-border/70 pb-1.5">
-                            <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                              {dateInfo.dayName}
-                            </span>
-                            <span className="text-[11px] font-bold text-muted-foreground">
-                              {dateInfo.month} {dateInfo.dayNum}
-                            </span>
-                          </div>
-
-                          {/* Status Badge & Working Hours */}
-                          <div className="mt-2.5 flex flex-col items-start gap-1.5">
-                            <span
-                              className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-black uppercase tracking-wide ${
-                                isPresent
-                                  ? "border-success/30 bg-success-soft text-success"
-                                  : isWfh
-                                  ? "border-info/30 bg-info-soft text-info"
-                                  : "border-warning/30 bg-warning-soft text-warning"
-                              }`}
-                            >
-                              {day.status.replaceAll("_", " ")}
-                            </span>
-
-                            <span className="font-mono text-sm font-extrabold text-foreground">
-                              {formatHours(day.workingMinutes)}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Shift Percentage Progress */}
-                        <div className="mt-3 space-y-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full transition-all duration-500"
-                              style={{
-                                width: `${percent}%`,
-                                background: isPresent
-                                  ? 'linear-gradient(90deg, var(--color-emerald-500) 0%, var(--color-emerald-600) 100%)'
-                                  : isWfh
-                                  ? 'linear-gradient(90deg, var(--color-blue-500) 0%, var(--color-blue-700) 100%)'
-                                  : 'linear-gradient(90deg, var(--color-amber-500) 0%, var(--color-amber-600) 100%)',
-                              }}
-                            />
-                          </div>
-                          <p className="text-right text-[11px] font-extrabold text-muted-foreground">
-                            {percent}% of shift
-                          </p>
-                        </div>
-                      </div>
+                        {dayNum}
+                      </span>
                     );
                   })}
                 </div>
-              </section>
-            </StaggerItem>
-          </StaggerContainer>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                {todayDateNum} {shortMonth}: {isCheckedIn ? "present" : "not logged"}
+              </p>
+            </article>
+          </div>
+        </StaggerItem>
 
-          {/* COMPANY ANNOUNCEMENTS & CIRCULARS */}
-          <StaggerContainer>
-            <StaggerItem variant="card">
-              <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                      <Star size={20} />
-                    </span>
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900">
-                        Company Announcements &amp; HR Updates
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Policy updates, holiday schedules, and published payslips.
-                      </p>
-                    </div>
-                  </div>
-
-                  <Link
-                    to="/hrm/announcements"
-                    className="shrink-0 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-4 text-xs font-bold text-slate-700 transition"
-                  >
-                    <span>View Announcements</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </section>
-            </StaggerItem>
-          </StaggerContainer>
-        </div>
-
-        {/* RIGHT / SIDEBAR COLUMN (1 COLUMN WIDE - BIRTHDAYS & UPCOMING EVENTS) */}
-        <div className="space-y-6">
-          {/* UP NEXT / SCHEDULE & HOLIDAYS */}
-          <StaggerContainer>
-            <StaggerItem variant="card">
-              <article className="mbg-card p-5.5">
-                <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-soft font-bold text-info">
-                      <CalendarDays size={18} />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-black text-foreground">Upcoming Schedule</h3>
-                      <p className="text-[11px] text-muted-foreground">Events &amp; Holidays</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full border border-info/30 bg-info-soft px-2.5 py-0.5 text-xs font-bold text-info">
-                    Calendar
-                  </span>
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  {events && events.length > 0 ? (
-                    events.slice(0, 3).map((event) => (
-                      <div
-                        key={event.id}
-                        className="flex items-center gap-3 rounded-xl border border-border bg-surface-muted p-3 transition-colors hover:border-primary/40"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl border border-info/30 bg-info-soft text-center font-bold text-info">
-                          <span className="text-[11px] font-black uppercase leading-none">
-                            {new Date(event.date).toLocaleDateString(undefined, { month: "short" })}
-                          </span>
-                          <span className="mt-0.5 text-sm font-black leading-none">
-                            {new Date(event.date).getDate()}
-                          </span>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold text-foreground">{event.title}</p>
-                          <p className="text-[11px] font-semibold capitalize text-muted-foreground">{event.type}</p>
-                        </div>
+        {/* 5. 3 BOTTOM CARDS: UPCOMING SCHEDULE | BIRTHDAYS | ANNOUNCEMENTS */}
+        <StaggerItem>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            {/* Upcoming schedule */}
+            <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div>
+                <h3 className="text-sm font-semibold text-card-foreground">Upcoming schedule</h3>
+                <div className="mt-2.5 space-y-2">
+                  {events.length > 0 ? (
+                    events.slice(0, 2).map((event) => (
+                      <div key={event.id} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate font-medium text-foreground">{event.title}</span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {new Date(event.date).toLocaleDateString(undefined, {
+                            day: "numeric",
+                            month: "short",
+                          })}
+                        </span>
                       </div>
                     ))
                   ) : (
-                    <div className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-surface-muted/50 p-4 text-left">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                        <Sparkles size={16} />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-foreground">All caught up!</p>
-                        <p className="text-[11px] text-muted-foreground">No pending events or holidays scheduled.</p>
-                      </div>
-                    </div>
+                    <p className="text-xs text-muted-foreground">No events or holidays scheduled.</p>
                   )}
                 </div>
+              </div>
+              <Link
+                to="/hrm/announcements"
+                className="mt-3 inline-block text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+              >
+                View holiday calendar
+              </Link>
+            </article>
 
-                <Link
-                  to="/hrm/announcements"
-                  className="mt-4 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-info/30 bg-info-soft text-xs font-extrabold text-info transition-all hover:bg-primary hover:border-primary hover:text-primary-foreground"
-                >
-                  <span>View Full Holiday Calendar</span>
-                  <ArrowRight size={13} />
-                </Link>
-              </article>
-            </StaggerItem>
-          </StaggerContainer>
-
-          {/* UPCOMING BIRTHDAYS (NATURAL COMPACT FIT IN SIDEBAR) */}
-          <StaggerContainer>
-            <StaggerItem variant="card">
-              <BirthdayWidget />
-            </StaggerItem>
-          </StaggerContainer>
-
-          {/* MANAGER TEAM SNAPSHOT (IF MANAGER) */}
-          {isManager ? (
-            <StaggerContainer>
-              <StaggerItem variant="card">
-                <section className="mbg-card p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft font-bold text-primary">
-                        <Users size={18} />
-                      </span>
-                      <div className="min-w-0">
-                        <h2 className="text-sm font-black text-foreground">Team Snapshot</h2>
-                        <p className="text-xs text-muted-foreground">Live team status and shift visibility</p>
+            {/* Birthdays in the next 7 days */}
+            <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div>
+                <h3 className="text-sm font-semibold text-card-foreground">
+                  Birthdays in the next 7 days
+                </h3>
+                <div className="mt-2.5 space-y-2">
+                  {allWeekBirthdays.length > 0 ? (
+                    allWeekBirthdays.map((person) => (
+                      <div key={person.employeeCode} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="truncate font-medium text-foreground">
+                          {person.employeeName}
+                        </span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {person.today ? "Today" : person.nextBirthdayFormatted ?? person.nextBirthday}
+                        </span>
                       </div>
-                    </div>
-                    <Link
-                      to="/hrm/attendance"
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface-muted px-3 text-xs font-bold text-foreground hover:bg-surface-hover"
-                    >
-                      <span>Team Attendance</span>
-                      <ExternalLink size={12} />
-                    </Link>
-                  </div>
-                </section>
-              </StaggerItem>
-            </StaggerContainer>
-          ) : null}
-        </div>
-      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No upcoming birthdays.</p>
+                  )}
+                </div>
+              </div>
+            </article>
+
+            {/* Announcements */}
+            <article className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs">
+              <div>
+                <h3 className="text-sm font-semibold text-card-foreground">Announcements</h3>
+                <p className="mt-2.5 text-xs text-muted-foreground">
+                  Policy updates, holidays and payslips.
+                </p>
+              </div>
+              <Link
+                to="/hrm/announcements"
+                className="mt-3 inline-block text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80"
+              >
+                View announcements
+              </Link>
+            </article>
+          </div>
+        </StaggerItem>
+      </StaggerContainer>
     </DashboardLayout>
   );
 }
