@@ -18,6 +18,7 @@ import { Card, DatePicker, StatusBadge } from "@shared/components/ui";
 import { ROUTES } from "@shared/constants";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import type { EmployeeListItem } from "@features/hr";
+import { AlternateLaptopListInput } from "./AlternateLaptopListInput";
 
 import { useAppDispatch, useAppSelector } from "@hrm/app/store/hooks";
 import {
@@ -213,10 +214,18 @@ function EmployeeDetails({ employee }: { employee: EmployeeListItem }) {
       <Detail label="Designation" value={employee.designationName} optional />
       <Detail label="Manager" value={employee.managerName} optional />
       <Detail label="Laptop serial number" value={employee.laptopSerialNumber ?? null} optional />
+      {employee.alternateLaptopSerialNumbers ? (
+        <Detail label="Alternate laptop serial(s)" value={employee.alternateLaptopSerialNumbers} />
+      ) : null}
       <Detail label="Laptop type" value={employee.laptopType ?? null} optional />
       <Detail label="Company SIM" value={employee.isCompanySim ? "Yes" : "No"} optional />
       {employee.isCompanySim ? (
-        <Detail label="Company mobile number" value={employee.companyPhoneNumber ?? null} optional />
+        <>
+          <Detail label="Company mobile number" value={employee.companyPhoneNumber ?? null} optional />
+          {employee.alternateCompanyPhoneNumbers ? (
+            <Detail label="Alternate company SIM(s)" value={employee.alternateCompanyPhoneNumbers} />
+          ) : null}
+        </>
       ) : null}
       <Detail label="ID Card" value={employee.isIdCard ? "Yes" : "No"} optional />
       <Detail label="Visiting Card" value={employee.isVisitingCard ? "Yes" : "No"} optional />
@@ -251,9 +260,11 @@ function EmployeeEditForm({
     designationId: employee.designationId,
     managerId: employee.managerId,
     laptopSerialNumber: employee.laptopSerialNumber ?? "",
+    alternateLaptopSerialNumbers: employee.alternateLaptopSerialNumbers ?? "",
     laptopType: employee.laptopType ?? "",
     isCompanySim: employee.isCompanySim ?? false,
     companyPhoneNumber: employee.companyPhoneNumber ?? "",
+    alternateCompanyPhoneNumbers: employee.alternateCompanyPhoneNumbers ?? "",
     isIdCard: employee.isIdCard ?? false,
     idCardNumber: employee.idCardNumber ?? "",
     isVisitingCard: employee.isVisitingCard ?? false,
@@ -284,6 +295,13 @@ function EmployeeEditForm({
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (values.isCompanySim && (values.companyPhoneNumber?.trim().length ?? 0) > 30) {
+      toast.error(
+        "Primary company mobile number is too long",
+        "Keep only 1 primary number here (max 30 chars) and put extra numbers in Alternate company SIM(s).",
+      );
+      return;
+    }
     void dispatch(updateEmployee({ id: employee.id, input: values })).then((result) => {
       if (updateEmployee.fulfilled.match(result)) {
         onDone();
@@ -381,6 +399,16 @@ function EmployeeEditForm({
               className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">
+              Alternate laptop(s) (Serial &amp; Type)
+            </label>
+            <AlternateLaptopListInput
+              value={values.alternateLaptopSerialNumbers || ""}
+              onChange={(next) => update("alternateLaptopSerialNumbers", next)}
+              compact
+            />
+          </div>
           <div>
             <label htmlFor="emp-laptop-type" className="block text-xs font-medium text-muted-foreground">
               Laptop type
@@ -405,6 +433,7 @@ function EmployeeEditForm({
                 update("isCompanySim", isYes);
                 if (!isYes) {
                   update("companyPhoneNumber", "");
+                  update("alternateCompanyPhoneNumbers", "");
                 }
               }}
               className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
@@ -414,19 +443,34 @@ function EmployeeEditForm({
             </select>
           </div>
           {values.isCompanySim ? (
-            <div>
-              <label htmlFor="emp-company-phone" className="block text-xs font-medium text-muted-foreground">
-                Company mobile number
-              </label>
-              <input
-                id="emp-company-phone"
-                type="tel"
-                value={values.companyPhoneNumber || ""}
-                onChange={(e) => update("companyPhoneNumber", e.target.value)}
-                placeholder="e.g. +91 98765 43210"
-                className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
-              />
-            </div>
+            <>
+              <div>
+                <label htmlFor="emp-company-phone" className="block text-xs font-medium text-muted-foreground">
+                  Company mobile number
+                </label>
+                <input
+                  id="emp-company-phone"
+                  type="tel"
+                  value={values.companyPhoneNumber || ""}
+                  onChange={(e) => update("companyPhoneNumber", e.target.value)}
+                  placeholder="e.g. +91 98765 43210"
+                  className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="emp-company-phone-alt" className="block text-xs font-medium text-muted-foreground">
+                  Alternate company SIM(s)
+                </label>
+                <input
+                  id="emp-company-phone-alt"
+                  type="text"
+                  value={values.alternateCompanyPhoneNumbers || ""}
+                  onChange={(e) => update("alternateCompanyPhoneNumbers", e.target.value)}
+                  placeholder="e.g. 9876543211, 9876543212 (optional)"
+                  className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+            </>
           ) : null}
           <div>
             <label htmlFor="emp-id-card" className="block text-xs font-medium text-muted-foreground">
