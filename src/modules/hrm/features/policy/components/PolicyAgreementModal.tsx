@@ -53,7 +53,7 @@ export function PolicyAgreementModal() {
   const [agreed, setAgreed] = useState(false);
   const [signatureName, setSignatureName] = useState("");
   const [activeSection, setActiveSection] = useState<number>(1);
-  const [showOnlyUpdated, setShowOnlyUpdated] = useState(true);
+  const [showOnlyUpdated, setShowOnlyUpdated] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const sections: PolicySection[] = policy?.sections ?? [];
@@ -62,11 +62,8 @@ export function PolicyAgreementModal() {
   );
 
   useEffect(() => {
-    if (!hasAnyUpdates) {
-      setShowOnlyUpdated(false);
-      return;
-    }
-    setShowOnlyUpdated(true);
+    setShowOnlyUpdated(false);
+    if (!hasAnyUpdates) return;
     const firstUpdated = sections.find(
       (s) => Boolean(s.newSection) || (s.updatedPointIndices && s.updatedPointIndices.length > 0),
     );
