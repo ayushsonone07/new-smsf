@@ -6,6 +6,7 @@ import { lateText, type PipelineFilter } from '../utils/pipeline'
 import { LeadCallButton } from '../components/LeadCalls'
 import { useSalesPages } from './data'
 import { Card, Pager, SearchBox, Seg, StatusBadge, Table, Waiting, type Col } from './parts'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 type List = Extract<LeadView, 'TODO' | 'NEW' | 'LATE' | 'TODAY'>
 
@@ -56,7 +57,7 @@ export function CallNow({ filter, counts, own, myPhone, className }: {
     queryKey: ['sales-reports', 'leads', list],
     queryFn: () => fetchPipelineLeads(list),
     placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
+    refetchInterval: usePoll(60_000),
   })
   return (
     <Card

@@ -16,6 +16,7 @@ import { AuditStatusBadge, SalesAuditResult, ScoreBadge } from './SalesAuditResu
 import { SalesAuditHealthPanel } from './SalesAuditHealthPanel'
 import { SalesAuditMemoryPanel } from './SalesAuditMemoryPanel'
 import { useReportSetup } from '../pipeline/useReportSetup'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 type Section = 'agents' | 'calls' | 'meetings' | 'alerts' | 'memory' | 'health'
 
@@ -146,11 +147,12 @@ function CallsTable({
   onOpen: (id: number) => void
 }) {
   const [page, setPage] = useState(0)
+  const pollMs = usePoll(10_000, 60_000)
   const { data, isLoading, error } = useQuery({
     queryKey: ['sales-audit', 'calls', kind, agent ?? '', page],
     queryFn: () => fetchAudits({ agent, page, size: 100 }),
     placeholderData: keepPreviousData,
-    refetchInterval: (query) => (query.state.data?.content.some(isAuditRunning) ? 10_000 : false),
+    refetchInterval: (query) => (query.state.data?.content.some(isAuditRunning) ? pollMs : false),
   })
   const rows = (data?.content ?? []).filter((audit) =>
     kind === 'meetings' ? Boolean(audit.meeting) : !audit.meeting,
