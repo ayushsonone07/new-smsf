@@ -8,6 +8,10 @@ import {
 } from '../../../api/sales-summary.api'
 import { useCrmLists } from '../utils/crmLists'
 import { fetchPipeline } from '../../../api/sales-reports.api'
+import { fetchMyTeam } from '../../../api/org.api'
+import { getSession } from '../../../app/auth/session'
+import { HierarchyFilter } from './HierarchyFilter'
+import { NO_HIERARCHY, leaderOf, peopleIn } from '../utils/hierarchy'
 import { assemble, groupBy, type Dates } from '../utils/pipeline'
 import { DateRangePicker } from '../../../components/head/customers-list/CustomersListFilters'
 import {
@@ -291,7 +295,7 @@ function MonthChange({ current, last }: { current?: number | null; last?: number
 }
 
 /** The same numbers as on the sales dashboard, person by person, so that they add up to the cards above. */
-function AgentsTable({ dates, agent, funnel }: { dates: Dates; agent: string; funnel: string }) {
+function AgentsTable({ dates, agent, funnel, only }: { dates: Dates; agent: string; funnel: string; only?: Set<string> | null }) {
   const { data, error, refetch } = useQuery({
     queryKey: ['sales-reports', 'pipeline', dates],
     queryFn: () => fetchPipeline(dates),
@@ -300,6 +304,7 @@ function AgentsTable({ dates, agent, funnel }: { dates: Dates; agent: string; fu
     if (!data) return []
     const { cells, people } = assemble(data)
     const chosen = cells.filter((cell) =>
+      (!only || only.has(cell.agent.toLowerCase())) &&
       (!agent || cell.agent.toLowerCase() === agent.toLowerCase()) && cell.funnel.toLowerCase().includes(funnel.toLowerCase()))
     return groupBy(chosen, 'agent', people)
       .filter((row) => row.came || row.sales)
@@ -308,7 +313,7 @@ function AgentsTable({ dates, agent, funnel }: { dates: Dates; agent: string; fu
           chosen.reduce((sum, cell) => (cell.agent === row.key && cell.status === status ? sum + cell.came : sum), 0)
         return { ...row, done: came('DONE'), followUp: came('FOLLOW_UP'), pending: came('PENDING'), notConnected: came('NOT_CONNECTED') }
       })
-  }, [data, agent, funnel])
+  }, [data, agent, funnel, only])
 
   if (error) {
     return (
@@ -386,6 +391,17 @@ export function SalesSummaryView() {
   const [endDate, setEndDate] = useState<string>('')
   const [selectedFunnel, setSelectedFunnel] = useState<string>('all')
   const { filters: { funnels } } = useCrmLists()
+  const user = getSession()?.user
+  const { data: myTeam } = useQuery({ queryKey: ['org', 'my-team'], queryFn: fetchMyTeam, retry: false, staleTime: 5 * 60_000 })
+  const [hierarchy, setHierarchy] = useState(NO_HIERARCHY)
+  const leader = leaderOf(hierarchy)
+  const hierarchyOn = Boolean(hierarchy.office || leader)
+  const team = myTeam?.scope === 'ALL' || myTeam?.scope === 'TEAM' ? myTeam.people : []
+  // Who is inside the chosen city and leader: the agents list and the table below follow it.
+  const inHierarchy = useMemo(
+    () => (hierarchyOn ? new Set(peopleIn(team, hierarchy).map((person) => person.email.trim().toLowerCase())) : null),
+    [hierarchyOn, team, hierarchy],
+  )
 
   useEffect(() => {
   }, [])
@@ -412,6 +428,8 @@ export function SalesSummaryView() {
         startDate: formatIsoStart(startDate),
         endDate: formatIsoEnd(endDate),
         funnelType: selectedFunnel !== 'all' ? selectedFunnel : undefined,
+        office: hierarchy.office || undefined,
+        leader: leader || undefined,
       })
       setData(res)
     } catch (err) {
@@ -419,7 +437,7 @@ export function SalesSummaryView() {
     } finally {
       setLoading(false)
     }
-  }, [totalSummary, departmentUser, startDate, endDate, selectedFunnel])
+  }, [totalSummary, departmentUser, startDate, endDate, selectedFunnel, hierarchy.office, leader])
 
   useEffect(() => {
     loadData()
@@ -435,7 +453,10 @@ export function SalesSummaryView() {
   const notInterestedLeads = data?.notInterestedLeads ?? 0
   const wonLeads = completedLeads + doneLeads
 
-  const deptUsers = useMemo<string[]>(() => data?.departmentUsers || [], [data])
+  const deptUsers = useMemo<string[]>(
+    () => (data?.departmentUsers || []).filter((user) => !inHierarchy || inHierarchy.has(user.trim().toLowerCase())),
+    [data, inHierarchy],
+  )
 
   const agentOptions: SearchableDropdownOption[] = useMemo(() => {
     return deptUsers.map((user) => {
@@ -466,7 +487,7 @@ export function SalesSummaryView() {
   ]
 
   const isAllTime =
-    totalSummary && !startDate && !endDate && !departmentUser && selectedFunnel === 'all'
+    totalSummary && !startDate && !endDate && !departmentUser && !hierarchyOn && selectedFunnel === 'all'
 
   const rangeLabel =
     startDate && endDate
@@ -486,6 +507,16 @@ export function SalesSummaryView() {
   return (
     <div className="dash-page sales-sum">
       <div className="sales-sum__filters" role="group" aria-label="Filters">
+        {team.length > 0 && (
+          <HierarchyFilter
+            people={team} me={user?.email} value={hierarchy}
+            onChange={(next) => {
+              setHierarchy(next)
+              setDepartmentUser('')
+              setTotalSummary(false)
+            }}
+          />
+        )}
         {deptUsers.length > 0 && (
           <SearchableDropdown
             value={departmentUser}
@@ -607,6 +638,7 @@ export function SalesSummaryView() {
           dates={{ from: startDate || undefined, to: endDate || undefined }}
           agent={departmentUser}
           funnel={selectedFunnel === 'all' ? '' : selectedFunnel}
+          only={inHierarchy}
         />
       )}
     </div>
