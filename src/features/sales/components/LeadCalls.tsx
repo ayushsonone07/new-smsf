@@ -8,6 +8,7 @@ import { RecordingPlayer } from '../../departments/pages/airtel/RecordingPlayer'
 import { Badge } from '../pipeline/parts'
 import { formatDue, leadCall, leadTitle } from '../utils/myLeads'
 import { FADED, MyNumberDialog, NUMBER_NEEDED, useNumberMissing } from './MyNumber'
+import { usePoll } from '../../../app/realtime/usePoll'
 import './Proposal.css'
 
 type Callable = Pick<MyLead, 'ownerName' | 'businessName' | 'contact'>
@@ -69,7 +70,7 @@ export function LeadCalls({ leadId, contact }: { leadId: string; contact: string
     placeholderData: (previous) => previous,
     retry: false,
     // Airtel tells how a call went only after it has ended.
-    refetchInterval: 30_000,
+    refetchInterval: usePoll(30_000, 120_000),
   })
   if (error) return <p role="alert" className="text-xs text-rose-600">The calls could not be loaded.</p>
   if (!data) return <p className="text-xs text-slate-500">Loading...</p>
