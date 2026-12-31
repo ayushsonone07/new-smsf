@@ -15,6 +15,7 @@ import { AuditDialog } from './AuditDialog'
 import { AuditStatusBadge, SalesAuditResult, ScoreBadge } from './SalesAuditResult'
 import { SalesAuditHealthPanel } from './SalesAuditHealthPanel'
 import { SalesAuditMemoryPanel } from './SalesAuditMemoryPanel'
+import { AgentAuditDetailPanel } from './AgentAuditDetailPanel'
 import { useReportSetup } from '../pipeline/useReportSetup'
 
 type Section = 'agents' | 'calls' | 'meetings' | 'alerts' | 'memory' | 'health'
@@ -106,9 +107,20 @@ function AgentsTable({ onOpenAgent }: { onOpenAgent: (email: string) => void }) 
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data.map((agent) => (
-                <tr key={agent.agentEmail}>
+                <tr
+                  key={agent.agentEmail}
+                  onClick={() => onOpenAgent(agent.agentEmail)}
+                  className="cursor-pointer transition-colors hover:bg-slate-50"
+                >
                   <td className={TD}>
-                    <button type="button" className={LINK} onClick={() => onOpenAgent(agent.agentEmail)}>
+                    <button
+                      type="button"
+                      className={LINK}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onOpenAgent(agent.agentEmail)
+                      }}
+                    >
                       {agent.agentName || agent.agentEmail}
                     </button>
                     <span className="block text-slate-500">{departmentName(agent.department)}</span>
@@ -335,7 +347,6 @@ export function SalesAuditView() {
             <AgentsTable
               onOpenAgent={(email) => {
                 setAgent(email)
-                setSection('calls')
               }}
             />
           )}
@@ -349,6 +360,27 @@ export function SalesAuditView() {
             />
           )}
           {section === 'alerts' && <AlertsTable onOpen={setOpenId} />}
+        </div>
+      )}
+
+      {section === 'agents' && agent && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-[1px]"
+          onClick={() => setAgent(undefined)}
+        >
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Agent audit details for ${agent}`}
+            className="h-full w-full max-w-4xl overflow-y-auto bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <AgentAuditDetailPanel
+              agentEmail={agent}
+              onBack={() => setAgent(undefined)}
+              onOpenAudit={setOpenId}
+            />
+          </aside>
         </div>
       )}
 

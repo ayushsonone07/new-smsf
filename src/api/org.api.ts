@@ -57,7 +57,18 @@ export interface MyTeam {
   scope: 'ALL' | 'TEAM' | 'OWN' | 'NONE'
   mayAssign: boolean
   /** No level: head of the department. */
-  people: Array<{ email: string; name: string; level?: string | null; office?: string | null }>
+  people: Colleague[]
+}
+
+export interface Colleague {
+  email: string
+  name: string
+  level?: string | null
+  office?: string | null
+  /** The place of the level, the highest first. Only for someone who may lead. */
+  step?: number | null
+  /** Emails in lower case of those who have this person in their team. */
+  leaders?: string[]
 }
 
 export interface NewPerson {
