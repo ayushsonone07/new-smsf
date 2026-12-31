@@ -13,6 +13,7 @@ import { Choice, Empty, Page, Pager, SearchBox, Seg, StatusBadge, Waiting } from
 import { LeadDetail, MyLeadPanel, type LeadActions } from './MyLeadPanel'
 import { AuditStatusBadge } from './SalesAuditResult'
 import { UpdateLeadStatusModal } from './UpdateLeadStatusModal'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 const EMPTY: Partial<Record<MyLeadsList, string>> = {
   TODAY: 'Nothing left for today.',
@@ -99,12 +100,14 @@ export function MyLeadsView({ onAddLead, ...actions }: LeadActions & { onAddLead
     return () => window.clearTimeout(timer)
   }, [typed])
 
+  const runningMs = usePoll(10_000, 60_000)
+  const idleMs = usePoll(60_000)
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ['my-leads', 'list', view, search, page],
     queryFn: () => fetchMyLeads({ view, search, page }),
     placeholderData: keepPreviousData,
     // A call becomes late while the page is open.
-    refetchInterval: (query) => (query.state.data?.leads.some((lead) => isAuditRunning(lead.audit)) ? 10_000 : 60_000),
+    refetchInterval: (query) => (query.state.data?.leads.some((lead) => isAuditRunning(lead.audit)) ? runningMs : idleMs),
   })
   const show = (next: MyLeadsList) => {
     setView(next)

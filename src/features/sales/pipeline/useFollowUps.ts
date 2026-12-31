@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchFollowUps, type FollowUpPerson } from '../../../api/sales-reports.api'
 import { atSalesStart } from '../../../api/sales-start.api'
+import { usePoll } from '../../../app/realtime/usePoll'
 
 /** Today's follow-ups by person. `enabled` is false for people outside sales. */
 export function useFollowUps(enabled = true) {
@@ -10,7 +11,7 @@ export function useFollowUps(enabled = true) {
     enabled,
     retry: false,
     // Another person, or a checked call, can move a lead while the page is open.
-    refetchInterval: 60_000,
+    refetchInterval: usePoll(60_000),
   })
 }
 

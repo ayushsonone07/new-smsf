@@ -18,10 +18,12 @@ const STAFF_ROLES = new Set(['ADMIN', 'HEAD', 'USER'])
 const handlers = new Map<string, Set<LiveHandler>>()
 const subscriptions = new Map<string, StompSubscription>()
 const reconnectListeners = new Set<() => void>()
+const stateListeners = new Set<() => void>()
 
 let client: Client | null = null
 let connectedToken: string | null = null
 let connectedOnce = false
+let live = false
 /** After the server refuses us, wait for a new token or this time before trying again. */
 let retryAt = 0
 const RETRY_AFTER_REFUSAL_MS = 60_000
@@ -71,11 +73,18 @@ function subscribeOnServer(destination: string) {
   }))
 }
 
+function setLive(next: boolean) {
+  if (live === next) return
+  live = next
+  stateListeners.forEach((listener) => listener())
+}
+
 function stop() {
   const old = client
   client = null
   connectedToken = null
   subscriptions.clear()
+  setLive(false)
   if (old) void old.deactivate()
 }
 
@@ -94,11 +103,16 @@ function start(token: string) {
   next.onConnect = () => {
     subscriptions.clear()
     handlers.forEach((_set, destination) => subscribeOnServer(destination))
+    if (client === next) setLive(true)
     // Anything sent while we were away is missed: let pages catch up.
     if (connectedOnce) reconnectListeners.forEach((listener) => listener())
     connectedOnce = true
   }
-  next.onWebSocketClose = () => subscriptions.clear()
+  next.onWebSocketClose = () => {
+    if (client !== next) return
+    subscriptions.clear()
+    setLive(false)
+  }
   // A refused CONNECT (expired or ended login) arrives as an ERROR frame. The client retries on
   // its own; syncLiveSocket() picks up a new token as soon as the app gets one.
   next.onStompError = () => {
@@ -107,6 +121,7 @@ function start(token: string) {
     // Stop retrying with a token the server refused; syncLiveSocket() starts again with a new
     // token, or with this one after a pause.
     client = null
+    setLive(false)
     retryAt = Date.now() + RETRY_AFTER_REFUSAL_MS
     void next.deactivate()
   }
@@ -147,6 +162,16 @@ export function onLiveTopic(destination: string, handler: LiveHandler): () => vo
     const subscription = subscriptions.get(destination)
     subscriptions.delete(destination)
     if (subscription && client?.connected) subscription.unsubscribe()
+  }
+}
+
+/** Whether the server can reach this page right now. */
+export const isLive = () => live
+
+export function onLiveState(listener: () => void): () => void {
+  stateListeners.add(listener)
+  return () => {
+    stateListeners.delete(listener)
   }
 }
 
