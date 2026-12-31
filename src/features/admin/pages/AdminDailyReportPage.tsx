@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react'
+import { useLiveTopic } from '../../../app/realtime/useLiveTopic'
+import { usePoll } from '../../../app/realtime/usePoll'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Mail, MessageSquare, Send, Loader2, CheckCircle2, FileSpreadsheet } from 'lucide-react'
+import { Mail, MessageSquare, Send, Loader2, CheckCircle2, FileSpreadsheet, BarChart3, ChevronDown, ChevronRight } from 'lucide-react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { PageLayout } from '../../../components/layout/PageLayout'
 import { Card } from '../../../components/ui/Card'
 import { Button } from '../../../components/ui/Button'
@@ -13,6 +28,7 @@ import {
   saveDeptDailyReportConfig,
   sendDeptDailyReportNow,
   sendDeptDailyReportToMe,
+  type DepartmentSummary,
   type DeptDailyReportConfig,
   type StatusCounts,
 } from '../../../api/dept-daily-report.api'
@@ -54,6 +70,150 @@ function KpiRow({ counts }: { counts: StatusCounts }) {
   )
 }
 
+function DepartmentBreakdownWithAnalytics({ dept }: { dept: DepartmentSummary }) {
+  const userChartData = dept.users.map((u) => ({
+    name: u.name,
+    Completed: u.counts.completed,
+    'In Progress': u.counts.inProgress,
+    Pending: u.counts.pending,
+    'Follow-up': u.counts.followUpToday,
+  }))
+  const o = dept.overall
+  const statusTotal = o.completed + o.inProgress + o.pending
+  const completionPct = statusTotal > 0 ? Math.round((o.completed / statusTotal) * 100) : 0
+  const pieData = [
+    { name: 'Completed', value: o.completed, color: '#10b981' },
+    { name: 'In Progress', value: o.inProgress, color: '#6366f1' },
+    { name: 'Pending', value: o.pending, color: '#f59e0b' },
+  ].filter((x) => x.value > 0)
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 lg:col-span-2">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-700">
+              {dept.departmentName} — User Workload &amp; Status
+            </span>
+            <span className="text-[11px] text-slate-500">{dept.users.length} users</span>
+          </div>
+          {dept.users.length === 0 ? (
+            <div className="flex h-48 items-center justify-center text-xs text-slate-400">
+              No active users in this department
+            </div>
+          ) : (
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={userChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="Completed" stackId="a" fill="#10b981" />
+                  <Bar dataKey="In Progress" stackId="a" fill="#6366f1" />
+                  <Bar dataKey="Pending" stackId="a" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Follow-up" fill="#ec4899" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/40 p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-700">Completion Rate</span>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+              {completionPct}%
+            </span>
+          </div>
+          <div className="h-40 w-full">
+            {pieData.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No status data
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={38}
+                    outerRadius={60}
+                    paddingAngle={2}
+                  >
+                    {pieData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-center gap-3 text-[11px] text-slate-600">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" /> {o.completed}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-indigo-500" /> {o.inProgress}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-amber-500" /> {o.pending}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {dept.users.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5">User</th>
+                <th className="px-4 py-2.5 text-right">Total</th>
+                <th className="px-4 py-2.5 text-right">Pending</th>
+                <th className="px-4 py-2.5 text-right">In Progress</th>
+                <th className="px-4 py-2.5 text-right">Completed</th>
+                <th className="px-4 py-2.5 text-right">Follow-up (Today)</th>
+                <th className="px-4 py-2.5">Completion</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {dept.users.map((u) => {
+                const pct = u.counts.total > 0 ? Math.round((u.counts.completed / u.counts.total) * 100) : 0
+                return (
+                  <tr key={u.userId} className="hover:bg-slate-50/60">
+                    <td className="px-4 py-2.5 font-medium text-slate-800">{u.name}</td>
+                    <td className="px-4 py-2.5 text-right font-semibold">{u.counts.total}</td>
+                    <td className="px-4 py-2.5 text-right text-amber-700">{u.counts.pending}</td>
+                    <td className="px-4 py-2.5 text-right text-indigo-700">{u.counts.inProgress}</td>
+                    <td className="px-4 py-2.5 text-right text-emerald-700">{u.counts.completed}</td>
+                    <td className="px-4 py-2.5 text-right font-semibold text-pink-700">{u.counts.followUpToday}</td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="text-xs font-semibold tabular-nums text-slate-600">{pct}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const DEPT_PAGE_SIZE = 10
+
 export function AdminDailyReportPage() {
   const queryClient = useQueryClient()
   const [form, setForm] = useState<DeptDailyReportConfig | null>(null)
@@ -63,6 +223,9 @@ export function AdminDailyReportPage() {
   const [otherPhonesText, setOtherPhonesText] = useState('')
   const [previewDay, setPreviewDay] = useState(todayIso)
   const [previewDept, setPreviewDept] = useState('')
+  const [expandedDept, setExpandedDept] = useState<string | null>(null)
+  const [visibleDepts, setVisibleDepts] = useState(DEPT_PAGE_SIZE)
+  const [deptSentinel, setDeptSentinel] = useState<HTMLDivElement | null>(null)
 
   const configQuery = useQuery({
     queryKey: CONFIG_KEY,
@@ -80,11 +243,18 @@ export function AdminDailyReportPage() {
     }
   }, [configQuery.data, form])
 
+  const pollMs = usePoll(60_000)
   const previewQuery = useQuery({
     queryKey: ['dept-daily-report-preview', previewDay, previewDept],
     queryFn: () => fetchDeptDailyReportPreview(previewDay, previewDept || undefined),
     enabled: Boolean(configQuery.data),
+    refetchInterval: pollMs,
   })
+
+  // Admin-only signal: a department service changed, so the numbers may have changed.
+  useLiveTopic('/topic/reports/dept-daily', () => {
+    void previewQuery.refetch()
+  }, 3_000)
 
   const saveMutation = useMutation({
     mutationFn: (payload: DeptDailyReportConfig) => saveDeptDailyReportConfig(payload),
@@ -115,6 +285,26 @@ export function AdminDailyReportPage() {
       ),
     onError: (err: Error) => notify.error(err.message || 'Failed to dispatch report'),
   })
+
+  const totalDepts = previewQuery.data?.report?.departments.length ?? 0
+
+  useEffect(() => {
+    setVisibleDepts(DEPT_PAGE_SIZE)
+  }, [previewDay, previewDept])
+
+  useEffect(() => {
+    if (!deptSentinel || visibleDepts >= totalDepts) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleDepts((n) => Math.min(n + DEPT_PAGE_SIZE, totalDepts))
+        }
+      },
+      { rootMargin: '200px' },
+    )
+    observer.observe(deptSentinel)
+    return () => observer.disconnect()
+  }, [deptSentinel, visibleDepts, totalDepts])
 
   const handleSave = () => {
     if (!form) return
@@ -505,6 +695,127 @@ export function AdminDailyReportPage() {
                 <div className="space-y-6">
                   <KpiRow counts={report.grandTotal} />
 
+                  {/* Department Overall Summary Analytics */}
+                  {report.departments.length > 0 && (() => {
+                    const barData = report.departments.map((d) => ({
+                      name: d.departmentName,
+                      Pending: d.overall.pending,
+                      'In Progress': d.overall.inProgress,
+                      Completed: d.overall.completed,
+                      'Follow-up': d.overall.followUpToday,
+                    }))
+                    const g = report.grandTotal
+                    const statusTotal = g.completed + g.inProgress + g.pending
+                    const completionPct = statusTotal > 0 ? Math.round((g.completed / statusTotal) * 100) : 0
+                    const pieData = [
+                      { name: 'Completed', value: g.completed, color: '#10b981' },
+                      { name: 'In Progress', value: g.inProgress, color: '#6366f1' },
+                      { name: 'Pending', value: g.pending, color: '#f59e0b' },
+                    ].filter((x) => x.value > 0)
+
+                    return (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <BarChart3 className="h-4 w-4 text-blue-600" />
+                          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                            Department Overall Analytics
+                          </h3>
+                        </div>
+                        <div className="grid gap-4 lg:grid-cols-3">
+                          <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 lg:col-span-2">
+                            <div className="mb-3 flex items-center justify-between">
+                              <span className="text-xs font-semibold text-slate-700">
+                                Workload &amp; Status by Department
+                              </span>
+                              <span className="text-[11px] text-slate-500">
+                                {report.departments.length} departments
+                              </span>
+                            </div>
+                            <div className="h-64 w-full">
+                              <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={barData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                  <XAxis
+                                    dataKey="name"
+                                    tick={{ fontSize: 11, fill: '#475569' }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                  />
+                                  <YAxis
+                                    tick={{ fontSize: 11, fill: '#64748b' }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                  />
+                                  <Tooltip
+                                    contentStyle={{
+                                      borderRadius: 10,
+                                      border: '1px solid #e2e8f0',
+                                      fontSize: 12,
+                                    }}
+                                  />
+                                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                                  <Bar dataKey="Completed" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
+                                  <Bar dataKey="In Progress" stackId="a" fill="#6366f1" />
+                                  <Bar dataKey="Pending" stackId="a" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                                  <Bar dataKey="Follow-up" fill="#ec4899" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                              </ResponsiveContainer>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/40 p-4">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold text-slate-700">
+                                Overall Completion Rate
+                              </span>
+                              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                                {completionPct}%
+                              </span>
+                            </div>
+                            <div className="h-44 w-full">
+                              {pieData.length === 0 ? (
+                                <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                                  No status data
+                                </div>
+                              ) : (
+                                <ResponsiveContainer width="100%" height="100%">
+                                  <PieChart>
+                                    <Pie
+                                      data={pieData}
+                                      dataKey="value"
+                                      nameKey="name"
+                                      cx="50%"
+                                      cy="50%"
+                                      innerRadius={44}
+                                      outerRadius={68}
+                                      paddingAngle={2}
+                                    >
+                                      {pieData.map((entry) => (
+                                        <Cell key={entry.name} fill={entry.color} />
+                                      ))}
+                                    </Pie>
+                                    <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12 }} />
+                                  </PieChart>
+                                </ResponsiveContainer>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap justify-center gap-3 text-[11px] text-slate-600">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-emerald-500" /> Completed ({g.completed})
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-indigo-500" /> In Progress ({g.inProgress})
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span className="h-2 w-2 rounded-full bg-amber-500" /> Pending ({g.pending})
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })()}
+
                   <div>
                     <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                       Department Overall Summary
@@ -519,61 +830,137 @@ export function AdminDailyReportPage() {
                             <th className="px-4 py-2.5 text-right">In Progress</th>
                             <th className="px-4 py-2.5 text-right">Completed</th>
                             <th className="px-4 py-2.5 text-right">Follow-up (Today)</th>
+                            <th className="px-4 py-2.5">Completion</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {report.departments.map((d) => (
-                            <tr key={d.departmentCode} className="hover:bg-slate-50/60">
-                              <td className="px-4 py-2.5 font-semibold text-slate-800">{d.departmentName}</td>
-                              <td className="px-4 py-2.5 text-right font-semibold">{d.overall.total}</td>
-                              <td className="px-4 py-2.5 text-right text-amber-700">{d.overall.pending}</td>
-                              <td className="px-4 py-2.5 text-right text-indigo-700">{d.overall.inProgress}</td>
-                              <td className="px-4 py-2.5 text-right text-emerald-700">{d.overall.completed}</td>
-                              <td className="px-4 py-2.5 text-right font-semibold text-pink-700">{d.overall.followUpToday}</td>
-                            </tr>
-                          ))}
+                          {report.departments.map((d) => {
+                            const pct = d.overall.total > 0
+                              ? Math.round((d.overall.completed / d.overall.total) * 100)
+                              : 0
+                            return (
+                              <tr key={d.departmentCode} className="hover:bg-slate-50/60">
+                                <td className="px-4 py-2.5 font-semibold text-slate-800">{d.departmentName}</td>
+                                <td className="px-4 py-2.5 text-right font-semibold">{d.overall.total}</td>
+                                <td className="px-4 py-2.5 text-right text-amber-700">{d.overall.pending}</td>
+                                <td className="px-4 py-2.5 text-right text-indigo-700">{d.overall.inProgress}</td>
+                                <td className="px-4 py-2.5 text-right text-emerald-700">{d.overall.completed}</td>
+                                <td className="px-4 py-2.5 text-right font-semibold text-pink-700">{d.overall.followUpToday}</td>
+                                <td className="px-4 py-2.5">
+                                  <div className="flex items-center gap-2">
+                                    <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
+                                      <div
+                                        className="h-full rounded-full bg-emerald-500"
+                                        style={{ width: `${pct}%` }}
+                                      />
+                                    </div>
+                                    <span className="text-xs font-semibold tabular-nums text-slate-600">{pct}%</span>
+                                  </div>
+                                </td>
+                              </tr>
+                            )
+                          })}
                         </tbody>
                       </table>
                     </div>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-2.5">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Department User Performance (Included in Superadmin &amp; Head Reports)
+                      Department User Performance (Click a department to view analytics &amp; report)
                     </h3>
-                    {report.departments
-                      .filter((d) => d.users.length > 0)
-                      .map((d) => (
-                        <div key={d.departmentCode} className="overflow-x-auto rounded-xl border border-slate-200">
-                          <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-2 text-xs font-bold text-slate-700">
-                            {d.departmentName}
+                    <div className="space-y-3">
+                      {report.departments.slice(0, visibleDepts).map((d) => {
+                        const isOpen = expandedDept === d.departmentCode
+                        return (
+                          <div
+                            key={d.departmentCode}
+                            className={`relative overflow-hidden rounded-2xl border bg-white shadow-sm transition-all duration-200 hover:shadow-md ${
+                              isOpen ? 'border-blue-200 ring-1 ring-blue-100' : 'border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setExpandedDept(isOpen ? null : d.departmentCode)}
+                              className={`flex w-full cursor-pointer flex-col gap-3 px-5 py-4 text-left transition-colors ${
+                                isOpen ? 'bg-blue-50/40' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <span className="flex w-full items-center justify-between gap-3">
+                              <span className="inline-flex items-center gap-3 text-sm font-bold text-slate-800">
+                                <span
+                                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold uppercase ${
+                                    isOpen ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                                  }`}
+                                >
+                                  {d.departmentName.slice(0, 2)}
+                                </span>
+                                {d.departmentName}
+                              </span>
+                              <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+                                <span className="rounded-full bg-slate-100 px-2.5 py-1">
+                                  Total: <strong className="text-slate-800">{d.overall.total}</strong>
+                                </span>
+                                <span className="rounded-full bg-slate-100 px-2.5 py-1">
+                                  Users: <strong className="text-slate-800">{d.users.length}</strong>
+                                </span>
+                                {isOpen ? (
+                                  <ChevronDown className="h-4 w-4 text-blue-600" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                                )}
+                              </span>
+                              </span>
+                              {(() => {
+                                const o = d.overall
+                                const segs = [
+                                  { label: 'Completed', value: o.completed, color: 'bg-emerald-500' },
+                                  { label: 'In Progress', value: o.inProgress, color: 'bg-indigo-500' },
+                                  { label: 'Pending', value: o.pending, color: 'bg-amber-500' },
+                                ]
+                                const pct = o.total > 0 ? Math.round((o.completed / o.total) * 100) : 0
+                                return (
+                                  <span className="flex w-full items-center gap-3">
+                                    <span className="relative flex h-2.5 flex-1 rounded-full bg-slate-100">
+                                      {o.total > 0 &&
+                                        segs.map((s) =>
+                                          s.value > 0 ? (
+                                            <span
+                                              key={s.label}
+                                              className={`group/seg relative h-full first:rounded-l-full last:rounded-r-full ${s.color} transition-opacity hover:opacity-80`}
+                                              style={{ width: `${(s.value / o.total) * 100}%` }}
+                                            >
+                                              <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity group-hover/seg:opacity-100">
+                                                {s.label}: {s.value}
+                                              </span>
+                                            </span>
+                                          ) : null,
+                                        )}
+                                    </span>
+                                    <span className="w-10 text-right text-xs font-semibold tabular-nums text-slate-600">
+                                      {pct}%
+                                    </span>
+                                  </span>
+                                )
+                              })()}
+                            </button>
+                            {isOpen && (
+                              <div className="border-t border-slate-100 bg-white p-4">
+                                <DepartmentBreakdownWithAnalytics dept={d} />
+                              </div>
+                            )}
                           </div>
-                          <table className="w-full text-left text-sm">
-                            <thead className="bg-slate-50/40 text-[11px] uppercase text-slate-500">
-                              <tr>
-                                <th className="px-4 py-2">User</th>
-                                <th className="px-4 py-2 text-right">Total</th>
-                                <th className="px-4 py-2 text-right">Pending</th>
-                                <th className="px-4 py-2 text-right">In Progress</th>
-                                <th className="px-4 py-2 text-right">Completed</th>
-                                <th className="px-4 py-2 text-right">Follow-up (Today)</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                              {d.users.map((u) => (
-                                <tr key={u.userId} className="hover:bg-slate-50/60">
-                                  <td className="px-4 py-2 font-medium text-slate-800">{u.name}</td>
-                                  <td className="px-4 py-2 text-right font-semibold">{u.counts.total}</td>
-                                  <td className="px-4 py-2 text-right text-amber-700">{u.counts.pending}</td>
-                                  <td className="px-4 py-2 text-right text-indigo-700">{u.counts.inProgress}</td>
-                                  <td className="px-4 py-2 text-right text-emerald-700">{u.counts.completed}</td>
-                                  <td className="px-4 py-2 text-right font-semibold text-pink-700">{u.counts.followUpToday}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                        )
+                      })}
+                      {visibleDepts < report.departments.length && (
+                        <div
+                          ref={setDeptSentinel}
+                          className="flex items-center justify-center gap-2 py-3 text-xs text-slate-400"
+                        >
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading more...
                         </div>
-                      ))}
+                      )}
+                    </div>
                   </div>
                 </div>
               )
