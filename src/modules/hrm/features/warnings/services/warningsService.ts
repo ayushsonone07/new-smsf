@@ -1,6 +1,8 @@
 import type { HrApiEnvelope, PaginationMeta } from "@shared/types";
 import { HrApiException, hrApiGet, hrApiGetPaged, http } from "@shared/services";
 
+import type { EmployeeLookupItem } from "@features/hr";
+
 import { WARNINGS_ENDPOINT_BUILDERS, WARNINGS_ENDPOINTS } from "./endpoints";
 import type {
   EmployeeWarning,
@@ -30,6 +32,10 @@ export const warningsService = {
 
   async summary(): Promise<WarningSummary> {
     return hrApiGet<WarningSummary>(WARNINGS_ENDPOINTS.summary);
+  },
+
+  async assignableEmployees(): Promise<EmployeeLookupItem[]> {
+    return hrApiGet<EmployeeLookupItem[]>(WARNINGS_ENDPOINTS.assignableEmployees);
   },
 
   async myWarnings(): Promise<EmployeeWarning[]> {

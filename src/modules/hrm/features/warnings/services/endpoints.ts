@@ -2,6 +2,7 @@ export const WARNINGS_ENDPOINTS = {
   warnings: "/api/v1/warnings",
   summary: "/api/v1/warnings/summary",
   myWarnings: "/api/v1/warnings/my",
+  assignableEmployees: "/api/v1/warnings/assignable-employees",
 } as const;
 
 export const WARNINGS_ENDPOINT_BUILDERS = {

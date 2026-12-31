@@ -2,6 +2,8 @@ export interface PolicySection {
   sectionNumber: number;
   title: string;
   points: string[];
+  newSection?: boolean;
+  updatedPointIndices?: number[];
 }
 
 export interface PolicyStatus {
@@ -18,8 +20,22 @@ export interface CompanyPolicy {
   title: string;
   version: string;
   effectiveDate: string;
+  changeSummary?: string | null;
+  updatedByName?: string | null;
   sections: PolicySection[];
   myStatus?: PolicyStatus | null;
+}
+
+export interface PublishCompanyPolicyInput {
+  companyName: string;
+  title: string;
+  effectiveDate?: string;
+  changeSummary?: string;
+  sections: Array<{
+    sectionNumber: number;
+    title: string;
+    points: string[];
+  }>;
 }
 
 export interface PolicyAcceptanceInput {

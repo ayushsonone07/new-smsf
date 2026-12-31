@@ -35,6 +35,7 @@ export type {
 } from "./types";
 
 export { AttendancePage } from "./components/AttendancePage";
+export { useCheckIn, useCheckOut } from "./hooks";
 export type { AttendanceInput, AttendanceRecord, AttendanceStatus } from "./types";
 
 export { hrService, HR_ENDPOINTS, HR_ENDPOINT_BUILDERS } from "./services";
