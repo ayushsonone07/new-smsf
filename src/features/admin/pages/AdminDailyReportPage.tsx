@@ -426,7 +426,7 @@ export function AdminDailyReportPage() {
               </div>
               {form.sendWhatsApp && !form.whatsAppTemplateOn && (
                 <p className="mt-2 text-xs text-amber-700">
-                  Note: WhatsApp template <code>daily_team_report</code> is currently turned off in Communication &gt; WhatsApp, so only Emails will be delivered until it is enabled.
+                  Note: WhatsApp template <code>daily_department_report</code> is currently turned off in Communication &gt; WhatsApp, so only Emails will be delivered until it is enabled.
                 </p>
               )}
             </div>
