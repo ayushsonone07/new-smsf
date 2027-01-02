@@ -1599,6 +1599,8 @@ export function CustomerListPage() {
         canEditRemark={canEditRemark}
         departmentType={currentDepartment}
         initialTab={modalTab}
+        onCall={canEditContact ? handleCallCustomer : undefined}
+        isCalling={callingCustomerId === selectedCustomer?.id}
         onOpenFullPage={(cust) => {
           const isDup = Boolean(
             cust.hasDuplicateCustomer ||

@@ -53,6 +53,7 @@ import { notifyBillGenerated } from '../../../api/notification-factory'
 import { getDepartmentServiceStatuses } from '../../../api/departments.api'
 import { getAdminServices } from '../../../api/admin-services.api'
 import {
+  useAirtelCallCooldown,
   getCustomerDepartmentCalls,
   type AirtelCallSummary,
 } from '../../../api/airtel.api'
@@ -72,6 +73,9 @@ export interface CustomersListModalProps {
   /** Fetch only the common customer profile endpoint (used by superadmin). */
   profileOnly?: boolean
   requestUsername?: string
+  /** Optional: when passed, a "Call" button appears in the header. */
+  onCall?: (customer: OnboardingCustomer) => void
+  isCalling?: boolean
 }
 
 interface DrawerDepartmentServiceItem {
@@ -338,7 +342,10 @@ export function CustomersListModal({
   initialTab,
   profileOnly = false,
   requestUsername,
+  onCall,
+  isCalling = false,
 }: CustomersListModalProps) {
+  const callCooldownSeconds = useAirtelCallCooldown()
   // Billing department opens straight to the Bill Upload tab.
   const defaultDrawerTab: DrawerTab =
     initialTab ??
@@ -1535,6 +1542,17 @@ export function CustomersListModal({
                   assignee?.name ||
                   'Unassigned'}
               </span>
+            )}
+            {onCall && customer.phone && (
+              <button
+                type="button"
+                className="cl-drawer__spill cl-drawer__call"
+                onClick={() => onCall(customer)}
+                disabled={isCalling || callCooldownSeconds > 0}
+              >
+                <Icon name="phone" size={13} strokeWidth={2} />
+                {isCalling ? 'Calling…' : callCooldownSeconds > 0 ? `Wait ${callCooldownSeconds}s` : `Call ${customer.phone}`}
+              </button>
             )}
           </motion.div>
         </div>

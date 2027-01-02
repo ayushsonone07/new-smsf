@@ -1560,6 +1560,19 @@
   line-height: 1.4;
 }
 
+.cl-drawer__call {
+  border: 0;
+  background: var(--color-green-600);
+  color: #fff;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.cl-drawer__call:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .cl-drawer__spill--status {
   background: #fff;
   color: var(--color-blue-700);
@@ -3206,6 +3219,27 @@
   .cl-row > .cl-td[data-label="Business"]::before,
   .cl-row > .cl-td[data-label="Status"]::before {
     display: none;
+  }
+  /* Phone and call button on their own line under the business name and status. */
+  .cl-row > .cl-td[data-label="Contact"] {
+    display: flex;
+    grid-column: 1 / -1;
+    order: 1;
+    padding: 0 12px 8px;
+    border-bottom: 0;
+  }
+  .cl-row > .cl-td[data-label="Contact"]::before,
+  .cl-row > .cl-td[data-label="Contact"] > :not(.cl-phone-row) {
+    display: none;
+  }
+  .cl-row > .cl-td[data-label="Contact"] .cl-phone-row {
+    margin-bottom: 0;
+    gap: 10px;
+  }
+  .cl-row .cl-call-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--color-green-50);
   }
   .cl-row .cl-form-pill,
   .cl-row .cl-dup-pill-btn {
