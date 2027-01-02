@@ -273,7 +273,8 @@ export function CustomerListPage() {
 
   // 4. Round robin status: GET /api/round-robin/department?departmentType=X
   const roundRobinQuery = useRoundRobinStatus(currentDepartment, {
-    enabled: useRowsEndpoint,
+    // The endpoint is head-only: don't call it for team members.
+    enabled: role !== 'DEPARTMENT_USER' && role !== 'DEPARTMENT_SUB_USER',
   })
   const roundRobinMutation = useUpdateRoundRobinStatus(currentDepartment)
   const roundRobinEnabled = roundRobinQuery.data ?? false
@@ -1301,7 +1302,7 @@ export function CustomerListPage() {
     queryClient.setQueriesData({ queryKey: ['departmentCustomers'] }, updateCustomerListInCache)
   }
 
-  const showRoundRobinToggle = useRowsEndpoint && !isDeptUser && !isUser
+  const showRoundRobinToggle = !isDeptUser && !isUser
   const canExportCustomers =
     role === 'ADMIN' ||
     role === 'SUPERADMIN' ||

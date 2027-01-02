@@ -22,6 +22,7 @@ export interface DepartmentUserApiItem {
   totalPendingCustomers?: number
   isSeniorUser?: boolean
   isAddUserDb?: boolean
+  isRoundRobin?: boolean
   departmentType?: string
   updatedAt?: string
 }
@@ -671,6 +672,17 @@ export async function createDepartmentUser(
     },
     body: JSON.stringify(body),
   })
+}
+
+/** `PUT /api/auth/department/users/{id}/round-robin` — include or skip a user in customer round robin. */
+export async function updateUserRoundRobin(userId: number, enabled: boolean): Promise<void> {
+  const res = await authedApiRequest<{ success?: boolean; message?: string }>(
+    `/api/auth/department/users/${userId}/round-robin?enabled=${enabled}`,
+    { method: 'PUT' },
+  )
+  if (res?.success === false) {
+    throw new Error(res.message || 'Failed to update round robin')
+  }
 }
 
 export interface UpdateDepartmentUserRequest {

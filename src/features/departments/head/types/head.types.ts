@@ -57,6 +57,7 @@ export interface DepartmentUser {
   dynamicValues?: Record<string, unknown>
   isSeniorUser?: boolean
   isAddUserDb?: boolean
+  isRoundRobin?: boolean
   isEmployeeActive?: boolean
   uncompletedCustomerCount?: number
   departmentType?: string

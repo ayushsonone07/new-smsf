@@ -26,6 +26,7 @@ import { TablePagination } from '../../../../components/ui/TablePagination'
 import {
   createDepartmentUser,
   updateDepartmentUser,
+  updateUserRoundRobin,
   deleteDepartmentUser,
   updateUserAttendance,
   performUserAction,
@@ -142,6 +143,7 @@ export function DepartmentUsersPage() {
   const [updatingAttendanceFor, setUpdatingAttendanceFor] = useState<string | null>(null)
   const [updatingSeniorFor, setUpdatingSeniorFor] = useState<string | null>(null)
   const [updatingHelpTicketsFor, setUpdatingHelpTicketsFor] = useState<string | null>(null)
+  const [updatingRoundRobinFor, setUpdatingRoundRobinFor] = useState<string | null>(null)
   const [autowebUserTab, setAutowebUserTab] = useState<'active' | 'exEmployees'>('active')
   const [updatingEmploymentFor, setUpdatingEmploymentFor] = useState<string | null>(null)
   const [offboardingReview, setOffboardingReview] = useState<{
@@ -360,6 +362,7 @@ export function DepartmentUsersPage() {
         rawRole: (u.role as string) || (u as any).rawRole,
         isSeniorUser,
         isAddUserDb,
+        isRoundRobin: u.isRoundRobin !== false,
         departmentType: u.departmentType,
         joinedLabel: u.createdAt
           ? new Date(u.createdAt).toLocaleDateString('en-IN', {
@@ -423,6 +426,7 @@ export function DepartmentUsersPage() {
         rawRole: u.role,
         isSeniorUser,
         isAddUserDb,
+        isRoundRobin: u.isRoundRobin !== false,
         departmentType: u.departmentType,
         joinedLabel: u.createdAt
           ? new Date(u.createdAt).toLocaleDateString('en-IN', {
@@ -726,6 +730,35 @@ export function DepartmentUsersPage() {
       setToast({ type: 'error', title: 'Senior Status Error', message: msg })
     } finally {
       setUpdatingSeniorFor(null)
+    }
+  }
+
+  async function handleRoundRobinToggle(targetUser: DepartmentUser, enabled: boolean) {
+    const numericId = resolveUserId(targetUser)
+    if (!numericId) {
+      notify.error('A valid user ID is required to update round robin.')
+      return
+    }
+
+    setUpdatingRoundRobinFor(targetUser.id)
+    try {
+      await updateUserRoundRobin(numericId, enabled)
+      notify.success(
+        enabled
+          ? `${targetUser.name} will get new customers in round robin.`
+          : `${targetUser.name} is skipped in round robin.`,
+      )
+      if (isAutowebsionDept) {
+        await autowebUsersQuery.refetch()
+      } else {
+        await departmentUsersQuery.refetch()
+      }
+    } catch (err: unknown) {
+      notify.error('Failed to update round robin', {
+        description: err instanceof Error ? err.message : undefined,
+      })
+    } finally {
+      setUpdatingRoundRobinFor(null)
     }
   }
 
@@ -1046,6 +1079,8 @@ export function DepartmentUsersPage() {
                 onAttendanceToggle={handleAttendanceToggle}
                 onSeniorUserToggle={handleSeniorUserToggle}
                 onHelpTicketsToggle={handleHelpTicketsToggle}
+                onRoundRobinToggle={isSalesDept || user.role === 'TEAM_LEAD' ? undefined : handleRoundRobinToggle}
+                isUpdatingRoundRobin={updatingRoundRobinFor === user.id}
                 onEmployeeStatusChange={isAutowebsionDept && user.rawRole !== 'DEPARTMENT_HEAD' ? handleEmploymentStatusToggle : undefined}
                 onReviewOffboarding={isAutowebsionDept && user.rawRole !== 'DEPARTMENT_HEAD' ? handleReviewOffboarding : undefined}
                 isUpdatingAttendance={updatingAttendanceFor === user.id}
