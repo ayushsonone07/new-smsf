@@ -41,6 +41,7 @@ import { TutorialsTab } from './tabs/TutorialsTab'
 import { WebhooksTab } from './tabs/WebhooksTab'
 import { SecurityTab } from './tabs/SecurityTab'
 import { PaymentGatewaysTab } from './tabs/PaymentGatewaysTab'
+import { CallNumberTab } from './tabs/CallNumberTab'
 import { CrmListsTab } from './tabs/CrmListsTab'
 import { LeadStatusesTab } from './tabs/LeadStatusesTab'
 import { LeadTimeTab } from './tabs/LeadTimeTab'
@@ -64,6 +65,7 @@ type ConfigTabKey =
   | 'security'
   | 'payment-gateways'
   | 'call-keys'
+  | 'call-number'
   | 'zoho-meeting'
   | 'crm-lists'
   | 'team-structure'
@@ -98,6 +100,7 @@ const TAB_GROUPS: TabGroup[] = [
       { key: 'smtp', label: 'SMTP Settings', icon: Mail },
       { key: 'templates', label: 'Templates', icon: FileText },
       { key: 'whatsapp', label: 'WhatsApp', icon: MessageSquare },
+      { key: 'call-number', label: 'Click-to-Call Number', icon: PhoneCall },
       { key: 'daily-report', label: 'Daily Report', icon: ClipboardList },
       { key: 'send-problems', label: 'Messages not sent', icon: MailWarning },
       { key: 'webhooks', label: 'Webhooks', icon: WebhookIcon },
@@ -364,6 +367,7 @@ export function ConfigPage() {
         {activeTab === 'webhooks' && <WebhooksTab onNotify={showNotification} />}
         {activeTab === 'payment-gateways' && <PaymentGatewaysTab onNotify={showNotification} />}
         {activeTab === 'call-keys' && <PaymentGatewaysTab key="calls" group="calls" onNotify={showNotification} />}
+        {activeTab === 'call-number' && <CallNumberTab onNotify={showNotification} />}
         {activeTab === 'zoho-meeting' && <PaymentGatewaysTab key="meetings" group="meetings" onNotify={showNotification} />}
         {activeTab === 'team-structure' && <TeamStructureTab onNotify={showNotification} />}
         {activeTab === 'lead-time' && <LeadTimeTab onNotify={showNotification} />}

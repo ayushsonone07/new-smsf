@@ -442,6 +442,21 @@ export async function updateClickToCallPermissions(
   }
 }
 
+/** The Airtel number of click-to-call saved in Settings; empty when the server's own is used. Super admin only. */
+export async function getClickToCallNumber(): Promise<string> {
+  const response = await authedApiRequest<{ data?: { number?: string } }>(`${AIRTEL_API_BASE}/click-to-call/number`)
+  return response?.data?.number ?? ''
+}
+
+export async function updateClickToCallNumber(number: string): Promise<string> {
+  const response = await authedApiRequest<{ data?: { number?: string }; message?: string; success?: boolean }>(
+    `${AIRTEL_API_BASE}/click-to-call/number`,
+    { method: 'PUT', body: JSON.stringify({ number }) },
+  )
+  if (response?.success === false) throw new Error(response.message || 'The number was not saved.')
+  return response?.data?.number ?? number
+}
+
 export interface ClickToCallPromptsData {
   defaultPrompt: string
   departmentPrompts: Record<string, string>
