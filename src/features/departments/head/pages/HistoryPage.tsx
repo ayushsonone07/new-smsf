@@ -318,79 +318,62 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
         </button>
       </motion.nav>
 
-      {/* ── Toolbar: Filters, Search & User Selector ── */}
-      <motion.section className="history-card history-flt" variants={sectionVariants} aria-label="Filters">
-        {activeView === 'task-history' && (
-          <div className="history-pills" role="tablist" aria-label="Task status">
-            {(
-              [
-                { key: 'all', label: 'All tasks', count: historyQuery.data?.totalElements ?? totalElements },
-                { key: 'ACTIVE', label: 'Active', count: activeCount },
-                { key: 'PENDING', label: 'Pending', count: pendingCount },
-                { key: 'IN_PROGRESS', label: 'In progress', count: inProgressCount > 0 ? inProgressCount : null },
-                { key: 'COMPLETED', label: 'Completed', count: completedCount },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={statusFilter === tab.key}
-                className={`history-pill${statusFilter === tab.key ? ' is-on' : ''}`}
-                onClick={() => handleStatusTab(tab.key)}
-              >
-                {tab.label}
-                {tab.count !== null && <i>{tab.count.toLocaleString('en-IN')}</i>}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="history-fr">
-          <label className="history-find">
-            <Search size={17} aria-hidden="true" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder={
-                activeView === 'task-history'
-                  ? 'Search by customer name or phone'
-                  : 'Search by customer or lead name'
-              }
-              aria-label="Search history"
-            />
-          </label>
-
-          {isHead && activeView === 'task-history' && (
-            <div className="history-user-sel">
-              <AssigneeDropdown
-                assigneeId={selectedUser || null}
-                assignees={departmentUsers}
-                isEditable={!usersLoading}
-                pageSize={10}
-                emptyLabel="All Department Users"
-                searchPlaceholder="Search department users..."
-                onAssigneeChange={(email) => {
-                  setSelectedUser(email || '')
-                  setPage(0)
-                }}
-              />
-            </div>
-          )}
-        </div>
-      </motion.section>
-
       {/* ── Task History View ── */}
       {activeView === 'task-history' && (
         <motion.section variants={sectionVariants} className="history-card" aria-label="Task History">
-          <div className="history-th">
-            <div>
-              <h2>Task History</h2>
-              <small>
-                Showing {historyItems.length} of {totalElements.toLocaleString('en-IN')} tasks ·{' '}
-                {selectedUser ? `Filtered for ${selectedUser}` : isHead ? 'All users' : `History for ${userEmail}`}
-              </small>
+          <div className="history-flt" aria-label="Filters">
+            <div className="history-pills" role="tablist" aria-label="Task status">
+              {(
+                [
+                  { key: 'all', label: 'All tasks', count: historyQuery.data?.totalElements ?? totalElements },
+                  { key: 'ACTIVE', label: 'Active', count: activeCount },
+                  { key: 'PENDING', label: 'Pending', count: pendingCount },
+                  { key: 'IN_PROGRESS', label: 'In progress', count: inProgressCount > 0 ? inProgressCount : null },
+                  { key: 'COMPLETED', label: 'Completed', count: completedCount },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === tab.key}
+                  className={`history-pill${statusFilter === tab.key ? ' is-on' : ''}`}
+                  onClick={() => handleStatusTab(tab.key)}
+                >
+                  {tab.label}
+                  {tab.count !== null && <i>{tab.count.toLocaleString('en-IN')}</i>}
+                </button>
+              ))}
+            </div>
+
+            <div className="history-fr">
+              <label className="history-find">
+                <Search size={15} aria-hidden="true" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Search customer or phone..."
+                  aria-label="Search history"
+                />
+              </label>
+
+              {isHead && (
+                <div className="history-user-sel">
+                  <AssigneeDropdown
+                    assigneeId={selectedUser || null}
+                    assignees={departmentUsers}
+                    isEditable={!usersLoading}
+                    pageSize={10}
+                    emptyLabel="All Department Users"
+                    searchPlaceholder="Search department users..."
+                    onAssigneeChange={(email) => {
+                      setSelectedUser(email || '')
+                      setPage(0)
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </div>
 
@@ -595,6 +578,16 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
                 {totalStatusElements.toLocaleString('en-IN')} logs · System status audit logs
               </small>
             </div>
+            <label className="history-find">
+              <Search size={15} aria-hidden="true" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder="Search customer or lead name..."
+                aria-label="Search status history"
+              />
+            </label>
           </div>
 
           {statusHistoryQuery.isPending && !statusHistoryQuery.data ? (

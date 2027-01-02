@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Copy, Download, Eye, RefreshCw, Search, X } from 'lucide-react'
+import { Copy, Download, Eye, PhoneCall, RefreshCw, Search, Users, X } from 'lucide-react'
 import { getAirtelObdResponseAnalytics, getAirtelObdResponses, type AirtelObdResponseItem } from '../../../api/voice-campaign.api'
 import { Drawer } from '../../../components/ui/Drawer'
 import { FilterTabs, type FilterTab } from '../../../components/ui/FilterTabs'
@@ -77,15 +77,37 @@ async function copyText(value: string, label: string) {
   }
 }
 
-function DetailFields({ fields }: { fields: [string, string | number | null | undefined][] }) {
+function DetailFields({
+  fields,
+  onCopy,
+}: {
+  fields: Array<{ label: string; value: string | number | null | undefined; copyable?: boolean }>
+  onCopy?: (val: string, label: string) => void
+}) {
   return (
-    <dl className="grid gap-3 sm:grid-cols-2">
-      {fields.map(([label, value]) => (
-        <div key={label} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">{label}</dt>
-          <dd className="mt-1.5 break-words text-sm font-medium text-slate-800">{value || value === 0 ? value : EMPTY}</dd>
-        </div>
-      ))}
+    <dl className="grid gap-2.5 sm:grid-cols-2">
+      {fields.map(({ label, value, copyable }) => {
+        const hasValue = Boolean(value || value === 0)
+        return (
+          <div key={label} className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5">
+            <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
+            <dd className="mt-1 flex items-center justify-between gap-2 break-words text-xs font-semibold text-slate-800">
+              <span className="min-w-0 break-all">{hasValue ? value : EMPTY}</span>
+              {copyable && hasValue && onCopy && (
+                <button
+                  type="button"
+                  onClick={() => onCopy(String(value), label)}
+                  className="shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                  title={`Copy ${label}`}
+                  aria-label={`Copy ${label}`}
+                >
+                  <Copy size={12} aria-hidden="true" />
+                </button>
+              )}
+            </dd>
+          </div>
+        )
+      })}
     </dl>
   )
 }
@@ -100,25 +122,25 @@ function ResponseDrawer({ item, onClose }: { item: AirtelObdResponseItem; onClos
     ...participants.flatMap((participant) => readRecords(participant.audios)),
   ].map((audio) => readField(audio, 'audioURL', 'audioUrl', 'url'))
   const references = [...new Set([readField(raw, 'Recording', 'recordingUrl'), ...audios].filter(Boolean))]
-  const overviewFields: [string, string | number | null | undefined][] = [
-    ['Call status', detail.status],
-    ['DTMF', detail.dtmf],
-    ['Duration', detail.duration],
-    ['Type', detail.type],
-    ['Campaign ID', detail.campaignId],
-    ['Campaign name', detail.campaignName],
-    ['Call direction', readField(raw, 'Call_Type', 'callType')],
-    ['Conversation duration', readField(raw, 'Conversation_Duration')],
-    ['Billable duration', readField(raw, 'Billable_Duration')],
-    ['Waiting time', readField(raw, 'Caller_Waiting_Time')],
-    ['Hangup cause', readField(raw, 'Hangup_Cause', 'hangupCause')],
-    ['Caller operator', readField(raw, 'Caller_Operator_Name')],
-    ['Caller circle', readField(raw, 'Caller_Circle_Name')],
-    ['Session ID', item.sessionId || readField(raw, 'Session_ID', 'sessionId')],
-    ['Correlation ID', item.correlationId || readField(raw, 'Client_Correlation_Id', 'correlationId')],
-    ['Customer ID', item.customerId ?? readField(raw, 'customerId')],
-    ['Customer', item.customerName],
-    ['Service / SOP', [item.serviceType, item.subServiceName].filter(Boolean).join(' / ')],
+  const talkDuration = readField(raw, 'Conversation_Duration')
+  const campaignFields: Array<{ label: string; value: string | number | null | undefined; copyable?: boolean }> = [
+    { label: 'Campaign name', value: detail.campaignName },
+    { label: 'Campaign ID', value: detail.campaignId, copyable: true },
+    { label: 'Type / Purpose', value: detail.type },
+    { label: 'Call direction', value: readField(raw, 'Call_Type', 'callType') },
+    { label: 'Customer', value: item.customerName },
+    { label: 'Customer ID', value: item.customerId ?? readField(raw, 'customerId') },
+    { label: 'Service / SOP', value: [item.serviceType, item.subServiceName].filter(Boolean).join(' / ') },
+    { label: 'Hangup cause', value: readField(raw, 'Hangup_Cause', 'hangupCause') },
+  ]
+  const networkFields: Array<{ label: string; value: string | number | null | undefined; copyable?: boolean }> = [
+    { label: 'Conversation duration', value: talkDuration },
+    { label: 'Billable duration', value: readField(raw, 'Billable_Duration') },
+    { label: 'Waiting time', value: readField(raw, 'Caller_Waiting_Time') },
+    { label: 'Caller operator', value: readField(raw, 'Caller_Operator_Name') },
+    { label: 'Caller circle', value: readField(raw, 'Caller_Circle_Name') },
+    { label: 'Session ID', value: item.sessionId || readField(raw, 'Session_ID', 'sessionId'), copyable: true },
+    { label: 'Correlation ID', value: item.correlationId || readField(raw, 'Client_Correlation_Id', 'correlationId'), copyable: true },
   ]
   const json = tab === 'json' && raw && Object.keys(raw).length > 0
     ? JSON.stringify(raw, (key, value: unknown) => {
@@ -140,80 +162,162 @@ function ResponseDrawer({ item, onClose }: { item: AirtelObdResponseItem; onClos
     <Drawer
       open
       onClose={onClose}
-      width={720}
+      width={680}
       ariaLabel={detailTitle}
       header={
-        <header className="ui-drawer__header">
-          <div>
-            <h2 className="ui-drawer__title">{detailTitle}</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {[detail.phone, detail.date, detail.time].filter(Boolean).join(' · ') || item.id}
-            </p>
+        <header className="ui-drawer__header border-b border-slate-200 bg-white px-5 py-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <PhoneCall size={18} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="ui-drawer__title truncate text-base font-bold text-slate-900">{detailTitle}</h2>
+                <StatusPill status={detail.status} />
+              </div>
+              <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                <span>{[detail.phone, detail.date, detail.time].filter(Boolean).join(' · ') || item.id}</span>
+                {detail.phone && (
+                  <button
+                    type="button"
+                    onClick={() => void copyText(detail.phone, 'Phone')}
+                    className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    title="Copy phone"
+                    aria-label="Copy phone"
+                  >
+                    <Copy size={11} aria-hidden="true" />
+                  </button>
+                )}
+              </p>
+            </div>
           </div>
           <IconButton label="Close" icon={<X size={18} aria-hidden="true" />} onClick={onClose} />
         </header>
       }
     >
-      <div className="space-y-4 p-5">
-        <div className="flex items-center gap-2">
-          <StatusPill status={detail.status} />
-          <Pill tone="info" size="sm">{detail.dtmf ? 'DTMF ' + detail.dtmf : 'No DTMF input'}</Pill>
+      <div className="space-y-4 p-5 bg-slate-50/40 min-h-full">
+        {/* Quick KPI Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Status</span>
+            <div className="mt-1"><StatusPill status={detail.status} /></div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">DTMF Input</span>
+            <div className="mt-1 text-sm font-bold text-slate-900">
+              {detail.dtmf ? <Pill tone="info" size="sm">DTMF {detail.dtmf}</Pill> : <span className="text-xs font-medium text-slate-400">None</span>}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Duration</span>
+            <div className="mt-1 text-sm font-bold text-slate-900">{detail.duration || EMPTY}</div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Talk Time</span>
+            <div className="mt-1 text-sm font-bold text-slate-900">{talkDuration || EMPTY}</div>
+          </div>
         </div>
+
         <FilterTabs<DetailTab> tabs={detailTabs} value={tab} onChange={setTab} ariaLabel="Webhook details" />
 
         {tab === 'overview' && (
-          <section role="tabpanel" aria-label="Overview" className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900">Call summary</h3>
-            <DetailFields fields={overviewFields.filter(([, value], index) => index < 6 || value || value === 0)} />
-          </section>
+          <div role="tabpanel" aria-label="Overview" className="space-y-4">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Campaign &amp; Call Summary</h3>
+              <DetailFields
+                fields={campaignFields.filter((f, i) => i < 4 || Boolean(f.value))}
+                onCopy={(v, l) => void copyText(v, l)}
+              />
+            </section>
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Network &amp; Timing Metadata</h3>
+              <DetailFields
+                fields={networkFields.filter((f) => Boolean(f.value))}
+                onCopy={(v, l) => void copyText(v, l)}
+              />
+            </section>
+          </div>
         )}
 
         {tab === 'participants' && (
-          <section role="tabpanel" aria-label="Participants & audio" className="space-y-4">
-            {participants.length === 0 && <p className="text-sm text-slate-500">No participant details were included.</p>}
-            {participants.map((participant, index) => (
-              <section key={index} className="space-y-2">
-                <h3 className="text-sm font-semibold text-slate-900">Participant {index + 1}</h3>
-                <DetailFields fields={[
-                  ['Phone', readField(participant, 'participantAddress')],
-                  ['Role', readField(participant, 'participantType')],
-                  ['Status', readField(participant, 'status')],
-                  ['Hangup cause', readField(participant, 'hangupCause')],
-                ]} />
-              </section>
-            ))}
-            <section className="space-y-2">
-              <h3 className="text-sm font-semibold text-slate-900">Audio references</h3>
-              {references.length === 0 && <p className="text-sm text-slate-500">No audio reference was included.</p>}
-              {references.map((reference) => (
-                <div key={reference} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <p className="break-all font-mono text-xs text-slate-700">{reference}</p>
-                  {/^https?:\/\//i.test(reference) ? (
-                    <a className={buttonClass} href={reference} target="_blank" rel="noreferrer">Open audio</a>
-                  ) : (
-                    <p className="text-xs text-slate-500">Playback is unavailable for this Airtel reference.</p>
-                  )}
+          <div role="tabpanel" aria-label="Participants & audio" className="space-y-4">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <Users size={14} aria-hidden="true" /> Participants ({participants.length})
+              </h3>
+              {participants.length === 0 ? (
+                <p className="text-xs text-slate-500 py-2">No participant details were included in this webhook.</p>
+              ) : (
+                <div className="space-y-3">
+                  {participants.map((participant, index) => (
+                    <div key={index} className="rounded-xl border border-slate-200/80 p-3 space-y-2">
+                      <div className="text-xs font-bold text-slate-700">Participant {index + 1}</div>
+                      <DetailFields
+                        fields={[
+                          { label: 'Phone', value: readField(participant, 'participantAddress'), copyable: true },
+                          { label: 'Role', value: readField(participant, 'participantType') },
+                          { label: 'Status', value: readField(participant, 'status') },
+                          { label: 'Hangup cause', value: readField(participant, 'hangupCause') },
+                        ]}
+                        onCopy={(v, l) => void copyText(v, l)}
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </section>
-          </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Audio References ({references.length})
+              </h3>
+              {references.length === 0 ? (
+                <p className="text-xs text-slate-500 py-2">No audio reference was included.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {references.map((reference) => (
+                    <div key={reference} className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                      <p className="break-all font-mono text-[11px] text-slate-700">{reference}</p>
+                      {/^https?:\/\//i.test(reference) ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <audio controls preload="none" src={reference} className="h-8 flex-1 min-w-[200px]" />
+                          <a className={buttonClass} href={reference} target="_blank" rel="noreferrer">
+                            Open audio
+                          </a>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">Playback is unavailable for this Airtel reference.</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         )}
 
         {tab === 'json' && (
-          <section role="tabpanel" aria-label="Raw JSON" className="space-y-3">
+          <section role="tabpanel" aria-label="Raw JSON" className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
             {json ? (
               <>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className={buttonClass} onClick={() => void copyText(json, 'JSON')}>
-                    <Copy size={14} aria-hidden="true" /> Copy JSON
-                  </button>
-                  <button type="button" className={buttonClass} onClick={exportJson}>
-                    <Download size={14} aria-hidden="true" /> Export JSON
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Webhook Payload</span>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={buttonClass} onClick={() => void copyText(json, 'JSON')}>
+                      <Copy size={14} aria-hidden="true" /> Copy JSON
+                    </button>
+                    <button type="button" className={buttonClass} onClick={exportJson}>
+                      <Download size={14} aria-hidden="true" /> Export JSON
+                    </button>
+                  </div>
                 </div>
-                <pre className="whitespace-pre-wrap break-all rounded-lg bg-slate-950 p-4 font-mono text-xs text-slate-100">{json}</pre>
+                <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-950 p-4 font-mono text-xs text-slate-100">
+                  {json}
+                </pre>
               </>
-            ) : <p className="text-sm text-slate-500">No raw webhook payload is available for this response.</p>}
+            ) : (
+              <p className="text-xs text-slate-500 py-2">No raw webhook payload is available for this response.</p>
+            )}
           </section>
         )}
       </div>
@@ -254,19 +358,6 @@ export function AirtelObdResponses({ refreshSignal }: { refreshSignal: number })
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-slate-900">
-            Airtel OBD Webhook Responses
-            {!tableLoading && !isError && <Pill tone="info" size="sm">{total}</Pill>}
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">Incoming CDR &amp; DTMF callbacks</p>
-        </div>
-        <button type="button" onClick={() => void Promise.all([responses.refetch(), analytics.refetch()])} disabled={refreshing} className={buttonClass}>
-          <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin' : undefined} /> Refresh
-        </button>
-      </div>
-
       <section aria-labelledby="airtel-webhook-analytics" className="space-y-3">
         <h3 id="airtel-webhook-analytics" className="text-sm font-semibold text-slate-900">Webhook analytics</h3>
         {analytics.isError && !stats && <p role="status" className="text-xs text-slate-500">Could not load Airtel webhook analytics. Use Refresh to try again.</p>}
@@ -314,6 +405,14 @@ export function AirtelObdResponses({ refreshSignal }: { refreshSignal: number })
             <option value="0">DTMF: 0</option>
             <option value="none">No input on this page</option>
           </select>
+          <button
+            type="button"
+            onClick={() => void Promise.all([responses.refetch(), analytics.refetch()])}
+            disabled={refreshing}
+            className={'ml-auto ' + buttonClass}
+          >
+            <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'animate-spin' : undefined} /> Refresh
+          </button>
         </div>
 
         <div className="overflow-x-auto">

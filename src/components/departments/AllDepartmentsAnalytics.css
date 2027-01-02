@@ -1,9 +1,8 @@
 .ada-root {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px 20px 24px;
-  overflow-y: auto;
+  gap: 14px;
+  padding: 4px 0 8px;
   animation: adaFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -21,30 +20,27 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-}
-
-.ada-search {
-  flex: 1 1 260px;
-  min-width: 200px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid #dbe3ef;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 13px;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
 }
 
 .ada-select {
-  height: 36px;
-  padding: 0 10px;
+  height: 34px;
+  padding: 0 12px;
   border: 1px solid #dbe3ef;
-  border-radius: 10px;
+  border-radius: 9px;
   background: #ffffff;
   color: #0f172a;
   font-size: 12.5px;
   font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+.ada-select:focus {
+  border-color: #2563eb;
 }
 
 .ada-select--sm {

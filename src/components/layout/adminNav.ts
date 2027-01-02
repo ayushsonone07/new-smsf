@@ -52,6 +52,7 @@ export type NavPath =
   | '/admin/audit-logs'
   | '/admin/field-sales'
   | '/admin/help-support'
+  | '/admin/help-support/calls'
   | '/admin/help-support/analytics'
   | '/admin/help-support/departments'
   | '/admin/help-support/status'
@@ -222,6 +223,7 @@ export const NAV_ITEMS: NavItem[] = [
     children: [
       { to: '/admin/help-support/departments', label: 'All Department', icon: Building2 },
       { to: '/admin/help-support', label: 'All Tickets', icon: Ticket },
+      { to: '/admin/help-support/calls', label: 'Tickets Calls', icon: PhoneCall },
       { to: '/admin/help-support/status', label: 'Status', icon: CircleDot },
       { to: '/admin/help-support/priority', label: 'Priority', icon: Flag },
       { to: '/admin/help-support/settings', label: 'Settings', icon: Settings },

@@ -13,7 +13,6 @@ import {
   type AirtelCallsQuery,
   type AirtelPagination,
 } from '../../../../api/airtel.api'
-import { DashHeader } from '../../../../components/dash/Dash'
 import {
   AirtelCallDetailModal,
   AirtelCallsTable,
@@ -21,18 +20,11 @@ import {
   AirtelKpis,
   AirtelOutcome,
 } from '../../pages/airtel/AirtelCalls'
-import { dateRangeLabel, toYmd } from '../../pages/airtel/airtelFormat'
+import { toYmd } from '../../pages/airtel/airtelFormat'
 import { isUserGoogle } from '../utils/routeUtils'
 import { useLiveTopic } from '../../../../app/realtime/useLiveTopic'
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50]
-
-const formatDepartmentLabel = (dept: string): string =>
-  dept
-    .replace(/_DEPARTMENT$/, '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (c: string) => c.toUpperCase())
 
 const PAGE_SIZE_DEFAULT = 10
 
@@ -195,16 +187,10 @@ export function MyAirtelCallsPage({ dates, person }: Props) {
   }
 
   const prefix = isHead ? 'Department' : 'My'
-  const scopeLabel = isHead ? `${formatDepartmentLabel(departmentType)} · non-ticket` : 'Direct & department · non-ticket'
 
   return (
     <div className={dates ? 'space-y-3' : 'dash-page airtel-page'}>
       {!dates && (<>
-      <DashHeader
-        title={isHead ? 'Department Airtel calls' : 'My Airtel calls'}
-        meta={`${scopeLabel} · ${dateRangeLabel(startDate, endDate)}`}
-      />
-
       <AirtelKpis analytics={analytics} loading={loading} totalLabel={`${prefix} calls`} />
       <AirtelOutcome analytics={analytics} loading={loading} />
       </>)}

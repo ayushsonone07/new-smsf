@@ -2709,23 +2709,42 @@
   position: relative;
   display: grid;
   /* two groups side by side when there is room, stacked when there isn't */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 16px 24px;
-  padding: 16px 52px 16px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px 16px;
+  padding: 10px 44px 10px 14px;
   border: 1px solid var(--color-slate-200);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fff;
+}
+
+.cl-filter-panel .cl-tabs {
+  min-height: 34px;
+  padding: 2px;
+}
+
+.cl-filter-panel .cl-tab {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.cl-filter-panel .cl-date-trigger,
+.cl-filter-panel .cl-assignee-trigger,
+.cl-filter-panel button[aria-haspopup] {
+  min-height: 34px;
+  height: 34px;
+  font-size: 12.5px;
 }
 
 .cl-filter-reset-icon {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 10px;
+  right: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border: 1px solid #fecaca;
   border-radius: 999px;
   background: #fef2f2;
@@ -2752,12 +2771,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .cl-range__title {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--color-blue-600);
 }

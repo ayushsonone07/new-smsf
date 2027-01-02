@@ -1,26 +1,30 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import {
-  PhoneCall,
-  Plus,
-  Search,
-  Settings,
-  ThumbsUp,
-  ThumbsDown,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Eye,
-  Play,
+  AlertTriangle,
   Ban,
-  Save,
-  Loader2,
+  BookOpen,
   Building2,
-  UserCheck,
-  MailCheck,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Eye,
+  Loader2,
+  MailCheck,
+  PhoneCall,
+  Play,
+  Plus,
+  RefreshCw,
+  Save,
+  Search,
+  Settings,
+  ThumbsDown,
+  ThumbsUp,
+  UserCheck,
   X,
+  XCircle,
 } from 'lucide-react'
 import {
   cancelFeedbackCycle,
@@ -106,6 +110,7 @@ function CycleStatusBadge({ status }: { status: string }) {
 }
 
 export function AdminFeedbackCallsPage() {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   // Filters & Pagination
@@ -117,6 +122,7 @@ export function AdminFeedbackCallsPage() {
 
   // Settings Panel
   const [showSettings, setShowSettings] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<'config' | 'rules'>('config')
   const [configForm, setConfigForm] = useState<ServiceFeedbackConfig>({
     enabled: true,
     checkpointSchedule: '0d,5d,10d,20d,25d',
@@ -286,35 +292,35 @@ export function AdminFeedbackCallsPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
-            <PhoneCall size={20} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+            <PhoneCall size={18} />
           </div>
-          <div>
-            <h1 className="text-lg font-extrabold text-slate-900">
+          <div className="min-w-0">
+            <h1 className="text-base font-extrabold text-slate-900 tracking-tight">
               Service Feedback Calls (OBD)
             </h1>
-            <p className="text-xs text-slate-500">
-              Manual T0 start, recurring feedback checkpoints ({configForm.checkpointSchedule}), missed-call retries ({configForm.missedRetrySchedule}), and negative feedback alerts.
+            <p className="text-[11px] text-slate-500 truncate">
+              Checkpoints: {configForm.checkpointSchedule} · Retries: {configForm.missedRetrySchedule} · Window: {configForm.callingWindowStart}–{configForm.callingWindowEnd} IST
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Quick ON/OFF Toggle */}
           <button
             type="button"
             disabled={toggleEnabledMutation.isPending}
             onClick={() => toggleEnabledMutation.mutate(!configForm.enabled)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+            className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-bold transition ${
               configForm.enabled
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                 : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             <span
-              className={`h-2.5 w-2.5 rounded-full ${
+              className={`h-2 w-2 rounded-full ${
                 configForm.enabled ? 'bg-emerald-500' : 'bg-slate-400'
               }`}
             />
@@ -323,10 +329,10 @@ export function AdminFeedbackCallsPage() {
 
           <button
             type="button"
-            onClick={() => setShowSettings((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            onClick={() => void navigate({ to: '/admin/feedback-calls/schedule-rules' })}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
           >
-            <Settings className="h-4 w-4" />
+            <Settings className="h-3.5 w-3.5" />
             Schedule &amp; Rules
           </button>
 
@@ -338,9 +344,9 @@ export function AdminFeedbackCallsPage() {
               setTriggerWinEnd(configForm.callingWindowEnd || '20:00')
               setTriggerOpen(true)
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-purple-600 px-3.5 text-xs font-bold text-white shadow-sm hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             Start Feedback Call (T0)
           </button>
 
@@ -386,215 +392,347 @@ export function AdminFeedbackCallsPage() {
         </div>
       </div>
 
-      {/* SuperAdmin Configuration & Retry Schedule Panel */}
+      {/* SuperAdmin Configuration & Rules Panel */}
       {showSettings && (
         <div className="rounded-2xl border border-purple-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">
-                SuperAdmin Service Feedback Configuration
-              </h2>
-              <p className="text-xs text-slate-500">
-                Configure calling window, T0 checkpoint schedule, missed-call retries, and negative feedback email alerts.
-              </p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Schedule &amp; Rules
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Manage calling windows, checkpoints, retries, and review how each feedback case works.
+                </p>
+              </div>
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSettingsTab('config')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    settingsTab === 'config'
+                      ? 'bg-purple-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  Configuration
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsTab('rules')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    settingsTab === 'rules'
+                      ? 'bg-purple-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  Rules &amp; How It Works
+                </button>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setShowSettings(false)}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Close Schedule & Rules"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Checkpoint Schedule from T0
-              </label>
-              <input
-                type="text"
-                value={configForm.checkpointSchedule}
-                onChange={(e) => setConfigForm((p) => ({ ...p, checkpointSchedule: e.target.value }))}
-                placeholder="0d,5d,10d,20d,25d"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:border-purple-500 focus:outline-none"
-              />
-              <p className="mt-1 text-[11px] text-slate-400">
-                Comma-separated days from start day T0 (e.g. 0d,5d,10d,20d,25d).
-              </p>
-            </div>
+          {settingsTab === 'config' ? (
+            <>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Checkpoint Schedule from T0
+                  </label>
+                  <input
+                    type="text"
+                    value={configForm.checkpointSchedule}
+                    onChange={(e) => setConfigForm((p) => ({ ...p, checkpointSchedule: e.target.value }))}
+                    placeholder="0d,5d,10d,20d,25d"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:border-purple-500 focus:outline-none"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Comma-separated days from start day T0 (e.g. 0d,5d,10d,20d,25d).
+                  </p>
+                </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Missed Call Retry Schedule
-              </label>
-              <input
-                type="text"
-                value={configForm.missedRetrySchedule}
-                onChange={(e) => setConfigForm((p) => ({ ...p, missedRetrySchedule: e.target.value }))}
-                placeholder="4h,1d"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:border-purple-500 focus:outline-none"
-              />
-              <p className="mt-1 text-[11px] text-slate-400">
-                Retries if a call is missed/no DTMF (e.g. 4h,1d = 4 hours then 1 day).
-              </p>
-            </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Missed Call Retry Schedule
+                  </label>
+                  <input
+                    type="text"
+                    value={configForm.missedRetrySchedule}
+                    onChange={(e) => setConfigForm((p) => ({ ...p, missedRetrySchedule: e.target.value }))}
+                    placeholder="4h,1d"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:border-purple-500 focus:outline-none"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Retries if a call is missed/no DTMF (e.g. 4h,1d = 4 hours then 1 day).
+                  </p>
+                </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
-                  Window Start (IST)
-                </label>
-                <input
-                  type="time"
-                  value={configForm.callingWindowStart}
-                  onChange={(e) => setConfigForm((p) => ({ ...p, callingWindowStart: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Window Start (IST)
+                    </label>
+                    <input
+                      type="time"
+                      value={configForm.callingWindowStart}
+                      onChange={(e) => setConfigForm((p) => ({ ...p, callingWindowStart: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Window End (IST)
+                    </label>
+                    <input
+                      type="time"
+                      value={configForm.callingWindowEnd}
+                      onChange={(e) => setConfigForm((p) => ({ ...p, callingWindowEnd: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Positive DTMF Key
+                  </label>
+                  <input
+                    type="text"
+                    value={configForm.positiveDtmf}
+                    onChange={(e) => setConfigForm((p) => ({ ...p, positiveDtmf: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Negative DTMF Key
+                  </label>
+                  <input
+                    type="text"
+                    value={configForm.negativeDtmf}
+                    onChange={(e) => setConfigForm((p) => ({ ...p, negativeDtmf: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
+                  />
+                </div>
+
+                <div className="flex items-center pt-5">
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-xs font-semibold text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={configForm.notifyOnNegativeFeedback}
+                      onChange={(e) =>
+                        setConfigForm((p) => ({ ...p, notifyOnNegativeFeedback: e.target.checked }))
+                      }
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                    />
+                    <span>
+                      <span className="flex items-center gap-1 font-bold text-rose-700">
+                        <MailCheck className="h-3.5 w-3.5" /> Shoot Email on Negative Feedback (DTMF {configForm.negativeDtmf})
+                      </span>
+                      <span className="block text-[11px] font-normal text-slate-500">
+                        Notify Department Head &amp; Assigned Department User automatically.
+                      </span>
+                    </span>
+                  </label>
+                </div>
               </div>
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  disabled={saveConfigMutation.isPending}
+                  onClick={() => saveConfigMutation.mutate(configForm)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-700 disabled:opacity-50"
+                >
+                  {saveConfigMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  Save Configuration
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-4">
+              {/* How a cycle starts + Checkpoint timeline */}
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <Play className="h-4 w-4 text-purple-600" />
+                    1. How a Feedback Cycle Starts (T0)
+                  </div>
+                  <ul className="mt-2 space-y-1.5 text-xs text-slate-600 list-disc pl-4">
+                    <li>
+                      <strong>Master Switch:</strong> <code>OBD Feedback</code> must be <strong>ON</strong> for scheduled calls and new cycles to run.
+                    </li>
+                    <li>
+                      <strong>Manual Start:</strong> Click <strong>+ Start Feedback Call (T0)</strong>, pick a customer &amp; service, and launch immediately.
+                    </li>
+                    <li>
+                      <strong>Calling Window:</strong> Calls only dial between <strong>{configForm.callingWindowStart} – {configForm.callingWindowEnd} IST</strong>; calls outside this window wait for the next open window.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                    <Clock className="h-4 w-4 text-blue-600" />
+                    2. Recurring Checkpoint Timeline
+                  </div>
+                  <p className="mt-1.5 text-xs text-slate-600">
+                    Each cycle dials automatically at the configured offsets from start day <strong>T0</strong>:
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {(configForm.checkpointSchedule || '0d,5d,10d,20d,25d')
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean)
+                      .map((step, idx, arr) => (
+                        <span key={step + idx} className="inline-flex items-center gap-1.5">
+                          <span className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-700">
+                            {idx === 0 ? `T0 (${step})` : `+${step}`}
+                          </span>
+                          {idx < arr.length - 1 && <span className="text-slate-400 text-xs">→</span>}
+                        </span>
+                      ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* All Call Cases */}
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
-                  Window End (IST)
-                </label>
-                <input
-                  type="time"
-                  value={configForm.callingWindowEnd}
-                  onChange={(e) => setConfigForm((p) => ({ ...p, callingWindowEnd: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
-                />
+                <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  All Call Cases &amp; System Actions
+                </h3>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                      <ThumbsUp className="h-4 w-4" />
+                      Case 1: Positive (DTMF {configForm.positiveDtmf})
+                    </div>
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-emerald-900/80">
+                      Customer presses <strong>{configForm.positiveDtmf}</strong>. Feedback is marked <strong>Positive</strong> and the cycle schedules the next checkpoint automatically.
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800">
+                      <ThumbsDown className="h-4 w-4" />
+                      Case 2: Negative (DTMF {configForm.negativeDtmf})
+                    </div>
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-rose-900/80">
+                      Customer presses <strong>{configForm.negativeDtmf}</strong>. Feedback is marked <strong>Negative</strong>.{' '}
+                      {configForm.notifyOnNegativeFeedback
+                        ? 'An alert email is automatically sent to the Department Head & Assigned User.'
+                        : 'Email alerts are currently OFF.'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
+                      <AlertTriangle className="h-4 w-4" />
+                      Case 3: Missed / No DTMF
+                    </div>
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-amber-900/80">
+                      If the call is unanswered or no key is pressed, the system retries automatically using{' '}
+                      <strong>{configForm.missedRetrySchedule || '4h,1d'}</strong> inside the IST calling window.
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                      <RefreshCw className="h-4 w-4 text-slate-600" />
+                      Case 4: Cycle States &amp; Controls
+                    </div>
+                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-600">
+                      <strong>ACTIVE</strong> runs checkpoints; <strong>COMPLETED</strong> means all checkpoints finished;{' '}
+                      <strong>CANCELLED</strong> stops future calls. Use <strong>▶</strong> to call now or <strong>👁</strong> for attempt logs.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Positive DTMF Key
-              </label>
-              <input
-                type="text"
-                value={configForm.positiveDtmf}
-                onChange={(e) => setConfigForm((p) => ({ ...p, positiveDtmf: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                Negative DTMF Key
-              </label>
-              <input
-                type="text"
-                value={configForm.negativeDtmf}
-                onChange={(e) => setConfigForm((p) => ({ ...p, negativeDtmf: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800"
-              />
-            </div>
-
-            <div className="flex items-center pt-5">
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-xs font-semibold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={configForm.notifyOnNegativeFeedback}
-                  onChange={(e) =>
-                    setConfigForm((p) => ({ ...p, notifyOnNegativeFeedback: e.target.checked }))
-                  }
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
-                />
-                <span>
-                  <span className="flex items-center gap-1 font-bold text-rose-700">
-                    <MailCheck className="h-3.5 w-3.5" /> Shoot Email on Negative Feedback (DTMF {configForm.negativeDtmf})
-                  </span>
-                  <span className="block text-[11px] font-normal text-slate-500">
-                    Notify Department Head &amp; Assigned Department User automatically.
-                  </span>
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div className="mt-4 flex justify-end">
-            <button
-              type="button"
-              disabled={saveConfigMutation.isPending}
-              onClick={() => saveConfigMutation.mutate(configForm)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-700 disabled:opacity-50"
-            >
-              {saveConfigMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              Save Configuration
-            </button>
-          </div>
+          )}
         </div>
       )}
 
-      {/* Search & Filters */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(0)
-            }}
-            placeholder="Search customer, business, phone, department, assigned user, or head..."
-            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs text-slate-800 focus:border-purple-500 focus:outline-none"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={feedbackFilter}
-            onChange={(e) => {
-              setFeedbackFilter(e.target.value)
-              setPage(0)
-            }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-          >
-            <option value="ALL">All Feedback</option>
-            <option value="POSITIVE">Positive (DTMF 1)</option>
-            <option value="NEGATIVE">Negative (DTMF 2)</option>
-            <option value="PENDING">Pending</option>
-            <option value="NO_RESPONSE">No Response</option>
-          </select>
-
-          <select
-            value={departmentFilter}
-            onChange={(e) => {
-              setDepartmentFilter(e.target.value)
-              setPage(0)
-            }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-          >
-            <option value="ALL">All Departments</option>
-            {(analytics?.departments ?? []).map((dept) => (
-              <option key={dept} value={dept}>
-                {dept}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={cycleStatusFilter}
-            onChange={(e) => {
-              setCycleStatusFilter(e.target.value)
-              setPage(0)
-            }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-          >
-            <option value="ALL">All Cycle Status</option>
-            <option value="ACTIVE">Active</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Feedback Calls Table */}
+      {/* Feedback Calls Table (with integrated Search & Filters) */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/50 p-4 md:flex-row md:items-center md:justify-between">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(0)
+              }}
+              placeholder="Search customer, business, phone, department, assigned user, or head..."
+              className="w-full h-9 rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-800 focus:border-purple-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={feedbackFilter}
+              onChange={(e) => {
+                setFeedbackFilter(e.target.value)
+                setPage(0)
+              }}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
+            >
+              <option value="ALL">All Feedback</option>
+              <option value="POSITIVE">Positive (DTMF 1)</option>
+              <option value="NEGATIVE">Negative (DTMF 2)</option>
+              <option value="PENDING">Pending</option>
+              <option value="NO_RESPONSE">No Response</option>
+            </select>
+
+            <select
+              value={departmentFilter}
+              onChange={(e) => {
+                setDepartmentFilter(e.target.value)
+                setPage(0)
+              }}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
+            >
+              <option value="ALL">All Departments</option>
+              {(analytics?.departments ?? []).map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={cycleStatusFilter}
+              onChange={(e) => {
+                setCycleStatusFilter(e.target.value)
+                setPage(0)
+              }}
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700"
+            >
+              <option value="ALL">All Cycle Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-500">
