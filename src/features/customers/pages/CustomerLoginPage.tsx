@@ -1,39 +1,84 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Button } from '../../../components/ui/Button'
-import { Input } from '../../../components/ui/Input'
-import { Icon } from '../../../components/head/shared/Icon'
-import { Eye, EyeOff } from 'lucide-react'
-import { setCustomerSessionFromAuth } from '../hooks/useCustomerSession'
-import { setSession } from '../../../app/auth/session'
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, Smartphone, Sparkles, Store } from 'lucide-react'
 import { useLoginWithCredentials } from '../../auth/hooks/useLoginWithCredentials'
-import { ForgotPasswordModal } from '../../auth/components/ForgotPasswordModal'
+import { setSession } from '../../../app/auth/session'
+import { ApiError } from '../../../api/client'
+import { LoginLockedPage } from '../../system/LoginLockedPage'
+import { setCustomerSessionFromAuth } from '../hooks/useCustomerSession'
+import type { AuthSession } from '../../auth/types/auth.types'
 import {
   requestCustomerLoginOtp,
   requestCustomerMagicLink,
   verifyCustomerLoginOtp,
   verifyCustomerMagicLink,
 } from '../../../api/auth.api'
-import './CustomerLoginPage.css'
+import { ForgotPasswordModal } from '../../auth/components/ForgotPasswordModal'
+import { LoginMascot, type MascotMood } from '../../auth/components/LoginMascot'
+import '../../auth/pages/LoginPage.css'
 
 export function CustomerLoginPage() {
   const navigate = useNavigate()
-  const credentialsMutation = useLoginWithCredentials()
-
-  const [loginMode, setLoginMode] = useState<'password' | 'otp' | 'magic'>('password')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showForgotPassword, setShowForgotPassword] = useState(false)
+  const [focused, setFocused] = useState<'email' | 'password' | null>(null)
+  const [shake, setShake] = useState(false)
+  const [loginMode, setLoginMode] = useState<'password' | 'otp' | 'magic'>('magic')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [otpLoading, setOtpLoading] = useState(false)
   const [magicLoading, setMagicLoading] = useState(false)
   const [verifyingMagicLink, setVerifyingMagicLink] = useState(false)
   const [magicSent, setMagicSent] = useState(false)
-  const [otpNotice, setOtpNotice] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [showForgotPassword, setShowForgotPassword] = useState(false)
-  const [error, setError] = useState('')
-  const isLoading = credentialsMutation.isPending || otpLoading || magicLoading || verifyingMagicLink
+  const [alternativeError, setAlternativeError] = useState('')
+  const [alternativeNotice, setAlternativeNotice] = useState('')
+  const [lockedSeconds, setLockedSeconds] = useState<number | null>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('mbg-lock-end') || 'null')
+      if (saved && saved.end > Date.now()) {
+        return Math.max(10, Math.ceil((saved.end - Date.now()) / 1000))
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null
+  })
+  const credentialsMutation = useLoginWithCredentials()
+
+  function parseLockoutSeconds(err: unknown): number | null {
+    const status = err instanceof ApiError ? err.status : undefined
+    const msg = err instanceof Error ? err.message : ''
+    const isLocked =
+      status === 429 ||
+      /too many|locked|lockout|try again in|rate limit/i.test(msg)
+    if (!isLocked) return null
+    const minMatch = msg.match(/(\d+)\s*(?:minute|min)/i)
+    if (minMatch) return Number(minMatch[1]) * 60
+    const secMatch = msg.match(/(\d+)\s*(?:second|sec)/i)
+    if (secMatch) return Number(secMatch[1])
+    return 60
+  }
+
+  useEffect(() => {
+    if (lockedSeconds == null) return
+    try {
+      sessionStorage.setItem(
+        'mbg-lock-end',
+        JSON.stringify({ end: Date.now() + lockedSeconds * 1000, total: lockedSeconds }),
+      )
+    } catch {
+      // ignore
+    }
+  }, [lockedSeconds])
+
+  const handleSessionCreated = useCallback((session: AuthSession) => {
+    setSession(session)
+    setCustomerSessionFromAuth(session)
+    navigate({ to: '/customers' })
+  }, [navigate])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -43,22 +88,19 @@ export function CustomerLoginPage() {
     let active = true
     setLoginMode('magic')
     setVerifyingMagicLink(true)
-    setError('')
-    setOtpNotice('Verifying your magic sign-in link...')
+    setAlternativeError('')
+    setAlternativeNotice('Verifying your magic sign-in link...')
 
     verifyCustomerMagicLink(magicToken)
       .then((session) => {
         if (!active) return
-        setSession(session)
-        setCustomerSessionFromAuth(session)
-        navigate({ to: '/customers' })
+        handleSessionCreated(session)
       })
       .catch((err) => {
         if (!active) return
-        setOtpNotice('')
-        setError(err instanceof Error ? err.message : 'Magic link is invalid or has expired.')
-        const cleanUrl = window.location.pathname
-        window.history.replaceState({}, '', cleanUrl)
+        setAlternativeNotice('')
+        setAlternativeError(err instanceof Error ? err.message : 'Magic link is invalid or has expired.')
+        window.history.replaceState({}, '', window.location.pathname)
       })
       .finally(() => {
         if (active) setVerifyingMagicLink(false)
@@ -67,329 +109,310 @@ export function CustomerLoginPage() {
     return () => {
       active = false
     }
-  }, [navigate])
+  }, [handleSessionCreated])
 
-  function validateIdentifier(raw: string): string | null {
-    const trimmed = raw.trim()
-    const isEmail = trimmed.includes('@')
-    const digitsOnly = trimmed.replace(/\D/g, '')
-    const isPhone = digitsOnly.length >= 10 && digitsOnly.length <= 13
-    if (!trimmed || (!isEmail && !isPhone)) {
-      return 'Please enter a valid email address or 10-digit mobile number'
-    }
-    return null
+  function changeLoginMode(mode: 'password' | 'otp' | 'magic') {
+    credentialsMutation.reset()
+    setLoginMode(mode)
+    setAlternativeError('')
+    setAlternativeNotice('')
+    setOtp('')
+    setOtpSent(false)
+    setMagicSent(false)
   }
 
-  async function handleSendOtp() {
-    setError('')
-    setOtpNotice('')
-    const validationError = validateIdentifier(email)
-    if (validationError) {
-      setError(validationError)
-      return
-    }
+  function triggerShake() {
+    setShake(true)
+    window.setTimeout(() => setShake(false), 600)
+  }
+
+  async function handleResendOtp() {
+    const identifier = email.trim()
+    setAlternativeError('')
     setOtpLoading(true)
     try {
-      await requestCustomerLoginOtp(email.trim())
-      setOtpSent(true)
-      setOtpNotice(
-        email.includes('@')
-          ? 'OTP sent to your registered email address.'
-          : 'OTP sent to your WhatsApp number.',
-      )
+      await requestCustomerLoginOtp(identifier)
+      setOtp('')
+      setAlternativeNotice(identifier.includes('@')
+        ? 'A new OTP was sent to your registered email address.'
+        : 'A new OTP was sent to your WhatsApp number.')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send OTP. Please try again.')
+      setAlternativeError(err instanceof Error ? err.message : 'Failed to resend OTP. Please try again.')
     } finally {
       setOtpLoading(false)
     }
   }
 
-  async function handleSendMagicLink() {
-    setError('')
-    setOtpNotice('')
-    const trimmedEmail = email.trim()
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError('Please enter a valid registered email address for Magic Link login.')
-      return
-    }
-    setMagicLoading(true)
-    try {
-      await requestCustomerMagicLink(trimmedEmail)
-      setMagicSent(true)
-      setOtpNotice('Magic sign-in link sent to your email! Click the link in your inbox (valid for 15 minutes).')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send magic link. Please try again.')
-    } finally {
-      setMagicLoading(false)
-    }
-  }
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleCredentialsSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError('')
-
-    const trimmedInput = email.trim()
-    if (loginMode === 'magic') {
-      await handleSendMagicLink()
-      return
-    }
-
-    const validationError = validateIdentifier(trimmedInput)
-    if (validationError) {
-      setError(validationError)
-      return
-    }
+    setAlternativeError('')
+    setAlternativeNotice('')
 
     if (loginMode === 'otp') {
-      if (!otpSent) {
-        await handleSendOtp()
-        return
-      }
-      if (!otp.trim()) {
-        setError('Please enter the 6-digit OTP')
+      const identifier = email.trim()
+      const digits = identifier.replace(/\D/g, '')
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)
+      if (!isEmail && (digits.length < 10 || digits.length > 13)) {
+        setAlternativeError('Enter a valid registered email address or mobile number.')
+        triggerShake()
         return
       }
       setOtpLoading(true)
       try {
-        const session = await verifyCustomerLoginOtp(trimmedInput, otp.trim())
-        setSession(session)
-        setCustomerSessionFromAuth(session)
-        navigate({ to: '/customers' })
-      } catch (otpError) {
-        setError(otpError instanceof Error ? otpError.message : 'OTP verification failed.')
+        if (!otpSent) {
+          await requestCustomerLoginOtp(identifier)
+          setOtpSent(true)
+          setAlternativeNotice(identifier.includes('@')
+            ? 'OTP sent to your registered email address.'
+            : 'OTP sent to your WhatsApp number.')
+          return
+        }
+        if (!otp.trim()) {
+          setAlternativeError('Enter the 6-digit OTP.')
+          triggerShake()
+          return
+        }
+        handleSessionCreated(await verifyCustomerLoginOtp(identifier, otp.trim()))
+      } catch (err) {
+        setAlternativeError(err instanceof Error ? err.message : 'OTP sign-in failed. Please try again.')
+        triggerShake()
       } finally {
         setOtpLoading(false)
       }
       return
     }
 
-    if (!password) {
-      setError('Please enter your password')
+    if (loginMode === 'magic') {
+      const identifier = email.trim()
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+        setAlternativeError('Enter a valid registered email address for Magic link sign-in.')
+        triggerShake()
+        return
+      }
+      setMagicLoading(true)
+      try {
+        await requestCustomerMagicLink(identifier)
+        setMagicSent(true)
+        setAlternativeNotice('Magic sign-in link sent. Check your email; the link is valid for 15 minutes.')
+      } catch (err) {
+        setAlternativeError(err instanceof Error ? err.message : 'Failed to send Magic link. Please try again.')
+        triggerShake()
+      } finally {
+        setMagicLoading(false)
+      }
       return
     }
 
+    credentialsMutation.mutate(
+      { email: email.trim(), password },
+      {
+        onSuccess: (session) => {
+          if (session.user.role !== 'CUSTOMER') {
+            setAlternativeError('This account is not a customer account.')
+            triggerShake()
+            return
+          }
+          handleSessionCreated(session)
+        },
+        onError: (err) => {
+          const lockSec = parseLockoutSeconds(err)
+          if (lockSec != null) {
+            setLockedSeconds(lockSec)
+            return
+          }
+          triggerShake()
+        },
+      },
+    )
+  }
+
+  const credentialsError = alternativeError || (loginMode === 'password' ? credentialsMutation.error?.message : '')
+  const isLoading = credentialsMutation.isPending || otpLoading || magicLoading || verifyingMagicLink
+
+  const mood: MascotMood = shake
+    ? 'error'
+    : focused === 'password'
+      ? showPassword ? 'peeking' : 'hiding'
+      : focused === 'email' ? 'typing' : 'idle'
+
+  function clearLockout() {
+    setLockedSeconds(null)
     try {
-      const session = await credentialsMutation.mutateAsync({ email: trimmedInput, password })
-      if (session.user.role !== 'CUSTOMER') {
-        throw new Error('This account is not a customer account.')
-      }
-      setSession(session)
-      setCustomerSessionFromAuth(session)
-      navigate({ to: '/customers' })
-    } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : 'Sign in failed. Please try again.')
+      sessionStorage.removeItem('mbg-lock-end')
+    } catch {
+      // ignore
     }
   }
 
+  if (lockedSeconds != null) {
+    return (
+      <LoginLockedPage
+        seconds={lockedSeconds}
+        onRetry={() => {
+          clearLockout()
+          credentialsMutation.reset()
+        }}
+        onUseOtp={() => {
+          clearLockout()
+          changeLoginMode('otp')
+        }}
+        onUseMagicLink={() => {
+          clearLockout()
+          changeLoginMode('magic')
+        }}
+        onResetPassword={() => {
+          clearLockout()
+          setShowForgotPassword(true)
+        }}
+      />
+    )
+  }
+
   return (
-    <main className="cust-auth-page">
-      <div className="cust-auth-card">
-        <div className="cust-auth-brand">
-          <img className="cust-auth-brand-icon" src="/mbg-card-logo.svg" alt="MBG Card" />
-          <div>
-            <strong>MBG Card</strong>
-            <span>Customer Portal</span>
-          </div>
-        </div>
+    <main className="login-sky">
+      <section className="login-card" aria-labelledby="customer-login-title">
+        <LoginMascot mood={mood} lookX={Math.min(1, email.length / 28)} />
+        <img src="/mbg-card-logo.svg" alt="MBG Card" className="login-card__logo" />
+        <h1 id="customer-login-title" className="login-card__title">
+          {loginMode === 'password' ? 'Sign in with email' : loginMode === 'otp' ? 'Sign in with OTP' : 'Sign in with Magic link'}
+        </h1>
 
-        <h1>Sign in</h1>
-
-        <p className="cust-auth-subtitle">
-          Sign in to view your onboarding progress and communicate with your team.
-        </p>
-
-        <div className="flex gap-1 p-1 mb-4 rounded-xl bg-slate-100 border border-slate-200">
-          <button
-            type="button"
-            onClick={() => {
-              setLoginMode('password')
-              setError('')
-              setOtpNotice('')
-            }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer border-0 ${
-              loginMode === 'password'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'bg-transparent text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Password
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setLoginMode('otp')
-              setError('')
-              setOtpNotice('')
-            }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer border-0 ${
-              loginMode === 'otp'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'bg-transparent text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Email / WhatsApp OTP
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setLoginMode('magic')
-              setError('')
-              setOtpNotice('')
-              setMagicSent(false)
-            }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer border-0 ${
-              loginMode === 'magic'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'bg-transparent text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Magic Link
-          </button>
-        </div>
-
-        {error && (
-          <div className="cust-auth-error" role="alert">
-            <Icon name="alert" size={16} strokeWidth={2} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {otpNotice && !error && (
-          <div
-            className="mb-4 px-3 py-2.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-medium"
-            role="status"
-          >
-            {otpNotice}
-          </div>
-        )}
-
-        <form className="cust-auth-form" onSubmit={handleSubmit}>
-          <label className="cust-auth-label">
-            {loginMode === 'magic' ? 'Registered Email Address' : 'Email or Mobile Number'}
-            <Input
-              type={loginMode === 'magic' ? 'email' : 'text'}
+        <form onSubmit={handleCredentialsSubmit} className="login-form">
+          <label className="login-field" htmlFor="customer-login-email">
+            <Mail size={18} aria-hidden="true" />
+            <input
+              id="customer-login-email"
               required
+              type="text"
               value={email}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                setEmail(e.target.value)
-                if (otpSent) {
-                  setOtpSent(false)
-                  setOtp('')
-                  setOtpNotice('')
-                }
-                if (magicSent) {
-                  setMagicSent(false)
-                  setOtpNotice('')
-                }
+              onChange={(event) => {
+                setEmail(event.target.value)
+                setAlternativeError('')
+                if (otpSent) { setOtpSent(false); setOtp(''); setAlternativeNotice('') }
+                if (magicSent) { setMagicSent(false); setAlternativeNotice('') }
               }}
-              placeholder={
-                loginMode === 'magic'
-                  ? 'name@example.com'
-                  : 'name@example.com or 10-digit mobile (WhatsApp)'
-              }
-              autoComplete={loginMode === 'magic' ? 'email' : 'username'}
+              onFocus={() => setFocused('email')}
+              onBlur={() => setFocused(null)}
+              placeholder="Email or mobile number"
+              aria-label="Email or mobile number"
+              autoComplete="username"
               disabled={isLoading}
             />
           </label>
-
           {loginMode === 'password' ? (
-            <div className="cust-auth-label">
-              <div className="flex items-center justify-between mb-1">
-                {/* UI fix: was a plain <span>, so screen readers announced an unlabeled field. */}
-                <label htmlFor="customer-login-password">Password</label>
-                <button
-                  type="button"
-                  onClick={() => setShowForgotPassword(true)}
-                  className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer bg-transparent border-0 p-0"
-                >
-                  Forgot password?
-                </button>
-              </div>
-              <div className="cust-auth-password-wrapper">
-                <Input
+            <>
+              <label className="login-field login-field--password" htmlFor="customer-login-password">
+                <Lock size={18} aria-hidden="true" />
+                <input
                   id="customer-login-password"
-                  type={showPassword ? 'text' : 'password'}
                   required
+                  type={showPassword ? 'text' : 'password'}
+                  minLength={6}
                   value={password}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  onChange={(event) => {
+                    setPassword(event.target.value)
+                    setAlternativeError('')
+                  }}
+                  onFocus={() => setFocused('password')}
+                  onBlur={() => setFocused(null)}
+                  placeholder="Password"
+                  aria-label="Password"
                   autoComplete="current-password"
                   disabled={isLoading}
                 />
                 <button
                   type="button"
-                  className="cust-auth-password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  disabled={isLoading}
+                  className="login-field__eye"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setShowPassword((current) => !current)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  disabled={isLoading}
                 >
-                  {/* UI fix: was `showPassword ? 'eye' : 'eye'`, so the icon never changed state. */}
-                  {showPassword ? (
-                    <EyeOff size={18} strokeWidth={2} aria-hidden="true" />
-                  ) : (
-                    <Eye size={18} strokeWidth={2} aria-hidden="true" />
-                  )}
+                  {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                </button>
+              </label>
+              <div className="login-form__meta">
+                <span className="login-form__hint"><ShieldCheck size={14} aria-hidden="true" />Customer Portal sign-in</span>
+                <button type="button" className="login-form__forgot" onClick={() => setShowForgotPassword(true)}>
+                  Forgot password?
                 </button>
               </div>
-            </div>
-          ) : loginMode === 'otp' ? (
-            otpSent && (
-              <div className="cust-auth-label">
-                <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="customer-login-otp">Enter 6-digit OTP</label>
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={isLoading}
-                    className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer bg-transparent border-0 p-0"
-                  >
-                    Resend OTP
-                  </button>
-                </div>
-                <Input
-                  id="customer-login-otp"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  value={otp}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOtp(e.target.value)}
-                  placeholder="Enter 6-digit OTP"
-                  autoComplete="one-time-code"
-                  disabled={isLoading}
-                />
-              </div>
-            )
+            </>
+          ) : loginMode === 'otp' && otpSent ? (
+            <label className="login-field" htmlFor="customer-login-otp">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <input
+                id="customer-login-otp"
+                required
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={otp}
+                onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+                placeholder="Enter 6-digit OTP"
+                aria-label="Enter 6-digit OTP"
+                disabled={isLoading}
+              />
+              <button type="button" className="login-form__forgot" onClick={() => void handleResendOtp()} disabled={isLoading}>
+                Resend
+              </button>
+            </label>
           ) : null}
 
-          <Button
-            type="submit"
-            variant="primary"
-            className="cust-auth-submit"
-            disabled={isLoading}
-          >
-            {loginMode === 'magic'
-              ? verifyingMagicLink
-                ? 'Verifying Magic Link...'
-                : magicLoading
-                  ? 'Sending Magic Link...'
-                  : magicSent
-                    ? 'Resend Magic Link'
-                    : 'Send Magic Link'
-              : loginMode === 'otp'
-                ? !otpSent
-                  ? isLoading
-                    ? 'Sending OTP...'
-                    : 'Send OTP'
-                  : isLoading
-                    ? 'Verifying...'
-                    : 'Verify & Sign in'
-                : isLoading
-                  ? 'Signing in...'
-                  : 'Sign in'}
-          </Button>
+          {alternativeNotice && <p role="status" className="login-notice">{alternativeNotice}</p>}
+
+          {credentialsError && <p role="alert" className="login-error">{credentialsError}</p>}
+
+          <button type="submit" disabled={isLoading} className="login-submit">
+            {isLoading ? (
+              <>
+                <span className="login-submit__spin" />
+                {verifyingMagicLink
+                  ? 'Verifying Magic link…'
+                  : loginMode === 'password'
+                    ? 'Signing in…'
+                    : loginMode === 'otp'
+                      ? (otpSent ? 'Verifying…' : 'Sending OTP…')
+                      : 'Sending Magic link…'}
+              </>
+            ) : loginMode === 'password' ? (
+              'Get Started'
+            ) : loginMode === 'otp' ? (
+              otpSent ? 'Verify & Sign in' : 'Send OTP'
+            ) : (
+              magicSent ? 'Resend Magic link' : 'Send Magic link'
+            )}
+          </button>
         </form>
-      </div>
+
+        <div className="login-divider login-divider--alternatives">or use another sign-in method</div>
+        <div className="login-alternatives">
+          <button
+            type="button"
+            onClick={() => changeLoginMode(loginMode === 'otp' ? 'magic' : 'otp')}
+            aria-pressed={loginMode === 'otp'}
+            className={`login-alternative ${loginMode === 'otp' ? 'is-active' : ''}`}
+          >
+            {loginMode === 'otp' ? <Sparkles size={17} aria-hidden="true" /> : <Smartphone size={17} aria-hidden="true" />}
+            {loginMode === 'otp' ? 'Magic link' : 'OTP'}
+          </button>
+          <button
+            type="button"
+            onClick={() => changeLoginMode(loginMode === 'password' ? 'magic' : 'password')}
+            aria-pressed={loginMode === 'password'}
+            className={`login-alternative ${loginMode === 'password' ? 'is-active' : ''}`}
+          >
+            {loginMode === 'password' ? <Sparkles size={17} aria-hidden="true" /> : <Lock size={17} aria-hidden="true" />}
+            {loginMode === 'password' ? 'Magic link' : 'Use password'}
+          </button>
+        </div>
+
+        <div className="login-divider">New business?</div>
+        <button type="button" className="login-register" onClick={() => navigate({ to: '/register-business' })}>
+          <Store size={17} aria-hidden="true" />Register your business
+        </button>
+      </section>
 
       <ForgotPasswordModal
         isOpen={showForgotPassword}

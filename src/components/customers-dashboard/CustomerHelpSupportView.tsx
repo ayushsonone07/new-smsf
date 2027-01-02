@@ -3814,172 +3814,427 @@ export function CustomerHelpSupportView() {
       {/* ────────────────────────────────────────────────────────────── */}
       {/* ACTIVE TICKET ALREADY EXISTS MODAL */}
       {/* ────────────────────────────────────────────────────────────── */}
-      {existingActiveTicket && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 27, 45, 0.65)',
-            backdropFilter: 'blur(5px)',
-            zIndex: 10000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-          }}
-          onClick={() => setExistingActiveTicket(null)}
-        >
+      {existingActiveTicket && (() => {
+        const matchedTicket = ticketsList.find(
+          (t) => t.ticketNumber?.toUpperCase() === existingActiveTicket.ticketNumber?.toUpperCase(),
+        )
+        const creatorName = matchedTicket?.userDto?.name?.trim() || customerName || 'Customer'
+        const initials = creatorName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0]?.toUpperCase() || '')
+          .join('') || 'CU'
+
+        const createdDateLabel = matchedTicket?.createdAt
+          ? new Date(matchedTicket.createdAt).toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })
+          : ''
+        const assigneeName = matchedTicket?.assignedToName || matchedTicket?.assignedTo || ''
+        const metaLine = [
+          createdDateLabel,
+          assigneeName ? `assigned to ${assigneeName}` : '',
+        ]
+          .filter(Boolean)
+          .join(', ')
+
+        const normalizedStatus = (existingActiveTicket.status || '').toUpperCase()
+        const helperMessage = normalizedStatus.includes('WAITING')
+          ? 'Our team is waiting for your response. You can create a new ticket once this one is resolved or closed.'
+          : 'Our support team is actively working on this ticket. You can create a new ticket once this one is resolved or closed.'
+
+        return (
           <div
             style={{
-              background: '#ffffff',
-              borderRadius: '24px',
-              maxWidth: '480px',
-              width: '100%',
-              padding: '32px 28px',
-              textAlign: 'center',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
-              position: 'relative',
-              overflow: 'hidden',
-              animation: 'fadeIn 0.2s ease-out',
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(15, 27, 45, 0.68)',
+              backdropFilter: 'blur(6px)',
+              zIndex: 10000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+              animation: 'chsActiveBackdropIn 0.22s ease-out both',
             }}
-            onClick={(e) => e.stopPropagation()}
+            onClick={() => setExistingActiveTicket(null)}
           >
-            {/* Top Close Icon */}
-            <button
-              onClick={() => setExistingActiveTicket(null)}
-              style={{
-                position: 'absolute',
-                top: '18px',
-                right: '18px',
-                border: 'none',
-                background: 'transparent',
-                cursor: 'pointer',
-                color: 'var(--color-slate-400)',
-                padding: '4px',
-                borderRadius: '6px',
-                display: 'flex',
-              }}
-              title="Close"
-            >
-              <X size={20} />
-            </button>
+            <style>{`
+              @keyframes chsActiveBackdropIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+              }
+              @keyframes chsActiveModalPop {
+                0% { opacity: 0; transform: translateY(18px) scale(0.95); }
+                100% { opacity: 1; transform: translateY(0) scale(1); }
+              }
+              @keyframes chsTicketSlideLeft {
+                0% { opacity: 0; transform: translateX(-20px) scale(0.92); }
+                100% { opacity: 1; transform: translateX(0) scale(1); }
+              }
+              @keyframes chsTicketSlideRight {
+                0% { opacity: 0; transform: translateX(20px) scale(0.92); }
+                60% { opacity: 1; transform: translateX(-2px) scale(1.01); }
+                75% { transform: translateX(3px); }
+                88% { transform: translateX(-2px); }
+                100% { opacity: 1; transform: translateX(0) scale(1); }
+              }
+              @keyframes chsTicketFloat {
+                0%, 100% { transform: translateY(0px); }
+                50% { transform: translateY(-3px); }
+              }
+              @keyframes chsBlockBadgePop {
+                0% { opacity: 0; transform: scale(0.4) rotate(-25deg); }
+                70% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+                100% { opacity: 1; transform: scale(1) rotate(0deg); }
+              }
+              @keyframes chsBlockRingPulse {
+                0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45), 0 8px 18px rgba(15, 23, 42, 0.25); }
+                50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), 0 8px 18px rgba(15, 23, 42, 0.25); }
+              }
+              @keyframes chsFadeSlideUp {
+                from { opacity: 0; transform: translateY(8px); }
+                to { opacity: 1; transform: translateY(0); }
+              }
+              @media (prefers-reduced-motion: reduce) {
+                .chs-active-modal, .chs-active-ticket-left, .chs-active-ticket-right, .chs-active-block-badge, .chs-active-fade {
+                  animation: none !important;
+                }
+              }
+            `}</style>
 
-            {/* Circular Amber/Orange Icon Badge */}
             <div
+              className="chs-active-modal"
               style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                background: '#eef4ff',
-                border: '2px solid #c7dbfd',
-                color: 'var(--color-blue-500)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 18px',
-                boxShadow: '0 10px 20px -4px rgba(59, 130, 246, 0.2)',
+                background: '#ffffff',
+                borderRadius: '24px',
+                maxWidth: '450px',
+                width: '100%',
+                textAlign: 'center',
+                boxShadow: '0 28px 60px -14px rgba(15, 23, 42, 0.35)',
+                position: 'relative',
+                overflow: 'hidden',
+                animation: 'chsActiveModalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both',
               }}
+              onClick={(e) => e.stopPropagation()}
             >
-              <AlertTriangle size={32} />
-            </div>
-
-            {/* Title & Subtitle */}
-            <h3 style={{ fontSize: '19px', fontWeight: 800, color: 'var(--color-slate-900)', margin: '0 0 6px 0' }}>
-              Active Ticket Already Exists
-            </h3>
-            <p style={{ fontSize: '12px', color: 'var(--color-slate-500)', margin: '0 0 20px 0' }}>
-              Only one active support ticket can be processed at a time
-            </p>
-
-            {/* Structured Ticket Badge & Status Pill Card */}
-            <div
-              style={{
-                background: 'linear-gradient(135deg, #eef4ff 0%, #eef4ff 100%)',
-                border: '1.5px solid #c7dbfd',
-                borderRadius: '12px',
-                padding: '12px 16px',
-                marginBottom: '20px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '10px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Ticket size={16} color="#3b82f6" />
-                <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-slate-500)' }}>Active Ticket:</span>
-                <span
+              {/* Gradient Header with Ticket Comparison Illustration */}
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #1d4ed8 0%, #4338ca 52%, #7c3aed 100%)',
+                  padding: '38px 24px 32px',
+                  position: 'relative',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '10px',
+                }}
+              >
+                {/* Subtle background glow */}
+                <div
+                  aria-hidden="true"
                   style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: 800,
-                    fontSize: '13px',
-                    color: 'var(--color-slate-900)',
-                    background: '#ffffff',
-                    padding: '3px 9px',
-                    borderRadius: '6px',
-                    border: '1px solid #c7dbfd',
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'radial-gradient(circle at 30% 20%, rgba(255,255,255,0.16), transparent 55%)',
+                    pointerEvents: 'none',
+                  }}
+                />
+
+                {/* Top Close Icon */}
+                <button
+                  type="button"
+                  onClick={() => setExistingActiveTicket(null)}
+                  style={{
+                    position: 'absolute',
+                    top: '14px',
+                    right: '14px',
+                    width: '30px',
+                    height: '30px',
+                    border: 'none',
+                    background: 'rgba(255, 255, 255, 0.14)',
+                    cursor: 'pointer',
+                    color: '#e0e7ff',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transition: 'background-color 0.15s, color 0.15s',
+                  }}
+                  title="Close"
+                  aria-label="Close"
+                >
+                  <X size={16} />
+                </button>
+
+                {/* Left Ticket: Your ticket / Active now */}
+                <div
+                  className="chs-active-ticket-left"
+                  style={{
+                    position: 'relative',
+                    width: '126px',
+                    height: '64px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    animation: 'chsTicketSlideLeft 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both, chsTicketFloat 3.6s ease-in-out 0.6s infinite',
                   }}
                 >
-                  #{existingActiveTicket.ticketNumber}
-                </span>
+                  <svg
+                    viewBox="0 0 126 64"
+                    width="126"
+                    height="64"
+                    aria-hidden="true"
+                    style={{ position: 'absolute', inset: 0, filter: 'drop-shadow(0 8px 16px rgba(15, 23, 42, 0.2))' }}
+                  >
+                    <path
+                      d="M4 2 C2.895 2 2 2.895 2 4 L2 23 A9 9 0 0 1 2 41 L2 60 C2 61.105 2.895 62 4 62 L122 62 C123.105 62 124 61.105 124 60 L124 41 A9 9 0 0 1 124 23 L124 4 C124 2.895 123.105 2 122 2 Z"
+                      fill="#ffffff"
+                    />
+                  </svg>
+                  <div style={{ position: 'relative', zIndex: 1, lineHeight: 1.25 }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>Your ticket</div>
+                    <div style={{ fontSize: '11px', fontWeight: 500, color: '#64748b', marginTop: '2px' }}>Active now</div>
+                  </div>
+                </div>
+
+                {/* Center Red X Badge */}
+                <div
+                  className="chs-active-block-badge"
+                  style={{
+                    position: 'relative',
+                    zIndex: 2,
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '50%',
+                    background: '#ef4444',
+                    border: '3px solid #ffffff',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    animation: 'chsBlockBadgePop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.22s both, chsBlockRingPulse 2.4s ease-in-out 0.8s infinite',
+                  }}
+                >
+                  <X size={18} strokeWidth={3} />
+                </div>
+
+                {/* Right Ticket: New ticket / Blocked */}
+                <div
+                  className="chs-active-ticket-right"
+                  style={{
+                    position: 'relative',
+                    width: '126px',
+                    height: '64px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    animation: 'chsTicketSlideRight 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both',
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 126 64"
+                    width="126"
+                    height="64"
+                    aria-hidden="true"
+                    style={{ position: 'absolute', inset: 0, filter: 'drop-shadow(0 8px 16px rgba(15, 23, 42, 0.14))' }}
+                  >
+                    <path
+                      d="M4 2 C2.895 2 2 2.895 2 4 L2 23 A9 9 0 0 1 2 41 L2 60 C2 61.105 2.895 62 4 62 L122 62 C123.105 62 124 61.105 124 60 L124 41 A9 9 0 0 1 124 23 L124 4 C124 2.895 123.105 2 122 2 Z"
+                      fill="#dbeafe"
+                      fillOpacity="0.92"
+                      stroke="#f59e0b"
+                      strokeWidth="2.2"
+                      strokeDasharray="5 4"
+                    />
+                  </svg>
+                  <div style={{ position: 'relative', zIndex: 1, lineHeight: 1.25 }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>New ticket</div>
+                    <div style={{ fontSize: '11px', fontWeight: 500, color: '#475569', marginTop: '2px' }}>Blocked</div>
+                  </div>
+                </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-slate-500)' }}>Status:</span>
-                <StatusPill status={existingActiveTicket.status} />
+              {/* White Content Body */}
+              <div style={{ padding: '26px 28px 28px' }}>
+                <div className="chs-active-fade" style={{ animation: 'chsFadeSlideUp 0.28s ease-out 0.12s both' }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a', margin: '0 0 6px 0', letterSpacing: '-0.015em' }}>
+                    You already have an active ticket
+                  </h3>
+                  <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 18px 0' }}>
+                    Only one support ticket can be active at a time.
+                  </p>
+                </div>
+
+                {/* Soft Blue Ticket Number + Status Card */}
+                <div
+                  className="chs-active-fade"
+                  style={{
+                    background: '#f0f6ff',
+                    border: '1px solid #dbeafe',
+                    borderRadius: '14px',
+                    padding: '14px 16px',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '8px',
+                    animation: 'chsFadeSlideUp 0.3s ease-out 0.18s both',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontWeight: 700,
+                      fontSize: '15px',
+                      color: '#0f172a',
+                      letterSpacing: '0.01em',
+                    }}
+                  >
+                    #{existingActiveTicket.ticketNumber}
+                  </span>
+                  <StatusPill status={existingActiveTicket.status} />
+                </div>
+
+                {/* Creator & Assignment Card */}
+                <div
+                  className="chs-active-fade"
+                  style={{
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '14px',
+                    padding: '12px 14px',
+                    marginBottom: '18px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    textAlign: 'left',
+                    background: '#ffffff',
+                    animation: 'chsFadeSlideUp 0.3s ease-out 0.24s both',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
+                      color: '#ffffff',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {initials}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 500 }}>Created by</div>
+                    <div
+                      style={{
+                        fontSize: '14px',
+                        fontWeight: 700,
+                        color: '#0f172a',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {creatorName}
+                    </div>
+                    {metaLine && (
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: '#64748b',
+                          marginTop: '1px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {metaLine}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Helper Text */}
+                <p
+                  className="chs-active-fade"
+                  style={{
+                    fontSize: '12.5px',
+                    lineHeight: '1.55',
+                    color: '#64748b',
+                    margin: '0 0 22px 0',
+                    animation: 'chsFadeSlideUp 0.3s ease-out 0.28s both',
+                  }}
+                >
+                  {helperMessage}
+                </p>
+
+                {/* Action Buttons */}
+                <div
+                  className="chs-active-fade"
+                  style={{
+                    display: 'flex',
+                    gap: '10px',
+                    justifyContent: 'center',
+                    animation: 'chsFadeSlideUp 0.3s ease-out 0.32s both',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleViewActiveTicket(existingActiveTicket.ticketNumber)}
+                    style={{
+                      padding: '11px 22px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      background: '#1d4ed8',
+                      color: '#ffffff',
+                      fontSize: '13.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      boxShadow: '0 6px 16px -4px rgba(29, 78, 216, 0.45)',
+                      transition: 'transform 0.12s, background-color 0.15s',
+                    }}
+                  >
+                    View active ticket
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setExistingActiveTicket(null)}
+                    style={{
+                      padding: '11px 20px',
+                      borderRadius: '10px',
+                      border: '1px solid #e2e8f0',
+                      background: '#ffffff',
+                      color: '#0f172a',
+                      fontSize: '13.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      transition: 'background-color 0.15s',
+                    }}
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
-            </div>
-
-            {/* User-friendly message */}
-            <p style={{ fontSize: '13px', lineHeight: '1.6', color: 'var(--color-slate-600)', margin: '0 0 26px 0', textAlign: 'center' }}>
-              You already have ticket <strong style={{ color: 'var(--color-slate-900)' }}>#{existingActiveTicket.ticketNumber}</strong> open with status <strong style={{ color: 'var(--color-slate-900)' }}>{existingActiveTicket.status}</strong>.
-              Our support team is actively assisting you. Please wait for this ticket to be <strong>resolved</strong> or <strong>closed</strong> before creating a new one.
-            </p>
-
-            {/* Action Buttons */}
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-              <button
-                type="button"
-                onClick={() => handleViewActiveTicket(existingActiveTicket.ticketNumber)}
-                style={{
-                  padding: '10px 22px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: 'var(--color-blue-600)',
-                  color: '#ffffff',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 14px -2px rgba(37, 99, 235, 0.35)',
-                }}
-              >
-                <Eye size={16} /> View Active Ticket
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setExistingActiveTicket(null)}
-                style={{
-                  padding: '10px 18px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--color-slate-300)',
-                  background: '#ffffff',
-                  color: 'var(--color-slate-600)',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Close
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       {/* ────────────────────────────────────────────────────────────── */}
       {/* SUCCESS MODAL */}
