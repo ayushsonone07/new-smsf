@@ -12,7 +12,7 @@ export interface OrgLevel {
   order: number
   sees: LevelSees
   mayAssign: boolean
-  /** Adds people below, and changes their level and leader. */
+  /** Adds people below, changes their level and leader, and logs in as them. */
   mayAdd: boolean
   active: boolean
 }

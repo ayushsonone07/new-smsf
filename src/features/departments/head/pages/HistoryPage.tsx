@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { motion, type Variants } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
+import { Check, ExternalLink, Hourglass, Search } from 'lucide-react'
 import { useDebounce } from '../../../../hooks/useDebounce'
 import { getSession } from '../../../../app/auth/session'
 import { useTaskHistory } from '../../hooks/useTaskHistory'
@@ -8,12 +9,10 @@ import { useAssigningUsers } from '../../hooks/useAssigningUsers'
 import { getStatusHistory, type StatusHistoryItem } from '../../../../api/status-history.api'
 import { fetchUsersByDepartmentType } from '../../../../api/autowebsion.api'
 import { normalizeDepartmentTypeName } from '../../../../api/dynamic-permission.api'
-import { SearchBar } from '../../../../components/head/shared/SearchBar'
 import {
   AssigneeDropdown,
   type OnboardingAssignee,
 } from '../../../../components/head/customers-list/CustomersList'
-import { SectionCard } from '../../../../components/head/shared/SectionCard'
 import { Pill } from '../../../../components/ui/Pill'
 import { LoadingState } from '../../../../components/ui/LoadingState'
 import { ErrorState } from '../../../../components/ui/ErrorState'
@@ -21,6 +20,7 @@ import type { FeaturePermission } from '../../../permissions/types/permission.ty
 import { useDepartmentColumnPermissions } from '../../../permissions/hooks/useDepartmentColumnPermissions'
 import { isUserGoogle, resolveDeptFromPath } from '../utils/routeUtils'
 import './MeetingPage.css'
+import './HistoryPage.css'
 import '../../../../components/head/customers-list/CustomersList.css'
 
 const containerVariants: Variants = {
@@ -97,8 +97,7 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
   const visibleColumnsCount = [
     isCustomerVisible,
     isAssignedToVisible,
-    isServiceVisible,
-    isPhaseVisible,
+    isServiceVisible || isPhaseVisible,
     isServiceStatusVisible,
     isStatusVisible,
     isTimelineVisible,
@@ -251,6 +250,11 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
       String(i.serviceStatus || '').toUpperCase() === 'PENDING' ||
       String(i.status || '').toUpperCase() === 'PENDING',
   ).length
+  const inProgressCount = rawHistoryItems.filter(
+    (i) =>
+      String(i.serviceStatus || '').toUpperCase() === 'IN_PROGRESS' ||
+      String(i.status || '').toUpperCase() === 'IN_PROGRESS',
+  ).length
 
   function handleSearchChange(val: string) {
     setSearch(val)
@@ -283,111 +287,83 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
 
   return (
     <motion.div
-      className="meeting-page"
+      className="meeting-page history-page"
       initial="hidden"
       animate="visible"
       variants={containerVariants}
     >
       {/* ── View Switcher: Task History vs Status History ── */}
-      {/* UI fix: the switcher did not wrap, so the two buttons overflowed on small phones. */}
-      <motion.div variants={sectionVariants} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+      <motion.nav variants={sectionVariants} className="history-tabs" aria-label="History views">
         <button
           type="button"
+          className={activeView === 'task-history' ? 'is-on' : ''}
+          aria-current={activeView === 'task-history' ? 'page' : undefined}
           onClick={() => {
             setActiveView('task-history')
             setPage(0)
-          }}
-          style={{
-            padding: '8px 18px',
-            borderRadius: 8,
-            fontWeight: 600,
-            fontSize: 14,
-            cursor: 'pointer',
-            border: 'none',
-            background: activeView === 'task-history' ? 'var(--color-blue-600)' : 'var(--color-slate-200)',
-            color: activeView === 'task-history' ? '#ffffff' : 'var(--color-slate-600)',
-            transition: 'all 0.15s ease',
           }}
         >
           Task History
         </button>
         <button
           type="button"
+          className={activeView === 'status-history' ? 'is-on' : ''}
+          aria-current={activeView === 'status-history' ? 'page' : undefined}
           onClick={() => {
             setActiveView('status-history')
             setPage(0)
           }}
-          style={{
-            padding: '8px 18px',
-            borderRadius: 8,
-            fontWeight: 600,
-            fontSize: 14,
-            cursor: 'pointer',
-            border: 'none',
-            background: activeView === 'status-history' ? 'var(--color-blue-600)' : 'var(--color-slate-200)',
-            color: activeView === 'status-history' ? '#ffffff' : 'var(--color-slate-600)',
-            transition: 'all 0.15s ease',
-          }}
         >
           Status History
         </button>
-      </motion.div>
+      </motion.nav>
 
-      {/* ── Toolbar: All Filters in One Line (Status Tabs, Search & User Selector) ── */}
-      <motion.div className="history-toolbar" variants={sectionVariants} style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
-          {/* Status Tabs Filter */}
-          {activeView === 'task-history' && (
-            <div style={{ display: 'inline-flex', gap: 6, flexShrink: 0, alignItems: 'center' }}>
-              {(
-                [
-                  { key: 'all', label: 'All Tasks' },
-                  { key: 'ACTIVE', label: 'Active' },
-                  { key: 'PENDING', label: 'Pending' },
-                  { key: 'IN_PROGRESS', label: 'In Progress' },
-                  { key: 'COMPLETED', label: 'Completed' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => handleStatusTab(tab.key)}
-                  style={{
-                    padding: '7px 14px',
-                    borderRadius: 20,
-                    fontSize: 13,
-                    fontWeight: 500,
-                    border: '1px solid',
-                    borderColor: statusFilter === tab.key ? 'var(--color-blue-600)' : 'var(--color-slate-200)',
-                    background: statusFilter === tab.key ? 'var(--color-blue-600)' : '#ffffff',
-                    color: statusFilter === tab.key ? '#ffffff' : 'var(--color-slate-600)',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          )}
+      {/* ── Toolbar: Filters, Search & User Selector ── */}
+      <motion.section className="history-card history-flt" variants={sectionVariants} aria-label="Filters">
+        {activeView === 'task-history' && (
+          <div className="history-pills" role="tablist" aria-label="Task status">
+            {(
+              [
+                { key: 'all', label: 'All tasks', count: historyQuery.data?.totalElements ?? totalElements },
+                { key: 'ACTIVE', label: 'Active', count: activeCount },
+                { key: 'PENDING', label: 'Pending', count: pendingCount },
+                { key: 'IN_PROGRESS', label: 'In progress', count: inProgressCount > 0 ? inProgressCount : null },
+                { key: 'COMPLETED', label: 'Completed', count: completedCount },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={statusFilter === tab.key}
+                className={`history-pill${statusFilter === tab.key ? ' is-on' : ''}`}
+                onClick={() => handleStatusTab(tab.key)}
+              >
+                {tab.label}
+                {tab.count !== null && <i>{tab.count.toLocaleString('en-IN')}</i>}
+              </button>
+            ))}
+          </div>
+        )}
 
-          {/* Search bar */}
-          <div className="meeting-search-wrap" style={{ flex: 1, minWidth: 200 }}>
-            <SearchBar
+        <div className="history-fr">
+          <label className="history-find">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="text"
               value={search}
-              onChange={handleSearchChange}
+              onChange={(e) => handleSearchChange(e.target.value)}
               placeholder={
                 activeView === 'task-history'
                   ? 'Search by customer name or phone'
                   : 'Search by customer or lead name'
               }
+              aria-label="Search history"
             />
-          </div>
+          </label>
 
-          {/* Searchable, paginated department-user filter for heads. */}
           {isHead && activeView === 'task-history' && (
-            <div style={{ width: 260, maxWidth: '100%', flexShrink: 0 }}>
+            <div className="history-user-sel">
               <AssigneeDropdown
                 assigneeId={selectedUser || null}
                 assignees={departmentUsers}
@@ -403,339 +379,311 @@ export function HistoryPage(_props?: { feature?: FeaturePermission }) {
             </div>
           )}
         </div>
-      </motion.div>
+      </motion.section>
 
       {/* ── Task History View ── */}
       {activeView === 'task-history' && (
-        <>
+        <motion.section variants={sectionVariants} className="history-card" aria-label="Task History">
+          <div className="history-th">
+            <div>
+              <h2>Task History</h2>
+              <small>
+                Showing {historyItems.length} of {totalElements.toLocaleString('en-IN')} tasks ·{' '}
+                {selectedUser ? `Filtered for ${selectedUser}` : isHead ? 'All users' : `History for ${userEmail}`}
+              </small>
+            </div>
+          </div>
 
-          {/* Table */}
-          <motion.div variants={sectionVariants}>
-            <SectionCard
-              title="Task History"
-              meta={
-                <>
-                  <Pill tone="info" size="sm">
-                    {totalElements} total
-                  </Pill>
-                  <Pill tone="success" size="sm">
-                    {activeCount} active
-                  </Pill>
-                  <Pill tone="warning" size="sm">
-                    {pendingCount} pending
-                  </Pill>
-                  <Pill tone="neutral" size="sm">
-                    {completedCount} completed
-                  </Pill>
-                </>
-              }
-              hint={selectedUser ? `Filtered for ${selectedUser}` : isHead ? 'All users' : `History for ${userEmail}`}
-            >
-              <div
-                className={`transition-opacity${historyQuery.isFetching ? ' opacity-60 pointer-events-none' : ''}`}
-                style={{ overflowX: 'auto' }}
-                aria-busy={historyQuery.isFetching}
-              >
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ background: 'var(--color-slate-50)', borderBottom: '1px solid var(--color-slate-200)', textAlign: 'left', color: 'var(--color-slate-500)' }}>
-                      {isCustomerVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Customer</th>}
-                      {isAssignedToVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Assigned To</th>}
-                      {isServiceVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Service</th>}
-                      {isPhaseVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Phase</th>}
-                      {isServiceStatusVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Service Status</th>}
-                      {isStatusVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Status</th>}
-                      {isTimelineVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Timeline</th>}
-                      {isRemarksVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Remarks</th>}
-                      {isRecordVisible && <th style={{ padding: '10px 12px', fontWeight: 600, fontSize: 11, textTransform: 'uppercase' }}>Record</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {historyItems.length === 0 ? (
-                      <tr>
-                        <td colSpan={visibleColumnsCount} style={{ padding: 32, textAlign: 'center', color: 'var(--color-slate-400)' }}>
-                          No task history records found
-                        </td>
+          <div
+            className={`history-tw transition-opacity${historyQuery.isFetching ? ' opacity-60 pointer-events-none' : ''}`}
+            aria-busy={historyQuery.isFetching}
+          >
+            <table className="history-t">
+              <thead>
+                <tr>
+                  {isCustomerVisible && <th scope="col">Customer</th>}
+                  {isAssignedToVisible && <th scope="col">Assigned to</th>}
+                  {(isServiceVisible || isPhaseVisible) && <th scope="col">Service</th>}
+                  {isServiceStatusVisible && <th scope="col">Service status</th>}
+                  {isStatusVisible && <th scope="col">Status</th>}
+                  {isTimelineVisible && <th scope="col">Timeline</th>}
+                  {isRemarksVisible && <th scope="col">Remarks</th>}
+                  {isRecordVisible && <th scope="col" style={{ textAlign: 'center' }}>Record</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {historyItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={visibleColumnsCount} style={{ padding: 36, textAlign: 'center', color: '#55627f' }}>
+                      No task history records found
+                    </td>
+                  </tr>
+                ) : (
+                  historyItems.map((item, index) => {
+                    const serviceStatus = (item.serviceStatus || 'ACTIVE').toUpperCase()
+                    const status = item.status || 'Pending'
+                    const assignedName = item.assignedTo || item.username || item.departmentUserFilter || '—'
+                    const assignedInitial = assignedName !== '—' ? assignedName.trim().charAt(0).toUpperCase() : '?'
+
+                    const assignedDateStr = (item.assignedAt || item.createdAt || item.startedAt)
+                      ? new Date(item.assignedAt || item.createdAt || item.startedAt || '').toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : null
+
+                    const endedDateStr = item.endedAt
+                      ? new Date(item.endedAt).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : null
+
+                    const isPendingServiceStatus = serviceStatus === 'PENDING'
+                    const isCompletedServiceStatus = serviceStatus === 'COMPLETED'
+                    const isPendingStatus = status.toLowerCase() === 'pending'
+                    const isCompletedStatus = status.toLowerCase() === 'completed' || status.toLowerCase() === 'done'
+                    const remarkText = item.remarks || 'Assigned manually'
+
+                    return (
+                      <tr key={item.id ?? index}>
+                        {isCustomerVisible && (
+                          <td>
+                            <div className="history-cv">
+                              <b>{item.customerName || '—'}</b>
+                            </div>
+                          </td>
+                        )}
+                        {isAssignedToVisible && (
+                          <td>
+                            <div className="history-who">
+                              <span className="history-av" aria-hidden="true">{assignedInitial}</span>
+                              <span>{assignedName}</span>
+                            </div>
+                          </td>
+                        )}
+                        {(isServiceVisible || isPhaseVisible) && (
+                          <td>
+                            <div className="history-cv">
+                              {isServiceVisible && (
+                                <b>{item.departmentServiceName || item.serviceType || 'Onboarding customer'}</b>
+                              )}
+                              {isPhaseVisible && <small>Phase: {item.phaseName || 'Default'}</small>}
+                            </div>
+                          </td>
+                        )}
+                        {isServiceStatusVisible && (
+                          <td>
+                            <span
+                              className={`history-chip ${
+                                isPendingServiceStatus
+                                  ? 'history-chip--pending'
+                                  : isCompletedServiceStatus
+                                    ? 'history-chip--done'
+                                    : serviceStatus === 'ACTIVE' || serviceStatus === 'REASSIGNED'
+                                      ? 'history-chip--info'
+                                      : 'history-chip--neutral'
+                              }`}
+                            >
+                              {serviceStatus.charAt(0) + serviceStatus.slice(1).toLowerCase()}
+                            </span>
+                          </td>
+                        )}
+                        {isStatusVisible && (
+                          <td>
+                            <span
+                              className={`history-chip ${
+                                isPendingStatus
+                                  ? 'history-chip--pending'
+                                  : isCompletedStatus
+                                    ? 'history-chip--done'
+                                    : 'history-chip--active'
+                              }`}
+                            >
+                              {isPendingStatus ? (
+                                <Hourglass size={12} aria-hidden="true" />
+                              ) : (
+                                <Check size={13} aria-hidden="true" />
+                              )}
+                              {status}
+                            </span>
+                          </td>
+                        )}
+                        {isTimelineVisible && (
+                          <td>
+                            <div className="history-cv">
+                              {assignedDateStr && (
+                                <>
+                                  <small>Assigned</small>
+                                  <b>{assignedDateStr}</b>
+                                </>
+                              )}
+                              {endedDateStr && (
+                                <small style={{ color: '#0e7490', marginTop: 2 }}>Ended {endedDateStr}</small>
+                              )}
+                              {!assignedDateStr && !endedDateStr && '—'}
+                            </div>
+                          </td>
+                        )}
+                        {isRemarksVisible && (
+                          <td>
+                            <span className="history-rm" title={remarkText}>
+                              {remarkText}
+                            </span>
+                          </td>
+                        )}
+                        {isRecordVisible && (
+                          <td style={{ textAlign: 'center' }}>
+                            <a
+                              href="#"
+                              className="history-rec-btn"
+                              aria-label={`Open record for ${item.customerName || 'customer'}`}
+                              onClick={(e) => e.preventDefault()}
+                            >
+                              <ExternalLink size={18} aria-hidden="true" />
+                            </a>
+                          </td>
+                        )}
                       </tr>
-                    ) : (
-                      historyItems.map((item, index) => {
-                        const serviceStatus = (item.serviceStatus || 'ACTIVE').toUpperCase()
-                        const status = (item.status || 'Pending')
-                        
-                        const assignedDateStr = (item.assignedAt || item.createdAt || item.startedAt)
-                          ? new Date(item.assignedAt || item.createdAt || item.startedAt || '').toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })
-                          : null
+                    )
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
 
-                        const endedDateStr = item.endedAt
-                          ? new Date(item.endedAt).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })
-                          : null
-
-                        const isPendingStatus = status.toLowerCase() === 'pending'
-                        const isCompletedStatus = status.toLowerCase() === 'completed' || status.toLowerCase() === 'done'
-
-                        return (
-                          <tr
-                            key={item.id ?? index}
-                            style={{
-                              borderBottom: '1px solid var(--color-slate-100)',
-                              transition: 'background 0.15s',
-                            }}
-                          >
-                            {isCustomerVisible && (
-                              <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--color-slate-800)' }}>
-                                {item.customerName || '—'}
-                              </td>
-                            )}
-                            {isAssignedToVisible && (
-                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
-                                {item.assignedTo || item.username || item.departmentUserFilter || '—'}
-                              </td>
-                            )}
-                            {isServiceVisible && (
-                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
-                                {item.departmentServiceName || item.serviceType || 'ONBOARDING CUSTOMER'}
-                              </td>
-                            )}
-                            {isPhaseVisible && (
-                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
-                                {item.phaseName || 'Default'}
-                              </td>
-                            )}
-                            {isServiceStatusVisible && (
-                              <td style={{ padding: '10px 12px' }}>
-                                <span style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  padding: '4px 10px',
-                                  borderRadius: '9999px',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  background: serviceStatus === 'ACTIVE' || serviceStatus === 'REASSIGNED' ? 'var(--color-blue-500)' : serviceStatus === 'COMPLETED' ? '#0e7490' : 'var(--color-slate-200)',
-                                  color: serviceStatus === 'ACTIVE' || serviceStatus === 'REASSIGNED' || serviceStatus === 'COMPLETED' ? '#ffffff' : 'var(--color-slate-600)',
-                                  textTransform: 'uppercase'
-                                }}>
-                                  {serviceStatus}
-                                </span>
-                              </td>
-                            )}
-                            {isStatusVisible && (
-                              <td style={{ padding: '10px 12px' }}>
-                                <span style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  padding: '4px 10px',
-                                  borderRadius: '9999px',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  border: `1px solid ${isPendingStatus ? '#a3c4fb' : isCompletedStatus ? '#6fc0d1' : 'var(--color-slate-300)'}`,
-                                  background: isPendingStatus ? '#dbe7fd' : isCompletedStatus ? '#e6f4f7' : 'var(--color-slate-100)',
-                                  color: isPendingStatus ? 'var(--color-blue-500)' : isCompletedStatus ? '#0e7490' : 'var(--color-slate-600)',
-                                  textTransform: 'capitalize'
-                                }}>
-                                  {isPendingStatus && (
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <path d="M5 22h14" />
-                                      <path d="M5 2h14" />
-                                      <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
-                                      <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
-                                    </svg>
-                                  )}
-                                  {!isPendingStatus && (
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <polyline points="20 6 9 17 4 12" />
-                                    </svg>
-                                  )}
-                                  {status}
-                                </span>
-                              </td>
-                            )}
-                            {isTimelineVisible && (
-                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-500)', fontSize: '12px' }}>
-                                {assignedDateStr && <div>Assigned {assignedDateStr}</div>}
-                                {endedDateStr && <div style={{ color: '#0e7490', marginTop: 2 }}>Ended {endedDateStr}</div>}
-                                {!assignedDateStr && !endedDateStr && '—'}
-                              </td>
-                            )}
-                            {isRemarksVisible && (
-                              <td style={{ padding: '10px 12px', color: 'var(--color-slate-500)' }}>
-                                {item.remarks || 'Assigned manually'}
-                              </td>
-                            )}
-                            {isRecordVisible && (
-                              <td style={{ padding: '10px 12px' }}>
-                                <a href="#" style={{ color: 'var(--color-blue-500)', display: 'inline-flex', alignItems: 'center' }} onClick={(e) => e.preventDefault()}>
-                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                    <polyline points="15 3 21 3 21 9"></polyline>
-                                    <line x1="10" y1="14" x2="21" y2="3"></line>
-                                  </svg>
-                                </a>
-                              </td>
-                            )}
-                          </tr>
-                        )
-                      })
-                    )}
-                  </tbody>
-                </table>
+          {/* Pagination */}
+          {totalElements > 0 && (
+            <div className="history-pg">
+              <span>
+                Showing {historyItems.length === 0 ? 0 : page * pageSize + 1}–
+                {Math.min(page * pageSize + historyItems.length, totalElements)} of{' '}
+                {totalElements.toLocaleString('en-IN')}
+              </span>
+              <div className="history-pb">
+                <button
+                  type="button"
+                  className="history-btn"
+                  disabled={page === 0}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="history-btn"
+                  disabled={(page + 1) * pageSize >= totalElements}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
               </div>
-
-              {/* Pagination */}
-              {totalElements > pageSize && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '16px 12px 4px' }}>
-                  <button
-                    type="button"
-                    disabled={page === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: 6,
-                      border: '1px solid var(--color-slate-300)',
-                      background: page === 0 ? 'var(--color-slate-100)' : '#fff',
-                      color: page === 0 ? 'var(--color-slate-400)' : 'var(--color-slate-700)',
-                      cursor: page === 0 ? 'not-allowed' : 'pointer',
-                      fontSize: 12,
-                    }}
-                  >
-                    Previous
-                  </button>
-                  <span style={{ padding: '6px 10px', fontSize: 13, color: 'var(--color-slate-500)' }}>
-                    Page {page + 1}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={(page + 1) * pageSize >= totalElements}
-                    onClick={() => setPage((p) => p + 1)}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: 6,
-                      border: '1px solid var(--color-slate-300)',
-                      background: (page + 1) * pageSize >= totalElements ? 'var(--color-slate-100)' : '#fff',
-                      color: (page + 1) * pageSize >= totalElements ? 'var(--color-slate-400)' : 'var(--color-slate-700)',
-                      cursor: (page + 1) * pageSize >= totalElements ? 'not-allowed' : 'pointer',
-                      fontSize: 12,
-                    }}
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </SectionCard>
-          </motion.div>
-        </>
+            </div>
+          )}
+        </motion.section>
       )}
 
       {/* ── Status History View: /api/status-history/get-all?page=0&size=10 ── */}
       {activeView === 'status-history' && (
-        <motion.div variants={sectionVariants}>
-          <SectionCard
-            title="Status Change History"
-            meta={
-              <>
-                <Pill tone="info" size="sm">
-                  {totalStatusElements} logs
-                </Pill>
-              </>
-            }
-            hint="System status audit logs"
-          >
-            {statusHistoryQuery.isPending && !statusHistoryQuery.data ? (
-              <LoadingState message="Loading status history..." />
-            ) : statusHistoryQuery.isError ? (
-              <ErrorState
-                title="Unable to load status history"
-                message={statusHistoryQuery.error.message}
-                onRetry={handleRefresh}
-              />
-            ) : (
-              <div
-                className={`transition-opacity${statusHistoryQuery.isFetching ? ' opacity-60 pointer-events-none' : ''}`}
-                style={{ overflowX: 'auto' }}
-                aria-busy={statusHistoryQuery.isFetching}
-              >
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ background: 'var(--color-slate-50)', borderBottom: '1px solid var(--color-slate-200)', textAlign: 'left', color: 'var(--color-slate-500)' }}>
-                      <th style={{ padding: '10px 12px', fontWeight: 600 }}>#</th>
-                      {isCustomerVisible && <th style={{ padding: '10px 12px', fontWeight: 600 }}>Customer / Lead</th>}
-                      {isOldStatusVisible && <th style={{ padding: '10px 12px', fontWeight: 600 }}>Old Status</th>}
-                      {isNewStatusVisible && <th style={{ padding: '10px 12px', fontWeight: 600 }}>New Status</th>}
-                      {isUpdatedByVisible && <th style={{ padding: '10px 12px', fontWeight: 600 }}>Updated By</th>}
-                      {isDateTimeVisible && <th style={{ padding: '10px 12px', fontWeight: 600 }}>Date & Time</th>}
+        <motion.section variants={sectionVariants} className="history-card" aria-label="Status Change History">
+          <div className="history-th">
+            <div>
+              <h2>Status Change History</h2>
+              <small>
+                {totalStatusElements.toLocaleString('en-IN')} logs · System status audit logs
+              </small>
+            </div>
+          </div>
+
+          {statusHistoryQuery.isPending && !statusHistoryQuery.data ? (
+            <LoadingState message="Loading status history..." />
+          ) : statusHistoryQuery.isError ? (
+            <ErrorState
+              title="Unable to load status history"
+              message={statusHistoryQuery.error.message}
+              onRetry={handleRefresh}
+            />
+          ) : (
+            <div
+              className={`history-tw transition-opacity${statusHistoryQuery.isFetching ? ' opacity-60 pointer-events-none' : ''}`}
+              aria-busy={statusHistoryQuery.isFetching}
+            >
+              <table className="history-t">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    {isCustomerVisible && <th scope="col">Customer / Lead</th>}
+                    {isOldStatusVisible && <th scope="col">Old Status</th>}
+                    {isNewStatusVisible && <th scope="col">New Status</th>}
+                    {isUpdatedByVisible && <th scope="col">Updated By</th>}
+                    {isDateTimeVisible && <th scope="col">Date &amp; Time</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {statusHistoryItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={visibleStatusColumnsCount} style={{ padding: 36, textAlign: 'center', color: '#55627f' }}>
+                        No status history logs found
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {statusHistoryItems.length === 0 ? (
-                      <tr>
-                        <td colSpan={visibleStatusColumnsCount} style={{ padding: 32, textAlign: 'center', color: 'var(--color-slate-400)' }}>
-                          No status history logs found
-                        </td>
+                  ) : (
+                    statusHistoryItems.map((item: StatusHistoryItem, idx) => (
+                      <tr key={item.id ?? idx}>
+                        <td style={{ color: '#55627f' }}>{page * pageSize + idx + 1}</td>
+                        {isCustomerVisible && (
+                          <td>
+                            <div className="history-cv">
+                              <b>{item.customerName || item.leadName || `ID: ${item.customerId || item.leadId || '—'}`}</b>
+                            </div>
+                          </td>
+                        )}
+                        {isOldStatusVisible && (
+                          <td>
+                            <Pill tone="neutral" size="sm">
+                              {item.oldStatus || '—'}
+                            </Pill>
+                          </td>
+                        )}
+                        {isNewStatusVisible && (
+                          <td>
+                            <Pill tone="success" size="sm">
+                              {item.newStatus || '—'}
+                            </Pill>
+                          </td>
+                        )}
+                        {isUpdatedByVisible && (
+                          <td>
+                            <div className="history-who">
+                              <span className="history-av" aria-hidden="true">
+                                {(item.updatedBy || 'S').trim().charAt(0).toUpperCase()}
+                              </span>
+                              <span>{item.updatedBy || 'System'}</span>
+                            </div>
+                          </td>
+                        )}
+                        {isDateTimeVisible && (
+                          <td style={{ color: '#55627f' }}>
+                            {item.createdAt
+                              ? new Date(item.createdAt).toLocaleString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : '—'}
+                          </td>
+                        )}
                       </tr>
-                    ) : (
-                      statusHistoryItems.map((item: StatusHistoryItem, idx) => (
-                        <tr
-                          key={item.id ?? idx}
-                          style={{
-                            borderBottom: '1px solid var(--color-slate-100)',
-                            transition: 'background 0.15s',
-                          }}
-                        >
-                          <td style={{ padding: '10px 12px', color: 'var(--color-slate-400)' }}>{page * pageSize + idx + 1}</td>
-                          {isCustomerVisible && (
-                            <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--color-slate-800)' }}>
-                              {item.customerName || item.leadName || `ID: ${item.customerId || item.leadId || '—'}`}
-                            </td>
-                          )}
-                          {isOldStatusVisible && (
-                            <td style={{ padding: '10px 12px' }}>
-                              <Pill tone="neutral" size="sm">
-                                {item.oldStatus || '—'}
-                              </Pill>
-                            </td>
-                          )}
-                          {isNewStatusVisible && (
-                            <td style={{ padding: '10px 12px' }}>
-                              <Pill tone="success" size="sm">
-                                {item.newStatus || '—'}
-                              </Pill>
-                            </td>
-                          )}
-                          {isUpdatedByVisible && (
-                            <td style={{ padding: '10px 12px', color: 'var(--color-slate-600)' }}>
-                              {item.updatedBy || 'System'}
-                            </td>
-                          )}
-                          {isDateTimeVisible && (
-                            <td style={{ padding: '10px 12px', color: 'var(--color-slate-500)' }}>
-                              {item.createdAt
-                                ? new Date(item.createdAt).toLocaleString('en-IN', {
-                                    day: 'numeric',
-                                    month: 'short',
-                                    year: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })
-                                : '—'}
-                            </td>
-                          )}
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </SectionCard>
-        </motion.div>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </motion.section>
       )}
     </motion.div>
   )

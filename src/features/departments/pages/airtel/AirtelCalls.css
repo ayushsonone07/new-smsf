@@ -268,3 +268,348 @@
 }
 .airtel-scope__other label svg { color: var(--dash-ink-3); }
 .airtel-scope__other .airtel-filters__select { flex: 0 1 260px; }
+
+/* Updated Airtel Service picker UI ------------------------------------ */
+.airtel-ph {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.airtel-seg {
+  display: flex;
+  gap: 4px;
+  background: #fff;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  padding: 4px;
+}
+.airtel-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #3d4a66;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.airtel-seg button:hover:not(.is-on) {
+  background: #f6f8fc;
+}
+.airtel-seg button.is-on {
+  background: #2563eb;
+  color: #fff;
+}
+
+.airtel-pick {
+  background: #fff;
+  border: 1px solid #e3e8f2;
+  border-radius: 18px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.airtel-pick__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.airtel-pick__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.airtel-pick__head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f1b3d;
+}
+.airtel-pick__find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  min-width: 270px;
+  padding: 0 12px;
+  border: 1px solid #e3e8f2;
+  border-radius: 12px;
+  background: #f6f8fc;
+  color: #55627f;
+}
+.airtel-pick__find:focus-within {
+  border-color: #2563eb;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+}
+.airtel-pick__find input {
+  flex: 1;
+  border: 0;
+  background: none;
+  outline: none;
+  min-width: 0;
+  font-size: 13.5px;
+  color: #0f1b3d;
+}
+.airtel-pick__find input::placeholder {
+  color: #55627f;
+}
+
+.airtel-all {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #eef3ff;
+  border: 1px solid #cfe0ff;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.airtel-all:hover {
+  background: #e4ecff;
+  border-color: #b7ceff;
+}
+.airtel-all__ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.airtel-all__text {
+  display: flex;
+  flex-direction: column;
+}
+.airtel-all__text b {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f1b3d;
+}
+.airtel-all__text small {
+  color: #55627f;
+  font-size: 12.5px;
+}
+.airtel-all__go {
+  margin-left: auto;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.airtel-lab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #55627f;
+}
+.airtel-lab i {
+  font-style: normal;
+  letter-spacing: 0;
+  background: #f1f4fa;
+  border-radius: 99px;
+  padding: 1px 9px;
+  color: #3d4a66;
+}
+
+.airtel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.airtel-dep {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 16px;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.airtel-dep:hover {
+  background: #f4f8ff;
+  border-color: #bcd2ff;
+}
+.airtel-dep__badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex: none;
+}
+.airtel-dep__badge--blue { background: #e8f0ff; color: #1d4ed8; }
+.airtel-dep__badge--emerald { background: #dcfce7; color: #166534; }
+.airtel-dep__badge--violet { background: #ede9fe; color: #5b21b6; }
+.airtel-dep__badge--amber { background: #fdf0d6; color: #7a4300; }
+.airtel-dep__badge--rose { background: #fce7f3; color: #9d174d; }
+.airtel-dep__badge--teal { background: #e0f2fe; color: #075985; }
+.airtel-dep b {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f1b3d;
+}
+.airtel-dep__chev {
+  margin-left: auto;
+  color: #55627f;
+  display: grid;
+}
+.airtel-dep-empty {
+  padding: 20px;
+  text-align: center;
+  color: #55627f;
+  font-size: 13px;
+  border: 1px dashed #dbe2ef;
+  border-radius: 14px;
+}
+
+.airtel-more {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-top: 1px solid #e3e8f2;
+  padding-top: 16px;
+}
+.airtel-more label {
+  font-weight: 600;
+  color: #0f1b3d;
+  font-size: 13.5px;
+}
+.airtel-more__dropdown {
+  position: relative;
+  min-width: 280px;
+}
+.airtel-more__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #e3e8f2;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #3d4a66;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.airtel-more__trigger:hover {
+  border-color: #bcd2ff;
+}
+.airtel-more__trigger.is-open {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
+}
+.airtel-more__trigger svg {
+  color: #55627f;
+  transition: transform 150ms ease;
+}
+.airtel-more__trigger svg.is-rotated {
+  transform: rotate(180deg);
+}
+.airtel-more__menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e3e8f2;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px -8px rgb(15 27 61 / 14%), 0 4px 10px -2px rgb(15 27 61 / 6%);
+}
+.airtel-more__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #0f1b3d;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.airtel-more__option:hover {
+  background: #eef3ff;
+  color: #1d4ed8;
+}
+.airtel-more__dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #f1f4fa;
+  color: #3d4a66;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.airtel-more__option:hover .airtel-more__dot {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.airtel-more__opt-chev {
+  margin-left: auto;
+  color: #94a3b8;
+}
+.airtel-more__option:hover .airtel-more__opt-chev {
+  color: #1d4ed8;
+}
+.airtel-more__empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 13px;
+  color: #55627f;
+}
+.airtel-more > span {
+  color: #55627f;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .airtel-grid { grid-template-columns: 1fr; }
+  .airtel-pick__find,
+  .airtel-more__dropdown { min-width: 0; width: 100%; }
+  .airtel-all__go span { display: none; }
+}
