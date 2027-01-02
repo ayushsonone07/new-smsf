@@ -6,6 +6,7 @@ import { useToast } from "@shared/components/feedback";
 import { Dialog } from "@shared/components/ui";
 import { getApiErrorMessage } from "@shared/lib";
 
+import { useAuth } from "@features/auth";
 import { Select } from "@hrm/components/ui/select";
 
 import { useAddCandidate } from "../hooks";
@@ -20,7 +21,7 @@ interface AddCandidateDialogProps {
 
 type View = "form" | "confirm-discard";
 
-const EMPTY: NewCandidateInput = { name: "", email: "", phone: "", source: "" };
+const EMPTY: NewCandidateInput = { name: "", email: "", phone: "", source: "", workLocation: "JABALPUR" };
 
 const SOURCE_OPTIONS = [
   { value: "linkedin", label: "LinkedIn" },
@@ -54,7 +55,13 @@ function isValidIndianMobile(phone: string): boolean {
  * mirroring the toast for in-context visibility.
  */
 export function AddCandidateDialog({ open, onClose }: AddCandidateDialogProps) {
-  const [values, setValues] = useState<NewCandidateInput>(EMPTY);
+  const { role, user } = useAuth();
+  const userScope = user?.locationScope?.toUpperCase();
+  const isBranchScopedHr =
+    (role === "HR" || role === "SUB_HR") &&
+    (userScope === "NOIDA" || userScope === "JABALPUR");
+  const initialLocation = isBranchScopedHr ? userScope : "JABALPUR";
+  const [values, setValues] = useState<NewCandidateInput>({ ...EMPTY, workLocation: initialLocation });
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
   const [view, setView] = useState<View>("form");
@@ -63,14 +70,16 @@ export function AddCandidateDialog({ open, onClose }: AddCandidateDialogProps) {
 
   const isDirty = useMemo(
     () =>
-      (Object.keys(values) as (keyof NewCandidateInput)[]).some((k) => values[k].trim().length > 0),
+      (["name", "email", "phone", "source"] as const).some(
+        (k) => (values[k] ?? "").trim().length > 0,
+      ),
     [values],
   );
 
   // Reset everything when the dialog (re-)opens.
   useEffect(() => {
     if (open) {
-      setValues(EMPTY);
+      setValues({ ...EMPTY, workLocation: initialLocation });
       setErrors({});
       setSubmitted(false);
       setView("form");
@@ -110,6 +119,7 @@ export function AddCandidateDialog({ open, onClose }: AddCandidateDialogProps) {
       email: values.email.trim(),
       phone: values.phone.trim(),
       source: normalizeSourceForSave(values.source),
+      workLocation: isBranchScopedHr ? userScope : values.workLocation || "JABALPUR",
     };
     const eMap = validate(trimmed);
     setErrors(eMap);
@@ -232,6 +242,23 @@ export function AddCandidateDialog({ open, onClose }: AddCandidateDialogProps) {
                       {s.label}
                     </option>
                   ))}
+                </Select>
+              }
+            />
+
+            <Field
+              id="cand-location"
+              label="Office Location"
+              input={
+                <Select
+                  id="cand-location"
+                  value={values.workLocation || "JABALPUR"}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => update("workLocation", e.target.value)}
+                  disabled={addMut.isPending || isBranchScopedHr}
+                  className={fieldClass()}
+                >
+                  <option value="JABALPUR">Jabalpur</option>
+                  <option value="NOIDA">Noida</option>
                 </Select>
               }
             />

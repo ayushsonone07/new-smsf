@@ -213,6 +213,7 @@ function EmployeeDetails({ employee }: { employee: EmployeeListItem }) {
       <Detail label="Department" value={employee.departmentName} />
       <Detail label="Designation" value={employee.designationName} optional />
       <Detail label="Manager" value={employee.managerName} optional />
+      <Detail label="Office location" value={employee.workLocation ?? null} optional />
       <Detail label="Laptop serial number" value={employee.laptopSerialNumber ?? null} optional />
       {employee.alternateLaptopSerialNumbers ? (
         <Detail label="Alternate laptop serial(s)" value={employee.alternateLaptopSerialNumbers} />
@@ -259,6 +260,7 @@ function EmployeeEditForm({
     departmentId: employee.departmentId ?? 0,
     designationId: employee.designationId,
     managerId: employee.managerId,
+    workLocation: employee.workLocation ?? "",
     laptopSerialNumber: employee.laptopSerialNumber ?? "",
     alternateLaptopSerialNumbers: employee.alternateLaptopSerialNumbers ?? "",
     laptopType: employee.laptopType ?? "",
@@ -384,6 +386,21 @@ function EmployeeEditForm({
           getLabel={(item) => `${item.name} (${item.employeeCode})`}
           onChange={(value) => update("managerId", value)}
         />
+        <div>
+          <label htmlFor="emp-edit-work-location" className="block text-xs font-medium text-muted-foreground">
+            Office location
+          </label>
+          <select
+            id="emp-edit-work-location"
+            value={values.workLocation ?? ""}
+            onChange={(e) => update("workLocation", e.target.value || null)}
+            className="mt-1 block w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          >
+            <option value="">Not assigned</option>
+            <option value="JABALPUR">Jabalpur</option>
+            <option value="NOIDA">Noida</option>
+          </select>
+        </div>
       </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

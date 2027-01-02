@@ -97,8 +97,12 @@ function OnboardingForm({
   const initial = useMemo(() => {
     const empty = emptyValues();
     const saved = loadDraft(token);
-    return { ...empty, ...saved };
-  }, [token]);
+    const merged = { ...empty, ...saved };
+    if (profile.workLocation) {
+      merged.workLocation = profile.workLocation.toUpperCase();
+    }
+    return merged;
+  }, [token, profile.workLocation]);
 
   const [values, setValues] = useState<ManualOnboardingInput>(initial);
   const [touched, setTouched] = useState<Partial<Record<keyof ManualOnboardingInput, boolean>>>({});
@@ -250,7 +254,7 @@ function OnboardingForm({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Select
             id="workLocation"
-            label="Office location"
+            label={profile.workLocation ? "Office location (Assigned by HR)" : "Office location"}
             value={values.workLocation}
             onChange={(v) => {
               update("workLocation", v);
@@ -263,6 +267,7 @@ function OnboardingForm({
               { label: "Jabalpur", value: "JABALPUR" },
             ]}
             placeholder="Select office location (Noida / Jabalpur)"
+            disabled={Boolean(profile.workLocation)}
             required
           />
           <Field
@@ -767,6 +772,7 @@ function Select({
   required,
   options,
   placeholder = "Select an option",
+  disabled,
 }: {
   id?: string;
   label: string;
@@ -777,6 +783,7 @@ function Select({
   required?: boolean;
   options: { label: string; value: string }[];
   placeholder?: string;
+  disabled?: boolean;
 }) {
   return (
     <div id={id ? `field-${id}` : undefined} className="space-y-1">
@@ -787,9 +794,10 @@ function Select({
       <select
         id={id}
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
-        className={`mt-1 block w-full rounded-lg border px-3 py-2 text-sm normal-case text-foreground transition-colors focus:outline-none focus:ring-1 ${
+        className={`mt-1 block w-full rounded-lg border px-3 py-2 text-sm normal-case text-foreground transition-colors focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-75 ${
           error
             ? "border-red-500 bg-red-50/20 focus:border-red-500 focus:ring-red-500"
             : "border-border bg-card focus:border-primary focus:ring-primary"

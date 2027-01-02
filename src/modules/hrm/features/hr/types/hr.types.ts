@@ -132,6 +132,7 @@ export interface Candidate {
   hiringApprovalFailureReason: string | null;
   remark: unknown; // parsed JSON: object | array | null ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â never a string
   city: string | null;
+  workLocation?: string | null;
   experience: string | null;
   hasLaptop: boolean | null;
   education: string | null;
@@ -182,6 +183,7 @@ export interface EmployeeListItem {
   designationName: string | null;
   managerId: number | null;
   managerName: string | null;
+  workLocation?: string | null;
   candidateId: number | null;
   createdAt: string;
   updatedAt: string | null;
@@ -228,6 +230,7 @@ export interface CreateEmployeeInput {
   departmentId: number;
   designationId?: number | null;
   managerId?: number | null;
+  workLocation?: string;
   laptopSerialNumber?: string;
   alternateLaptopSerialNumbers?: string;
   laptopType?: string;
@@ -254,6 +257,7 @@ export interface UpdateEmployeeInput {
   departmentId: number;
   designationId: number | null;
   managerId: number | null;
+  workLocation?: string | null;
   laptopSerialNumber?: string | null;
   alternateLaptopSerialNumbers?: string | null;
   laptopType?: string | null;
@@ -354,6 +358,7 @@ export interface PublicOnboardingForm {
   email: string;
   linkStatus: "PENDING" | "SENT" | "OPENED" | "SUBMITTED" | "EXPIRED";
   expiresAt: string;
+  workLocation?: string | null;
 }
 export interface OnboardingLinkResponse {
   token: string;
@@ -464,6 +469,7 @@ export interface NewCandidateInput {
   email: string;
   phone: string;
   source: string;
+  workLocation?: string;
 }
 
 /**
@@ -479,6 +485,7 @@ export interface UpdateRemarkInput {
 export interface UpdateAdditionalInfoInput {
   id: number;
   city: string | null;
+  workLocation?: string | null;
   experience: string | null;
   hasLaptop: boolean | null;
   education: string | null;

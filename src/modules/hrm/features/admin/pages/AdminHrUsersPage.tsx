@@ -1,10 +1,11 @@
 import { useState } from "react";
 
-import { useMutation } from "@tanstack/react-query";
-import { Check, Eye, EyeOff, Loader2, ShieldAlert, UserPlus, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Eye, EyeOff, Loader2, MapPin, ShieldAlert, UserPlus, X } from "lucide-react";
 
 import { useAuth } from "@features/auth";
 import { useDepartments } from "@features/hr/hooks";
+import { useToast } from "@shared/components/feedback";
 import { Card, PageHeader } from "@shared/components/ui";
 
 import { Select } from "@hrm/components/ui/select";
@@ -12,7 +13,13 @@ import { RefreshButton } from "@/components/ui/RefreshButton";
 
 import { adminService } from "../services/adminService";
 
-import type { CreateUserInput } from "../services/adminService";
+import type { CreateUserInput, HrUserScope, LocationScope } from "../services/adminService";
+
+const LOCATION_SCOPE_OPTIONS: { value: LocationScope; label: string }[] = [
+  { value: "ALL", label: "All Locations (Jabalpur + Noida)" },
+  { value: "NOIDA", label: "Noida Only" },
+  { value: "JABALPUR", label: "Jabalpur Only" },
+];
 
 type CreateRole = "ADMIN" | "HR" | "MANAGER";
 
@@ -22,11 +29,21 @@ const ROLE_OPTIONS: { value: CreateRole; label: string; description: string; all
   { value: "ADMIN", label: "Admin", description: "System Administrator", allowed: new Set(["ADMIN"]) },
 ];
 
-const initialForm: CreateUserInput = { name: "", email: "", phone: "", password: "", role: "HR" };
+const initialForm: CreateUserInput = {
+  name: "",
+  email: "",
+  phone: "",
+  password: "",
+  role: "HR",
+  locationScope: "ALL",
+};
 const INITIAL_PASSWORD_VISIBILITY = { showPassword: false, showConfirmPassword: false };
 
 export function AdminHrUsersPage() {
   const { role: currentRole } = useAuth();
+  const isAdmin = currentRole === "ADMIN";
+  const toast = useToast();
+  const qc = useQueryClient();
   const departmentsQuery = useDepartments();
   const departments = departmentsQuery.data ?? [];
   const [form, setForm] = useState<CreateUserInput>(initialForm);
@@ -34,6 +51,23 @@ export function AdminHrUsersPage() {
   const [passwordVisibility, setPasswordVisibility] = useState(INITIAL_PASSWORD_VISIBILITY);
   const [passwordError, setPasswordError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  const hrUsersQuery = useQuery<HrUserScope[], Error>({
+    queryKey: ["admin", "hr-users"],
+    queryFn: () => adminService.listHrUsers(),
+    enabled: isAdmin,
+  });
+
+  const scopeMutation = useMutation<HrUserScope, Error, { userId: number; locationScope: LocationScope }>({
+    mutationFn: ({ userId, locationScope }) => adminService.updateHrLocationScope(userId, locationScope),
+    onSuccess: (updated) => {
+      void qc.invalidateQueries({ queryKey: ["admin", "hr-users"] });
+      toast.success("Scope Updated", `${updated.name}'s location access updated to ${updated.locationScope}.`);
+    },
+    onError: () => {
+      toast.error("Update Failed", "Could not update HR location scope.");
+    },
+  });
 
   const mutation = useMutation<string, Error, CreateUserInput>({
     mutationFn: (input) => adminService.createUser(input),
@@ -43,6 +77,7 @@ export function AdminHrUsersPage() {
       setConfirmPassword("");
       setPasswordError("");
       setPasswordVisibility(INITIAL_PASSWORD_VISIBILITY);
+      void qc.invalidateQueries({ queryKey: ["admin", "hr-users"] });
       setTimeout(() => setSuccessMsg(""), 5000);
     },
   });
@@ -176,6 +211,28 @@ export function AdminHrUsersPage() {
                 </Select>
               </div>
             ) : null}
+            {form.role === "HR" && isAdmin ? (
+              <div className="sm:col-span-2">
+                <label htmlFor="user-location-scope" className="mb-1.5 block text-sm font-semibold text-card-foreground">
+                  Office Location Access Scope
+                </label>
+                <Select
+                  id="user-location-scope"
+                  value={form.locationScope ?? "ALL"}
+                  onChange={(e) => setField("locationScope", e.target.value as LocationScope)}
+                  className="mbg-filter-control h-11 w-full rounded-xl border border-border bg-surface-elevated px-4 text-sm font-medium text-foreground outline-none"
+                >
+                  {LOCATION_SCOPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </Select>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  &ldquo;Noida Only&rdquo; restricts this HR to Noida employees across Employees, Attendance, Leave, Warnings, Payroll &amp; Recruitment.
+                </p>
+              </div>
+            ) : null}
             <div className="sm:col-span-2">
               <label htmlFor="user-password" className="mb-1.5 block text-sm font-semibold text-card-foreground">Password</label>
               <div className="relative">
@@ -264,6 +321,79 @@ export function AdminHrUsersPage() {
           </div>
         </form>
       </Card>
+
+      {isAdmin ? (
+        <Card padding="md">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <MapPin size={18} className="text-primary" />
+              <div>
+                <h2 className="text-base font-semibold text-card-foreground">
+                  HR Users — Office Location Access
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Control whether an HR user sees All Locations (Jabalpur + Noida) or only Noida / Jabalpur employees.
+                </p>
+              </div>
+            </div>
+            <RefreshButton
+              onRefresh={() => hrUsersQuery.refetch()}
+              isRefreshing={hrUsersQuery.isFetching}
+              label="HR users"
+            />
+          </div>
+
+          {hrUsersQuery.isLoading ? (
+            <p className="text-sm text-muted-foreground">Loading HR users...</p>
+          ) : (hrUsersQuery.data ?? []).length === 0 ? (
+            <p className="text-sm text-muted-foreground">No HR users found.</p>
+          ) : (
+            <div className="divide-y divide-border rounded-xl border border-border">
+              {(hrUsersQuery.data ?? []).map((hrUser) => (
+                <div
+                  key={hrUser.userId}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-foreground">{hrUser.name}</p>
+                      {hrUser.role ? (
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold uppercase text-muted-foreground">
+                          {hrUser.role}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {hrUser.email}
+                      {hrUser.departmentName ? ` · ${hrUser.departmentName}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      aria-label={`Location scope for ${hrUser.name}`}
+                      value={hrUser.locationScope}
+                      disabled={scopeMutation.isPending}
+                      onChange={(e) =>
+                        scopeMutation.mutate({
+                          userId: hrUser.userId,
+                          locationScope: e.target.value as LocationScope,
+                        })
+                      }
+                      className="mbg-filter-control h-9 rounded-xl border border-border bg-surface-elevated px-3 text-xs font-semibold text-foreground outline-none"
+                    >
+                      {LOCATION_SCOPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      ) : null}
     </div>
   );
 }
