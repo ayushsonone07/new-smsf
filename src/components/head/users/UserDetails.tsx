@@ -8,12 +8,14 @@ export interface UserDetailsProps {
   onAttendanceToggle?: (user: DepartmentUser, checked: boolean) => void | Promise<void>
   onSeniorUserToggle?: (user: DepartmentUser, checked: boolean) => void | Promise<void>
   onHelpTicketsToggle?: (user: DepartmentUser, checked: boolean) => void | Promise<void>
+  onRoundRobinToggle?: (user: DepartmentUser, checked: boolean) => void | Promise<void>
   onEmployeeStatusChange?: (user: DepartmentUser, isEmployeeActive: boolean) => void | Promise<void>
   onReviewOffboarding?: (user: DepartmentUser) => void | Promise<void>
   isUpdatingAttendance?: boolean
   isUpdatingSenior?: boolean
   isUpdatingHelpTickets?: boolean
   isUpdatingEmployment?: boolean
+  isUpdatingRoundRobin?: boolean
   canManage?: boolean
 }
 
@@ -33,12 +35,14 @@ export function UserDetails({
   onAttendanceToggle,
   onSeniorUserToggle,
   onHelpTicketsToggle,
+  onRoundRobinToggle,
   onEmployeeStatusChange,
   onReviewOffboarding,
   isUpdatingAttendance = false,
   isUpdatingSenior = false,
   isUpdatingHelpTickets = false,
   isUpdatingEmployment = false,
+  isUpdatingRoundRobin = false,
   canManage = true,
 }: UserDetailsProps) {
   const rows: { label: string; value: string }[] = [
@@ -56,6 +60,7 @@ export function UserDetails({
   const isSenior = Boolean(user.isSeniorUser)
   const isHelpTickets = Boolean(user.isAddUserDb)
   const isEmployeeActive = user.isEmployeeActive !== false
+  const isRoundRobin = user.isRoundRobin !== false
   const incompleteCustomerCount = Number(user.uncompletedCustomerCount ?? 0)
   const cannotOffboard = isEmployeeActive && incompleteCustomerCount > 0
 
@@ -252,6 +257,38 @@ export function UserDetails({
           </div>
         </div>
       </motion.div>
+
+      {onRoundRobinToggle ? (
+        <motion.div variants={detailItemVariants} className="user-details__item user-details__item--control">
+          <span>ROUND ROBIN</span>
+          <div className="user-details__control-row">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isRoundRobin}
+              aria-label="Give this user new customers in round robin"
+              disabled={isUpdatingRoundRobin || !canManage}
+              className={`toggle-switch toggle-switch--present ${isRoundRobin ? 'on' : ''}`}
+              onClick={() => onRoundRobinToggle(user, !isRoundRobin)}
+              title={!canManage ? 'Permission required' : isRoundRobin ? 'Click to skip this user for new customers' : 'Click to include this user for new customers'}
+            >
+              <span style={{ pointerEvents: 'none' }} />
+            </button>
+            <div className="user-details__control-status">
+              {isUpdatingRoundRobin ? (
+                <span className="user-details__spinner-wrap">
+                  <Loader2 className="animate-spin" size={14} />
+                  <span>Updating…</span>
+                </span>
+              ) : (
+                <span className={`user-details__badge ${isRoundRobin ? 'user-details__badge--present' : 'user-details__badge--absent'}`}>
+                  {isRoundRobin ? 'Included' : 'Skipped'}
+                </span>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      ) : null}
     </motion.div>
   )
 }
