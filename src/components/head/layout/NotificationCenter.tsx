@@ -7,6 +7,16 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import {
+  AlertCircle,
+  Bell,
+  CheckCircle2,
+  ClipboardCheck,
+  PhoneCall,
+  RefreshCw,
+  ShieldCheck,
+  UserPlus,
+} from 'lucide-react'
 import type { HeadNotification } from '../../../features/departments/head/types/head.types'
 import { Icon } from '../shared/Icon'
 
@@ -37,19 +47,22 @@ export function NotificationCenter({
 }: NotificationCenterProps) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [tab, setTab] = useState<'all' | 'unread'>('all')
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set())
   const visibleItems = useMemo(
     () => items.filter((item) => !dismissedIds.has(item.id)),
     [dismissedIds, items],
   )
-  const filteredItems = useMemo(() => {
-    const value = search.trim().toLowerCase()
-    if (!value) return visibleItems
-    return visibleItems.filter((item) =>
-      `${item.text} ${item.timeLabel}`.toLowerCase().includes(value),
-    )
-  }, [search, visibleItems])
   const unreadCount = unreadCountOverride ?? visibleItems.filter((item) => item.unread).length
+  const filteredItems = useMemo(() => {
+    const base = tab === 'unread' ? visibleItems.filter((item) => item.unread) : visibleItems
+    const value = search.trim().toLowerCase()
+    if (!value) return base
+    return base.filter((item) => {
+      const meta = classifyNotification(item)
+      return `${item.text} ${item.timeLabel} ${meta.label}`.toLowerCase().includes(value)
+    })
+  }, [search, tab, visibleItems])
   const close = useCallback(() => setOpen(false), [])
 
   const dismissAll = useCallback(() => {
@@ -97,61 +110,124 @@ export function NotificationCenter({
         aria-label={`${roleLabel} notifications`}
       >
         <div className="hnotify-drawer__header">
-          <div>
-            <h2>Notifications</h2>
+          <div className="hnotify-drawer__title">
+            <div className="hnotify-drawer__title-row">
+              <h2>Notifications</h2>
+              {unreadCount > 0 && (
+                <span className="hnotify-drawer__badge">{unreadCount} unread</span>
+              )}
+            </div>
             <p>{roleLabel}</p>
           </div>
-          <button type="button" onClick={close} aria-label="Close notifications">
+          <button type="button" className="hnotify-drawer__close" onClick={close} aria-label="Close notifications">
             <Icon name="x" size={17} />
           </button>
         </div>
 
-        <div className="hnotify-drawer__toolbar">
-          <span>{unreadCount} unread</span>
-          {visibleItems.length > 0 ? (
-            <button type="button" onClick={dismissAll}>Mark all as read</button>
-          ) : null}
-        </div>
+        <div className="hnotify-drawer__controls">
+          <div className="hnotify-drawer__toolbar">
+            <div className="hnotify-drawer__tabs" role="tablist" aria-label="Filter notifications">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'all'}
+                className={`hnotify-drawer__tab${tab === 'all' ? ' is-active' : ''}`}
+                onClick={() => setTab('all')}
+              >
+                All <span>{visibleItems.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'unread'}
+                className={`hnotify-drawer__tab${tab === 'unread' ? ' is-active' : ''}`}
+                onClick={() => setTab('unread')}
+              >
+                Unread <span>{unreadCount}</span>
+              </button>
+            </div>
+            {visibleItems.length > 0 ? (
+              <button type="button" className="hnotify-drawer__mark" onClick={dismissAll}>
+                <Icon name="check" size={14} />
+                Mark all read
+              </button>
+            ) : null}
+          </div>
 
-        <div className="hnotify-drawer__search">
-          <Icon name="search" size={16} />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search notifications..."
-            aria-label="Search notifications"
-          />
+          <div className="hnotify-drawer__search">
+            <Icon name="search" size={15} />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search notifications..."
+              aria-label="Search notifications"
+            />
+            {search ? (
+              <button
+                type="button"
+                className="hnotify-drawer__search-clear"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+              >
+                <Icon name="x" size={13} />
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="hnotify-drawer__list">
           {filteredItems.length === 0 ? (
             <div className="hnotify-drawer__empty">
-              <Icon name="bell" size={28} />
-              <strong>{search ? 'No notifications found' : "You're all caught up"}</strong>
-              <span>{search ? 'Try a different search term.' : 'New notifications will appear here.'}</span>
+              <span className="hnotify-drawer__empty-ico">
+                <Icon name="bell" size={24} />
+              </span>
+              <strong>
+                {search
+                  ? 'No notifications found'
+                  : tab === 'unread'
+                    ? 'No unread notifications'
+                    : "You're all caught up"}
+              </strong>
+              <span>
+                {search
+                  ? 'Try a different search term.'
+                  : tab === 'unread'
+                    ? 'Switch to All to see earlier notifications.'
+                    : 'New notifications will appear here.'}
+              </span>
             </div>
           ) : (
-            filteredItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`hnotify-item${item.unread ? ' is-unread' : ''} ${item.kind === 'call-initiated' ? 'is-call' : notificationTone(item.text, item.link)}`}
-                onClick={() => {
-                  if (item.link) openNotificationLink(item.link)
-                }}
-                disabled={!item.link}
-                aria-label={item.link ? `Open notification: ${item.text}` : item.text}
-              >
-                <span className="hnotify-item__icon">
-                  <Icon name={item.kind === 'call-initiated' ? 'phone' : 'bell'} size={15} />
-                </span>
-                <div>
-                  <p>{item.text}</p>
-                  <time>{item.timeLabel}</time>
-                </div>
-              </button>
-            ))
+            filteredItems.map((item) => {
+              const meta = classifyNotification(item)
+              const CategoryIcon = meta.icon
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`hnotify-item${item.unread ? ' is-unread' : ''} hnotify-tone--${meta.tone}`}
+                  onClick={() => {
+                    if (item.link) openNotificationLink(item.link)
+                  }}
+                  disabled={!item.link}
+                  aria-label={item.link ? `Open notification: ${item.text}` : item.text}
+                >
+                  <span className="hnotify-item__icon">
+                    <CategoryIcon size={17} aria-hidden="true" />
+                  </span>
+                  <div className="hnotify-item__body">
+                    <div className="hnotify-item__top">
+                      <span className="hnotify-item__tag">{meta.label}</span>
+                      {item.unread && <span className="hnotify-item__dot" aria-label="Unread" />}
+                    </div>
+                    <p>{item.text}</p>
+                    <div className="hnotify-item__meta">
+                      <time>{item.timeLabel}</time>
+                    </div>
+                  </div>
+                </button>
+              )
+            })
           )}
         </div>
       </aside>
@@ -159,17 +235,51 @@ export function NotificationCenter({
   )
 }
 
-function notificationTone(text: string, link?: string): 'is-completed' | 'is-pending' {
-  if (link && isConfirmationLinkCompleted(link)) return 'is-completed'
-  const normalized = text.toLowerCase()
-  // Calls to action such as "Complete your onboarding" are still pending.
-  if (/complete your onboarding|finish your onboarding|onboarding pending|incomplete|review and acknowledge|awaiting acknowledgement/.test(normalized)) {
-    return 'is-pending'
-  }
+type NotificationCategoryTone =
+  | 'call'
+  | 'sop'
+  | 'approval'
+  | 'status'
+  | 'onboarding'
+  | 'assigned'
+  | 'alert'
+  | 'general'
 
-  return /completed|approved|successful|successfully|acknowledged|generated/.test(normalized)
-    ? 'is-completed'
-    : 'is-pending'
+function classifyNotification(item: HeadNotification): {
+  label: string
+  tone: NotificationCategoryTone
+  icon: typeof Bell
+} {
+  const kind = (item.kind || '').trim().toLowerCase()
+  const text = (item.text || '').trim().toLowerCase()
+  const combined = `${kind} ${text}`
+
+  if (kind === 'call-initiated' || /call initiated|initiated a call|airtel call|missed call/.test(combined)) {
+    return { label: 'Call Initiated', tone: 'call', icon: PhoneCall }
+  }
+  if (/sop|step completed|checklist|milestone|completed your|delivery/.test(combined)) {
+    return { label: 'SOP Complete', tone: 'sop', icon: ClipboardCheck }
+  }
+  if (/approv|acknowledged|review and acknowledge|awaiting acknowledgement|permission/.test(combined)) {
+    return { label: 'Approval', tone: 'approval', icon: ShieldCheck }
+  }
+  if (/status|moved to|changed from|updated to|marked as|completed|in progress/.test(combined)) {
+    return {
+      label: 'Status Update',
+      tone: 'status',
+      icon: item.link && isConfirmationLinkCompleted(item.link) ? CheckCircle2 : RefreshCw,
+    }
+  }
+  if (/onboard|welcome|new customer/.test(combined)) {
+    return { label: 'Onboarding', tone: 'onboarding', icon: UserPlus }
+  }
+  if (/assign|reassign|allocated|handover/.test(combined)) {
+    return { label: 'Task Assigned', tone: 'assigned', icon: UserPlus }
+  }
+  if (/pending|incomplete|overdue|reminder|failed|alert|warning/.test(combined)) {
+    return { label: 'Action Needed', tone: 'alert', icon: AlertCircle }
+  }
+  return { label: 'Notification', tone: 'general', icon: Bell }
 }
 
 function openNotificationLink(link: string) {
