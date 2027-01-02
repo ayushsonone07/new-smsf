@@ -556,8 +556,8 @@ function IssueWarningDialog({
   });
 
   const employeesQuery = useQuery({
-    queryKey: ["warnings", "employees", "lookup"],
-    queryFn: () => hrService.lookupEmployees(),
+    queryKey: ["warnings", "employees", "assignable"],
+    queryFn: () => warningsService.assignableEmployees(),
   });
   const employees: EmployeeLookupItem[] = employeesQuery.data ?? [];
   const priorCountQuery = useEmployeeWarningCount(form.employeeId, open);

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  ChevronDown,
   FileSearch,
   Filter,
   RefreshCw,
@@ -138,24 +140,18 @@ export function AuditLogsPage() {
 
       <Card padding="md">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="relative block w-full sm:w-52">
-            <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <select
+          <div className="w-full sm:w-52">
+            <FilterDropdown
               value={action}
-              onChange={(event) => {
-                setAction(event.target.value as AuditAction | "");
+              options={ACTION_OPTIONS}
+              onChange={(val) => {
+                setAction(val as AuditAction | "");
                 setPage(0);
               }}
-              aria-label="Filter by action"
-              className="h-10 w-full appearance-none rounded-lg border border-border bg-card pl-9 pr-3 text-sm font-medium text-card-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            >
-              {ACTION_OPTIONS.map((option) => (
-                <option key={option.value || "all"} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              icon={<Filter className="h-4 w-4 text-muted-foreground" />}
+              ariaLabel="Filter by action"
+            />
+          </div>
 
           <input
             value={entityType}
@@ -179,19 +175,21 @@ export function AuditLogsPage() {
             className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-card-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 sm:w-56"
           />
 
-          <select
-            value={successFilter}
-            onChange={(event) => {
-              setSuccessFilter(event.target.value as "" | "true" | "false");
-              setPage(0);
-            }}
-            aria-label="Filter by status"
-            className="h-10 w-full cursor-pointer rounded-lg border border-border bg-card px-3 text-sm font-semibold text-card-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 sm:w-36"
-          >
-            <option value="">All results</option>
-            <option value="true">Succeeded</option>
-            <option value="false">Failed</option>
-          </select>
+          <div className="w-full sm:w-40">
+            <FilterDropdown
+              value={successFilter}
+              options={[
+                { value: "", label: "All results" },
+                { value: "true", label: "Succeeded" },
+                { value: "false", label: "Failed" },
+              ]}
+              onChange={(val) => {
+                setSuccessFilter(val as "" | "true" | "false");
+                setPage(0);
+              }}
+              ariaLabel="Filter by status"
+            />
+          </div>
 
           <div className="w-full sm:w-64">
             <DateRangePickerPopup
@@ -356,6 +354,95 @@ const ACTION_TONES: Record<AuditAction, string> = {
   PAY: "border-success/30 bg-success-soft text-success",
   EXPORT: "border-border bg-surface-muted text-muted-foreground",
 };
+
+function FilterDropdown({
+  value,
+  options,
+  onChange,
+  icon,
+  ariaLabel,
+}: {
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+  icon?: ReactNode;
+  ariaLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
+
+  const selected = options.find((opt) => opt.value === value) ?? options[0];
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-card px-3 text-sm font-medium text-card-foreground transition-colors ${
+          open
+            ? "border-primary ring-2 ring-primary/20"
+            : "border-border hover:border-primary/50"
+        }`}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          {icon ? <span className="shrink-0">{icon}</span> : null}
+          <span className="truncate">{selected?.label}</span>
+        </span>
+        <ChevronDown
+          size={15}
+          className={`shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180 text-primary" : ""}`}
+        />
+      </button>
+
+      {open ? (
+        <div
+          role="listbox"
+          className="absolute left-0 z-40 mt-1.5 w-full min-w-[190px] overflow-hidden rounded-xl border border-border bg-card p-1 shadow-xl"
+        >
+          <div className="max-h-64 overflow-y-auto space-y-0.5">
+            {options.map((opt) => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value || "all"}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                    isSelected
+                      ? "bg-primary/10 text-primary font-semibold"
+                      : "text-foreground hover:bg-surface-muted"
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {isSelected ? <Check size={14} className="shrink-0 text-primary" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function ActionBadge({ action }: { action: AuditAction }) {
   const tone = ACTION_TONES[action] ?? "border-border bg-surface-muted text-muted-foreground";
