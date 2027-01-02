@@ -1,10 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Loader2, Plus, UserPlus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Loader2, LogIn, Plus, UserPlus } from 'lucide-react'
 import {
   ORG_KEY, fetchOrg, placePeople, saveLevels, saveOffices,
   type LevelSees, type OrgLevel, type OrgOffice, type OrgPerson, type OrgPlacement, type OrgStructure,
 } from '../../../api/org.api'
+import { TablePagination } from '../../../components/ui/TablePagination'
+import { useLoginAs } from '../../auth/hooks/useLoginAs'
 import { leadersFor, levelOf, levelsFor, placeOf, seesText, teamName, teamOf } from '../teamTree'
 import { AddPersonDialog } from './AddPersonDialog'
 import { RemovePeopleDialog } from './RemovePeopleDialog'
@@ -88,7 +90,7 @@ function Levels({ saved, onNotify }: { saved: OrgLevel[]; onNotify: Notify }) {
               </label>
               <label className={CHECK}>
                 <input type="checkbox" className="h-4 w-4" checked={row.mayAdd && row.sees !== 'OWN'} disabled={row.sees === 'OWN'} onChange={(event) => change(index, { mayAdd: event.target.checked })} />
-                Adds people to the team
+                Adds people and logs in as them
               </label>
               <label className={CHECK}>
                 <input type="checkbox" className="h-4 w-4" checked={row.active} disabled={first} onChange={(event) => change(index, { active: event.target.checked })} />
@@ -130,6 +132,7 @@ function Offices({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
 }
 
 const KEEP = '__keep'
+const PAGE_SIZES = [10, 20, 50, 100]
 
 const emailKey = (email?: string | null) => (email ?? '').trim().toLowerCase()
 
@@ -168,9 +171,12 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
   const teams = [...new Set(data.people.map((person) => teamOf(person.department)))].sort((one, other) => teamName(one).localeCompare(teamName(other)))
   const [team, setTeam] = useState(teams.includes('SALES_DEPARTMENT') ? 'SALES_DEPARTMENT' : teams[0] ?? '')
   const figuresOf = useTeamFigures(Boolean(data.leader) && team === 'SALES_DEPARTMENT')
+  const { loginAs, busy } = useLoginAs()
   const [office, setOffice] = useState('')
   const [search, setSearch] = useState('')
   const [closed, setClosed] = useState<Set<string>>(() => new Set())
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0])
   const [picked, setPicked] = useState<string[]>([])
   const [dialog, setDialog] = useState<'ADD' | 'REMOVE'>()
   const [change, setChange] = useState({ office: KEEP, level: KEEP, reportsTo: KEEP })
@@ -296,6 +302,20 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
           </div>
           <div className="truncate text-xs text-slate-500">{person.email}</div>
         </div>
+        {/* The server allows a leader only the people below. Heads and admins have this on their own pages. */}
+        {data.leader && (
+          <button
+            type="button"
+            className={`login-as-button${figuresOf?.(person.email).agent?.available ? ' is-online' : ''} ${isFixed ? 'invisible max-md:hidden' : ''} disabled:cursor-not-allowed disabled:opacity-60`}
+            title={`Login as ${person.name}`}
+            aria-label={`Login as ${person.name}`}
+            aria-busy={busy === person.email}
+            disabled={isFixed || busy !== null}
+            onClick={() => void loginAs(person, person.email)}
+          >
+            {busy === person.email ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
+          </button>
+        )}
         {figuresOf ? <FiguresCells figures={figuresOf(person.email)} role={pill} /> : (
           <>
             <div className="hidden w-64 shrink-0 text-xs text-slate-500 md:block">{style.access}</div>
@@ -311,7 +331,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
     if (seen.has(key)) return null
     const allKids = children.get(key) ?? []
     const nextSeen = new Set(seen).add(key)
-    const visibleKids = allKids.filter((child) => isVisible(child, nextSeen))
+    const visibleKids = allKids.filter((child) => shown.has(emailKey(child.email)))
     const open = filtering || !closed.has(key)
 
     return (
@@ -330,31 +350,45 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
     )
   }
 
-  const shownRoots = roots.filter((person) => isVisible(person))
-  const loose = unassigned.filter((person) => isVisible(person))
+  // One row per person, in the order of the screen. The leaders above a row stay visible, so a page never hides whose team it is.
+  const rows: string[][] = []
+  const addRows = (person: OrgPerson, above: string[]) => {
+    const key = emailKey(person.email)
+    if (above.includes(key)) return
+    const path = [...above, key]
+    if (matches(person)) rows.push(path)
+    if (filtering || !closed.has(key)) children.get(key)?.forEach((child) => addRows(child, path))
+  }
+  for (const person of [...roots, ...unassigned]) addRows(person, [])
+  // Folding a team or saving can leave fewer pages than before.
+  const at = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1))
+  const shown = new Set(rows.slice(at * pageSize, (at + 1) * pageSize).flat())
+  const shownRoots = roots.filter((person) => shown.has(emailKey(person.email)))
+  const loose = unassigned.filter((person) => shown.has(emailKey(person.email)))
+  const looseTotal = unassigned.filter((person) => isVisible(person)).length
   const control = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100'
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4">
         {teams.length > 1 && (
-          <select aria-label="Department" className={`${control} sm:w-44`} value={team} onChange={(event) => { setTeam(event.target.value); clear(); setClosed(new Set()) }}>
+          <select aria-label="Department" className={`${control} sm:w-44`} value={team} onChange={(event) => { setTeam(event.target.value); setPage(0); clear(); setClosed(new Set()) }}>
             {teams.map((id) => <option key={id} value={id}>{teamName(id)}</option>)}
           </select>
         )}
         {!data.leader && (
-          <select aria-label="Office" className={`${control} sm:w-40`} value={office} onChange={(event) => setOffice(event.target.value)}>
+          <select aria-label="Office" className={`${control} sm:w-40`} value={office} onChange={(event) => { setOffice(event.target.value); setPage(0) }}>
             <option value="">All offices</option>
             {data.offices.map((row) => <option key={row.name} value={row.name}>{row.name}</option>)}
             <option value="NONE">No office yet</option>
           </select>
         )}
-        <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${control} sm:w-56`} value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input type="search" aria-label="Search people" placeholder="Search name or email" className={`${control} sm:w-56`} value={search} onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
         <button type="button" className={`${control} cursor-pointer hover:bg-slate-50`} onClick={() => setClosed(new Set())}>Expand all</button>
         <button type="button" className={`${control} cursor-pointer hover:bg-slate-50`} onClick={() => setClosed(new Set(children.keys()))}>Collapse all</button>
         {choosable.length > 0 && (
           <button type="button" className={`${control} cursor-pointer hover:bg-slate-50`} onClick={() => setPicked(allSelected ? [] : choosable)}>
-            {allSelected ? 'Clear selection' : 'Select all'}
+            {allSelected ? 'Clear selection' : `Select all ${choosable.length}`}
           </button>
         )}
         <span className="text-xs text-slate-500">{unset > 0 ? `${unset} without an office or a leader` : 'Everyone has a place'}</span>
@@ -410,7 +444,7 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         {loose.length > 0 && (
           <section className={`${shownRoots.length > 0 ? 'mt-6' : ''} rounded-xl border border-dashed border-amber-400 bg-amber-50 p-3`}>
             <h2 className="mb-1 text-sm font-semibold text-amber-900">
-              Not assigned to a leader ({loose.length})
+              Not assigned to a leader ({looseTotal})
             </h2>
             {figuresOf && <FiguresHead />}
             <ul>{loose.map((person) => renderNode(person, true, true))}</ul>
@@ -424,6 +458,12 @@ function People({ data, onNotify }: { data: OrgStructure; onNotify: Notify }) {
         )}
       </div>
       </div>
+      {rows.length > PAGE_SIZES[0] && (
+        <TablePagination
+          page={at} pageSize={pageSize} totalResults={rows.length} pageSizeOptions={PAGE_SIZES}
+          onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(0) }}
+        />
+      )}
 
       {dialog === 'ADD' && (
         <AddPersonDialog
@@ -489,7 +529,7 @@ export function TeamStructureTab({ onNotify }: { onNotify: Notify; wide?: boolea
         ))}
       </div>}
       <p className="border-b border-slate-100 px-4 py-3 text-xs text-slate-500">
-        {data?.leader ? 'Add people to your office and choose their level and leader. Tick people to change them.' : SECTIONS.find(({ id }) => id === section)!.note}
+        {data?.leader ? 'Add people to your office and choose their level and leader. Tick people to change them. The arrow button opens the panel of a person in a new tab.' : SECTIONS.find(({ id }) => id === section)!.note}
       </p>
       {data ? (
         section === 'PEOPLE' ? <People data={data} onNotify={onNotify} />

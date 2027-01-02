@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from '../../../hooks/useDebounce'
@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Bot,
   Building2,
+  ChevronDown,
   ChevronRight,
   ClipboardCheck,
   FileAudio,
@@ -15,6 +16,7 @@ import {
   Megaphone,
   Palette,
   PhoneCall,
+  Search,
   Sliders,
   Sparkles,
   X,
@@ -118,6 +120,27 @@ export function AdminAirtelServicePage() {
     ? 'c2c-settings'
     : 'calls'
   const [selectedScope, setSelectedScope] = useState<string | null>(null)
+  const [deptSearch, setDeptSearch] = useState('')
+  const [moreDeptOpen, setMoreDeptOpen] = useState(false)
+  const moreDeptRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!moreDeptOpen) return
+    const onPointerDown = (e: MouseEvent) => {
+      if (moreDeptRef.current && !moreDeptRef.current.contains(e.target as Node)) {
+        setMoreDeptOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreDeptOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [moreDeptOpen])
   const [openTabs, setOpenTabs] = useState<Record<SettingTabKey, boolean>>({
     permissions: true,
     prompts: true,
@@ -163,6 +186,16 @@ export function AdminAirtelServicePage() {
     () => [...activeDepartmentBoxes, ...activeOtherDepartments],
     [activeDepartmentBoxes, activeOtherDepartments],
   )
+  const filteredDepartmentBoxes = useMemo(() => {
+    const q = deptSearch.trim().toLowerCase()
+    if (!q) return activeDepartmentBoxes
+    return activeDepartmentBoxes.filter((d) => d.label.toLowerCase().includes(q))
+  }, [activeDepartmentBoxes, deptSearch])
+  const filteredOtherDepartments = useMemo(() => {
+    const q = deptSearch.trim().toLowerCase()
+    if (!q) return activeOtherDepartments
+    return activeOtherDepartments.filter((d) => d.label.toLowerCase().includes(q))
+  }, [activeOtherDepartments, deptSearch])
 
   const [testDept, setTestDept] = useState<string>(ALL_DEPARTMENTS[0]?.type ?? 'SALES_DEPARTMENT')
   const [testMode, setTestMode] = useState<'audio' | 'script'>('audio')
@@ -414,42 +447,35 @@ export function AdminAirtelServicePage() {
 
   // ── Step 1: pick a department (or every call) / Click-to-Call Setting ─────
   if (!selectedScope) {
+    const modeSwitcher = (
+      <nav className="airtel-seg" aria-label="Airtel sections">
+        <button
+          type="button"
+          onClick={() => void navigate({ to: '/admin/airtel-service' })}
+          className={activeMainTab === 'calls' ? 'is-on' : ''}
+          aria-current={activeMainTab === 'calls' ? 'page' : undefined}
+        >
+          <PhoneCall size={15} aria-hidden="true" />
+          Airtel Calls
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setPermMessage(null)
+            void navigate({ to: '/admin/airtel-service/call-setting' })
+          }}
+          className={activeMainTab === 'c2c-settings' ? 'is-on' : ''}
+          aria-current={activeMainTab === 'c2c-settings' ? 'page' : undefined}
+        >
+          <Sliders size={15} aria-hidden="true" />
+          Call Setting
+        </button>
+      </nav>
+    )
+
     return (
       <div className="dash-page airtel-page">
-        <DashHeader
-          title="Airtel Service"
-          meta={activeMainTab === 'c2c-settings' ? 'Click-to-Call Department Permissions' : 'Pick a department'}
-        >
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 gap-1">
-            <button
-              type="button"
-              onClick={() => void navigate({ to: '/admin/airtel-service' })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
-                activeMainTab === 'calls'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <PhoneCall size={14} aria-hidden="true" />
-              Airtel Calls
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPermMessage(null)
-                void navigate({ to: '/admin/airtel-service/call-setting' })
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
-                activeMainTab === 'c2c-settings'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <Sliders size={14} aria-hidden="true" />
-              Call Setting
-            </button>
-          </div>
-        </DashHeader>
+        {activeMainTab === 'c2c-settings' && <div className="airtel-ph">{modeSwitcher}</div>}
 
         {activeMainTab === 'c2c-settings' ? (
           <div className="space-y-4">
@@ -884,54 +910,114 @@ export function AdminAirtelServicePage() {
           )}
           </div>
         ) : (
-          <>
+          <section className="airtel-pick" aria-label="Pick a department">
+            <div className="airtel-pick__head">
+              <h2>Select a department</h2>
+              <div className="airtel-pick__actions">
+                <label className="airtel-pick__find">
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={deptSearch}
+                    onChange={(e) => setDeptSearch(e.target.value)}
+                    placeholder="Find a department"
+                    aria-label="Find a department"
+                  />
+                </label>
+                {modeSwitcher}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => selectScope(ALL_CALLS)}
-              className="airtel-scope__btn airtel-scope__btn--all"
+              className="airtel-all"
             >
-              <PhoneCall size={18} aria-hidden="true" />
-              <span>
-                All calls
-                <span className="airtel-scope__sub">Every department</span>
+              <span className="airtel-all__ico">
+                <PhoneCall size={22} aria-hidden="true" />
               </span>
-              <ChevronRight size={16} aria-hidden="true" />
+              <span className="airtel-all__text">
+                <b>All calls</b>
+                <small>Every department</small>
+              </span>
+              <span className="airtel-all__go">
+                <span>Open</span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </span>
             </button>
 
-            <DashCard title="Departments">
-              <div className="airtel-scope">
-                {activeDepartmentBoxes.map(({ type, label }) => (
-                  <button key={type} type="button" onClick={() => selectScope(type)} className="airtel-scope__btn">
-                    <span>{label}</span>
-                    <ChevronRight size={16} aria-hidden="true" />
+            <div className="airtel-lab">
+              Departments <i>{filteredDepartmentBoxes.length}</i>
+            </div>
+
+            {filteredDepartmentBoxes.length > 0 ? (
+              <div className="airtel-grid">
+                {filteredDepartmentBoxes.map(({ type, label, tone }) => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => selectScope(type)}
+                    className="airtel-dep"
+                  >
+                    <span className={`airtel-dep__badge airtel-dep__badge--${tone}`}>
+                      {label.charAt(0).toUpperCase()}
+                    </span>
+                    <b>{label}</b>
+                    <span className="airtel-dep__chev">
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </span>
                   </button>
                 ))}
               </div>
-            </DashCard>
+            ) : (
+              <div className="airtel-dep-empty">No matching departments found.</div>
+            )}
 
-            <DashCard>
-              <div className="airtel-scope__other">
-                <label htmlFor="airtel-other-dept">Other departments</label>
-                <select
-                  id="airtel-other-dept"
-                  className="airtel-filters__select"
-                  onChange={(e) => {
-                    if (e.target.value) selectScope(e.target.value)
-                  }}
-                  defaultValue=""
+            <div className="airtel-more">
+              <label htmlFor="airtel-other-dept-btn">More departments</label>
+              <div className="airtel-more__dropdown" ref={moreDeptRef}>
+                <button
+                  id="airtel-other-dept-btn"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={moreDeptOpen}
+                  onClick={() => setMoreDeptOpen((o) => !o)}
+                  className={`airtel-more__trigger${moreDeptOpen ? ' is-open' : ''}`}
                 >
-                  <option value="" disabled>
-                    Select a department…
-                  </option>
-                  {activeOtherDepartments.map((d) => (
-                    <option key={d.type} value={d.type}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
+                  <span>Select a department…</span>
+                  <ChevronDown size={16} aria-hidden="true" className={moreDeptOpen ? 'is-rotated' : ''} />
+                </button>
+                {moreDeptOpen && (
+                  <div className="airtel-more__menu" role="listbox" aria-label="More departments">
+                    {filteredOtherDepartments.length === 0 ? (
+                      <div className="airtel-more__empty">No matching departments</div>
+                    ) : (
+                      filteredOtherDepartments.map((d) => (
+                        <button
+                          key={d.type}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          className="airtel-more__option"
+                          onClick={() => {
+                            setMoreDeptOpen(false)
+                            selectScope(d.type)
+                          }}
+                        >
+                          <span className="airtel-more__dot" aria-hidden="true">
+                            {d.label.charAt(0).toUpperCase()}
+                          </span>
+                          <span>{d.label}</span>
+                          <ChevronRight size={14} aria-hidden="true" className="airtel-more__opt-chev" />
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
-            </DashCard>
-          </>
+              <span>Departments that are not listed above</span>
+            </div>
+          </section>
         )}
       </div>
     )
