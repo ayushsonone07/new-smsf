@@ -41,27 +41,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 14px 16px;
-  overflow: visible;
+  gap: 10px;
+  flex-wrap: nowrap;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e3e8f2;
+  background: #fafbfd;
 }
 
 .history-pills {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 5px;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
 }
 .history-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
   border-radius: 99px;
   border: 1px solid #e3e8f2;
   background: #fff;
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 600;
   color: #3d4a66;
   cursor: pointer;
@@ -74,11 +76,11 @@
 }
 .history-pill i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 10.5px;
   font-weight: 700;
   background: #f1f4fa;
   border-radius: 99px;
-  padding: 1px 8px;
+  padding: 1px 6px;
   color: #55627f;
 }
 .history-pill.is-on {
@@ -94,25 +96,28 @@
 .history-fr {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-left: auto;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .history-find {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  min-width: 280px;
-  padding: 0 12px;
+  gap: 7px;
+  height: 34px;
+  flex: 1 1 160px;
+  min-width: 140px;
+  max-width: 260px;
+  padding: 0 10px;
   border: 1px solid #e3e8f2;
-  border-radius: 12px;
-  background: #f6f8fc;
+  border-radius: 10px;
+  background: #fff;
   color: #55627f;
 }
 .history-find:focus-within {
   border-color: #2563eb;
-  background: #fff;
   box-shadow: 0 0 0 3px rgb(37 99 235 / 12%);
 }
 .history-find input {
@@ -121,15 +126,16 @@
   background: none;
   outline: none;
   min-width: 0;
-  font-size: 14px;
+  font-size: 12.5px;
   color: #0f1b3d;
 }
 .history-find input::placeholder {
-  color: #55627f;
+  color: #64748b;
 }
 .history-user-sel {
-  min-width: 240px;
-  max-width: 100%;
+  flex: 0 0 195px;
+  min-width: 165px;
+  max-width: 210px;
 }
 
 .history-th {
@@ -313,14 +319,22 @@
   cursor: default;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1120px) {
+  .history-flt {
+    flex-wrap: wrap;
+  }
+  .history-pills {
+    flex-wrap: wrap;
+  }
   .history-fr {
     width: 100%;
-    margin-left: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
   .history-find,
   .history-user-sel {
+    flex: 1 1 200px;
     min-width: 0;
-    width: 100%;
+    max-width: 100%;
   }
 }

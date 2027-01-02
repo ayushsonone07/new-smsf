@@ -37,7 +37,13 @@ import { CallsHistoryModal } from '../../../components/head/helpCenter/CallsHist
 import { PhoneCall } from 'lucide-react'
 import { triggerManualObdAckCall } from '../../../api/help-center-config.api'
 import { TimeRangeFilter, TimeRangeFilterValue } from '../../../components/head/helpCenter/TimeRangeFilter'
-import { AllDepartmentsTicketAnalytics } from '../../../components/head/helpCenter/AllDepartmentsTicketAnalytics'
+import {
+  AllDepartmentsTicketAnalytics,
+  type AllDeptCounts,
+  type AllDeptSummary,
+} from '../../../components/head/helpCenter/AllDepartmentsTicketAnalytics'
+import { AllTicketsAnalytics } from '../../../components/head/helpCenter/AllTicketsAnalytics'
+import { TicketsCallsView } from '../../../components/head/helpCenter/TicketsCallsView'
 import { DelayedTicketsSection } from '../../../components/head/helpCenter/DelayedTicketsSection'
 import { getSession } from '../../../app/auth/session'
 import type {
@@ -61,7 +67,7 @@ import { TablePagination } from '../../../components/ui/TablePagination'
  * and status timeline for administration.
  */
 
-type Tab = 'departments' | 'tickets'
+type Tab = 'departments' | 'tickets' | 'calls'
 
 interface Counts {
   total: number
@@ -755,10 +761,14 @@ function ExportTicketsModal({
 function TicketsListSection({
   departmentId,
   departments,
+  overall,
+  allDeptSummaries,
   onViewTicket,
 }: {
   departmentId?: number
   departments: DepartmentSummary[]
+  overall?: AllDeptCounts
+  allDeptSummaries?: AllDeptSummary[]
   onViewTicket: (ticketNumber: string) => void
 }) {
   const [searchInput, setSearchInput] = useState('')
@@ -824,8 +834,25 @@ function TicketsListSection({
     }, 1500)
   }
 
+  const selectedDeptSummary =
+    departmentId === undefined && deptFilter && allDeptSummaries
+      ? allDeptSummaries.find((d) => String(d.id) === deptFilter)
+      : undefined
+  const activeOverall = selectedDeptSummary ?? overall
+
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6">
+    <>
+      {departmentId === undefined && activeOverall && (
+        <AllTicketsAnalytics
+          overall={activeOverall}
+          departments={allDeptSummaries ?? []}
+          rows={rows}
+          totalRecords={totalRecords}
+          selectedDeptName={selectedDeptSummary?.name}
+          animSeed={ticketsQuery.dataUpdatedAt}
+        />
+      )}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6">
       <div className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 bg-gradient-to-r from-white via-white to-slate-50/50">
         <div className="flex items-center gap-3">
           <h2 className="text-sm font-bold text-slate-900 tracking-tight">Tickets</h2>
@@ -1146,6 +1173,7 @@ function TicketsListSection({
         />
       )}
     </div>
+    </>
   )
 }
 
@@ -2468,30 +2496,34 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
     return 'Search and inspect customer tickets across all departments.'
   }, [tab, selectedDept, selectedMember])
 
+  const headerActions = (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setIsCallsHistoryOpen(true)}
+        title="Calls made from tickets (all departments), with recordings"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs"
+      >
+        <PhoneCall className="h-3.5 w-3.5 text-emerald-600" />
+        Calls View
+      </button>
+      <RefreshButton
+        onRefresh={() => analyticsQuery.refetch()}
+        isRefreshing={analyticsQuery.isFetching}
+        label="overview"
+      />
+    </div>
+  )
+
   return (
     <PageLayout>
-      <PageHeader
-        title={pageTitle}
-        description={pageDescription}
-        actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsCallsHistoryOpen(true)}
-              title="Calls made from tickets (all departments), with recordings"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-2xs"
-            >
-              <PhoneCall className="h-3.5 w-3.5 text-emerald-600" />
-              Calls View
-            </button>
-            <RefreshButton
-              onRefresh={() => analyticsQuery.refetch()}
-              isRefreshing={analyticsQuery.isFetching}
-              label="overview"
-            />
-          </div>
-        }
-      />
+      {tab !== 'tickets' && tab !== 'calls' && (
+        <PageHeader
+          title={pageTitle}
+          description={pageDescription}
+          actions={headerActions}
+        />
+      )}
 
       <CallsHistoryModal
         open={isCallsHistoryOpen}
@@ -2501,15 +2533,21 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
         lockSource
       />
 
-      {/* Time Range Filter Bar */}
-      <TimeRangeFilter
-        value={timeFilter}
-        onChange={setTimeFilter}
-        disabled={analyticsQuery.isFetching}
-        className="mb-4"
-      />
+      {/* Time Range Filter Bar (hidden on Tickets Calls tab which has its own date range picker) */}
+      {tab !== 'calls' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <TimeRangeFilter
+            value={timeFilter}
+            onChange={setTimeFilter}
+            disabled={analyticsQuery.isFetching}
+          />
+          {tab === 'tickets' && headerActions}
+        </div>
+      )}
 
-      {analyticsQuery.isLoading ? (
+      {tab === 'calls' ? (
+        <TicketsCallsView onViewTicket={setSelectedTicket} />
+      ) : analyticsQuery.isLoading ? (
         <div className="py-12">
           <LoadingState message="Loading Help & Support data..." />
         </div>
@@ -2594,7 +2632,12 @@ export function AdminHelpSupportPage({ initialTab = 'departments' }: AdminHelpSu
 
           {/* TAB 2: All Tickets */}
           {tab === 'tickets' && (
-            <TicketsListSection departments={departments} onViewTicket={setSelectedTicket} />
+            <TicketsListSection
+              departments={departments}
+              overall={overall}
+              allDeptSummaries={departments}
+              onViewTicket={setSelectedTicket}
+            />
           )}
         </>
       )}

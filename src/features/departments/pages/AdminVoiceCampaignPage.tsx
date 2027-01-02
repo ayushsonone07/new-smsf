@@ -200,34 +200,24 @@ export function AdminVoiceCampaignPage() {
 
   return (
     <div className="min-h-screen bg-slate-50/50 p-6 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
-        <div className="flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-            <Megaphone className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight">
-              {activeTab === 'airtel'
-                ? 'Airtel Campaign'
-                : activeTab === 'airtel-settings'
-                  ? 'Airtel OBD Settings'
-                  : 'Cloud Shop OBD'}
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {activeTab === 'airtel'
-                ? 'Airtel OBD webhook responses and callback analytics'
-                : activeTab === 'airtel-settings'
-                  ? 'Airtel OBD configuration, 8kHz PCM .wav prompt uploads & 60-day URL tracking'
-                  : 'Outbound automated voice broadcasting, ticket alerts, and Cloudshope campaign history'}
-            </p>
+      {/* Header (only on Airtel OBD Settings tab) */}
+      {activeTab === 'airtel-settings' && (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+          <div className="flex items-center gap-3.5">
+            <div className="h-12 w-12 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-400 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+              <Megaphone className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+                Airtel OBD Settings
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Airtel OBD configuration, 8kHz PCM .wav prompt uploads &amp; 60-day URL tracking
+              </p>
+            </div>
           </div>
         </div>
-
-        <div className="flex items-center gap-3">
-          {activeTab !== 'airtel-settings' && <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />}
-        </div>
-      </div>
+      )}
 
       {banner && (
         <div
@@ -324,84 +314,68 @@ export function AdminVoiceCampaignPage() {
         </div>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 xl:items-center">
-          {/* Search */}
-          <div className="relative xl:col-span-4">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search by phone, ticket #, customer name, or campaign..."
-              value={searchInput}
-              onChange={(e) => {
-                setSearchInput(e.target.value)
-                setPage(0)
-              }}
-              className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400"
-            />
-          </div>
-
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-2 xl:contents">
-            {/* Status Dropdown */}
-            <div className="min-w-0 xl:col-span-2">
-              <select
-                value={statusFilter}
+      {/* Campaigns Table (with integrated Filter & Refresh Toolbar) */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 p-4">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+            <div className="relative min-w-[220px] flex-1 max-w-[320px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search phone, ticket #, customer or campaign..."
+                value={searchInput}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value)
+                  setSearchInput(e.target.value)
                   setPage(0)
                 }}
-                className="w-full min-w-0 px-2.5 sm:px-3.5 py-2.5 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium text-slate-700"
-              >
-                <option value="ALL">All Statuses</option>
-                <option value="INITIATED">Initiated</option>
-                <option value="SUCCESS">Success / Answered</option>
-                <option value="FAILED">Failed</option>
-              </select>
-            </div>
-
-            {/* Date Filter */}
-            <div className="flex min-w-0 items-center gap-2 xl:col-span-4">
-              <span className="hidden shrink-0 font-semibold text-slate-500 text-xs sm:inline">Date Range:</span>
-              <DepartmentDateRangePicker
-                startDate={parseDateInput(fromDate)}
-                endDate={parseDateInput(toDate)}
-                onDateChange={(start, end) => {
-                  setFromDate(formatDateInput(start))
-                  setToDate(formatDateInput(end))
-                  setPage(0)
-                }}
-                onReset={() => {
-                  setFromDate('')
-                  setToDate('')
-                  setPage(0)
-                }}
-                placeholder="Select date range"
-                containerClassName="relative block w-full min-w-0"
-                triggerClassName="w-full min-w-0 justify-start px-2.5 sm:px-3.5"
-                labelClassName="min-w-0 truncate"
+                className="w-full h-9 pl-9 pr-3 text-xs bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-400"
               />
             </div>
 
-            {/* Clear Filters */}
-            <div className="flex justify-end xl:col-span-2">
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                aria-label="Reset filters"
-                title="Reset Filters"
-                className="inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-0 text-xs font-semibold text-slate-600 transition-all hover:bg-slate-200/80 sm:h-auto sm:w-auto sm:px-3 sm:py-2 xl:w-full xl:max-w-36"
-              >
-                <RotateCcw className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Reset Filters</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(0)
+              }}
+              className="h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-medium text-slate-700"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="INITIATED">Initiated</option>
+              <option value="SUCCESS">Success / Answered</option>
+              <option value="FAILED">Failed</option>
+            </select>
 
-      {/* Campaigns Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <DepartmentDateRangePicker
+              startDate={parseDateInput(fromDate)}
+              endDate={parseDateInput(toDate)}
+              onDateChange={(start, end) => {
+                setFromDate(formatDateInput(start))
+                setToDate(formatDateInput(end))
+                setPage(0)
+              }}
+              onReset={() => {
+                setFromDate('')
+                setToDate('')
+                setPage(0)
+              }}
+              placeholder="Select date range"
+            />
+
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              aria-label="Reset filters"
+              title="Reset Filters"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-xs font-semibold text-slate-600 whitespace-nowrap transition-all hover:bg-slate-200/80"
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <RefreshButton onRefresh={handleRefresh} isRefreshing={isFetching} />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">

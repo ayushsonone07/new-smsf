@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Modal } from '../ui/Modal'
+import { Search, X } from 'lucide-react'
+import { Drawer } from '../ui/Drawer'
 import { Pill } from '../ui/Pill'
 import { FilterTabs } from '../ui/FilterTabs'
 import type { FilterTab } from '../ui/FilterTabs'
@@ -54,13 +55,20 @@ export function StaffReportModal({
   target,
   summary: summaryOverride,
   stats: statsOverride,
-  hint = 'Hover a remark to read it in full',
+  hint,
   initialFilter = 'ALL',
   onRefresh,
   isRefreshing = false,
 }: StaffReportModalProps) {
   const [filter, setFilter] =
     useState<WorkReportFilter>(initialFilter)
+  const [search, setSearch] = useState('')
+  const [visibleCount, setVisibleCount] = useState(10)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    setVisibleCount(10)
+  }, [filter, search, person.email])
 
   const summary = useMemo<StaffReportSummary>(() => {
     const completed = items.filter(
@@ -189,73 +197,144 @@ export function StaffReportModal({
   ]
 
   const visibleItems = useMemo(() => {
-    if (filter === 'ALL') {
-      return items
-    }
-
+    let base = items
     if (filter === 'DELAYED') {
-      return items.filter((item) => item.delayDays > 0)
+      base = items.filter((item) => item.delayDays > 0)
+    } else if (filter !== 'ALL') {
+      base = items.filter((item) => item.status === filter)
     }
+    const q = search.trim().toLowerCase()
+    if (!q) return base
+    return base.filter((item) =>
+      [item.customerName, item.contactName, item.city, item.reason, item.remark]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q),
+    )
+  }, [items, filter, search])
 
-    return items.filter((item) => item.status === filter)
-  }, [items, filter])
+  const pagedItems = useMemo(
+    () => visibleItems.slice(0, visibleCount),
+    [visibleItems, visibleCount],
+  )
+  const hasMore = visibleCount < visibleItems.length
+
+  useEffect(() => {
+    const el = loadMoreRef.current
+    if (!open || !hasMore || !el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + 10, visibleItems.length))
+        }
+      },
+      { rootMargin: '120px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [open, hasMore, visibleItems.length])
 
   const subtitle = [person.email, person.dateLabel]
     .filter(Boolean)
     .join(' · ')
 
   return (
-    <Modal
+    <Drawer
       open={open}
       onClose={onClose}
-      size="xl"
-      flush
-      className="modal staff-report-modal"
+      width={680}
+      ariaLabel={`${person.name} work report`}
+      header={
+        <ProfileHeader
+          title={person.name}
+          subtitle={subtitle}
+          avatarText={person.avatarText}
+          avatarSrc={person.avatarSrc}
+          onClose={onClose}
+          actions={
+            <>
+              {onRefresh ? (
+                <RefreshButton onRefresh={onRefresh} isRefreshing={isRefreshing} label="work report" />
+              ) : null}
+              {person.attendance ? (
+                <Pill
+                  tone={
+                    person.attendance === 'PRESENT'
+                      ? 'success'
+                      : 'danger'
+                  }
+                >
+                  {person.attendance === 'PRESENT'
+                    ? 'Present'
+                    : 'Absent'}
+                </Pill>
+              ) : null}
+            </>
+          }
+        />
+      }
     >
-      <ProfileHeader
-        title={person.name}
-        subtitle={subtitle}
-        avatarText={person.avatarText}
-        avatarSrc={person.avatarSrc}
-        onClose={onClose}
-        actions={
-          <>
-            {onRefresh ? (
-              <RefreshButton onRefresh={onRefresh} isRefreshing={isRefreshing} label="work report" />
-            ) : null}
-            {person.attendance ? (
-              <Pill
-                tone={
-                  person.attendance === 'PRESENT'
-                    ? 'success'
-                    : 'danger'
-                }
-              >
-                {person.attendance === 'PRESENT'
-                  ? 'Present'
-                  : 'Absent'}
-              </Pill>
-            ) : null}
-          </>
-        }
-      />
-
       <div
-        className={`staff-report-modal__body transition-opacity ${isRefreshing ? 'opacity-60 pointer-events-none' : ''}`}
+        className={`staff-report-modal__body space-y-3 p-4 transition-opacity ${isRefreshing ? 'opacity-60 pointer-events-none' : ''}`}
         aria-busy={isRefreshing}
       >
         <StatTileRow items={stats} />
 
-        <FilterTabs
-          tabs={tabs}
-          value={filter}
-          onChange={(value) => setFilter(value)}
-          trailing={hint}
-          ariaLabel="Filter work items"
-        />
-      </div>
+        <div className="flex flex-col gap-2.5">
+          <FilterTabs
+            tabs={tabs}
+            value={filter}
+            onChange={(value) => setFilter(value)}
+            trailing={hint}
+            ariaLabel="Filter work items"
+          />
 
-      <WorkReportTable items={visibleItems} />
-    </Modal>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search customer, contact, city, or remark..."
+              aria-label="Search work items"
+              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-8 pr-8 text-xs text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                aria-label="Clear search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <WorkReportTable items={pagedItems} />
+
+        {visibleItems.length > 0 && (
+          <div
+            ref={loadMoreRef}
+            className="flex items-center justify-between px-2 py-2 text-[11px] font-medium text-slate-400"
+          >
+            <span>
+              Showing {pagedItems.length} of {visibleItems.length}
+            </span>
+            {hasMore ? (
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => Math.min(prev + 10, visibleItems.length))}
+                className="font-semibold text-blue-600 hover:underline"
+              >
+                Load 10 more
+              </button>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </Drawer>
   )
 }

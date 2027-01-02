@@ -79,26 +79,31 @@ export function WorkReportTable({
     {
       key: 'remark',
       title: labels?.remark ?? 'Reason / Remark',
+      width: '32%',
       render: (item) => (
-        <RemarkCell
-          title={item.reason}
-          note={item.remark}
-          alert={item.delayDays > 0}
-          hoverText={[item.reason, item.remark]
-            .filter(Boolean)
-            .join(' — ')}
-        />
+        <div className="max-w-[210px] break-words line-clamp-2">
+          <RemarkCell
+            title={item.reason}
+            note={item.remark}
+            alert={item.delayDays > 0}
+            hoverText={[item.reason, item.remark]
+              .filter(Boolean)
+              .join(' — ')}
+          />
+        </div>
       ),
     },
   ]
 
   return (
-    <DataTable
-      className="work-report-table"
-      columns={columns}
-      rows={items}
-      rowKey={(item) => item.id}
-      emptyState={emptyMessage}
-    />
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <DataTable
+        className="work-report-table"
+        columns={columns}
+        rows={items}
+        rowKey={(item) => item.id}
+        emptyState={emptyMessage}
+      />
+    </div>
   )
 }

@@ -77,6 +77,9 @@ const AdminVoiceCampaignPage = lazy(() =>
 const AdminFeedbackCallsPage = lazy(() =>
   import('../features/departments/pages/AdminFeedbackCallsPage').then((module) => ({ default: module.AdminFeedbackCallsPage })),
 )
+const AdminFeedbackScheduleRulesPage = lazy(() =>
+  import('../features/departments/pages/AdminFeedbackScheduleRulesPage').then((module) => ({ default: module.AdminFeedbackScheduleRulesPage })),
+)
 const AdminAuditLogsPage = lazy(() =>
   import('../features/departments/pages/AdminAuditLogsPage').then((module) => ({ default: module.AdminAuditLogsPage })),
 )
@@ -575,6 +578,13 @@ const adminFeedbackCallsRoute = createRoute({
   beforeLoad: requireRole('ADMIN'),
 })
 
+const adminFeedbackScheduleRulesRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/feedback-calls/schedule-rules',
+  component: AdminFeedbackScheduleRulesPage,
+  beforeLoad: requireRole('ADMIN'),
+})
+
 const adminAuditLogsRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/audit-logs',
@@ -628,6 +638,13 @@ const adminHelpSupportRoute = createRoute({
   getParentRoute: () => authedLayoutRoute,
   path: '/admin/help-support',
   component: () => <AdminHelpSupportPage initialTab="tickets" />,
+  beforeLoad: requireRole('ADMIN'),
+})
+
+const adminHelpSupportCallsRoute = createRoute({
+  getParentRoute: () => authedLayoutRoute,
+  path: '/admin/help-support/calls',
+  component: () => <AdminHelpSupportPage initialTab="calls" />,
   beforeLoad: requireRole('ADMIN'),
 })
 
@@ -1278,6 +1295,7 @@ const routeTree = rootRoute.addChildren([
     adminServiceFlowRoute,
     adminApprovalsRoute,
     adminHelpSupportRoute,
+    adminHelpSupportCallsRoute,
     adminHelpSupportAnalyticsRoute,
     adminHelpSupportDepartmentsRoute,
     adminHelpSupportStatusRoute,
@@ -1291,6 +1309,7 @@ const routeTree = rootRoute.addChildren([
     adminAirtelCampaignRoute,
     adminAirtelObdSettingsRoute,
   adminFeedbackCallsRoute,
+  adminFeedbackScheduleRulesRoute,
   adminAuditLogsRoute,
     adminCampaignsAliasRoute,
     adminSalaryManagementRoute,
