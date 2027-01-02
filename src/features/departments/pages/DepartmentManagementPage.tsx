@@ -79,7 +79,6 @@ export function DepartmentManagementPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
-  const [viewMode, setViewMode] = useState<'TABLE' | 'ANALYTICS'>('TABLE')
   const [analyticsAnimKey, setAnalyticsAnimKey] = useState(0)
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(null)
   const [departmentToDelete, setDepartmentToDelete] = useState<Department | null>(null)
@@ -479,41 +478,6 @@ export function DepartmentManagementPage() {
 
             {/* Right Controls: Pills + Create Button + Refresh */}
             <div className="dept-toolbar-right">
-              {/* View Switcher: Table vs Analytics */}
-              <div className="dept-status-pills">
-                <button
-                  type="button"
-                  className={`dept-pill-btn ${viewMode === 'TABLE' ? 'is-active' : ''}`}
-                  onClick={() => setViewMode('TABLE')}
-                >
-                  {viewMode === 'TABLE' ? (
-                    <motion.span
-                      layoutId="dept-view-pill"
-                      className="dept-pill-slider"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    />
-                  ) : null}
-                  <span className="dept-pill-label">Table</span>
-                </button>
-                <button
-                  type="button"
-                  className={`dept-pill-btn ${viewMode === 'ANALYTICS' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setViewMode('ANALYTICS')
-                    setAnalyticsAnimKey((k) => k + 1)
-                  }}
-                >
-                  {viewMode === 'ANALYTICS' ? (
-                    <motion.span
-                      layoutId="dept-view-pill"
-                      className="dept-pill-slider"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    />
-                  ) : null}
-                  <span className="dept-pill-label">Analytics</span>
-                </button>
-              </div>
-
               {/* Status Filter Pills */}
               <div className="dept-status-pills">
                 <button
@@ -589,44 +553,34 @@ export function DepartmentManagementPage() {
             </div>
           </div>
 
-          {/* Department Table or Analytics */}
-          {viewMode === 'ANALYTICS' ? (
-            <div
-              className={`transition-opacity duration-200 flex-1 min-h-0 overflow-y-auto ${
-                isRefreshing ? 'pointer-events-none opacity-60' : ''
-              }`}
-              aria-busy={isRefreshing}
-            >
-              <AllDepartmentsAnalytics
-                departments={enrichedList}
-                animKey={analyticsAnimKey}
-              />
-            </div>
-          ) : (
-            <div
-              className={`transition-opacity duration-200 flex-1 min-h-0 flex flex-col ${
-                isRefreshing ? 'pointer-events-none opacity-60' : ''
-              }`}
-              aria-busy={isRefreshing}
-            >
-              <DepartmentTable
-                departments={filteredDepartments}
-                onEdit={setEditingDepartment}
-                onDelete={setDepartmentToDelete}
-                onViewFeatures={handleViewFeatures}
-                onViewDashboard={handleLoginAsDepartment}
-                onToggleStatus={handleToggleStatus}
-                onToggleHelpCenter={handleToggleHelpCenter}
-                loggingInId={
-                  loginAsMutation.isPending
-                    ? (uniqueHeads.find(
-                        (item) => item.email === loginAsMutation.variables,
-                      )?.id ?? '')
-                    : null
-                }
-              />
-            </div>
-          )}
+          {/* Analytics + Department Table */}
+          <div
+            className={`transition-opacity duration-200 flex-1 min-h-0 overflow-y-auto flex flex-col gap-4 ${
+              isRefreshing ? 'pointer-events-none opacity-60' : ''
+            }`}
+            aria-busy={isRefreshing}
+          >
+            <AllDepartmentsAnalytics
+              departments={filteredDepartments}
+              animKey={analyticsAnimKey}
+            />
+            <DepartmentTable
+              departments={filteredDepartments}
+              onEdit={setEditingDepartment}
+              onDelete={setDepartmentToDelete}
+              onViewFeatures={handleViewFeatures}
+              onViewDashboard={handleLoginAsDepartment}
+              onToggleStatus={handleToggleStatus}
+              onToggleHelpCenter={handleToggleHelpCenter}
+              loggingInId={
+                loginAsMutation.isPending
+                  ? (uniqueHeads.find(
+                      (item) => item.email === loginAsMutation.variables,
+                    )?.id ?? '')
+                  : null
+              }
+            />
+          </div>
         </div>
 
         {/* Edit Modal */}

@@ -1,10 +1,9 @@
 /* Modern Department Table Styles */
 .dept-table-container {
   width: 100%;
-  flex: 1;
-  min-height: 0;
+  flex: none;
   overflow-x: auto;
-  overflow-y: auto;
+  overflow-y: visible;
   border-radius: 0.75rem;
   border: 1px solid var(--color-slate-100);
 }

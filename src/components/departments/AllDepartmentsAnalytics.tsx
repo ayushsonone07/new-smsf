@@ -31,29 +31,19 @@ export function AllDepartmentsAnalytics({
   departments,
   animKey = 0,
 }: AllDepartmentsAnalyticsProps) {
-  const [search, setSearch] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState<string>('ALL')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
   const [helpCenterFilter, setHelpCenterFilter] = useState<'ALL' | 'ENABLED' | 'DISABLED'>('ALL')
   const [hoverIdx, setHoverIdx] = useState<number | null>(null)
   const [selectedDeptId, setSelectedDeptId] = useState<string>('')
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
     return departments.filter((d) => {
       if (departmentFilter !== 'ALL' && d.id !== departmentFilter) return false
-      if (statusFilter !== 'ALL' && d.status !== statusFilter) return false
       if (helpCenterFilter === 'ENABLED' && !d.showInHelpCenter) return false
       if (helpCenterFilter === 'DISABLED' && d.showInHelpCenter) return false
-      if (!q) return true
-      return (
-        d.label.toLowerCase().includes(q) ||
-        d.headName.toLowerCase().includes(q) ||
-        d.headEmail.toLowerCase().includes(q) ||
-        d.type.toLowerCase().includes(q)
-      )
+      return true
     })
-  }, [departments, search, departmentFilter, statusFilter, helpCenterFilter])
+  }, [departments, departmentFilter, helpCenterFilter])
 
   const sortedByCustomers = useMemo(
     () => [...filtered].sort((a, b) => b.customers - a.customers),
@@ -207,17 +197,11 @@ export function AllDepartmentsAnalytics({
     <div key={animKey} className="ada-root">
       {/* Filter Bar */}
       <div className="ada-filters">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search department or department head..."
-          className="ada-search"
-        />
         <select
           value={departmentFilter}
           onChange={(e) => setDepartmentFilter(e.target.value)}
           className="ada-select"
+          aria-label="Filter by department"
         >
           <option value="ALL">All departments</option>
           {departments.map((d) => (
@@ -227,37 +211,29 @@ export function AllDepartmentsAnalytics({
           ))}
         </select>
         <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')}
-          className="ada-select"
-        >
-          <option value="ALL">All statuses</option>
-          <option value="ACTIVE">Active</option>
-          <option value="INACTIVE">Inactive</option>
-        </select>
-        <select
           value={helpCenterFilter}
           onChange={(e) =>
             setHelpCenterFilter(e.target.value as 'ALL' | 'ENABLED' | 'DISABLED')
           }
           className="ada-select"
+          aria-label="Filter by help center status"
         >
           <option value="ALL">All help center</option>
           <option value="ENABLED">Help center enabled</option>
           <option value="DISABLED">Help center disabled</option>
         </select>
-        <button
-          type="button"
-          className="ada-reset"
-          onClick={() => {
-            setSearch('')
-            setDepartmentFilter('ALL')
-            setStatusFilter('ALL')
-            setHelpCenterFilter('ALL')
-          }}
-        >
-          Reset
-        </button>
+        {(departmentFilter !== 'ALL' || helpCenterFilter !== 'ALL') && (
+          <button
+            type="button"
+            className="ada-reset"
+            onClick={() => {
+              setDepartmentFilter('ALL')
+              setHelpCenterFilter('ALL')
+            }}
+          >
+            Reset
+          </button>
+        )}
         <span className="ada-count">
           {filtered.length} of {departments.length} departments
         </span>
