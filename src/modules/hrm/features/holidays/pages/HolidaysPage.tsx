@@ -57,7 +57,7 @@ const currentYear = new Date().getFullYear();
 
 export function HolidaysPage() {
   const { role } = useAuth();
-  const canManage = role === "ADMIN" || role === "HR" || role === "HR_HEAD";
+  const canManage = role === "ADMIN" || role === "HR" || role === "SUB_HR" || role === "HR_HEAD";
   const toast = useToast();
   const deleteHoliday = useDeleteHoliday();
   const updateHoliday = useUpdateHoliday();
@@ -376,15 +376,32 @@ function HolidayDialog({
   holiday: Holiday | null;
   onClose: () => void;
 }) {
+  const { role, user } = useAuth();
+  const userScope = user?.locationScope?.toUpperCase();
+  const isBranchScopedHr =
+    (role === "HR" || role === "SUB_HR") &&
+    (userScope === "NOIDA" || userScope === "JABALPUR");
   const createHoliday = useCreateHoliday();
   const updateHoliday = useUpdateHoliday();
   const toast = useToast();
   const isEditing = Boolean(holiday);
-  const [form, setForm] = useState<HolidayInput>(() => (holiday ? toInput(holiday) : emptyInput()));
+  const [form, setForm] = useState<HolidayInput>(() => {
+    const base = holiday ? toInput(holiday) : emptyInput();
+    return {
+      ...base,
+      region: isBranchScopedHr ? userScope : base.region || "ALL",
+    };
+  });
 
   useEffect(() => {
-    if (open) setForm(holiday ? toInput(holiday) : emptyInput());
-  }, [holiday, open]);
+    if (open) {
+      const base = holiday ? toInput(holiday) : emptyInput();
+      setForm({
+        ...base,
+        region: isBranchScopedHr ? userScope : base.region || "ALL",
+      });
+    }
+  }, [holiday, open, isBranchScopedHr, userScope]);
 
   const pending = createHoliday.isPending || updateHoliday.isPending;
   const typeMeta = HOLIDAY_TYPES.find((item) => item.value === form.type) ?? HOLIDAY_TYPES[0]!;
@@ -398,7 +415,7 @@ function HolidayDialog({
     const input = {
       ...form,
       name: form.name.trim(),
-      region: form.region?.trim() || null,
+      region: isBranchScopedHr ? userScope : form.region?.trim() || "ALL",
       description: form.description?.trim() || null,
     };
     const callbacks = {
@@ -482,13 +499,17 @@ function HolidayDialog({
             </Select>
           </Field>
           <Field label="Region">
-            <input
-              value={form.region ?? ""}
+            <Select
+              value={isBranchScopedHr ? userScope : form.region || "ALL"}
               onChange={(event) => update("region", event.target.value)}
-              placeholder="All locations"
-              maxLength={100}
+              disabled={pending || isBranchScopedHr}
               className={formInputClass}
-            />
+              aria-label="Holiday region"
+            >
+              <option value="ALL">All Locations (Jabalpur + Noida)</option>
+              <option value="JABALPUR">Jabalpur</option>
+              <option value="NOIDA">Noida</option>
+            </Select>
           </Field>
         </div>
 

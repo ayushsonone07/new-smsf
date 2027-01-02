@@ -45,7 +45,7 @@ const ANNOUNCEMENT_TYPES: { value: AnnouncementType; label: string; tone: string
 
 export function AnnouncementsPage() {
   const { role } = useAuth();
-  const canManage = role === "ADMIN" || role === "HR" || role === "HR_HEAD";
+  const canManage = role === "ADMIN" || role === "HR" || role === "SUB_HR" || role === "HR_HEAD";
   const toast = useToast();
   const deleteAnnouncement = useDeleteAnnouncement();
   const updateAnnouncement = useUpdateAnnouncement();
@@ -421,17 +421,32 @@ function AnnouncementDialog({
   announcement: Announcement | null;
   onClose: () => void;
 }) {
+  const { role, user } = useAuth();
+  const userScope = user?.locationScope?.toUpperCase();
+  const isBranchScopedHr =
+    (role === "HR" || role === "SUB_HR") &&
+    (userScope === "NOIDA" || userScope === "JABALPUR");
   const createAnnouncement = useCreateAnnouncement();
   const updateAnnouncement = useUpdateAnnouncement();
   const toast = useToast();
   const isEditing = Boolean(announcement);
-  const [form, setForm] = useState<AnnouncementInput>(() =>
-    announcement ? toInput(announcement) : emptyInput(),
-  );
+  const [form, setForm] = useState<AnnouncementInput>(() => {
+    const base = announcement ? toInput(announcement) : emptyInput();
+    return {
+      ...base,
+      targetAudience: isBranchScopedHr ? userScope : base.targetAudience || "ALL",
+    };
+  });
 
   useEffect(() => {
-    if (open) setForm(announcement ? toInput(announcement) : emptyInput());
-  }, [announcement, open]);
+    if (open) {
+      const base = announcement ? toInput(announcement) : emptyInput();
+      setForm({
+        ...base,
+        targetAudience: isBranchScopedHr ? userScope : base.targetAudience || "ALL",
+      });
+    }
+  }, [announcement, open, isBranchScopedHr, userScope]);
 
   const pending = createAnnouncement.isPending || updateAnnouncement.isPending;
   const typeMeta =
@@ -447,7 +462,7 @@ function AnnouncementDialog({
       ...form,
       title: form.title.trim(),
       content: form.content?.trim() ?? null,
-      targetAudience: form.targetAudience?.trim() ?? null,
+      targetAudience: isBranchScopedHr ? userScope : form.targetAudience?.trim() || "ALL",
     };
     const callbacks = {
       onSuccess: () => {
@@ -519,13 +534,17 @@ function AnnouncementDialog({
             </Select>
           </Field>
           <Field label="Target audience">
-            <input
-              value={form.targetAudience ?? ""}
+            <Select
+              value={isBranchScopedHr ? userScope : form.targetAudience || "ALL"}
               onChange={(event) => update("targetAudience", event.target.value)}
-              placeholder="e.g. HR Department"
-              maxLength={30}
+              disabled={pending || isBranchScopedHr}
               className={formInputClass}
-            />
+              aria-label="Target audience"
+            >
+              <option value="ALL">All Locations (Jabalpur + Noida)</option>
+              <option value="JABALPUR">Jabalpur</option>
+              <option value="NOIDA">Noida</option>
+            </Select>
           </Field>
         </div>
 

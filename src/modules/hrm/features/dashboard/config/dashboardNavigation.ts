@@ -272,6 +272,12 @@ export const ROLE_NAVIGATION = {
           icon: ShieldCheck,
           to: "/hrm/company-policies",
         },
+        {
+          type: "leaf" as const,
+          label: "HR Users",
+          icon: UserCheck,
+          to: "/hrm/admin/hr-users",
+        },
       ],
     },
   ],

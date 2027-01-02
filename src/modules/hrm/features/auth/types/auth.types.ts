@@ -22,6 +22,7 @@ export interface AuthUser {
   email: string;
   name: string;
   role: Role;
+  locationScope?: string;
 }
 
 export interface LoginCredentials {

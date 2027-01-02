@@ -35,9 +35,16 @@ type Errors = Partial<Record<keyof CreateEmployeeInput, string>>;
 
 export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreated }: CreateEmployeeDialogProps) {
   const dialogOpen = open ?? Boolean(candidate);
-  const [values, setValues] = useState<CreateEmployeeInput>(() => emptyValues(candidate));
+  const { role: creatorRole, user: currentUser } = useAuth();
+  const userScope = currentUser?.locationScope?.toUpperCase();
+  const isBranchScopedHr =
+    (creatorRole === "HR" || creatorRole === "SUB_HR") &&
+    (userScope === "NOIDA" || userScope === "JABALPUR");
+  const [values, setValues] = useState<CreateEmployeeInput>(() => ({
+    ...emptyValues(candidate),
+    workLocation: isBranchScopedHr ? userScope : candidate?.workLocation || "JABALPUR",
+  }));
   const [errors, setErrors] = useState<Errors>({});
-  const { role: creatorRole } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
   const departments = useDepartments(dialogOpen);
@@ -99,11 +106,14 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
 
   useEffect(() => {
     if (!dialogOpen) return;
-    setValues(emptyValues(candidate));
+    setValues({
+      ...emptyValues(candidate),
+      workLocation: isBranchScopedHr ? userScope : candidate?.workLocation || "JABALPUR",
+    });
     setErrors({});
     mutation.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialogOpen, candidate?.id]);
+  }, [dialogOpen, candidate?.id, isBranchScopedHr, userScope]);
 
   useEffect(() => {
     if (!values.designationId || !values.departmentId) return;
@@ -391,6 +401,23 @@ export function CreateEmployeeDialog({ candidate = null, open, onClose, onCreate
               }
             />
             <Field
+              id="emp-work-location"
+              label="Office location"
+              required
+              input={
+                <Select
+                  id="emp-work-location"
+                  value={isBranchScopedHr ? userScope : values.workLocation || "JABALPUR"}
+                  onChange={(e) => update("workLocation", e.target.value)}
+                  className={fieldClass()}
+                  disabled={mutation.isPending || isBranchScopedHr}
+                >
+                  <option value="JABALPUR">Jabalpur</option>
+                  <option value="NOIDA">Noida</option>
+                </Select>
+              }
+            />
+            <Field
               id="emp-laptop"
               label="Primary laptop serial number"
               input={
@@ -600,6 +627,7 @@ function emptyValues(candidate: Candidate | null): CreateEmployeeInput {
     departmentId: 0,
     designationId: null,
     managerId: null,
+    workLocation: candidate?.workLocation || "JABALPUR",
     laptopSerialNumber: "",
     alternateLaptopSerialNumbers: "",
     laptopType: "",
